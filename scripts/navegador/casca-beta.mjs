@@ -439,7 +439,7 @@ if (quer('imperio')) {
   // [rótulo, URL, texto que só a tela de destino tem]
   const LINHAS = [
     ['Ponto', '/ponto', /Distribuir pontos/], ['Market', '/market', /EMPIRE MARKET/], ['Leilão', '/market/leilao', /LEILÃO/], ['Como ganhar prestígio', '/market/regras', /COMO GANHAR PRESTÍGIO/],
-    ['Meus lançamentos', '/meus-lancamentos', /MEUS LANÇAMENTOS/i], ['Meus Spotlight Banners', G, /CENTRAL DO GRAVADOR/],
+    ['Meus lançamentos', '/meus-lancamentos', /MEUS LANÇAMENTOS/i], ['Meus Spotlight Banners', G, /Cadastre músicas, vídeos/],
     ['Indicar', '/premiacoes/indicar', /Indique seus materiais/], ['Votação', '/premiacoes/votacao', /VOTAÇÃO/], ['Prêmios já ganhos', '/premiacoes', /Preencha as categorias/], ['Inscrição em festival', '/festivais/inscricao', /INSCRIÇÃO — FESTIVAIS/],
     ['Gestão de usuários', '/gestao-usuarios', /DESLOGAR, BLOQUEAR/], ['Uso do app', '/uso-do-app', /USO DO APP/], ['Beta test', '/beta-admin', /Beta test \(admin\)/], ['Banners', `${G}?acao=banners`, /Banners do Catálogo/i],
     ['Programação da Empire TV', `${G}?acao=empiretv`, /Gestão Empire TV/i], ['Painel do catálogo', `${G}?acao=empiretv`, /Gestão Empire TV/i],
@@ -669,7 +669,7 @@ if (quer('links')) {
     ['/empire-play/forum?tab=musicas&id=abc', (p) => temTexto(/Tópico de Teste/)(p), '/empire-play/forum?tab=musicas&id=abc'],
     ['/social?postId=p1', async (p) => (await p.getByRole('heading', { name: 'Comentários' }).isVisible()) && /Post de teste p1/.test(await txt(p)), '/social?postId=p1'],
     [`${G}?tab=album&nome=Teste`, tituloForm('Novo Álbum'), `${G}?tab=album&nome=Teste`],
-    [`${G}?acao=xyz`, temTexto(/CENTRAL DO GRAVADOR/), (u) => u.startsWith(G)],
+    [`${G}?acao=xyz`, temTexto(/Cadastre músicas, vídeos/), (u) => u.startsWith(G)],
     [`${G}?acao=editar`, temTexto(/EDITAR LANÇAMENTOS/), G],
     [`${G}?tab=musica`, tituloForm('Nova Música'), `${G}?tab=musica`],
     ['/empire-play/gestao-presave?aba=nova', async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), '/empire-play/gestao-presave?aba=nova'],

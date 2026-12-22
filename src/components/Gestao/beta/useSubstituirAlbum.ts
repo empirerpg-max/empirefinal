@@ -16,6 +16,7 @@ import {
   mensagemSucessoSubstituicao,
   montarPayloadSubstituicao,
   montarResumoSubstituicao,
+  numeroNovaFaixa,
   validarSubstituicao,
   type AlbumLancado,
   type FormularioSubstituicao,
@@ -326,7 +327,12 @@ export function useSubstituirAlbum(ativo = true): EstadoSubstituirAlbum {
         return;
       }
       const arq = await subirArquivosAlbum(
-        { capaFile, capaUrl, encartes: encartesFiles, faixas, artista: album?.artist ?? "", titulo: album?.title ?? "" },
+        {
+          capaFile, capaUrl, encartes: encartesFiles, faixas,
+          artista: album?.artist ?? "", titulo: album?.title ?? "",
+          // A barra diz o mesmo número que o rótulo da faixa na tela ("nova faixa #13"), nunca o `num` do POST.
+          nomeDaFaixa: (fx) => `nova faixa #${numeroNovaFaixa(fx.num, album?.faixas)}`,
+        },
         (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
         setEnvio,
       );

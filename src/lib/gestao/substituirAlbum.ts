@@ -24,6 +24,28 @@ export interface AlbumLancado {
   title: string;
   capaUrl: string;
   encarte?: string[];
+  /**
+   * Quantas faixas o álbum tem HOJE (tracklist própria, `Albuns!M`), ou `null`/ausente quando não
+   * se sabe (álbum antigo, sem tracklist). Nunca 0: "não sei" não pode virar "álbum vazio".
+   * Serve só para NOMEAR as faixas novas na tela e nas frases — o `num` que vai ao servidor
+   * continua 1, 2, 3… (ver `numeroNovaFaixa`).
+   */
+  faixas?: number | null;
+}
+
+/**
+ * O número que a pessoa VÊ numa faixa nova: a primeira faixa nova de um álbum que já tem 12 é a
+ * #13, não a #1. É o único jeito de calcular esse número — tela, frases de erro e barra de envio
+ * usam este mesmo cálculo, para nunca divergirem entre si. NUNCA vai no POST: o servidor recebe
+ * `num` 1, 2, 3… como sempre (é ele quem soma à tracklist que já existe).
+ */
+export function numeroNovaFaixa(num: number, jaTem: number | null | undefined): number {
+  return num + (jaTem ?? 0);
+}
+
+/** O rótulo da faixa nova, do mesmo cálculo: "Nova faixa #13". */
+export function rotuloNovaFaixa(num: number, jaTem: number | null | undefined): string {
+  return `Nova faixa #${numeroNovaFaixa(num, jaTem)}`;
 }
 
 export type FormularioSubstituicao = {
@@ -58,16 +80,18 @@ export type FormularioSubstituicao = {
 export function validarSubstituicao(f: FormularioSubstituicao): string | null {
   if (!f.album) return "Selecione qual álbum você quer substituir.";
   for (const faixa of f.faixas) {
+    // O número da frase é o MESMO que a tela mostra (`numeroNovaFaixa`); `faixa.num` segue o do POST.
+    const n = numeroNovaFaixa(faixa.num, f.album.faixas);
     if (!faixa.titulo.trim()) {
       return faixa.inedita
-        ? `Informe o título da nova faixa #${faixa.num}.`
-        : `Selecione a música existente da nova faixa #${faixa.num}.`;
+        ? `Informe o título da nova faixa #${n}.`
+        : `Selecione a música existente da nova faixa #${n}.`;
     }
     if (faixa.inedita && !faixa.mediaUrl?.trim() && !faixa.mediaFile) {
-      return `Informe o link do áudio (Drive ou YouTube) ou envie um arquivo pra nova faixa #${faixa.num}.`;
+      return `Informe o link do áudio (Drive ou YouTube) ou envie um arquivo pra nova faixa #${n}.`;
     }
     if (faixaExigeFoco(faixa) && !faixa.foco) {
-      return `Escolha o foco do lançamento da nova faixa #${faixa.num}.`;
+      return `Escolha o foco do lançamento da nova faixa #${n}.`;
     }
   }
   return null;

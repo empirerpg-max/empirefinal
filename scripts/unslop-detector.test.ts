@@ -3,7 +3,7 @@
 // que `streamError &&` e `publicasError ?` não eram leitura do estado. Estes testes fixam os dois
 // lados: pega o padrão de verdade E não acusa quem trata o erro.
 import { describe, expect, test } from "bun:test";
-import { botaoSemNome, caixaAltaEspacada, erroEngolido, erroViraVazio, fimDaAbertura, placeholderSemRotulo } from "./unslop-detector";
+import { botaoSemNome, caixaAltaEspacada, erroEngolido, erroViraVazio, fimDaAbertura, placeholderSemRotulo, regra6 } from "./unslop-detector";
 
 const comArquivos = (arquivos: Record<string, string>) => ({
   ler: (rel: string) => arquivos[rel] ?? "",
@@ -194,4 +194,29 @@ describe("erro engolido", () => {
     const { ler, lista } = comArquivos({ "M.tsx": `catch { setErro(true); }` });
     expect(erroEngolido(ler, lista)).toEqual({});
   });
+});
+
+test("regra 6: interpolação que pode imprimir undefined em texto visível", () => {
+  // acusa
+  expect(regra6(`<p>{\`\${a} • Álbum \${f.album}\`}</p>`)).toHaveLength(1);
+  expect(regra6(`<b>{faixa?.album}</b>`)).toHaveLength(1);
+  // não acusa quem trata certo
+  expect(regra6(`<p>{f.album ? \`Álbum \${f.album}\` : ""}</p>`)).toHaveLength(0);
+  expect(regra6(`<p>{\`\${a} • Álbum \${f.album ?? "—"}\`}</p>`)).toHaveLength(0);
+  expect(regra6(`<p>{f.album && \`Álbum \${f.album}\`}</p>`)).toHaveLength(0);
+  // não acusa fora de texto visível
+  expect(regra6(`<img src={\`\${base}/\${f.album}\`} />`)).toHaveLength(0);
+});
+
+test("regra 6: prop de componente com texto também conta; classe e tag nativa não", () => {
+  expect(regra6(`<Linha apoio={\`\${a} • Álbum \${f.album}\`} />`)).toHaveLength(1);
+  expect(regra6(`<Linha apoio={f.album ? \`\${a} • Álbum \${f.album}\` : a} />`)).toHaveLength(0);
+  expect(regra6(`<Linha className={\`flex gap-2 \${f.cor}\`} />`)).toHaveLength(0);
+  expect(regra6(`<Linha key={\`item \${f.id}\`} />`)).toHaveLength(0);
+  expect(regra6(`<img alt={\`Capa \${f.album}\`} />`)).toHaveLength(0);
+});
+
+test("regra 6: pega o texto que vem depois de um elemento irmão", () => {
+  expect(regra6(`<p><b>{t}</b> · {faixa?.album}.</p>`)).toHaveLength(1);
+  expect(regra6(`<p><b>{t}</b> · {faixa?.album ?? ""}.</p>`)).toHaveLength(0);
 });

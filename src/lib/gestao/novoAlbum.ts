@@ -241,6 +241,12 @@ export type ArquivosAlbumParaSubir = {
   /** Crus, como no payload. */
   artista: string;
   titulo: string;
+  /**
+   * Como a faixa se chama na barra de envio, quando não é "Faixa #<num>". O Substituir nos Charts
+   * manda "nova faixa #13" num álbum que já tem 12 — o mesmo número que a tela mostra, para a
+   * barra não contradizer o rótulo. Padrão: "Faixa #<num>", como no Registrar.
+   */
+  nomeDaFaixa?: (f: FaixaAlbum) => string;
 };
 
 /**
@@ -291,7 +297,7 @@ export async function subirArquivosAlbum(
     if (f.inedita && f.mediaFile) {
       const i = indice++;
       const r = await enviar(f.mediaFile, "musicaAudio", `AUDIO_${a.artista}_${f.titulo}_${Date.now()}`, (and) =>
-        avisar(`Enviando o áudio da Faixa #${f.num}`, fatia(i, total, and)),
+        avisar(`Enviando o áudio da ${a.nomeDaFaixa ? a.nomeDaFaixa(f) : `Faixa #${f.num}`}`, fatia(i, total, and)),
       );
       if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
       faixas.push({ ...f, mediaUrl: r.url });

@@ -388,6 +388,7 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # o Publicar funcionam — um POST só, corpo igual ao da tela de hoje, e upload que falha não
   # publica. Roda nos dois temas.
   etapa "nova música no Beta (fase 8)" node scripts/navegador/gestao-nova-musica.mjs
+  etapa "painel da Gestão no Beta (fase 8)" node scripts/navegador/gestao-painel.mjs
   # Fase 8, entrega 2: a tela "Novo vídeo" do Beta. Prova que ela só aparece em
   # /empire-play/gestao?tab=video no Beta (a versão anterior e os atalhos ?acao= seguem na Gestão de
   # hoje), as seções, a folha de músicas, o recorte 16:9, o duplo aviso e que o Publicar manda UM POST
