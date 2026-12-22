@@ -70,7 +70,18 @@ test("Gemini: modelo da config, chave só no cabeçalho, temperatura 1 e partes 
 test("429 do Gemini cai no Workers AI", async () => {
   comFetch(() => new Response("quota", { status: 429 }));
   expect(await gerarTexto("oi", { maxTokens: 50 })).toEqual({ texto: "da reserva", fonte: "workers-ai" });
-  expect(daReserva).toEqual([{ modelo: "@cf/meta/llama-3.1-8b-instruct", entrada: { prompt: "oi", max_tokens: 50 } }]);
+  expect(daReserva).toEqual([
+    {
+      modelo: "@cf/google/gemma-4-26b-a4b-it",
+      entrada: { messages: [{ role: "user", content: "oi" }], max_tokens: 50, chat_template_kwargs: { enable_thinking: false } },
+    },
+  ]);
+});
+
+test("reserva no formato de chat (choices[0].message.content) também vale", async () => {
+  comFetch(() => new Response("quota", { status: 429 }));
+  g.__AI__ = { run: async () => ({ choices: [{ message: { content: "do chat" } }] }) };
+  expect(await gerarTexto("oi", { maxTokens: 50 })).toEqual({ texto: "do chat", fonte: "workers-ai" });
 });
 
 test("outro erro HTTP, erro de rede e resposta vazia também caem na reserva", async () => {

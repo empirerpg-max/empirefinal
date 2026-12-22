@@ -4,7 +4,8 @@
 import { readRuntimeEnv } from "../google/service-account";
 import { lerConfigNpc } from "./socialNpcDb";
 
-const MODELO_RESERVA = "@cf/meta/llama-3.1-8b-instruct";
+// Modelo indicado pela Cloudflare para substituir os Llama 3.x aposentados em 30/05/2026 e 20/11/2026.
+const MODELO_RESERVA = "@cf/google/gemma-4-26b-a4b-it";
 const PRAZO_GEMINI_MS = 30_000;
 const VALIDADE_CONTADOR_S = 172_800;
 
@@ -16,7 +17,20 @@ export class SemCota extends Error {
   }
 }
 
-type AiLike = { run(modelo: string, entrada: { prompt: string; max_tokens: number }): Promise<{ response?: unknown }> };
+type EntradaAi = {
+  messages: { role: "user"; content: string }[];
+  max_tokens: number;
+  chat_template_kwargs: { enable_thinking: false };
+};
+type SaidaAi = { response?: unknown; choices?: { message?: { content?: unknown } }[] };
+type AiLike = { run(modelo: string, entrada: EntradaAi): Promise<SaidaAi> };
+
+/** O texto vem em `response` (formato nativo) ou em `choices[0].message.content` (formato de chat). */
+function textoDaSaida(r: SaidaAi | undefined): string {
+  if (typeof r?.response === "string") return r.response;
+  const c = r?.choices?.[0]?.message?.content;
+  return typeof c === "string" ? c : "";
+}
 type KvLike = {
   get(k: string): Promise<string | null>;
   put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void>;
@@ -54,8 +68,12 @@ async function peloWorkersAi(prompt: string, maxTokens: number): Promise<{ texto
   const ai = global_().__AI__ as AiLike | undefined;
   if (!ai) return { motivo: "sem binding" };
   try {
-    const r = await ai.run(MODELO_RESERVA, { prompt, max_tokens: maxTokens });
-    const texto = typeof r?.response === "string" ? r.response : "";
+    const r = await ai.run(MODELO_RESERVA, {
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: maxTokens,
+      chat_template_kwargs: { enable_thinking: false },
+    });
+    const texto = textoDaSaida(r);
     return texto.trim() ? { texto } : { motivo: "resposta vazia" };
   } catch {
     return { motivo: "erro na chamada" };
