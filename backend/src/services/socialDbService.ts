@@ -101,7 +101,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     ref TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'pendente',
     tentativas INTEGER NOT NULL DEFAULT 0,
-    criado_em_ms INTEGER NOT NULL
+    criado_em_ms INTEGER NOT NULL,
+    processando_em_ms INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE INDEX IF NOT EXISTS idx_ia_fila_status ON ia_fila(status, criado_em_ms)`,
   `CREATE INDEX IF NOT EXISTS idx_ia_fila_ref ON ia_fila(ref)`,
@@ -1594,7 +1595,7 @@ export async function destinoDaEscrita(): Promise<{ recusa: Response } | { recus
 type ResultadoLote = Awaited<ReturnType<D1DatabaseLike["batch"]>>;
 
 /** Executa o batch e trata `success:false` sem exceção como falha (o D1 já o devolveu assim). */
-async function executarLote(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<ResultadoLote> {
+export async function executarLote(d: D1DatabaseLike, statements: D1PreparedStatement[]): Promise<ResultadoLote> {
   const r = await d.batch(statements);
   const i = r.findIndex((x) => x && x.success === false);
   if (i >= 0) throw new Error(`Lote do Social falhou na declaração ${i + 1} (success:false, CHECK constraint failed).`);

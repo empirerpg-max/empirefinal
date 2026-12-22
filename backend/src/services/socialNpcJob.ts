@@ -5,7 +5,7 @@
 import { buscarArtista } from "./artistasD1";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { gerarTexto, reservarChamada, estadoDoOrcamento } from "./iaTexto";
-import { garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
+import { executarLote, garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
 import { elencoEmCache, lerConfigNpc } from "./socialNpcDb";
 import { normalizeComparison } from "./googleSheetsService";
 import { metaEngajamento, taxaDeCurtidas, tetoPedido, type ConfigNpc, type ModoNpc } from "../../../src/lib/social/npc/engajamento";
@@ -13,6 +13,8 @@ import {
   agendarLiberacao,
   filtrarLinhas,
   lerSaida,
+  limitarHaters,
+  manterLinhas,
   montarPrompt,
   sortearElenco,
   PALAVRAS_PROIBIDAS,
@@ -27,6 +29,12 @@ const JANELA_FOLGA_BAIXA_MS = 6 * HORA_MS;
 const MAX_TENTATIVAS = 3;
 const MAX_DESCARTE = 0.4;
 const MAX_POR_NPC = 2;
+// O plano grátis dá 50 consultas D1 por invocação, e o cron divide essa cota com os outros jobs.
+const MAX_POSTS_POR_RODADA = 2;
+// Worker morto no meio deixa o item em "processando": depois disso, outra rodada o retoma.
+const PRAZO_DA_TRAVA_MS = 30 * 60_000;
+// O item ainda é desta rodada: o instante gravado na trava é o token.
+const AINDA_MEU = "id = ? AND status = 'processando' AND processando_em_ms = ?";
 
 export interface DepsFilaNpc {
   gerarTexto: typeof gerarTexto;
@@ -75,30 +83,39 @@ async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<stri
   }
 }
 
-/** Nomes dos perfis de jogador (perfil de mídia fica de fora); o artista do próprio post pode ser citado. */
+/**
+ * Nomes de jogadores reais (quem comentou no Social e quem esteve na sala da TV), que o filtro
+ * barra. Nome de perfil (artista ou mídia) é liberado (spec §14). Uma leitura só.
+ */
 async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
-  const r = await d
-    .prepare("SELECT DISTINCT artista FROM social_perfil WHERE lower(trim(telegram_id)) <> 'todos'")
-    .all<{ artista: string }>();
-  return (r.results ?? []).map((p) => p.artista);
+  const autores = "SELECT DISTINCT autor AS nome, 0 AS perfil FROM social_comentario WHERE autor <> ''";
+  const perfis = "SELECT artista AS nome, 1 AS perfil FROM social_perfil";
+  const daTv = "SELECT DISTINCT nome, 0 AS perfil FROM tv_presenca WHERE nome <> ''";
+  const ler = async (sql: string) => (await d.prepare(sql).all<{ nome: string; perfil: number }>()).results ?? [];
+  let linhas: { nome: string; perfil: number }[];
+  try {
+    linhas = await ler(`${autores} UNION ALL ${daTv} UNION ALL ${perfis}`);
+  } catch (err) {
+    // tv_presenca nasce no primeiro uso da sala da TV.
+    if (!/no such table: tv_presenca/i.test(err instanceof Error ? err.message : String(err))) throw err;
+    linhas = await ler(`${autores} UNION ALL ${perfis}`);
+  }
+  const liberados = new Set(linhas.filter((l) => l.perfil).map((l) => normalizeComparison(l.nome)));
+  return linhas.filter((l) => !l.perfil && !liberados.has(normalizeComparison(l.nome))).map((l) => l.nome);
 }
 
 const estiloDoNpc = (p: NpcPerfil) =>
   [p.estilo, p.humor, ["curto", "médio", "longo"][p.verbosidade - 1], `escrita ${p.escrita}/5`].filter(Boolean).join(", ");
 
-/** No máximo 2 comentários por NPC, mesmo sorteado duas vezes; `respA` acompanha as posições. */
+/** No máximo 2 comentários por NPC, mesmo sorteado duas vezes. */
 function limitarPorNpc(linhas: LinhaNpc[], ids: string[]): LinhaNpc[] {
   const usos = new Map<string, number>();
-  const nova = new Map<number, number>();
-  const saida: LinhaNpc[] = [];
-  linhas.forEach((l, i) => {
+  return manterLinhas(linhas, (l) => {
     const id = ids[l.n - 1]!;
-    if ((usos.get(id) ?? 0) >= MAX_POR_NPC) return;
-    usos.set(id, (usos.get(id) ?? 0) + 1);
-    saida.push({ ...l, respA: l.respA === null ? null : (nova.get(l.respA) ?? null) });
-    nova.set(i + 1, saida.length);
+    const usados = usos.get(id) ?? 0;
+    usos.set(id, usados + 1);
+    return usados < MAX_POR_NPC;
   });
-  return saida;
 }
 
 /** Comentário de fanático tende a mais curtidas; a maioria fica com poucas. */
@@ -113,8 +130,11 @@ async function descartarItem(d: D1DatabaseLike, postId: string): Promise<void> {
   ]);
 }
 
-const marcar = (d: D1DatabaseLike, id: string, status: string) =>
-  d.prepare("UPDATE ia_fila SET status = ? WHERE id = ? AND status = 'processando'").bind(status, id).run();
+// O tipo D1Result do app não declara `meta`, mas o D1 o devolve em toda escrita.
+const linhasAlteradas = (r: object): number => (r as { meta?: { changes?: number } }).meta?.changes ?? 0;
+
+const marcar = (d: D1DatabaseLike, id: string, status: string, token: number) =>
+  d.prepare(`UPDATE ia_fila SET status = ? WHERE ${AINDA_MEU}`).bind(status, id, token).run();
 
 async function processarPost(
   d: D1DatabaseLike,
@@ -163,7 +183,7 @@ async function processarPost(
 
   const ids = sortearElenco({
     modo: post.modo,
-    polemicoEsperado: false, // só se sabe depois da resposta da IA
+    polemicoEsperado: true, // só se sabe depois da resposta: sorteia o máximo de haters e corta se não for
     quantos: tetoPedido(seguidores, taxa),
     elenco,
     relacoes,
@@ -171,7 +191,11 @@ async function processarPost(
     rnd,
   });
   if (ids.length === 0) {
-    await marcar(d, item.id, "feito"); // ninguém a pedir (sem seguidores ou sem gente do lado certo)
+    // ninguém a pedir (sem seguidores ou sem gente do lado certo): não haverá comentário
+    await executarLote(d, [
+      d.prepare(`UPDATE social_npc_post SET comentarios_total = 0 WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`).bind(item.ref, item.id, agoraMs),
+      d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
+    ]);
     return "feito";
   }
 
@@ -195,12 +219,16 @@ async function processarPost(
   const nomesJogadores = a.nomes.filter((n) => normalizeComparison(n) !== doArtista);
   const hoje = new Date(agoraMs).toISOString().slice(0, 10);
   const maxTokens = Math.min(8000, 300 + ids.length * 80);
+  const ehHater = (l: LinhaNpc) => relacoes.get(ids[l.n - 1]!)!.lado === "hater";
+  const cortarHaters = (linhas: LinhaNpc[], polemico: boolean) =>
+    post.modo === "fa_hater" && !polemico ? limitarHaters(linhas, ehHater) : linhas;
   const pedir = async () => {
     const { texto } = await deps.gerarTexto(prompt, { maxTokens });
     const saida = lerSaida(texto, ids.length);
     const { aceitas, descartadas } = filtrarLinhas(saida.linhas, { proibidas: PALAVRAS_PROIBIDAS, nomesJogadores });
     const ruim = saida.linhas.length === 0 || descartadas > saida.linhas.length * MAX_DESCARTE;
-    return { nota: saida.nota, linhas: limitarPorNpc(aceitas, ids), ruim };
+    const validas = limitarPorNpc(aceitas, ids);
+    return { nota: saida.nota, polemico: saida.polemico, linhas: cortarHaters(validas, saida.polemico), vazia: validas.length === 0, ruim };
   };
 
   if ((await deps.reservarChamada(hoje)) === "esgotado") return "sem-orcamento";
@@ -210,21 +238,23 @@ async function processarPost(
       const segunda = await pedir();
       if (segunda.linhas.length > melhor.linhas.length) melhor = segunda;
     } catch (err) {
-      if (melhor.linhas.length === 0) throw err;
+      if (melhor.vazia) throw err;
     }
   }
-  if (melhor.linhas.length === 0) throw new Error("A IA não devolveu nenhum comentário aproveitável.");
+  // Só haters num post não polêmico não é falha: o corte zera e o post fica sem comentários.
+  if (melhor.vazia) throw new Error("A IA não devolveu nenhum comentário aproveitável.");
 
   const meta = metaEngajamento({ seguidores, taxa, impacto: melhor.nota, sorte: 0.7 + rnd() * 0.6, razaoComentarios: 8 + rnd() * 17 });
-  const linhas = melhor.linhas.slice(0, meta.comentarios);
+  // O corte na meta muda a proporção: confere os haters de novo.
+  const linhas = cortarHaters(melhor.linhas.slice(0, meta.comentarios), melhor.polemico);
   const horarios = agendarLiberacao(linhas.length, agoraMs, rnd);
   const idDe = (posicao: number) => `${item.ref}:npc:${posicao}`;
   const usados = new Set(linhas.map((l) => ids[l.n - 1]!));
-  // Tudo condicionado à fila ainda estar com este ciclo: se o post foi apagado durante a chamada
-  // (o item sai junto), nada é gravado.
-  const seAindaMeu = "WHERE EXISTS (SELECT 1 FROM ia_fila WHERE id = ? AND status = 'processando')";
+  // Tudo condicionado à fila ainda estar com esta rodada: se o post foi apagado durante a chamada
+  // (o item sai junto) ou outra rodada retomou o item, nada é gravado.
+  const seAindaMeu = `WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`;
 
-  await d.batch([
+  await executarLote(d, [
     ...linhas.map((l, i) =>
       d
         .prepare(
@@ -240,6 +270,7 @@ async function processarPost(
           horarios[i]!,
           curtidasDoComentario(meta.curtidas, relacoes.get(ids[l.n - 1]!)!.intensidade, rnd),
           item.id,
+          agoraMs,
         ),
     ),
     ...[...novas.values()]
@@ -250,22 +281,23 @@ async function processarPost(
             `INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms)
              SELECT ?, ?, ?, ?, ?, ? ${seAindaMeu} ON CONFLICT(npc_id, artista) DO NOTHING`,
           )
-          .bind(r.npc_id, r.artista, r.lado, r.intensidade, r.gancho, agoraMs, item.id),
+          .bind(r.npc_id, r.artista, r.lado, r.intensidade, r.gancho, agoraMs, item.id, agoraMs),
       ),
     d
       .prepare(
         `UPDATE social_npc_post SET curtidas_total = ?, comentarios_total = ?, impacto = ?
-         WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE id = ? AND status = 'processando')`,
+         WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`,
       )
-      .bind(meta.curtidas, meta.comentarios, melhor.nota, item.ref, item.id),
-    d.prepare("UPDATE ia_fila SET status = 'feito' WHERE id = ? AND status = 'processando'").bind(item.id),
+      .bind(meta.curtidas, linhas.length, melhor.nota, item.ref, item.id, agoraMs),
+    d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);
   return "feito";
 }
 
 /**
  * Roda em todo ciclo do cron de 10 min. Fila vazia: uma consulta por índice e nada mais.
- * Dois ciclos sobrepostos: só processa o item quem o marcou como `processando` (changes = 1).
+ * Dois ciclos sobrepostos: só processa o item quem o marcou como `processando` (changes = 1) e só
+ * grava quem ainda tem o token da trava (`processando_em_ms`).
  */
 export async function processarFilaNpc(
   agoraMs: number,
@@ -283,7 +315,7 @@ export async function processarFilaNpc(
     .prepare("UPDATE ia_fila SET status = 'expirado' WHERE status IN ('pendente', 'processando') AND criado_em_ms < ?")
     .bind(agoraMs - VALIDADE_MS)
     .run();
-  total.expirados = vencidos.meta?.changes ?? 0;
+  total.expirados = linhasAlteradas(vencidos);
 
   const cfg = await lerConfigNpc();
   if (!cfg.ligado) return total;
@@ -294,40 +326,54 @@ export async function processarFilaNpc(
 
   // Com o orçamento no fim, só os posts recentes, do mais novo para o mais antigo.
   const folga = estado === "folga-baixa";
+  const presoAntesDe = agoraMs - PRAZO_DA_TRAVA_MS;
+  const elegivel = "(status = 'pendente' OR (status = 'processando' AND processando_em_ms < ?))";
   const itens =
     (
       await d
         .prepare(
-          `SELECT id, ref, criado_em_ms FROM ia_fila WHERE status = 'pendente' AND tipo = 'post' AND criado_em_ms >= ?
+          `SELECT id, ref, criado_em_ms FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
            ORDER BY criado_em_ms ${folga ? "DESC" : "ASC"} LIMIT ?`,
         )
-        .bind(folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, cfg.postsPorRodada)
+        .bind(presoAntesDe, folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, Math.min(cfg.postsPorRodada, MAX_POSTS_POR_RODADA))
         .all<Item>()
     ).results ?? [];
   if (!itens.length) return total;
   const nomes = await nomesDeJogadores(d);
 
   for (const item of itens) {
-    const trava = await d.prepare("UPDATE ia_fila SET status = 'processando' WHERE id = ? AND status = 'pendente'").bind(item.id).run();
-    if (trava.meta?.changes !== 1) continue;
+    // Um try por item: erro num não aborta os outros.
+    let travado = false;
     try {
+      const trava = await d
+        .prepare(`UPDATE ia_fila SET status = 'processando', processando_em_ms = ? WHERE id = ? AND ${elegivel}`)
+        .bind(agoraMs, item.id, presoAntesDe)
+        .run();
+      if (linhasAlteradas(trava) !== 1) continue;
+      travado = true;
       const r = await processarPost(d, item, { agoraMs, cfg, elenco, nomes, deps });
       if (r === "sem-orcamento") {
-        await marcar(d, item.id, "pendente");
+        await marcar(d, item.id, "pendente", agoraMs);
         break;
       }
       if (r === "feito") total.feitos++;
     } catch (err) {
       console.error(`[npc] Falha ao gerar comentários do post ${item.ref}:`, err instanceof Error ? err.message : err);
       total.falhas++;
-      await d
-        .prepare(
-          `UPDATE ia_fila SET tentativas = tentativas + 1,
-             status = CASE WHEN tentativas + 1 >= ? THEN 'falhou' ELSE 'pendente' END
-           WHERE id = ? AND status = 'processando'`,
-        )
-        .bind(MAX_TENTATIVAS, item.id)
-        .run();
+      if (!travado) continue;
+      try {
+        await d
+          .prepare(
+            `UPDATE ia_fila SET tentativas = tentativas + 1,
+               status = CASE WHEN tentativas + 1 >= ? THEN 'falhou' ELSE 'pendente' END
+             WHERE ${AINDA_MEU}`,
+          )
+          .bind(MAX_TENTATIVAS, item.id, agoraMs)
+          .run();
+      } catch (e) {
+        // fica em "processando" e é retomado depois do prazo da trava
+        console.error(`[npc] Não marcou a falha do post ${item.ref}:`, e instanceof Error ? e.message : e);
+      }
     }
   }
   return total;

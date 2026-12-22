@@ -88,6 +88,8 @@ beforeEach(async () => {
   resposta = (p) => respostaBoa(p);
   await S.garantirTabelasSocial();
   await garantirTabelas(g.__CATALOGO_DB__ as never); // fila_backup_planilha (usada ao excluir o post)
+  // Criada sob demanda pela Empire TV; é de onde saem os nomes de jogador.
+  sqlite.exec("CREATE TABLE IF NOT EXISTS tv_presenca (programa_id TEXT NOT NULL, jogador_id TEXT NOT NULL, nome TEXT, minutos TEXT NOT NULL, atualizado_em INTEGER NOT NULL, PRIMARY KEY (programa_id, jogador_id)) WITHOUT ROWID");
   sqlite
     .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
     .run("Nova Valente", "nova valente", "77", 2);
@@ -184,12 +186,156 @@ test("resp_a vira o id do comentário respondido e o mesmo NPC não passa de 2 c
   expect(resp.libera_em_ms).toBeGreaterThanOrEqual(primeiro.libera_em_ms);
 });
 
-test("filtra palavra proibida e nome de outro perfil; o artista do post pode ser citado", async () => {
+test("filtra palavra proibida e nome de jogador real; nome de qualquer perfil pode ser citado", async () => {
   criarNpcs(60);
   await criarPost("p-1");
-  resposta = () => `NOTA 8 POLEMICO n\n1|-|Nova Valente arrasou\n2|-|melhor que Rival Zed\n3|-|que ${PALAVRAS_PROIBIDAS[0]}\n4|-|amei demais\n5|-|Pitchfork falou bem`;
+  // autores reais de comentário e presença na TV; quem também é perfil fica liberado
+  const comentario = sqlite.query("INSERT INTO social_comentario (id, post_id, autor, texto, linha) VALUES (?, 'x', ?, 'oi', ?)");
+  comentario.run("c-1", "Joana Souza", 2);
+  comentario.run("c-2", "Rival Zed", 3);
+  comentario.run("c-3", "", 4);
+  const presenca = sqlite.query("INSERT INTO tv_presenca (programa_id, jogador_id, nome, minutos, atualizado_em) VALUES ('t', ?, ?, '', 0)");
+  presenca.run("1", "Marcos Lima");
+  presenca.run("2", null);
+  presenca.run("3", "Pitchfork");
+  resposta = () =>
+    `NOTA 8 POLEMICO n\n1|-|Nova Valente arrasou\n2|-|melhor que Rival Zed\n3|-|que ${PALAVRAS_PROIBIDAS[0]}\n4|-|amei demais\n5|-|Pitchfork falou bem\n6|-|concordo com joana souza\n7|-|chama o Marcos Lima`;
   await rodar();
-  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["Nova Valente arrasou", "Pitchfork falou bem", "amei demais"]);
+  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["Nova Valente arrasou", "Pitchfork falou bem", "amei demais", "melhor que Rival Zed"]);
+});
+
+test("comentarios_total é o número de comentários gravados, não a meta", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  resposta = () => "NOTA 8 POLEMICO n\n1|-|um só aqui";
+  await rodar();
+  expect(npcPost("p-1")).toMatchObject({ comentarios_total: 1 });
+});
+
+/** Metade fã, metade hater, e seguidores o bastante para sobrar comentário. */
+function elencoDividido() {
+  criarNpcs(200);
+  const rel = sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', ?, 2, '', 0)");
+  for (let i = 1; i <= 200; i++) rel.run(`npc-${i}`, i <= 100 ? "fa" : "hater");
+  sqlite.query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'").run();
+}
+const fracaoHater = (postId: string) =>
+  um<{ f: number }>(
+    "SELECT avg(r.lado = 'hater') AS f FROM social_comentario_npc c JOIN npc_relacao r ON r.npc_id = c.npc_id WHERE c.post_id = ?",
+    postId,
+  )!.f;
+
+test("fãs e haters: post polêmico mantém até 40% de haters", async () => {
+  elencoDividido();
+  await criarPost("p-1");
+  resposta = (p) => respostaBoa(p).replace("POLEMICO n", "POLEMICO s");
+  await rodar();
+  expect(comentarios("p-1").length).toBeGreaterThan(20);
+  expect(fracaoHater("p-1")).toBeGreaterThan(0.25);
+  expect(fracaoHater("p-1")).toBeLessThanOrEqual(0.45);
+});
+
+test("fãs e haters: post não polêmico corta os haters para no máximo 20%", async () => {
+  elencoDividido();
+  await criarPost("p-1");
+  await rodar();
+  expect(comentarios("p-1").length).toBeGreaterThan(20);
+  expect(fracaoHater("p-1")).toBeGreaterThan(0);
+  expect(fracaoHater("p-1")).toBeLessThanOrEqual(0.2);
+  expect(npcPost("p-1")!.comentarios_total).toBe(comentarios("p-1").length);
+});
+
+const MIN = 60_000;
+const travar = (postId: string, haMs: number) =>
+  sqlite.query("UPDATE ia_fila SET status = 'processando', processando_em_ms = ? WHERE ref = ?").run(AGORA - haMs, postId);
+
+test("item preso em processando há mais de 30 min é retomado; antes disso, não", async () => {
+  criarNpcs(40);
+  await criarPost("p-1");
+  travar("p-1", 29 * MIN);
+  expect((await rodar()).feitos).toBe(0);
+  expect(prompts).toEqual([]);
+  travar("p-1", 31 * MIN);
+  expect((await rodar()).feitos).toBe(1);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+});
+
+test("rodada velha não grava nem conta tentativa depois que outra retomou o item", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  const depois = AGORA + 31 * MIN;
+  // A primeira fica parada na IA; a segunda retoma e também para na IA; a velha volta primeiro.
+  let soltarNova!: () => void;
+  const novaPode = new Promise<void>((r) => (soltarNova = r));
+  let nova: Promise<unknown> = Promise.resolve();
+  await rodar(AGORA, {
+    gerarTexto: async () => {
+      nova = rodar(depois, {
+        gerarTexto: async () => {
+          await novaPode;
+          return { texto: "NOTA 8 POLEMICO n\n1|-|da rodada nova", fonte: "gemini" as const };
+        },
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      return { texto: "NOTA 8 POLEMICO n\n1|-|da rodada velha\n2|-|outra velha", fonte: "gemini" as const };
+    },
+  });
+  expect(comentarios("p-1")).toEqual([]);
+  expect(todos("SELECT * FROM npc_relacao")).toEqual([]);
+  expect(npcPost("p-1")).toMatchObject({ impacto: 5 });
+  expect(fila("p-1")).toEqual({ status: "processando", tentativas: 0 });
+  soltarNova();
+  await nova;
+  expect(comentarios("p-1").map((x) => x.texto)).toEqual(["da rodada nova"]);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+
+  // o mesmo quando a velha termina em erro
+  await criarPost("p-2");
+  const erro = console.error;
+  console.error = () => {};
+  try {
+    await rodar(AGORA, {
+      gerarTexto: async () => {
+        sqlite.query("UPDATE ia_fila SET processando_em_ms = ? WHERE ref = 'p-2'").run(depois);
+        throw new Error("caiu");
+      },
+    });
+  } finally {
+    console.error = erro;
+  }
+  expect(fila("p-2")).toEqual({ status: "processando", tentativas: 0 });
+});
+
+test("teto de 2 posts por rodada, mesmo com a config pedindo mais", async () => {
+  criarNpcs(20);
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, postsPorRodada: 10 }));
+  for (const id of ["a", "b", "c"]) await criarPost(id);
+  expect((await rodar()).feitos).toBe(2);
+});
+
+test("erro fora da geração (a própria trava) num item não aborta os outros", async () => {
+  criarNpcs(20);
+  await criarPost("a", { agoraMs: AGORA - 2 * H });
+  await criarPost("b", { agoraMs: AGORA - H });
+  const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
+  const original = db.prepare.bind(db);
+  let quebrou = false;
+  db.prepare = (sql: string) => {
+    if (!quebrou && sql.startsWith("UPDATE ia_fila SET status = 'processando'")) {
+      quebrou = true;
+      throw new Error("D1 caiu");
+    }
+    return original(sql);
+  };
+  const erro = console.error;
+  console.error = () => {};
+  try {
+    expect(await rodar()).toEqual({ feitos: 1, falhas: 1, expirados: 0 });
+  } finally {
+    console.error = erro;
+  }
+  expect(fila("b")).toMatchObject({ status: "feito" });
+  expect(fila("a")).toEqual({ status: "pendente", tentativas: 0 });
 });
 
 test("modo fã não sorteia hater já existente", async () => {

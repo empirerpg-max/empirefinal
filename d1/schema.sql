@@ -269,7 +269,8 @@ CREATE TABLE IF NOT EXISTS ia_fila (
   ref TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pendente',
   tentativas INTEGER NOT NULL DEFAULT 0,
-  criado_em_ms INTEGER NOT NULL
+  criado_em_ms INTEGER NOT NULL,
+  processando_em_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_ia_fila_status ON ia_fila(status, criado_em_ms);
 CREATE INDEX IF NOT EXISTS idx_ia_fila_ref ON ia_fila(ref);

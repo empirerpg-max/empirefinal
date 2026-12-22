@@ -113,7 +113,7 @@ test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteú
     linhas: [{ n: 1, lado: "fa", intensidade: 3, estilo: "caixa | alta", gancho: "fã desde o EP" }, { n: 2, lado: "hater", intensidade: 2, estilo: "irônico", gancho: "" }],
   });
   expect(p.startsWith(INSTRUCOES_FIXAS)).toBe(true);
-  expect(p).toContain("POST [Twitter] de @Nova Valente (cantora pop):");
+  expect(p).toContain('POST [Twitter] de @Nova Valente (descrição do artista: "cantora pop"):');
   expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [é imprensa: não]');
   expect(p).toContain("NPCs (id|lado+int|estilo|gancho):\n1|F3|caixa / alta|fã desde o EP\n2|H2|irônico|\n");
   expect(p.endsWith("Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>")).toBe(true);
