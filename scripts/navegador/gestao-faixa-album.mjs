@@ -929,9 +929,16 @@ for (const tema of ['escuro', 'claro']) {
       checar(await sumiu(folhaConfirmar(page)) && (await page.locator(ESCOLHIDA).count()) === 1 && c.posts.length === 0, '"Voltar e revisar" fecha sem publicar');
       await outraFaixa(page);
       await escolher(page, 'Simples');
-      checar((await erros(page)).length === 0, 'o recado de uma faixa não segue para a outra');
+      await escolherOpcao(page, 'tipo de single', 'single', 'LEAD SINGLE');
+      await botaoLancar(page).click();
+      checar(await apareceu(recado(page, 'Escolha o foco do lançamento.')), 'na faixa seguinte, sem foco, o mesmo recado aparece');
+      await outraFaixa(page);
+      checar((await erros(page)).length === 0, `voltando à lista o recado não fica — ${JSON.stringify(await erros(page))}`);
+      await escolher(page, 'Completa');
+      checar((await erros(page)).length === 0, 'nem segue para a outra faixa');
       await page.goBack();
       await apareceu(linhas(page).first());
+      await page.waitForTimeout(500);
       await page.goBack();
       checar(await sumiu(page.locator(MARCA)), `sem entrada órfã — ${page.url()}`);
     });
@@ -1013,7 +1020,8 @@ for (const tema of ['escuro', 'claro']) {
     const { c, antes, dados } = espiao();
     await cena({ tema, versao: 'beta', url: '/empire-play/gestao', nome: 'depois de publicar', antes, dados }, async ({ page, checar }) => {
       await abrirPeloPainel(page);
-      await page.getByLabel('Buscar faixa ou álbum').fill('Enche 12');
+      // A busca deixa a lista longa (12 linhas) e a faixa é a última: a pessoa está rolada lá embaixo.
+      await page.getByLabel('Buscar faixa ou álbum').fill('Enche');
       await escolher(page, 'Enche 12');
       await escolherOpcao(page, 'tipo de single', 'single', 'TRACKLIST ALBUM');
       const leituras = c.leituras;

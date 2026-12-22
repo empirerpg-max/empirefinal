@@ -12,7 +12,7 @@
 //
 // Dois passos: escolher a faixa pendente e preencher o lançamento dela. O segundo é uma camada de
 // histórico própria, para o "voltar" do celular levar à lista.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ImageIcon, Trash2 } from "lucide-react";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { Folha } from "@/components/Beta/Folha";
@@ -301,13 +301,8 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
   const e = useFaixaAlbum(artistaInicial);
   const [escolhendoArtista, setEscolhendoArtista] = useState(false);
   const { fechar: voltarALista } = useHistoryOverlay(e.faixa !== null, () => e.escolherFaixa(null));
-  // Publicada, a tela volta à lista com a rolagem de onde estava o botão: traz o recado à vista.
-  const recados = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (e.sucesso) recados.current?.scrollIntoView({ block: "nearest" });
-  }, [e.sucesso]);
   const recado = (
-    <div ref={recados} data-recados="" className="min-w-0 scroll-mt-24">
+    <div data-recados="" className="min-w-0">
       {e.sucesso && <Mensagem tipo="ok">{e.sucesso}</Mensagem>}
       {e.erro && <Mensagem tipo="erro">{e.erro}</Mensagem>}
     </div>
