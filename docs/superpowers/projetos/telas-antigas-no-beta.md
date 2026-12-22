@@ -823,3 +823,47 @@ devolvendo `num` dá 3 FALHA(S) (rótulo, placeholder e frase de erro).
 - **A catraca `cor-sem-token` está gravada em 430 e o main mede 428** (medido
   também no main intocado, então não é desta frente): o arquivo gravado pede
   `--gravar`.
+
+---
+
+## As 48 falhas do `casca-beta` (22/12) — 39 eram do roteiro, 9 são do app
+
+O `casca-beta` vinha acusando **48 falhas em 912** (e o main intocado dava o
+mesmo número, com a mesma divisão: 36 em [Criar] e 12 em [Links diretos]), o
+que deixava qualquer falha NOVA invisível no meio delas. Triagem caso a caso,
+cada uma reproduzida no navegador antes de mexer — são 18 casos distintos
+(× 3 larguras em [Criar], × 2 em [Links diretos]):
+
+| Caso | Por quê | Quem estava errado |
+|---|---|---|
+| `musica`, `video`, 3× `album-*` ("tela certa"), links `?tab=musica` e `?tab=album&nome=` | `tituloForm` procura o `<h2>` da Gestão antiga; as telas novas não o desenham | roteiro → marca `data-tela` |
+| 3× `album-*` ("sem erro no console") e o link `?tab=album&nome=` | faltavam mocks: `/api/gestao/musicas-em-chart`, `/api/gestao/meus-albuns`, `/api/user/me` — sem eles a tela mostra, com razão, o erro de leitura | roteiro (dados) |
+| link `/empire-play/forum?tab=musicas&id=abc` | a tela nova lê o tópico por id (`/api/empire-play/forum/musicas/abc`), não a lista | roteiro (dados) |
+| link `/social?postId=p1` | a folha de comentários é um `role=dialog` chamado "Comentários · N"; `heading` não existe mais | roteiro |
+| link `/social?aba=News` e `Mais › noticia` | a News mudou de casa: o Social manda para a Imprensa (`/acervo?aba=News`, `replace`), de propósito | roteiro |
+| `post` e `presave-nova` ("1 voltar") | **defeito do app**: abrir pelo Criar empurra DUAS entradas e a 1ª volta não muda nada na tela | app → pendência |
+| `Mais › revista` | **defeito do app**: o item leva a `/acervo` sem aba e a Imprensa do Beta abre em News (na versão anterior, `/acervo` abria em Revistas) | app → pendência |
+
+Depois: **[Criar] 224/233 + 9 pendências, [Links diretos] 45/45, 0 falha.**
+A prova de que as asserções novas mordem: renomear `data-tela="novo-album"`
+na tela faz o roteiro dar **9 FALHAS limpas** (os 3 itens do álbum × 3
+larguras) e sair com código 1.
+
+### Pendências conhecidas (mecanismo novo do roteiro)
+
+Os 3 casos que são defeito do app saem como **PENDENTE**, não FALHA, com o
+motivo escrito na saída e na tabela; o código de saída volta a ser 0, então o
+roteiro serve de catraca de novo e uma falha nova aparece sozinha. A lista
+(`PENDENCIAS` no topo de `scripts/navegador/casca-beta.mjs`) **só pode
+encolher**: quando um passo dali volta a passar, o roteiro avisa para tirar o
+item ("PENDÊNCIAS QUE NÃO FALHARAM MAIS"). Nenhum dos três foi consertado —
+são decisão do dono:
+
+1. **Voltar que não volta** (`/social?novo=1` e `/empire-play/gestao-presave?aba=nova`
+   abertos pelo Criar): `history.length` vai de 2 a 4 e o texto da tela é
+   idêntico antes e depois da 1ª volta — o jogador aperta voltar e nada
+   acontece. Fere a regra "voltar = tela anterior" do `CLAUDE.md`.
+2. **Criar › Revista cai em News**: o destino (`src/lib/casca/criar.ts`) nunca
+   teve `?aba=revistas` — funcionava porque `/acervo` abria em Revistas; a
+   Imprensa do Beta abre em News. O vizinho "Entrevista" manda `?aba=entrevistas`.
+3. (As duas do item 1 contam como dois casos: `post` e `presave-nova`.)
