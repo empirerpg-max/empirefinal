@@ -184,7 +184,8 @@ test("semanas atrasadas vão uma por chamada, da mais antiga", async () => {
 
 test("bônus de 1º lugar no Twitter conta cada chart em que é #1, também como participação", async () => {
   await ligar();
-  for (const chart of ["SPOTIFY", "YOUTUBE"]) semana("2026-12-23", [["Ana - Y (feat. Zeca)", 100]], chart);
+  for (const chart of ["SPOTIFY", "YOUTUBE"])
+    semana("2026-12-23", [["Ana - Y (feat. Zeca)", 100]], chart);
   await rodar();
   // sem posts: fator 0,9
   const esperado = (forca: number) =>
