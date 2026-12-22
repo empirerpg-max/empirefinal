@@ -2377,39 +2377,53 @@ export async function processarFaixasDoAlbum(
 // Lista os álbuns já lançados na aba Albuns (planilha principal) — usado na
 // busca de "qual álbum substituir". Coluna G = "Artista - Título", B = ID do
 // tópico (chave), C = Capa, J = Encarte (URLs separadas por ", ").
+// Monta a lista de `meus-albuns` a partir das linhas cruas da aba Albuns (cabeçalho na 0).
+// `faixas` = quantas faixas a tracklist própria do álbum (M) tem, ou `null` quando ela não existe
+// (álbum antigo): "não sei" nunca vira 0, que se confundiria com "álbum vazio". A tela de
+// "Substituir nos Charts" usa isso pra mostrar "N faixas hoje" e numerar as novas a partir de N+1.
+// A coluna M já era lida nesta mesma resposta (`readValues("Albuns")` traz a linha inteira): o
+// número não custa NENHUMA leitura de planilha a mais.
+export function montarMeusAlbuns(rows: GoogleSheetRow[]) {
+  const albuns: {
+    topicId: string;
+    label: string;
+    artist: string;
+    title: string;
+    capaUrl: string;
+    encarte: string[];
+    faixas: number | null;
+  }[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    const label = (row[6] || "").trim(); // G
+    const topicId = (row[1] || "").trim(); // B
+    if (!label || !topicId) continue;
+    const sepIdx = label.indexOf(" - ");
+    const naTracklist = lerTracklistAlbum(row).length;
+    albuns.push({
+      topicId,
+      label,
+      artist: sepIdx >= 0 ? label.slice(0, sepIdx).trim() : label,
+      title: sepIdx >= 0 ? label.slice(sepIdx + 3).trim() : "",
+      capaUrl: (row[2] || "").trim(), // C
+      // Pra jogador poder ver/remover encarte já cadastrado antes de
+      // trocar — sem isso, "Substituir Álbum" só sabia UPLOADAR encarte
+      // novo, cego (nunca mostrava o que já existia nem dava pra tirar
+      // uma imagem específica sem trocar todas).
+      encarte: (row[9] || "")
+        .split(",")
+        .map((u: string) => u.trim())
+        .filter(Boolean), // J
+      faixas: naTracklist > 0 ? naTracklist : null, // M
+    });
+  }
+  return albuns;
+}
+
 export async function getMeusAlbunsController(): Promise<Response> {
   try {
     const rows = await googleSheetsService.principal.readValues("Albuns");
-    const albuns: {
-      topicId: string;
-      label: string;
-      artist: string;
-      title: string;
-      capaUrl: string;
-      encarte: string[];
-    }[] = [];
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      const label = (row[6] || "").trim(); // G
-      const topicId = (row[1] || "").trim(); // B
-      if (!label || !topicId) continue;
-      const sepIdx = label.indexOf(" - ");
-      albuns.push({
-        topicId,
-        label,
-        artist: sepIdx >= 0 ? label.slice(0, sepIdx).trim() : label,
-        title: sepIdx >= 0 ? label.slice(sepIdx + 3).trim() : "",
-        capaUrl: (row[2] || "").trim(), // C
-        // Pra jogador poder ver/remover encarte já cadastrado antes de
-        // trocar — sem isso, "Substituir Álbum" só sabia UPLOADAR encarte
-        // novo, cego (nunca mostrava o que já existia nem dava pra tirar
-        // uma imagem específica sem trocar todas).
-        encarte: (row[9] || "")
-          .split(",")
-          .map((u) => u.trim())
-          .filter(Boolean), // J
-      });
-    }
+    const albuns = montarMeusAlbuns(rows);
     return new Response(JSON.stringify({ success: true, data: albuns }), {
       status: 200,
       headers: { "Content-Type": "application/json" },

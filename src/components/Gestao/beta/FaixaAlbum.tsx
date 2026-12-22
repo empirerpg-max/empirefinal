@@ -62,11 +62,20 @@ type Props = {
   carregandoChart?: boolean;
   aoRecarregarChart?: () => void;
   artistasConhecidos?: string[];
+  /**
+   * O nome da faixa na TELA, quando ele não é "Faixa #<num>". O Substituir nos Charts manda
+   * "Nova faixa #13" num álbum que já tem 12 (ver `numeroNovaFaixa`), enquanto o `num` que vai ao
+   * servidor segue 1, 2, 3… Padrão: "Faixa #<num>", como no Registrar.
+   */
+  nomeVisivel?: string;
 };
 
 export function FaixaAlbum({
-  faixa, aoMudar, focoObrigatorio, musicasChart, erroChart, carregandoChart, aoRecarregarChart, artistasConhecidos = [],
+  faixa, aoMudar, focoObrigatorio, musicasChart, erroChart, carregandoChart, aoRecarregarChart, artistasConhecidos = [], nomeVisivel,
 }: Props) {
+  // Usado em TODO texto que a pessoa lê ou que o leitor de tela anuncia; `faixa.num` fica só para
+  // `data-faixa` e para o que vai ao servidor.
+  const nome = nomeVisivel ?? `Faixa #${faixa.num}`;
   const id = useId();
   const [aberto, setAberto] = useState<"single" | "musica" | null>(null);
   const participantes = faixa.participantes || [];
@@ -77,8 +86,8 @@ export function FaixaAlbum({
   const tipoSingle = faixa.tipoSingle || "TRACKLIST ALBUM";
   const tipoMusica = faixa.tipoMusica || "SOLO";
 
-  const botaoEditar = (qual: "single" | "musica", nome: string) => (
-    <button type="button" aria-label={`Editar ${nome} da faixa #${faixa.num}`} onClick={() => setAberto(qual)} className={BOTAO_SEC}>
+  const botaoEditar = (qual: "single" | "musica", campo: string) => (
+    <button type="button" aria-label={`Editar ${campo} da ${nome.toLowerCase()}`} onClick={() => setAberto(qual)} className={BOTAO_SEC}>
       <span className="min-w-0 truncate">Editar</span>
     </button>
   );
@@ -86,7 +95,7 @@ export function FaixaAlbum({
   return (
     <div data-faixa={faixa.num} data-lado={faixa.inedita ? "inedita" : "existente"} className="mx-4 min-w-0 space-y-3 rounded-2xl bg-superficie-1 p-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 text-[13px] font-bold text-destaque">Faixa #{faixa.num}</span>
+        <span className="min-w-0 text-[13px] font-bold text-destaque">{nome}</span>
         <button
           type="button"
           data-alternar
@@ -105,10 +114,10 @@ export function FaixaAlbum({
         <div className="min-w-0 space-y-3">
           <input
             type="text"
-            aria-label={`Título da faixa #${faixa.num}`}
+            aria-label={`Título da ${nome.toLowerCase()}`}
             value={faixa.titulo}
             onChange={(ev) => aoMudar({ titulo: ev.target.value })}
-            placeholder={`Título da faixa #${faixa.num}`}
+            placeholder={`Título da ${nome.toLowerCase()}`}
             className={CAMPO_EDITOR}
           />
 
@@ -120,7 +129,7 @@ export function FaixaAlbum({
           <div className="min-w-0 space-y-2">
             <input
               type="text"
-              aria-label={`Link do áudio da faixa #${faixa.num}`}
+              aria-label={`Link do áudio da ${nome.toLowerCase()}`}
               value={faixa.mediaUrl || ""}
               onChange={(ev) => aoMudar({ mediaUrl: ev.target.value })}
               placeholder="Link do Drive ou YouTube (áudio)"
@@ -153,7 +162,7 @@ export function FaixaAlbum({
             {participantes.map((p, i) => (
               <div key={i} className="flex min-w-0 items-center gap-2">
                 <CampoParticipante
-                  nome={`Participante #${i + 1} da faixa #${faixa.num}`}
+                  nome={`Participante #${i + 1} da ${nome.toLowerCase()}`}
                   valor={p}
                   extras={artistasConhecidos}
                   aoMudar={(v) => {
@@ -164,7 +173,7 @@ export function FaixaAlbum({
                 />
                 <button
                   type="button"
-                  aria-label={`Remover participante #${i + 1} da faixa #${faixa.num}`}
+                  aria-label={`Remover participante #${i + 1} da ${nome.toLowerCase()}`}
                   onClick={() => aoMudar({ participantes: participantes.filter((_, j) => j !== i) })}
                   className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
                 >
@@ -182,7 +191,7 @@ export function FaixaAlbum({
 
           <textarea
             rows={3}
-            aria-label={`Letra da faixa #${faixa.num}`}
+            aria-label={`Letra da ${nome.toLowerCase()}`}
             value={faixa.letra || ""}
             onChange={(ev) => aoMudar({ letra: ev.target.value })}
             placeholder="Letra da música (opcional)"
@@ -233,7 +242,7 @@ export function FaixaAlbum({
             <>
               <input
                 type="text"
-                aria-label={`Buscar música já lançada para a faixa #${faixa.num}`}
+                aria-label={`Buscar música já lançada para a ${nome.toLowerCase()}`}
                 value={faixa.buscaQuery || ""}
                 onChange={(ev) => aoMudar({ buscaQuery: ev.target.value })}
                 placeholder="Busque a música já lançada nos charts..."

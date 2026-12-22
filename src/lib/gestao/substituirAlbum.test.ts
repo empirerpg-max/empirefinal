@@ -8,6 +8,8 @@ import {
   mensagemSucessoSubstituicao,
   montarPayloadSubstituicao,
   montarResumoSubstituicao,
+  numeroNovaFaixa,
+  rotuloNovaFaixa,
   validarSubstituicao,
   type AlbumLancado,
   type FormularioSubstituicao,
@@ -194,4 +196,42 @@ test("focos: só faixas que exigem foco e têm foco, sempre com disco 1", () => 
     faixa({ num: 3, titulo: "C", foco: "US" }),
   ]);
   expect(r).toEqual([{ num: 1, disco: 1, titulo: "A", foco: "BR" }]);
+});
+
+// "N faixas hoje" e "Nova faixa #N+1": o número que a pessoa vê sai de `numeroNovaFaixa`, e o
+// `num` que vai ao servidor continua 1, 2, 3… (pedido do dono).
+test("numeroNovaFaixa soma o que o álbum já tem; sem tracklist conta do 1", () => {
+  expect(numeroNovaFaixa(1, 12)).toBe(13);
+  expect(numeroNovaFaixa(3, 12)).toBe(15);
+  expect(numeroNovaFaixa(1, null)).toBe(1);
+  expect(numeroNovaFaixa(1, undefined)).toBe(1);
+  expect(rotuloNovaFaixa(1, 12)).toBe("Nova faixa #13");
+  expect(rotuloNovaFaixa(2, null)).toBe("Nova faixa #2");
+});
+
+test("as frases de erro nomeiam a faixa pelo número que a tela mostra", () => {
+  const com12 = { ...album, faixas: 12 };
+  const f = (o: Partial<FaixaAlbum>) => form({ album: com12, faixas: [faixa(o)] });
+  expect(validarSubstituicao(f({ titulo: "" }))).toBe("Informe o título da nova faixa #13.");
+  expect(validarSubstituicao(f({ titulo: "", inedita: false }))).toBe("Selecione a música existente da nova faixa #13.");
+  expect(validarSubstituicao(f({ mediaUrl: "" }))).toBe(
+    "Informe o link do áudio (Drive ou YouTube) ou envie um arquivo pra nova faixa #13.",
+  );
+  // a segunda faixa nova de um álbum de 12 é a #14
+  expect(validarSubstituicao(form({ album: com12, faixas: [faixa(), faixa({ num: 2, titulo: "" })] }))).toBe(
+    "Informe o título da nova faixa #14.",
+  );
+  // sem tracklist conhecida, o texto é o de sempre
+  expect(validarSubstituicao(form({ album: { ...album, faixas: null }, faixas: [faixa({ titulo: "" })] }))).toBe(
+    "Informe o título da nova faixa #1.",
+  );
+});
+
+test("o número visível NÃO vaza para o payload: o servidor continua recebendo num 1, 2, 3…", () => {
+  const p = montarPayloadSubstituicao(
+    form({ album: { ...album, faixas: 12 }, faixas: [faixa(), faixa({ num: 2 })] }),
+    jogador,
+    "",
+  );
+  expect((p.novasFaixas as { num: number }[]).map((x) => x.num)).toEqual([1, 2]);
 });

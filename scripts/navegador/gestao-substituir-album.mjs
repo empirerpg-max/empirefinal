@@ -75,6 +75,28 @@ function dadosG4({ resposta = null } = {}) {
   } };
 }
 
+// ---- grupo 6: "N faixas hoje" e "Nova faixa #N+1" (pedido do dono) ----
+// `faixas` vem de `meus-albuns` (coluna M da aba Albuns, que a resposta já lia): 12 no primeiro
+// álbum, desconhecida (null) no segundo — "não sei" nunca vira 0.
+const ALBUNS_G6 = [
+  { topicId: 'g6-1', label: `${ARTISTA} - Doze Faixas`, artist: ARTISTA, title: 'Doze Faixas', capaUrl: '', encarte: [], faixas: 12 },
+  { topicId: 'g6-2', label: `${ARTISTA} - Álbum Antigo`, artist: ARTISTA, title: 'Álbum Antigo', capaUrl: '', encarte: [], faixas: null },
+];
+function dadosG6() {
+  const reg = { posts: [], uploads: 0 };
+  return { reg, mapa: {
+    ...BASE_DADOS,
+    '/api/user/me': { success: true, data: { artistName: ARTISTA, playerName: 'João', associatedArtists: [ARTISTA] } },
+    '/api/gestao/meus-albuns': { success: true, data: ALBUNS_G6 },
+    '/api/gestao/musicas-em-chart': { success: true, data: CHART_G4 },
+    '/api/gestao/upload': (req) => { reg.uploads += 1; return { success: true, data: { fileUrl: `https://drive/arq${reg.uploads}.jpg` } }; },
+    '/api/gestao/album/substituir': (req) => {
+      try { reg.posts.push(req.postDataJSON()); } catch { reg.posts.push(null); }
+      return { success: true, data: { codigosFaixasIneditas: [] } };
+    },
+  } };
+}
+
 // ---- grupo 5: conta quantas vezes cada leitura de planilha aconteceu ----
 function dadosG5() {
   const n = { chart: 0, albuns: 0, perfil: 0 };
@@ -420,8 +442,8 @@ async function grupo4(tema) {
     await tocar(page.getByRole('button', { name: 'Aumentar quantidade de faixas' }));
     await page.waitForTimeout(1200);
     const f1 = page.locator('[data-faixa="1"]');
-    await f1.getByRole('textbox', { name: 'Título da faixa #1' }).fill('Faixa Bonus');
-    await f1.getByRole('textbox', { name: 'Link do áudio da faixa #1' }).fill('https://youtu.be/x');
+    await f1.getByRole('textbox', { name: 'Título da nova faixa #1' }).fill('Faixa Bonus');
+    await f1.getByRole('textbox', { name: 'Link do áudio da nova faixa #1' }).fill('https://youtu.be/x');
     await tocar(page.getByRole('button', { name: 'Salvar Alterações' }));
     await salvarAgora(page);
     const c = reg.posts[0] || {};
@@ -458,8 +480,8 @@ async function grupo4(tema) {
     await tocar(page.getByRole('button', { name: 'Aumentar quantidade de faixas' }));
     await page.waitForTimeout(1200);
     const f1 = page.locator('[data-faixa="1"]');
-    await f1.getByRole('textbox', { name: 'Título da faixa #1' }).fill('Faixa Bonus');
-    await f1.getByRole('textbox', { name: 'Link do áudio da faixa #1' }).fill('https://youtu.be/x');
+    await f1.getByRole('textbox', { name: 'Título da nova faixa #1' }).fill('Faixa Bonus');
+    await f1.getByRole('textbox', { name: 'Link do áudio da nova faixa #1' }).fill('https://youtu.be/x');
     await tocar(page.getByRole('button', { name: 'Salvar Alterações' }));
     await salvarAgora(page);
     const al = (await page.getByRole('alert').allInnerTexts()).join(' | ');
@@ -548,12 +570,66 @@ async function grupo5(tema) {
   }
 }
 
+async function grupo6(tema) {
+  const mais = (page) => page.getByRole('button', { name: 'Aumentar quantidade de faixas' });
+  // 1) álbum de 12 faixas: a tela diz "12 faixas hoje" e numera as novas a partir da #13
+  {
+    const { reg, mapa } = dadosG6();
+    const { page, ctx } = await abrirSubstituir(tema, mapa);
+    await escolher(page, 'Doze Faixas');
+    await tocar(mais(page));
+    await tocar(mais(page));
+    await page.locator('[data-faixa="2"]').waitFor({ timeout: 8000 }).catch(() => {});
+    // O rótulo é caixa-alta por CSS, e o innerText vem transformado: compara sem diferenciar caixa.
+    const txt = await page.locator('[data-bloco="quantidade"]').innerText();
+    checar(/12 faixas hoje/i.test(txt), `${tema} o rótulo da quantidade diz quantas faixas o álbum tem hoje (${txt.replace(/\n+/g, ' ')})`);
+    const tela = await page.locator('[data-tela="novo-album"]').innerText();
+    checar(tela.includes('Nova faixa #13') && tela.includes('Nova faixa #14'), `${tema} as duas faixas novas são a #13 e a #14, não a #1 e a #2`);
+    // Pelo cartão, não pelo nome acessível: se o número regredir, isto vira FALHA em vez de estourar.
+    const ph = await page.locator('[data-faixa="1"] input[placeholder]').first().getAttribute('placeholder').catch(() => '');
+    checar(ph === 'Título da nova faixa #13', `${tema} o campo do título também diz #13, como o cabeçalho do cartão (veio "${ph}")`);
+    // título vazio: a validação barra antes da folha, e a frase usa o MESMO número do rótulo
+    await tocar(page.getByRole('button', { name: 'Salvar Alterações' }));
+    await page.waitForTimeout(700);
+    checar((await page.getByRole('dialog', { name: 'Confirmar alterações' }).count()) === 0, `${tema} faixa sem título: a folha NÃO abre`);
+    const al = await page.getByRole('alert').allInnerTexts();
+    checar(al.some((t) => t.includes('título da nova faixa #13')), `${tema} o erro de título vazio chama a faixa de "#13", não de "#1" (${al.join(' | ').slice(0, 80)})`);
+    checar(reg.posts.length === 0, `${tema} e nada foi salvo (${reg.posts.length} POST)`);
+    // preenchido, o POST manda num 1 e 2 — o número visível NÃO vaza para o servidor
+    for (const [i, link] of [[1, 'https://youtu.be/a'], [2, 'https://youtu.be/b']]) {
+      const cartao = page.locator(`[data-faixa="${i}"]`);
+      await cartao.locator('input[placeholder^="Título"]').first().fill(`Nova ${i}`);
+      await cartao.getByRole('textbox', { name: /^Link do áudio/ }).fill(link);
+    }
+    await tocar(page.getByRole('button', { name: 'Salvar Alterações' }));
+    await salvarAgora(page);
+    checar(reg.posts.length === 1, `${tema} com tudo preenchido, 1 POST (veio ${reg.posts.length})`);
+    const nums = (reg.posts[0]?.novasFaixas || []).map((x) => x.num);
+    checar(JSON.stringify(nums) === '[1,2]', `${tema} o corpo do POST manda num 1 e 2, NUNCA 13 e 14 (${JSON.stringify(nums)})`);
+    await ctx.close();
+  }
+  // 2) álbum sem tracklist conhecida: nenhum número inventado, rótulo de hoje
+  {
+    const { mapa } = dadosG6();
+    const { page, ctx } = await abrirSubstituir(tema, mapa);
+    await escolher(page, 'Álbum Antigo');
+    await tocar(mais(page));
+    await page.locator('[data-faixa="1"]').waitFor({ timeout: 8000 }).catch(() => {});
+    const txt = await page.locator('[data-bloco="quantidade"]').innerText();
+    checar(!/faixas hoje/.test(txt), `${tema} sem tracklist conhecida, a linha "N faixas hoje" não aparece (nada de número inventado)`);
+    const tela = await page.locator('[data-tela="novo-album"]').innerText();
+    checar(tela.includes('Nova faixa #1') && !tela.includes('Nova faixa #13'), `${tema} e a faixa nova é a "#1", como antes`);
+    await ctx.close();
+  }
+}
+
 for (const tema of TEMAS) {
   await grupo1(tema);
   await grupo2(tema);
   await grupo3(tema);
   await grupo4(tema);
   await grupo5(tema);
+  await grupo6(tema);
 }
 
 await browser.close();
