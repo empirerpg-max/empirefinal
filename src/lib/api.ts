@@ -488,9 +488,13 @@ export interface PerfilParaPrevia {
   curtidas: number;
   comentarios: number;
   reposts: number;
+  /** Base dos charts guardada no D1 e o fator social dela; null = sem linha (vale o piso). */
+  base: number | null;
+  fator: number | null;
 }
 export interface PesosSocialDados {
   pesos: { P: number; C: number; M: number; R: number };
+  chartsLigado: boolean;
   perfis: PerfilParaPrevia[];
 }
 async function socialPesosChamar(corpo?: unknown): Promise<PesosSocialDados> {
@@ -516,6 +520,7 @@ async function socialPesosChamar(corpo?: unknown): Promise<PesosSocialDados> {
 export const api = {
   socialPesos: () => socialPesosChamar(),
   salvarSocialPesos: (pesos: { P: number; C: number; M: number; R: number }) => socialPesosChamar(pesos),
+  salvarSeguidoresCharts: (chartsLigado: boolean) => socialPesosChamar({ chartsLigado }),
   betaEstado: () => betaChamar<EstadoBeta & { ok: true }>("estado"),
   betaEscolher: (c: { versao: Versao; motivo?: MotivoVolta; texto?: string; tela?: string; rota?: string }) =>
     betaChamar<{ ok: true; versao: Versao }>("escolha", c),

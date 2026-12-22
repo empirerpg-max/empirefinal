@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, Power } from "lucide-react";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/hooks/useJogador";
-import { api } from "@/lib/api";
+import { api, type PerfilParaPrevia } from "@/lib/api";
 import { opcoesConsulta } from "@/lib/consultas";
 import { formatarSeguidores, seguidoresDoPerfil, type Pesos } from "@/lib/social/seguidores";
+import { baseExibida, type Rede } from "@/lib/social/seguidoresCharts";
+import { cn } from "@/lib/utils";
 
 // Bloco do admin: pesos dos seguidores calculados do Empire Social (spec 5.6.6).
 // Seguidores = P·posts + C·curtidas + M·comentários + R·reposts. A prévia mostra, para um perfil real,
 // quanto ele tem hoje e quanto teria com os pesos digitados, ANTES de salvar.
+// Com "Seguidores pelos charts" ligado, a base dos charts soma por baixo (docs/social-seguidores.md).
 const CAMPOS: { id: keyof Pesos; rotulo: string }[] = [
   { id: "P", rotulo: "Por post" },
   { id: "C", rotulo: "Por curtida" },
@@ -17,6 +20,13 @@ const CAMPOS: { id: keyof Pesos; rotulo: string }[] = [
   { id: "R", rotulo: "Por repost" },
 ];
 const MAX_PESO = 100_000;
+const REDES: Record<string, Rede> = { instagram: "ig", tiktok: "tt", twitter: "tw" };
+
+/** A base que soma no número exibido, como no servidor: só com a chave ligada e em rede conhecida. */
+function baseDoPerfil(p: PerfilParaPrevia, ligado: boolean): number {
+  const rede = ligado ? REDES[p.rede.trim().toLowerCase()] : undefined;
+  return rede ? baseExibida(p.base, rede) : 0;
+}
 
 /** Texto digitado -> peso válido (0 a 100000), ou null. */
 function lerCampo(t: string): number | null {
@@ -65,6 +75,18 @@ export function BlocoPesosSeguidores() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const alternarCharts = useMutation({
+    mutationFn: (ligado: boolean) => api.salvarSeguidoresCharts(ligado),
+    onSuccess: (d) => {
+      qc.setQueryData(["social-pesos"], (antes: typeof q.data) =>
+        antes ? { ...antes, chartsLigado: d.chartsLigado } : antes,
+      );
+      qc.invalidateQueries({ queryKey: ["social"] });
+      toast.success(d.chartsLigado ? "Seguidores pelos charts ligado." : "Seguidores pelos charts desligado.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   if (!isAdmin) return null;
   if (q.isLoading || (!texto && !q.isError)) {
     return (
@@ -89,11 +111,35 @@ export function BlocoPesosSeguidores() {
   const valido = lidos.every((v) => v !== null);
   const novos: Pesos | null = valido ? { P: lidos[0]!, C: lidos[1]!, M: lidos[2]!, R: lidos[3]! } : null;
   const mudou = !!novos && CAMPOS.some((c) => novos[c.id] !== base[c.id]);
-  const antes = perfil ? seguidoresDoPerfil(perfil, base) : 0;
-  const depois = perfil && novos ? seguidoresDoPerfil(perfil, novos) : antes;
+  const ligado = q.data.chartsLigado;
+  const dosCharts = perfil ? baseDoPerfil(perfil, ligado) : 0;
+  const antes = perfil ? dosCharts + seguidoresDoPerfil(perfil, base) : 0;
+  const depois = perfil && novos ? dosCharts + seguidoresDoPerfil(perfil, novos) : antes;
+  const porBase = [...artistas].sort((a, b) => (b.base ?? -1) - (a.base ?? -1));
 
   return (
     <section className="mt-4" aria-label="Pesos dos seguidores">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={ligado}
+        disabled={alternarCharts.isPending}
+        onClick={() => alternarCharts.mutate(!ligado)}
+        className="mb-4 flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold">Seguidores pelos charts</span>
+          <span className="block break-words text-xs text-texto-secundario">
+            {ligado ? "Ligado" : "Desligado"}. Soma a base dos charts aos perfis de artista, em até 1 minuto.
+          </span>
+        </span>
+        {alternarCharts.isPending ? (
+          <Loader2 className="size-6 shrink-0 animate-spin text-texto-secundario" aria-hidden="true" />
+        ) : (
+          <Power className={cn("size-6 shrink-0", ligado ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
+        )}
+      </button>
+
       <h2 className="text-sm font-bold">Pesos dos seguidores do Social</h2>
       <p className="text-xs text-texto-secundario">
         Seguidores do artista = posts, curtidas, comentários e reposts, cada um vezes o peso abaixo. Vale para todos em até 1 minuto, sem publicar.
@@ -154,6 +200,37 @@ export function BlocoPesosSeguidores() {
         {salvar.isPending && <Loader2 className="size-4 shrink-0 animate-spin" />}
         <span className="truncate">Salvar pesos</span>
       </button>
+
+      <h2 className="mt-6 text-sm font-bold">Base dos charts por perfil</h2>
+      <p className="text-xs text-texto-secundario">
+        Sem base, o perfil começa em 50 mil. O fator é o ajuste pelas postagens no app.
+      </p>
+      <div className="mt-2 overflow-x-auto rounded-2xl bg-superficie-1">
+        <table className="w-full whitespace-nowrap text-sm">
+          <thead>
+            <tr className="text-xs text-texto-secundario">
+              <th scope="col" className="px-3 py-2 text-left font-bold">Perfil</th>
+              <th scope="col" className="px-3 py-2 text-right font-bold">Base dos charts</th>
+              <th scope="col" className="px-3 py-2 text-right font-bold">Fator</th>
+            </tr>
+          </thead>
+          <tbody>
+            {porBase.map((p) => (
+              <tr key={`${p.artista}|${p.rede}`} className="border-t border-linha">
+                <th scope="row" className="px-3 py-2 text-left font-normal">
+                  {p.artista} <span className="text-texto-secundario">({p.rede})</span>
+                </th>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  {p.base === null ? "—" : formatarSeguidores(p.base)}
+                </td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  {p.fator === null ? "—" : p.fator.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

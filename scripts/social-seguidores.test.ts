@@ -55,6 +55,7 @@ beforeEach(() => {
     delete: async (k: string) => void kv.delete(k),
   };
   invalidateCache("social:pesos");
+  invalidateCache("seguidores-charts-config");
   S._zerarCacheSocialParaTeste();
 });
 
@@ -199,4 +200,63 @@ test("admin: 'contadores' monta, aparece no status e é recusada (409) com a lei
   await S.definirLeituraSocialNoD1(true);
   S._zerarCacheSocialParaTeste();
   expect((await adminMigrarSocialD1Controller(req, "contadores")).status).toBe(409);
+});
+
+type Previa = {
+  success: boolean;
+  data: {
+    chartsLigado: boolean;
+    pesos?: unknown;
+    perfis: { artista: string; base: number | null; fator: number | null }[];
+  };
+};
+const adminGet = async () =>
+  (await (
+    await adminSocialPesosController(new Request("http://x/api/admin/social-pesos"))
+  ).json()) as Previa;
+const adminPost = (corpo: unknown) =>
+  adminSocialPesosController(
+    new Request("http://x/api/admin/social-pesos", { method: "POST", body: JSON.stringify(corpo) }),
+  );
+
+test("admin: GET devolve chartsLigado desligado e, por perfil, base (ou null) e fator", async () => {
+  await ligarD1();
+  sqlite
+    .query(
+      "INSERT INTO social_seguidores_base (artista_norm, rede_norm, base, fator, atualizado_em) VALUES ('nova valente','instagram',1234567,1.05,'2026-12-16')",
+    )
+    .run();
+  const r = await adminGet();
+  expect(r.data.chartsLigado).toBe(false);
+  expect(r.data.perfis.find((p) => p.artista === "Nova Valente")).toMatchObject({
+    base: 1_234_567,
+    fator: 1.05,
+  });
+  expect(r.data.perfis.find((p) => p.artista === "Pitchfork")).toMatchObject({
+    base: null,
+    fator: null,
+  });
+});
+
+test("admin: POST chartsLigado liga e desliga; valor que não é booleano dá 400 e não grava", async () => {
+  await ligarD1();
+  for (const torto of ["sim", 1, null])
+    expect((await adminPost({ chartsLigado: torto })).status).toBe(400);
+  expect(kv.has("seguidores-charts-config")).toBe(false);
+  const liga = await adminPost({ chartsLigado: true });
+  expect(liga.status).toBe(200);
+  expect(((await liga.json()) as Previa).data.chartsLigado).toBe(true);
+  expect((await adminGet()).data.chartsLigado).toBe(true);
+  expect(kv.has("home-config")).toBe(false); // a chave não mexe nos pesos
+  expect((await adminPost({ chartsLigado: false })).status).toBe(200);
+  expect((await adminGet()).data.chartsLigado).toBe(false);
+});
+
+test("admin: salvar pesos não mexe na chave dos charts", async () => {
+  await ligarD1();
+  await adminPost({ chartsLigado: true });
+  expect((await adminPost({ P: 1, C: 2, M: 3, R: 4 })).status).toBe(200);
+  const r = await adminGet();
+  expect(r.data.chartsLigado).toBe(true);
+  expect(r.data.pesos).toEqual({ P: 1, C: 2, M: 3, R: 4 });
 });
