@@ -823,3 +823,84 @@ devolvendo `num` dá 3 FALHA(S) (rótulo, placeholder e frase de erro).
 - **A catraca `cor-sem-token` está gravada em 430 e o main mede 428** (medido
   também no main intocado, então não é desta frente): o arquivo gravado pede
   `--gravar`.
+
+---
+
+## As 48 falhas do `casca-beta` (22/12) — 39 eram do roteiro, 9 são do app
+
+O `casca-beta` vinha acusando **48 falhas em 912** (e o main intocado dava o
+mesmo número, com a mesma divisão: 36 em [Criar] e 12 em [Links diretos]), o
+que deixava qualquer falha NOVA invisível no meio delas. Triagem caso a caso,
+cada uma reproduzida no navegador antes de mexer — são 18 casos distintos
+(× 3 larguras em [Criar], × 2 em [Links diretos]):
+
+| Caso | Por quê | Quem estava errado |
+|---|---|---|
+| `musica`, `video`, 3× `album-*` ("tela certa"), links `?tab=musica` e `?tab=album&nome=` | `tituloForm` procura o `<h2>` da Gestão antiga; as telas novas não o desenham | roteiro → marca `data-tela` |
+| 3× `album-*` ("sem erro no console") e o link `?tab=album&nome=` | faltavam mocks: `/api/gestao/musicas-em-chart`, `/api/gestao/meus-albuns`, `/api/user/me` — sem eles a tela mostra, com razão, o erro de leitura | roteiro (dados) |
+| link `/empire-play/forum?tab=musicas&id=abc` | a tela nova lê o tópico por id (`/api/empire-play/forum/musicas/abc`), não a lista | roteiro (dados) |
+| link `/social?postId=p1` | a folha de comentários é um `role=dialog` chamado "Comentários · N"; `heading` não existe mais | roteiro |
+| link `/social?aba=News` e `Mais › noticia` | a News mudou de casa: o Social manda para a Imprensa (`/acervo?aba=News`, `replace`), de propósito | roteiro |
+| `post` e `presave-nova` ("1 voltar") | as duas telas abrem uma CAMADA (`?novo=1`, `?aba=nova`): a 1ª volta fecha só ela, a 2ª sai da tela | roteiro → `voltas: 2` (ver correção abaixo) |
+| `Mais › revista` | **defeito do app**: o item leva a `/acervo` sem aba e a Imprensa do Beta abre em News (na versão anterior, `/acervo` abria em Revistas) | app (consertado em 22/12) |
+
+Depois: **[Criar] 224/233 + 9 pendências, [Links diretos] 45/45, 0 falha.**
+A prova de que as asserções novas mordem: renomear `data-tela="novo-album"`
+na tela faz o roteiro dar **9 FALHAS limpas** (os 3 itens do álbum × 3
+larguras) e sair com código 1.
+
+### Correção do mesmo dia (22/12): uma das "pendências" era erro de medição
+
+Ao consertar as duas, a do voltar **não era defeito**. Eu tinha comparado só os
+90 primeiros caracteres do texto da tela — que são o cabeçalho, igual com a
+camada aberta ou fechada — e concluí que a 1ª volta não fazia nada. Medindo o
+texto inteiro: em `?aba=nova` o formulário "Nova campanha de pre-save" some e
+fica a lista ("Nenhuma campanha de pre-save ainda"); em `?novo=1` o composer
+("LANÇAR HYPE / SELECIONE ONDE O HYPE VAI ROLAR") some e fica o Feed. Ou seja,
+**a 1ª volta fecha a camada e a 2ª sai da tela** — exatamente a regra do
+`CLAUDE.md`, e o mesmo que o item "letra" já declarava com `voltas: 2`.
+
+Lição (vale para qualquer prova futura): **comparar texto por prefixo não prova
+que a tela não mudou.** O que entrou no lugar: os itens de camada ganharam
+`voltas: 2` e, melhor que contar voltas, um passo novo que **mede o passo do
+meio** — depois da 1ª volta, a camada tem de estar fechada E a URL tem de ser
+ainda a da tela (9 verificações novas: `post`, `presave-nova` e `letra` × 3
+larguras). Contar voltas sozinho não morde: duas voltas chegam ao início mesmo
+que a primeira não tenha feito nada. Mutação: pôr `voltas: 2` no "editar", que
+não tem camada, dá 6 FALHAS limpas.
+
+### O conserto do "Criar › Revista"
+
+Uma linha em `src/lib/casca/criar.ts`: o destino passou de `rota("/acervo")`
+para `rota("/acervo", { aba: "revistas" })`. O valor em minúsculo já era
+previsto (`ANTIGOS` em `src/lib/social/imprensa.ts`, feito justamente para os
+links antigos do Criar), e a versão anterior continua reconhecendo `revistas`
+como sempre. Travado por um teste que vale para os próximos itens também:
+**todo item do Criar que leva ao `/acervo` precisa dizer a aba**
+(`scripts/casca-criar.test.ts`); sem o conserto ele falha.
+
+### Pendências conhecidas (mecanismo novo do roteiro)
+
+Os 3 casos que são defeito do app saem como **PENDENTE**, não FALHA, com o
+motivo escrito na saída e na tabela; o código de saída volta a ser 0, então o
+roteiro serve de catraca de novo e uma falha nova aparece sozinha. A lista
+(`PENDENCIAS` no topo de `scripts/navegador/casca-beta.mjs`) **só pode
+encolher**: quando um passo dali volta a passar, o roteiro avisa para tirar o
+item ("PENDÊNCIAS QUE NÃO FALHARAM MAIS"). **Está vazia desde 22/12**, quando o
+dono mandou consertar os dois casos:
+
+1. ~~**Voltar que não volta**~~ — não era defeito (ver a correção acima): a
+   camada fecha na 1ª volta. O roteiro é que pedia uma volta só.
+2. **Criar › Revista cai em News** — consertado: o destino nunca teve
+   `?aba=revistas` (funcionava porque `/acervo` abria em Revistas na versão
+   anterior, e a Imprensa do Beta abre em News). O vizinho "Entrevista" já
+   mandava `?aba=entrevistas`.
+
+Depois dos dois: **[Criar] 242/242, 0 falha e 0 pendência** (9 verificações a
+mais que antes).
+
+### Pendência menor que ficou (não consertada, não pedida)
+
+Quando a camada fecha, o `?novo=1` e o `?aba=nova` **continuam na URL** — quem
+recarregar ou compartilhar esse endereço vê a camada abrir de novo. Não fere a
+regra do voltar (a volta já faz um passo visível só) e não foi tocado.
