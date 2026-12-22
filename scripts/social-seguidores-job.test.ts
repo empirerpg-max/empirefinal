@@ -6,6 +6,7 @@ import { CHARTS } from "../backend/src/services/chartsD1/tipos";
 import {
   PERDA,
   PERDA_SEM_POST,
+  ganhoDaRede,
   passoMensal,
   passoSemanal,
 } from "../src/lib/social/seguidoresCharts";
@@ -179,6 +180,17 @@ test("semanas atrasadas vão uma por chamada, da mais antiga", async () => {
   semana("2026-12-23", [["TED - A", 100]]);
   expect(await rodar()).toEqual({ feito: "aplicado", data: "2026-12-23" });
   expect(await rodar()).toEqual({ feito: "aplicado", data: "2026-12-30" });
+});
+
+test("bônus de 1º lugar no Twitter conta cada chart em que é #1, também como participação", async () => {
+  await ligar();
+  for (const chart of ["SPOTIFY", "YOUTUBE"]) semana("2026-12-23", [["Ana - Y (feat. Zeca)", 100]], chart);
+  await rodar();
+  // sem posts: fator 0,9
+  const esperado = (forca: number) =>
+    Math.round(passoSemanal(0, "tw", ganhoDaRede("tw", forca, forca, 2, "2026-12") * 0.9, 0));
+  expect(lerBase("ana", "twitter")).toBe(esperado(0.7));
+  expect(lerBase("zeca", "twitter")).toBe(esperado(0.3));
 });
 
 test("sem música na semana: só perda, com extra para quem tem perfil e não postou", async () => {

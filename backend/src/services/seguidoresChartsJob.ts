@@ -48,7 +48,8 @@ type Artista = {
   redesComPerfil: Set<Rede>;
   base: Partial<Record<Rede, number>>;
   porChart: Record<string, number>;
-  semanasEm1: number;
+  /** Charts em que é 1º na semana (principal ou feat): o mesmo bônus por música em #1 do retroativo. */
+  chartsEm1: Set<string>;
   social: Social;
 };
 type Passo = { feito: "nada" | "aplicado"; data?: string };
@@ -118,7 +119,7 @@ async function passo(): Promise<Passo> {
         redesComPerfil: new Set(),
         base: {},
         porChart: {},
-        semanasEm1: 0,
+        chartsEm1: new Set(),
         social: { posts: 0, curtidas: 0, comentarios: 0 },
       };
       artistas.set(chave, a);
@@ -166,7 +167,7 @@ async function passo(): Promise<Passo> {
     for (const [nome, parte] of fatiasDaMusica(creditos, fatia)) {
       const a = artista(nome);
       a.porChart[l.chart] = (a.porChart[l.chart] ?? 0) + parte;
-      if (l.pos === 1) a.semanasEm1 = 1;
+      if (l.pos === 1) a.chartsEm1.add(l.chart);
     }
   }
   for (const s of doApp) {
@@ -187,7 +188,7 @@ async function passo(): Promise<Passo> {
     const fator = fatorSocial(a.social.posts, a.social.curtidas, a.social.comentarios);
     for (const [rede, redeNorm] of REDES) {
       const extra = a.redesComPerfil.has(rede) && a.social.posts === 0 ? PERDA_SEM_POST : 0;
-      const ganho = ganhoDaRede(rede, forca, forcaYt, a.semanasEm1, mes) * fator;
+      const ganho = ganhoDaRede(rede, forca, forcaYt, a.chartsEm1.size, mes) * fator;
       const base = passoSemanal(a.base[rede] ?? 0, rede, ganho, extra);
       gravar.push([a.norm, redeNorm, Math.round(base), fator]);
     }
