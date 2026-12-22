@@ -31,8 +31,8 @@
 //  14. a prévia mostra a capa que a faixa já tem e, escolhido um arquivo, a nova; o link do áudio vem
 //      com o da faixa e aceita Drive/YouTube; o arquivo de áudio mostra o nome e pode ser tirado; nada
 //      passa de uma faixa para outra e escolher arquivo não envia nada;
-//  15. o envio (pelo "Lançar faixa" de verdade) mostra a barra com rótulo e número, some no fim e
-//      não reenvia a capa que a faixa já tem. O número que ANDA não se prova aqui (com a resposta
+//  15. o envio (pelo "Lançar faixa" de verdade) mostra a barra com rótulo e número, que some quando
+//      o envio acaba (medido no envio que falha, onde o passo 2 continua na tela), e não reenvia a capa que a faixa já tem. O número que ANDA não se prova aqui (com a resposta
 //      segurada o navegador não emite `upload.onprogress`): é do envioComProgresso.test.ts.
 //
 // E os extras, letra e botões do tópico:
@@ -678,14 +678,16 @@ for (const tema of ['escuro', 'claro']) {
       c.soltar.shift()?.();
       checar(await chegou(page, c.posts, 1) && c.posts[0].capaUrl === 'https://drive/musica-1' && c.posts[0].audioUrl === 'https://drive/musicaAudio-2',
         `o POST leva o link dos dois — ${JSON.stringify(c.posts[0])}`);
-      checar(await apareceu(recado(page, SUCESSO)) && (await page.locator(`${MARCA} [data-envio]`).count()) === 0, 'a barra some no fim');
+      checar(await apareceu(recado(page, SUCESSO)), 'e no fim diz que a faixa foi lançada');
     });
   }
   {
     const { c, antes, dados } = espiao();
     await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'sem arquivo novo', antes, dados }, async ({ page, checar }) => {
       await apareceu(linhas(page).first());
-      await escolher(page, 'Simples');
+      // Uma faixa que JÁ TEM capa e áudio; como TRACKLIST ALBUM, não pede foco.
+      await escolher(page, 'Completa');
+      await escolherOpcao(page, 'tipo de single', 'single', 'TRACKLIST ALBUM');
       await publicar(page);
       checar(await apareceu(recado(page, SUCESSO)) && c.posts.length === 1 && c.uploads.length === 0 && !('capaUrl' in c.posts[0]) && !('audioUrl' in c.posts[0]),
         `nada é enviado nem repetido: a capa e o áudio que a faixa já tem não vão de novo — ${c.uploads.length} envio(s), ${JSON.stringify(c.posts[0])}`);
