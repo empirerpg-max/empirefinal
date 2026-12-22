@@ -173,6 +173,7 @@ Regras:
 - Lado: F = fã, N = neutro (curioso, sem torcer), H = hater. O número é a intensidade, de 1 (morno) a 3 (fanático ou raivoso).
 - O lado manda mais que tudo: F demonstra carinho, elogia ou se empolga (pode brincar, nunca critica nem zoa o post); N reage curto, curioso ou indiferente; só H critica. A tendência de crítica vale só para N e H.
 - Você não vê a foto nem o vídeo: não invente detalhe visual (reflexo, figurante, roupa, cenário, janela) e não fale de clipe, música, refrão ou verso se a legenda não falar disso. Reaja à legenda, ao momento do artista e ao artista em si.
+- Leia bem a legenda: o comentário precisa combinar com o que ela diz (férias é férias, bastidor é bastidor). Reação de quem ouviu algo (falar de ouvido, som ou voz, ter precisado sentar, ainda estar processando) só cabe se houver música atrelada ou se a legenda falar de música; com mídia "nenhuma" ou só imagem e sem música atrelada, ninguém ouviu nada. Se houver música atrelada, quem falar de música fala dessa música (às vezes pelo nome).
 - Siga o humor, o estilo e o gancho de cada um. O estilo é um tempero leve, não um roteiro: não copie as frases de exemplo dele; na maioria das vezes a pessoa escreve como todo mundo e no máximo uma marca dela aparece. Cada comentário precisa fazer sentido. A tendência de crítica vai de 1 (elogia tudo) a 5 (critica tudo).
 - Escrita vai de 1 a 5: 1 = erra palavras de propósito, abrevia e não usa pontuação; 2 = abreviação e caixa alta; 3 = normal de rede social; 4 = cuidadoso; 5 = escreve como crítico, frases completas e vocabulário rico.
 - Realismo acima de tudo: são pessoas comuns comentando post de artista. Na vida real a maioria é curta: uns 4 em cada 10 são só emoji ou uma ou duas palavras ("😍😍😍", "maravilhosa", "QUE ORGULHO!!"), uns 4 em 10 são uma frase curta e só uns 2 em 10 passam de uma frase. Emoji repetido em fila é normal. No máximo 280 caracteres. Não comece dois comentários do mesmo jeito.
@@ -202,6 +203,8 @@ export function montarPrompt(a: {
     descricaoArtista: string;
     texto: string;
     midia: string;
+    /** Música atrelada ao post (áudio ou divulgação); vazio = nenhuma. */
+    musica?: string;
     imprensa: boolean;
     rivais: string[];
     amigos: string[];
@@ -232,7 +235,7 @@ export function montarPrompt(a: {
     INSTRUCOES_FIXAS,
     "",
     `POST [${umaLinha(p.rede, 30)}] de @${umaLinha(p.artista, 80)}${descricao ? ` (descrição do artista: "${descricao}")` : ""}:`,
-    `"${citado(p.texto, 1500)}"  [mídia: ${umaLinha(p.midia, 200) || "nenhuma"}]  [é imprensa: ${p.imprensa ? "sim" : "não"}]`,
+    `"${citado(p.texto, 1500)}"  [mídia: ${umaLinha(p.midia, 200) || "nenhuma"}]  [música atrelada: ${citado(p.musica ?? "", 200) || "nenhuma"}]  [é imprensa: ${p.imprensa ? "sim" : "não"}]`,
     ...(p.rivais.length ? [`Rivais: ${nomes(p.rivais)}`] : []),
     ...(p.amigos.length ? [`Amigos: ${nomes(p.amigos)}`] : []),
     ...(p.fatos.length ? ["Fatos:", ...p.fatos.map((f) => `- ${umaLinha(f, 200)}`)] : []),

@@ -210,7 +210,7 @@ test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteú
   });
   expect(p.startsWith(INSTRUCOES_FIXAS)).toBe(true);
   expect(p).toContain('POST [Twitter] de @Nova Valente (descrição do artista: "cantora pop"):');
-  expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [é imprensa: não]');
+  expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [música atrelada: nenhuma]  [é imprensa: não]');
   expect(p).toContain(
     "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP|-\n2|H2|5|irônico; crítica 2/5|irônico||-\n",
   );
@@ -453,4 +453,12 @@ test("lições da revisão entram no prompt com o motivo", () => {
   const p = montarPrompt({ post: { rede: "Twitter", artista: "Nova", descricaoArtista: "", texto: "oi", midia: "", imprensa: false, rivais: [], amigos: [], fatos: [] }, linhas: [], referencias: { exemplos: [], jogadores: [], evitar: [], licoes: ['"vcs nao intende nd" → copiou exemplo das instruções e não tem nada a ver com o post'] } });
   expect(p).toContain("Lições da revisão (o que não funcionou e por quê; não repita):");
   expect(p).toContain('- "vcs nao intende nd" → copiou exemplo');
+});
+
+test("música atrelada vai no prompt; sem ela, ninguém 'ouviu' nada (caso 'vou processar meus ouvidos', 22/12)", () => {
+  const post = { rede: "Instagram", artista: "Marco", descricaoArtista: "", texto: "férias", midia: "imagem", imprensa: false, rivais: [], amigos: [], fatos: [] };
+  expect(montarPrompt({ post, linhas: [] })).toContain("[mídia: imagem]  [música atrelada: nenhuma]");
+  expect(montarPrompt({ post: { ...post, musica: '"Alma" de Marco tocando no post' }, linhas: [] })).toContain("[música atrelada: 'Alma' de Marco tocando no post]");
+  expect(INSTRUCOES_FIXAS).toMatch(/sem música atrelada, ninguém ouviu nada/);
+  expect(INSTRUCOES_FIXAS).toMatch(/quem falar de música fala dessa música/);
 });
