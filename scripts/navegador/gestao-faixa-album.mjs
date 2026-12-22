@@ -4,7 +4,8 @@
 //   1. no Beta, /empire-play/gestao?acao=faixa-album abre a tela NOVA (e não o modal de hoje);
 //   2. na versão anterior, a mesma URL abre o modal de HOJE (a nova nem existe lá);
 //   3. no Beta, o resto continua como antes: ?tab=musica&acao=faixa-album é a Gestão de hoje na
-//      aba de música, ?acao=editar e ?acao=performance são a Gestão (que segue apagando o
+//      aba de música (e não `TelaNovaMusica`), que apaga o ?acao= para recarregar não reabrir o
+//      modal; ?acao=editar e ?acao=performance são a Gestão (que segue apagando o
 //      ?acao=), e sem ?acao= é o painel;
 //   4. a decisão NÃO troca de tela: a URL continua com ?acao=faixa-album e a marca continua lá
 //      1,5 s depois (aprendizado 58: decisão lida de uma URL que o próprio app apaga);
@@ -95,6 +96,12 @@ for (const tema of ['escuro', 'claro']) {
     checar(await apareceu(page.getByText('Objetivo no Chart').first()) && await apareceu(modalDeHoje(page)),
       'continua na tela de música de hoje');
     checar((await page.locator(MARCA).count()) === 0, 'nenhuma marca nova');
+    // Ali quem abre é um MODAL: o ?acao= tem de sair da URL, senão recarregar o reabre.
+    checar(await esperarSemAcao(page), 'o ?acao= sai da URL');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const voltou = await apareceu(page.getByText('Objetivo no Chart').first());
+    await page.waitForTimeout(1500);
+    checar(voltou && (await modalDeHoje(page).count()) === 0, 'recarregar não reabre o modal');
   });
 
   for (const acao of ['editar', 'performance']) {

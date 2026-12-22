@@ -56,9 +56,10 @@ function EmpirePlayGestao() {
   // tenta de novo quando ela fechar (o fechamento sempre assenta num popstate).
   // Exceção: o apagamento existe para MODAL (recarregar não pode reabri-lo). Ação com tela própria
   // (`ACOES_TELA_PROPRIA`, hoje a faixa de álbum) não é modal: o `?acao=` fica, a decisão da tela
-  // continua saindo da URL e recarregar reabre a tela.
+  // continua saindo da URL e recarregar reabre a tela. Só sem `?tab=`, a mesma forma da decisão em
+  // `telaNovaDoCaso`: com `tab`, quem abre é o modal da Gestão de hoje, e o `?acao=` tem de sair.
   useEffect(() => {
-    if (!beta || !acao || acaoTemTelaPropria(acao)) return;
+    if (!beta || !acao || (!tab && acaoTemTelaPropria(acao))) return;
     let t: number | undefined;
     const tirar = () => {
       if (haCamadaAberta()) return false;
@@ -87,7 +88,7 @@ function EmpirePlayGestao() {
       window.clearTimeout(t);
       window.removeEventListener("popstate", aoVoltar);
     };
-  }, [beta, acao, entrada, router]);
+  }, [beta, tab, acao, entrada, router]);
 
   // Fase 8: no Beta, "Nova música" (entrega 1, 15/12), "Novo vídeo" (entrega 2, 16/12) e "Novo
   // álbum" (3a, 17/12: Registrar; 3b: Substituir) do Criar abrem as telas NOVAS. Álbum: qualquer
