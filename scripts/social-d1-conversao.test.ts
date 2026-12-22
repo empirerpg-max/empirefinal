@@ -79,6 +79,6 @@ test("daLinhaDaNews segue as colunas de hoje: D imagem, E autor, F data, G..J or
 
 test("as 7 tabelas do spec mais social_news e social_banner são declaradas com IF NOT EXISTS", () => {
   const tabelas = SOCIAL_CREATE_STATEMENTS.filter((s) => /CREATE TABLE/.test(s));
-  expect(tabelas).toHaveLength(15); // + social_repost_marca (Task 11) + social_npc_post e 4 de NPC (comentários automáticos)
+  expect(tabelas).toHaveLength(16); // + social_repost_marca (Task 11), social_npc_post, 4 de NPC (elenco, relação, fila, comentário) e social_npc_curtida
   for (const s of SOCIAL_CREATE_STATEMENTS) expect(s).toMatch(/IF NOT EXISTS/);
 });
