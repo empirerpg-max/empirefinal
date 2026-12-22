@@ -97,6 +97,12 @@ function situacao(usadas: number, teto: number): "ok" | "folga-baixa" | "esgotad
 }
 const chaveDoDia = (hojeUtc: string) => `ia-social-chamadas:${hojeUtc}`;
 
+/** Chamadas de IA já contadas no dia (para o painel do admin); sem KV, 0. */
+export async function chamadasDoDia(hojeUtc: string): Promise<number> {
+  const kv = global_().__FLAGS_KV__ as KvLike | undefined;
+  return Number(await kv?.get(chaveDoDia(hojeUtc))) || 0;
+}
+
 /** Como está o orçamento do dia, sem contar chamada: o cron olha antes de escolher o que processar. */
 export async function estadoDoOrcamento(hojeUtc: string): Promise<"ok" | "folga-baixa" | "esgotado"> {
   const kv = global_().__FLAGS_KV__ as KvLike | undefined;
@@ -112,7 +118,7 @@ export async function estadoDoOrcamento(hojeUtc: string): Promise<"ok" | "folga-
 /**
  * Conta uma chamada de IA no dia (chave KV `ia-social-chamadas:<AAAA-MM-DD>`). "folga-baixa" a partir de
  * 90% de `chamadasDiaMax`; no teto, "esgotado" sem contar. Sem como contar (KV fora), também "esgotado":
- * melhor a fila esperar do que estourar a cota. Só o cron chama, um item por vez.
+ * melhor a fila esperar do que estourar a cota. Chamam o cron (um item por vez) e o "gerar lote" do admin.
  */
 export async function reservarChamada(hojeUtc: string): Promise<"ok" | "folga-baixa" | "esgotado"> {
   const kv = global_().__FLAGS_KV__ as KvLike | undefined;

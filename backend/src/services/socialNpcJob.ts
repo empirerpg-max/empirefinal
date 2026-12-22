@@ -91,10 +91,10 @@ async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<stri
 }
 
 /**
- * Nomes de jogadores reais (quem comentou no Social e quem esteve na sala da TV), que o filtro
- * barra. Nome de perfil (artista ou mídia) é liberado (spec §14). Uma leitura só.
+ * Nomes conhecidos do Social numa leitura só: quem comentou e quem esteve na sala da TV (`perfil: 0`,
+ * jogadores) e os perfis de artista ou mídia (`perfil: 1`). O admin do elenco usa a mesma fonte.
  */
-async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
+export async function lerNomesDoSocial(d: D1DatabaseLike): Promise<{ nome: string; perfil: number }[]> {
   const autores = "SELECT DISTINCT autor AS nome, 0 AS perfil FROM social_comentario WHERE autor <> ''";
   const perfis = "SELECT artista AS nome, 1 AS perfil FROM social_perfil";
   const daTv = "SELECT DISTINCT nome, 0 AS perfil FROM tv_presenca WHERE nome <> ''";
@@ -107,6 +107,12 @@ async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
     if (!/no such table: tv_presenca/i.test(err instanceof Error ? err.message : String(err))) throw err;
     linhas = await ler(`${autores} UNION ALL ${perfis}`);
   }
+  return linhas;
+}
+
+/** Nomes de jogadores reais, que o filtro barra. Nome de perfil (artista ou mídia) é liberado (spec §14). */
+async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
+  const linhas = await lerNomesDoSocial(d);
   const liberados = new Set(linhas.filter((l) => l.perfil).map((l) => normalizeComparison(l.nome)));
   return linhas.filter((l) => !l.perfil && !liberados.has(normalizeComparison(l.nome))).map((l) => l.nome);
 }

@@ -119,6 +119,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     denuncias INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms)`,
+  // Só as linhas denunciadas entram: a aba Denúncias do admin não varre a tabela inteira.
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_denuncias ON social_comentario_npc(denuncias) WHERE denuncias > 0`,
   // Curtida do dono num comentário de NPC (spec §9): não conta para nada além do próprio comentário.
   `CREATE TABLE IF NOT EXISTS social_npc_curtida (
     comentario_id TEXT PRIMARY KEY,

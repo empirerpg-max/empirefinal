@@ -14,7 +14,7 @@ import {
 } from "../../../src/lib/social/npc/engajamento";
 import type { NpcPerfil } from "../../../src/lib/social/npc/geracao";
 
-const CHAVE_CONFIG = "ia-social-config";
+export const CHAVE_CONFIG = "ia-social-config";
 
 type KvLike = { get(k: string): Promise<string | null> };
 function kv(): KvLike | undefined {
@@ -24,7 +24,7 @@ function kv(): KvLike | undefined {
 const numPositivo = (v: unknown, padrao: number): number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : padrao;
 
-function curvaValida(v: unknown): [number, number][] | null {
+export function curvaValida(v: unknown): [number, number][] | null {
   if (!Array.isArray(v) || v.length < 2) return null;
   const pontos: [number, number][] = [];
   for (const p of v) {
@@ -103,7 +103,16 @@ const VALIDADE_ELENCO_S = 86_400;
 
 type LinhaNpcPerfil = Omit<NpcPerfil, "gosto_generos" | "ativo"> & { gosto_generos: string; ativo: number };
 
-function generos(json: string): string[] {
+/** Apaga o cache do elenco (toda escrita em `npc_perfil`). Sem `delete`, grava lista vazia, que conta como sem cache. */
+export async function invalidarElenco(): Promise<void> {
+  const cache = (globalThis as Record<string, unknown>).__FLAGS_KV__ as
+    | { delete?(k: string): Promise<void>; put?(k: string, v: string): Promise<void> }
+    | undefined;
+  if (cache?.delete) await cache.delete(CHAVE_ELENCO);
+  else await cache?.put?.(CHAVE_ELENCO, "[]");
+}
+
+export function generos(json: string): string[] {
   try {
     const v = JSON.parse(json);
     return Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];

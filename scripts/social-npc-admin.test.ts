@@ -1,0 +1,226 @@
+import { test, expect, mock, beforeEach, afterAll } from "bun:test";
+// Parte B (comentários de NPC), Task 10: rotas de admin do elenco, da fila, das denúncias e da configuração.
+// Uso: bash scripts/rodar-testes-isolados.sh scripts/social-npc-admin.test.ts
+import { instalarFakeD1 } from "./helpers/fakeD1";
+const R = new URL("../backend/src/", import.meta.url).pathname;
+mock.module(R + "google/service-account.ts", () => ({
+  getGoogleAccessToken: async () => "tok",
+  getDriveOAuthAccessToken: async () => "tok",
+  readRuntimeEnv: () => "",
+}));
+const { googleSheetsService } = await import(R + "services/googleSheetsService.ts");
+const { issueSessionToken, ADMIN_TG_ID } = await import(R + "services/sessionService.ts");
+const C = await import(R + "controllers/adminNpcController.ts");
+const S = await import(R + "services/socialDbService.ts");
+const N = await import(R + "services/socialNpcDb.ts");
+const { handleEmpireApiRoutes } = await import(R + "routes/api.ts");
+
+const g = globalThis as Record<string, unknown>;
+const antes = { kv: g.__FLAGS_KV__, db: g.__CATALOGO_DB__, ai: g.__AI__ };
+const origLer = googleSheetsService.usuarios.readValues;
+afterAll(() => {
+  g.__FLAGS_KV__ = antes.kv;
+  g.__CATALOGO_DB__ = antes.db;
+  g.__AI__ = antes.ai;
+  googleSheetsService.usuarios.readValues = origLer;
+});
+
+let sqlite: ReturnType<typeof instalarFakeD1>;
+let kv: Map<string, string>;
+let admin: string;
+let jogador: string;
+let respostaIa: string;
+let prompts: string[];
+
+beforeEach(async () => {
+  googleSheetsService.usuarios.readValues = (async () => []) as typeof origLer;
+  sqlite = instalarFakeD1();
+  S._zerarCacheSocialParaTeste();
+  await S.garantirTabelasSocial();
+  kv = new Map();
+  g.__FLAGS_KV__ = {
+    get: async (k: string) => kv.get(k) ?? null,
+    put: async (k: string, v: string) => void kv.set(k, v),
+    delete: async (k: string) => void kv.delete(k),
+  };
+  respostaIa = "";
+  prompts = [];
+  g.__AI__ = {
+    run: async (_m: string, e: { messages: { content: string }[] }) => {
+      prompts.push(e.messages[0]!.content);
+      return { response: respostaIa };
+    },
+  };
+  admin = await issueSessionToken("Admin", ADMIN_TG_ID);
+  jogador = await issueSessionToken("Jogador", "55555");
+});
+
+const req = (caminho: string, corpo?: unknown, token: string | null = admin) =>
+  new Request(`http://x${caminho}`, {
+    method: corpo === undefined ? "GET" : "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+  });
+const json = async (r: Response) => (await r.json()) as Record<string, any>;
+const npcNovo = {
+  nome: "Bia Taveira",
+  handle: "@biataveira",
+  foto_url: "",
+  estilo: "caixa baixa, zoeira",
+  escrita: 2,
+  humor: "engraçado",
+  verbosidade: 1,
+  atividade: 0.8,
+  gosto_generos: ["pop"],
+  bio: "de Recife",
+  ativo: true,
+};
+const salvar = async (npc: Record<string, unknown>) => json(await C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "salvar", npc })));
+const gerar = async () => C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "gerar" }));
+const nomes = () => (sqlite.query("SELECT nome FROM npc_perfil ORDER BY nome").all() as { nome: string }[]).map((r) => r.nome);
+
+const ROTAS: [string, unknown?][] = [
+  ["/api/admin/npc/elenco"],
+  ["/api/admin/npc/elenco", { acao: "gerar" }],
+  ["/api/admin/npc/elenco", { acao: "salvar", npc: npcNovo }],
+  ["/api/admin/npc/fila"],
+  ["/api/admin/npc/fila/reprocessar", { id: "post:p1" }],
+  ["/api/admin/npc/denuncias"],
+  ["/api/admin/npc/config"],
+  ["/api/admin/npc/config", { ligado: true }],
+];
+
+test("rotas recusam quem não é admin", async () => {
+  for (const [caminho, corpo] of ROTAS)
+    for (const token of [null, jogador]) {
+      const r = await handleEmpireApiRoutes(req(caminho, corpo, token));
+      expect([caminho, r?.status]).toEqual([caminho, 403]);
+    }
+  expect(kv.size).toBe(0);
+  expect(prompts).toEqual([]);
+  expect(nomes()).toEqual([]);
+  // e o admin passa por todas as de leitura
+  for (const [caminho, corpo] of ROTAS.filter(([, c]) => c === undefined))
+    expect((await handleEmpireApiRoutes(req(caminho, corpo)))?.status).toBe(200);
+});
+
+test("gerar lote rejeita nome igual a nome de jogador", async () => {
+  sqlite.query("INSERT INTO social_comentario (id, post_id, autor, texto, data, linha) VALUES ('c1', 'p1', 'João Pedro', 'oi', '', 2)").run();
+  sqlite.query("INSERT INTO social_perfil (artista, rede, handle, linha) VALUES ('Nova Valente', 'Twitter', '@novavalente', 2)").run();
+  respostaIa = [
+    "1|joao pedro|@jp.fa|gíria|pop|fã de pop",
+    "2|Nova Valente|@outra|seca|pop|x",
+    "3|Carla Nunes|@novavalente|seca|pop|x",
+    "4|Marina Lopes|@joaopedro|seca|pop|x",
+    "5|Duda Reis|@duda.reis|caixa alta|pop, funk|19 anos, Recife",
+    "6|Duda Reis|@duda2|seca|pop|repetida",
+    "linha quebrada",
+    "99|Fora Da Faixa|@fora|seca|pop|x",
+  ].join("\n");
+  const r = await json(await gerar());
+  expect(r.ok).toBe(true);
+  expect(r.criados).toBe(1);
+  expect(r.rejeitados).toBe(6); // a linha quebrada nem conta
+  expect(nomes()).toEqual(["Duda Reis"]);
+  const p = sqlite.query("SELECT handle, escrita, verbosidade, atividade, gosto_generos, ativo FROM npc_perfil").get() as any;
+  expect(p.handle).toBe("@duda.reis");
+  expect(p.escrita).toBeGreaterThanOrEqual(1);
+  expect(p.escrita).toBeLessThanOrEqual(5);
+  expect(p.atividade).toBeGreaterThanOrEqual(0.2);
+  expect(JSON.parse(p.gosto_generos)).toEqual(["pop", "funk"]);
+  expect(p.ativo).toBe(1);
+  // a distribuição vai explícita no pedido (5 níveis de escrita em 25 linhas), sem nome de jogador
+  expect(prompts[0]).toContain("escrita 1");
+  expect(prompts[0]).toContain("escrita 5");
+  expect(prompts[0]!.split("\n").filter((l) => /^\d+\) /.test(l))).toHaveLength(25);
+  expect(prompts[0]).not.toContain("João Pedro");
+  // conta no orçamento do dia
+  expect(kv.get(`ia-social-chamadas:${new Date().toISOString().slice(0, 10)}`)).toBe("1");
+});
+
+test("sem orçamento o lote não chama a IA", async () => {
+  kv.set("ia-social-config", JSON.stringify({ chamadasDiaMax: 0 }));
+  expect((await gerar()).status).toBe(429);
+  expect(prompts).toEqual([]);
+});
+
+test("editar NPC invalida o cache do elenco", async () => {
+  const criado = await salvar(npcNovo);
+  expect(criado.ok).toBe(true);
+  const primeiro = async () => (await N.elencoEmCache())[0]!;
+  expect((await primeiro()).nome).toBe("Bia Taveira");
+  expect(kv.has(N.CHAVE_ELENCO)).toBe(true);
+  expect((await salvar({ ...npcNovo, id: criado.id, nome: "Bia T." })).ok).toBe(true);
+  expect(kv.has(N.CHAVE_ELENCO)).toBe(false);
+  expect((await primeiro()).nome).toBe("Bia T.");
+  await json(await C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "ativar", id: criado.id, ativo: false })));
+  expect((await primeiro()).ativo).toBe(false);
+  await salvar({ ...npcNovo, nome: "Outra Pessoa", handle: "@outra" });
+  expect(await N.elencoEmCache()).toHaveLength(2);
+});
+
+test("salvar NPC valida campos, nomes e handle repetido", async () => {
+  sqlite.query("INSERT INTO social_perfil (artista, rede, handle, linha) VALUES ('Nova Valente', 'Twitter', '@nova', 2)").run();
+  const criado = await salvar(npcNovo);
+  const erra = async (npc: Record<string, unknown>) => expect([npc, (await salvar(npc)).ok]).toEqual([npc, false]);
+  await erra({ ...npcNovo, nome: "nova valente", handle: "@x1" });
+  await erra({ ...npcNovo, nome: "Outro Nome" }); // handle repetido
+  await erra({ ...npcNovo, nome: "Outro Nome", handle: "@x2", escrita: 9 });
+  await erra({ ...npcNovo, nome: "Outro Nome", handle: "@x3", foto_url: "javascript:alert(1)" });
+  await erra({ ...npcNovo, nome: "Outro Nome", handle: "@x4", admin: true });
+  await erra({ ...npcNovo, id: "npc_nao_existe", nome: "Outro Nome", handle: "@x5" });
+  expect((await salvar({ ...npcNovo, id: criado.id, bio: "nova bio" })).ok).toBe(true); // o próprio handle pode ficar
+  expect(nomes()).toEqual(["Bia Taveira"]);
+});
+
+test("config grava e lerConfigNpc devolve mesclado", async () => {
+  kv.set("ia-social-config", JSON.stringify({ chamadasDiaMax: 50, lixo: 1 }));
+  const mudar = (corpo: unknown) => C.adminNpcConfigController(req("/api/admin/npc/config", corpo));
+  const r = await json(await mudar({ ligado: true, probTreplica: 0.5 }));
+  expect(r.ok).toBe(true);
+  expect(r.config).toMatchObject({ ligado: true, chamadasDiaMax: 50, probTreplica: 0.5, postsPorRodada: 5 });
+  expect(await N.lerConfigNpc()).toEqual(r.config);
+  // só o que foi mexido fica gravado; chave desconhecida antiga sai
+  expect(JSON.parse(kv.get("ia-social-config")!)).toEqual({ chamadasDiaMax: 50, ligado: true, probTreplica: 0.5 });
+  const gravado = kv.get("ia-social-config");
+  for (const ruim of [{ GEMINI_API_KEY: "x" }, { ligado: "sim" }, { probTreplica: 2 }, { chamadasDiaMax: -1 }, { postsPorRodada: 1.5 }, { modelo: "a/b" }, { curvaTaxaCurtidas: [[1, 2]] }, {}]) {
+    expect([ruim, (await mudar(ruim)).status]).toEqual([ruim, 400]);
+  }
+  expect(kv.get("ia-social-config")).toBe(gravado!);
+  expect(JSON.stringify(await json(await C.adminNpcConfigController(req("/api/admin/npc/config"))))).not.toContain("GEMINI");
+});
+
+test("fila mostra pendentes, falhas e o contador do dia; reprocessar devolve à fila", async () => {
+  const hoje = new Date().toISOString().slice(0, 10);
+  kv.set(`ia-social-chamadas:${hoje}`, "7");
+  const por = sqlite.query("INSERT INTO ia_fila (id, tipo, ref, status, tentativas, criado_em_ms) VALUES (?, 'post', ?, ?, ?, 1000)");
+  por.run("post:a", "a", "falhou", 3);
+  por.run("post:b", "b", "pendente", 0);
+  por.run("post:c", "c", "feito", 0);
+  const r = await json(await C.adminNpcFilaController(req("/api/admin/npc/fila")));
+  expect(r.chamadasHoje).toBe(7);
+  expect(r.chamadasDiaMax).toBe(200);
+  expect(r.contagem).toEqual({ falhou: 1, pendente: 1, feito: 1 });
+  expect(r.itens.map((i: any) => i.id).sort()).toEqual(["post:a", "post:b"]);
+  const de = (id: string) => C.adminNpcReprocessarController(req("/api/admin/npc/fila/reprocessar", { id }));
+  expect((await de("post:c")).status).toBe(404); // feito não volta
+  expect((await de("post:a")).status).toBe(200);
+  const a = sqlite.query("SELECT status, tentativas, criado_em_ms FROM ia_fila WHERE id = 'post:a'").get() as any;
+  expect(a.status).toBe("pendente");
+  expect(a.tentativas).toBe(0);
+  expect(a.criado_em_ms).toBeGreaterThan(Date.now() - 60_000); // senão expiraria na hora
+});
+
+test("denúncias listam só comentários denunciados, os mais denunciados primeiro", async () => {
+  await salvar(npcNovo);
+  const id = (sqlite.query("SELECT id FROM npc_perfil").get() as { id: string }).id;
+  const por = sqlite.query("INSERT INTO social_comentario_npc (id, post_id, npc_id, texto, libera_em_ms, denuncias) VALUES (?, 'p', ?, ?, 0, ?)");
+  por.run("p:npc:1", id, "um", 1);
+  por.run("p:npc:2", id, "dois", 3);
+  por.run("p:npc:3", id, "nada", 0);
+  const r = await json(await C.adminNpcDenunciasController(req("/api/admin/npc/denuncias")));
+  expect(r.denuncias.map((d: any) => [d.texto, d.denuncias, d.nome, d.npcId])).toEqual([
+    ["dois", 3, "Bia Taveira", id],
+    ["um", 1, "Bia Taveira", id],
+  ]);
+});

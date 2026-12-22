@@ -245,6 +245,11 @@ function regexDeTermos(termos: string[]): RegExp | null {
   return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${termos.map(escaparRegex).join("|")})(?![\\p{L}\\p{N}_])`, "u");
 }
 
+/** Algum termo de `PALAVRAS_PROIBIDAS` (palavra inteira, sem acento)? */
+export function temPalavraProibida(texto: string): boolean {
+  return regexDeTermos(PALAVRAS_PROIBIDAS.map(norm))!.test(norm(texto));
+}
+
 /** Fica só com as linhas aprovadas por `manter`; `respA` acompanha as posições (alvo que saiu vira null). */
 export function manterLinhas(linhas: LinhaNpc[], manter: (l: LinhaNpc) => boolean): LinhaNpc[] {
   const novaPosicao = new Map<number, number>();

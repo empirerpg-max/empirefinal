@@ -209,7 +209,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                   return (
                     <div key={c.id ?? c.rowIndex ?? i} data-comentario="" className="flex min-w-0 gap-3 border-t border-linha py-3 first:border-t-0">
                       {abrirNpc ? (
-                        <button type="button" data-comentario-avatar="" aria-label={`Ver quem é ${c.autor}`} onClick={abrirNpc} className={`shrink-0 self-start ${CLASSE_TOQUE}`}>
+                        <button type="button" data-comentario-avatar="" aria-label={`Ver quem é ${c.autor}`} onClick={abrirNpc} className={`-my-px -mr-0.5 grid size-11 shrink-0 place-items-center self-start ${CLASSE_TOQUE}`}>
                           <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
                         </button>
                       ) : (
@@ -220,9 +220,9 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                       <div className="min-w-0 flex-1">
                         {npc ? (
                           <div className="flex min-w-0 items-start gap-1">
-                            <button type="button" data-comentario-nome="" onClick={abrirNpc} className={`min-w-0 flex-1 break-words px-1 text-left ${CLASSE_TOQUE}`}>
-                              <span className="text-[13px] font-extrabold leading-tight text-foreground">{c.autor}</span>{" "}
-                              <span className="text-[12px] font-bold text-texto-secundario">@{npc.handle.replace(/^@/, "")}</span>
+                            <button type="button" data-comentario-nome="" onClick={abrirNpc} className={`-mt-2 flex min-h-11 min-w-0 flex-1 flex-wrap content-center items-baseline gap-x-1 px-1 text-left ${CLASSE_TOQUE}`}>
+                              <span className="break-words text-[13px] font-extrabold leading-tight text-foreground">{c.autor}</span>
+                              <span className="break-all text-[12px] font-bold text-texto-secundario">@{npc.handle.replace(/^@/, "")}</span>
                             </button>
                             <button
                               type="button"

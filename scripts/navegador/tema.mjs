@@ -394,7 +394,9 @@ try {
           }
           const f = await foto(page);
           confere(claro ? ehClaro(f) : ehEscuro(f), `${nome}: tema aplicado`, f);
-          confere(erros.length === 0, `${nome}: nenhum erro de console`, erros);
+          // A foto quebrada de propósito dos dados da 4b devolve 404 (mesma exceção do tv-beta-auditoria.mjs).
+          const reais = erros.filter((e) => !/\/imagem-que-nao-existe\.png/.test(e));
+          confere(reais.length === 0, `${nome}: nenhum erro de console`, reais);
         } catch (e) {
           confere(false, `${nome}: abriu a tela`, String(e).slice(0, 200));
         } finally {

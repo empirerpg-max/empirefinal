@@ -249,6 +249,27 @@ export const TELAS_NOVAS = [
     await page.locator('[data-perfil-npc]').waitFor({ timeout: 6000 });
     await page.waitForTimeout(1000);
   } },
+  // Painel de admin dos NPCs (as quatro abas, o ⋯ e a folha de edição).
+  { nome: 'admin-npcs', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } },
+  ...[['fila', 'Fila da IA', 'Chamadas de IA hoje'], ['denuncias', 'Denúncias', 'não gostei nada desse clipe'], ['config', 'Configuração', 'Modelo do Gemini']].map(([id, aba, espera]) => ({ nome: `admin-npcs-${id}`, url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: aba, exact: true }).click();
+    await page.getByText(espera).first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(600);
+  } })),
+  { nome: 'admin-npcs-menu', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1000);
+  } },
+  { nome: 'admin-npcs-editar', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
+    await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Editar' }).click();
+    await page.getByRole('dialog', { name: 'Editar NPC' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'social-explorar', url: '/social', dados: 'explorar', abrirFolha: async (page) => {
     await page.locator('[data-explorar]').click();
     await page.locator('[role="dialog"][aria-label="Explorar"] [data-grade-explorar] [data-tile]').first().waitFor({ timeout: 6000 });
