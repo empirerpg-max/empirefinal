@@ -59,7 +59,16 @@ const MAX_HATERS_POR_NPC = 2;
 const TETO_FAS = 0.35;
 const HATERS_POR_FA = 0.4;
 
-const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+// Memorizado: os mesmos nomes de artista e gênero passam aqui milhares de vezes (o job tem pouca CPU).
+const NORMALIZADOS = new Map<string, string>();
+function norm(t: string): string {
+  let v = NORMALIZADOS.get(t);
+  if (v === undefined) {
+    v = t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+    NORMALIZADOS.set(t, v);
+  }
+  return v;
+}
 
 /** O mesmo gênero aparece escrito de vários jeitos ("Hip-Hop", "RAP/HIP-HOP", "Rock"...). */
 const APELIDOS_GENERO: Record<string, string> = {
@@ -73,9 +82,17 @@ const APELIDOS_GENERO: Record<string, string> = {
   latino: "latin",
 };
 
-function generosDe(textos: string[]): Set<string> {
-  const partes = textos.flatMap((t) => norm(t ?? "").split(/[/,;|]/));
-  return new Set(partes.map((p) => APELIDOS_GENERO[p.trim()] ?? p.trim()).filter(Boolean));
+/** Memorizado pela lista de gêneros (o conjunto devolvido só é lido, nunca alterado). */
+const GENEROS_LIDOS = new Map<string, ReadonlySet<string>>();
+function generosDe(textos: string[]): ReadonlySet<string> {
+  const chave = textos.join("\u0000");
+  let v = GENEROS_LIDOS.get(chave);
+  if (!v) {
+    const partes = textos.flatMap((t) => norm(t ?? "").split(/[/,;|]/));
+    v = new Set(partes.map((p) => APELIDOS_GENERO[p.trim()] ?? p.trim()).filter(Boolean));
+    GENEROS_LIDOS.set(chave, v);
+  }
+  return v;
 }
 
 function mulberry32(s: number): () => number {
@@ -133,7 +150,7 @@ const SEPARADOS = indice([
 
 interface Torcedor {
   npc: NpcElenco;
-  gostos: Set<string>;
+  gostos: ReadonlySet<string>;
   fas: Set<string>;
   haters: Set<string>;
 }
@@ -145,7 +162,10 @@ const torcedor = (npc: NpcElenco): Torcedor => ({
   haters: new Set(),
 });
 
-const combina = (t: Torcedor, generos: Set<string>) => [...generos].some((g) => t.gostos.has(g));
+function combina(t: Torcedor, generos: ReadonlySet<string>): boolean {
+  for (const g of generos) if (t.gostos.has(g)) return true;
+  return false;
+}
 
 /** Já é fã de alguém da lista? (chaves são nomes normalizados) */
 const faDeAlgum = (t: Torcedor, nomes: Map<string, number> | undefined) =>
@@ -407,11 +427,13 @@ export function torcidaParaNovoArtista(a: {
   );
   const todos = [...porId.values()].sort((x, y) => (x.npc.id < y.npc.id ? -1 : 1));
   const generos = generosDe([a.artista.genero]);
-  const preferencia = (t: Torcedor) =>
-    (!t.fas.size && !t.haters.size ? 2 : 0) + (combina(t, generos) ? 1 : 0);
+  // Calculada uma vez por NPC (no comparador da ordenação sairia caro).
+  const preferencia = new Map(
+    todos.map((t) => [t, (!t.fas.size && !t.haters.size ? 2 : 0) + (combina(t, generos) ? 1 : 0)]),
+  );
   // Ordenação estável: sorteia e depois agrupa por preferência.
   const emOrdem = (lista: Torcedor[], peso: (t: Torcedor) => number) =>
-    ordemPonderada(lista, peso, rnd).sort((x, y) => preferencia(y) - preferencia(x));
+    ordemPonderada(lista, peso, rnd).sort((x, y) => preferencia.get(y)! - preferencia.get(x)!);
 
   const cotaFas = cotaDeNovato(a.relacoes, a.artistas ?? [], a.artista.seguidores, todos.length);
   const cotaHaters = cotaDeHaters(cotaFas);

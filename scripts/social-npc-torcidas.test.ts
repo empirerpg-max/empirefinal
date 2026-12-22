@@ -250,3 +250,27 @@ test("mapa-torcidas.json gravado é o montarMapaTorcidas das entradas do projeto
   expect(MAPA_TORCIDAS.length).toBeGreaterThan(500);
   expect(MAPA_TORCIDAS[0]).toMatchObject({ gancho: "" });
 });
+
+// Revisão final (22/12): o job do cron tem pouca CPU. Com o elenco real e o mapa inteiro, a torcida de
+// um artista novo precisa sair barata (aquecido; medido em ~1,3 ms, antes ~6 ms).
+test("torcidaParaNovoArtista com o elenco real e o mapa inteiro cabe no orçamento de CPU", async () => {
+  const { ELENCO } = await import("../src/lib/social/npc/elenco");
+  const { MAPA_TORCIDAS } = await import("../src/lib/social/npc/elenco/mapa");
+  const { SEMENTE_TORCIDAS } = await import("../src/lib/social/npc/torcidas");
+  const entrada = (await import("./dados/npc-artistas-mapa.json")).default;
+  const tempos: number[] = [];
+  for (let i = 0; i < 30; i++) {
+    const t0 = performance.now();
+    const novas = torcidaParaNovoArtista({
+      elenco: ELENCO,
+      relacoes: MAPA_TORCIDAS,
+      artista: { nome: `Estreante ${i}`, genero: "POP", seguidores: 30_000_000 },
+      artistas: entrada.artistas,
+      semente: SEMENTE_TORCIDAS,
+    });
+    tempos.push(performance.now() - t0);
+    expect(novas.length).toBeGreaterThan(0);
+  }
+  tempos.sort((x, y) => x - y);
+  expect(tempos[15]!).toBeLessThan(4);
+});
