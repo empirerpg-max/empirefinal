@@ -17,7 +17,7 @@
 - Nada de NPC vai para `fila_backup_planilha` (a planilha não conhece NPC).
 - No máximo **100** comentários de NPC por post. O primeiro sai no mínimo **2 min** depois da geração.
 - Curva de liberação: **40%** em 0–2 h, **30%** em 2–6 h, **20%** em 6–14 h, **10%** em 14–24 h. Silêncio de 2 h às 7 h (Brasília), com **70%** menos, e o que cai ali é empurrado para 7–9 h.
-- Pontos da curva de seguidores (padrão, configuráveis no KV): 0 → 5 · 1.000 → 15 · 10.000 → 35 · 100.000 → 60 · 1.000.000+ → 90, com interpolação em log10.
+- Engajamento parte dos seguidores (spec §6, revisto em 22/12): curva de taxa de curtidas (padrão, configurável no KV) 100 → 0,12 · 1.000 → 0,08 · 10.000 → 0,05 · 100.000 → 0,03 · 1.000.000+ → 0,015, interpolação em log10(x+1), presa nas pontas; `fator = 0.6 + impacto*0.08`; curtidas ≤ 25% dos seguidores; comentários = curtidas / razão (8–25), entre min(3, curtidas) e 100.
 - Proporção na opção "fãs e haters": **70% fã / 10% neutro / 20% hater**, com haters até **40%** se `polemico`.
 - Tréplica: probabilidade **0,35**, no máximo 1 por NPC por fio, só quando quem responde é o dono do artista, liberada **5–90 min** depois.
 - Fila: até **3** tentativas, depois `falhou`. Item com mais de **24 h** vira `expirado`.
@@ -49,28 +49,28 @@
 **Interfaces:**
 - Produces:
   - `type ModoNpc = "nenhum" | "fa" | "fa_hater"`
-  - `interface ConfigNpc { ligado: boolean; curvaSeguidores: [number, number][]; chamadasDiaMax: number; postsPorRodada: number; probTreplica: number; modelo: string }` e `CONFIG_NPC_PADRAO: ConfigNpc` (`chamadasDiaMax: 200`, `postsPorRodada: 5`, `probTreplica: 0.35`, `modelo: "gemini-flash-lite-latest"`, `ligado: false`)
-  - `baseDeSeguidores(seguidores: number, curva: [number, number][]): number`, de 0 a 100
-  - `metaEngajamento(a: { base: number; impacto: number; sorte: number; sorteLikes: number }): { comentarios: number; curtidas: number }`. Fórmula do spec §6: `fator = 0.4 + impacto*0.12`, comentários limitados entre 3 e 100, curtidas = `comentarios * sorteLikes * (impacto >= 7 ? 1.5 : 1)` arredondado
-  - `tetoPedido(base: number): number` = `min(100, round(base*1.3)+10)`
+  - `interface ConfigNpc { ligado: boolean; curvaTaxaCurtidas: [number, number][]; chamadasDiaMax: number; postsPorRodada: number; probTreplica: number; modelo: string }` e `CONFIG_NPC_PADRAO: ConfigNpc` (`chamadasDiaMax: 200`, `postsPorRodada: 5`, `probTreplica: 0.35`, `modelo: "gemini-flash-lite-latest"`, `ligado: false`)
+  - `taxaDeCurtidas(seguidores: number, curva: [number, number][]): number` (fração, sem arredondar)
+  - `metaEngajamento(a: { seguidores: number; taxa: number; impacto: number; sorte: number; razaoComentarios: number }): { comentarios: number; curtidas: number }` (fórmula do spec §6)
+  - `tetoPedido(seguidores: number, taxa: number): number` = comentários da meta com `impacto: 10, sorte: 1.3, razaoComentarios: 8`
   - `fracaoCurtidas(msDesdeGeracao: number): number`, de 0 a 1, contínua e não decrescente, que bate 0,40 em 2 h, 0,70 em 6 h, 0,90 em 14 h e 1 em 24 h
   - `curtidasNpcVisiveis(total: number, geradoEmMs: number, agoraMs: number): number`
 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-test("curva de seguidores nos pontos do spec", () => {
-  const c = CONFIG_NPC_PADRAO.curvaSeguidores;
-  expect(baseDeSeguidores(0, c)).toBe(5);
-  expect(baseDeSeguidores(10_000, c)).toBe(35);
-  expect(baseDeSeguidores(5_000_000, c)).toBe(90);
-  expect(baseDeSeguidores(3_000, c)).toBeGreaterThan(15);
-  expect(baseDeSeguidores(3_000, c)).toBeLessThan(35);
+test("taxa de curtidas nos pontos do spec", () => {
+  const c = CONFIG_NPC_PADRAO.curvaTaxaCurtidas;
+  expect(taxaDeCurtidas(1_000, c)).toBeCloseTo(0.08, 3);
+  expect(taxaDeCurtidas(10, c)).toBeCloseTo(0.12, 3);
+  expect(taxaDeCurtidas(5_000_000, c)).toBeCloseTo(0.015, 3);
 });
-test("meta: teto 100, piso 3, likes com bônus de impacto", () => {
-  expect(metaEngajamento({ base: 90, impacto: 10, sorte: 1.3, sorteLikes: 10 }).comentarios).toBe(100);
-  expect(metaEngajamento({ base: 5, impacto: 1, sorte: 0.7, sorteLikes: 8 }).comentarios).toBe(3);
-  expect(metaEngajamento({ base: 50, impacto: 7, sorte: 1, sorteLikes: 10 })).toEqual({ comentarios: 62, curtidas: 930 });
+test("meta parte dos seguidores", () => {
+  expect(metaEngajamento({ seguidores: 1_000, taxa: 0.08, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 80, comentarios: 8 });
+  expect(metaEngajamento({ seguidores: 120, taxa: 0.1168, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 14, comentarios: 3 });
+  expect(metaEngajamento({ seguidores: 1_000_000, taxa: 0.015, impacto: 10, sorte: 1.3, razaoComentarios: 8 }).comentarios).toBe(100);
+  expect(metaEngajamento({ seguidores: 100, taxa: 0.5, impacto: 5, sorte: 1, razaoComentarios: 10 }).curtidas).toBe(25);
+  expect(metaEngajamento({ seguidores: 0, taxa: 0.12, impacto: 5, sorte: 1, razaoComentarios: 10 })).toEqual({ curtidas: 0, comentarios: 0 });
 });
 test("fração de curtidas nos marcos e nas bordas", () => {
   const h = 3_600_000;
@@ -99,11 +99,11 @@ test("visíveis nunca passam do total nem ficam negativas", () => {
 - Test: `scripts/social-npc-post.test.ts` (usa `scripts/helpers/fakeD1.ts`)
 
 **Interfaces:**
-- Consumes: `ModoNpc`, `baseDeSeguidores`, `metaEngajamento`, `ConfigNpc`, `CONFIG_NPC_PADRAO` (Task 1).
+- Consumes: `ModoNpc`, `taxaDeCurtidas`, `metaEngajamento`, `ConfigNpc`, `CONFIG_NPC_PADRAO` (Task 1).
 - Produces:
   - Tabela: `social_npc_post(post_id TEXT PRIMARY KEY, modo TEXT NOT NULL, artista TEXT NOT NULL, rede TEXT NOT NULL, curtidas_total INTEGER NOT NULL DEFAULT 0, comentarios_total INTEGER NOT NULL DEFAULT 0, impacto INTEGER NOT NULL DEFAULT 5, gerado_em_ms INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID`
   - `lerConfigNpc(): Promise<ConfigNpc>` (KV `ia-social-config`, mesclado sobre `CONFIG_NPC_PADRAO`)
-  - `registrarNpcDoPost(a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number }): Promise<void>`: lê os seguidores do artista com `lerPerfilDoD1`, usa `impacto: 5` e sorte aleatória, e grava a linha. Com `modo="nenhum"`, ou com a config desligada, não grava nada.
+  - `registrarNpcDoPost(a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number }): Promise<void>`: lê os seguidores do artista com `lerPerfilDoD1`, usa `impacto: 5`, `sorte` aleatória em [0,7; 1,3] e `razaoComentarios` aleatória em [8; 25], e grava a linha. Com `modo="nenhum"`, ou com a config desligada, não grava nada.
   - `PostSocialApi.npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number }`, preenchido por `LEFT JOIN social_npc_post` em `lerPostsDoD1`
   - Payload do post aceita `npc_modo?: ModoNpc` e `npc_artista?: string`. O artista é o `autor`, ou `npc_artista` quando o perfil é de mídia (`telegram_id === "Todos"`). Mídia sem `npc_artista` é forçada para `nenhum`.
 

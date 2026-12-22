@@ -166,21 +166,32 @@ vira história.
 
 ## 6. Quanto engajamento cada post recebe
 
-Calculado **uma vez**, quando o post é gerado.
+Calculado **uma vez**, quando o post é gerado. Revisto em 22/12 a pedido do
+dono: as curtidas partem dos **seguidores** do artista com uma **taxa de
+engajamento realista**, e os comentários saem das curtidas. Os seguidores já
+crescem com a interação real (`P·posts + C·curtidas + M·comentários +
+R·reposts`, `src/lib/social/seguidores.ts`): artista que posta e interage
+mais tem mais seguidores, e por isso recebe mais curtidas e comentários de
+NPC. Em produção (22/12), os perfis vão de 120 a ~12,5 mil seguidores, com
+média de ~1,25 mil.
 
 ```
-base       = curva(seguidores_do_artista)       // 0..100, ver abaixo
-impacto    = nota 1..10 que a própria IA dá ao post (na mesma chamada)
-fator      = 0.4 + impacto * 0.12               // 0.52 .. 1.6
+taxa       = curvaTaxa(seguidores)              // fração; ver abaixo
+impacto    = nota 1..10 da IA (Parte A, sem IA: 5)
+fator      = 0.6 + impacto * 0.08               // 0.68 .. 1.4 (5 → 1.0)
 sorte      = aleatório entre 0.7 e 1.3
-comentarios_npc = clamp(round(base * fator * sorte), 3, 100)
-curtidas_npc    = comentarios_npc * aleatório(8, 25) * (impacto >= 7 ? 1.5 : 1)
+curtidas_npc    = min(round(seguidores * taxa * fator * sorte), floor(seguidores * 0.25))
+razao      = aleatório entre 8 e 25             // curtidas por comentário
+comentarios_npc = clamp(round(curtidas_npc / razao), min(3, curtidas_npc), 100)
 ```
 
-- `curva(seguidores)`: logarítmica, para artista pequeno ter teto baixo e
-  artista enorme encostar em 100. Proposta de pontos:
-  0 seg → 5 · 1 mil → 15 · 10 mil → 35 · 100 mil → 60 · 1 mi+ → 90.
-  Os pontos ficam em configuração (KV) para ajustar sem deploy.
+- `curvaTaxa(seguidores)`: conta pequena engaja proporcionalmente mais, como
+  em rede real. Pontos (interpolação em log10, presos nas pontas):
+  100 → 12% · 1 mil → 8% · 10 mil → 5% · 100 mil → 3% · 1 mi+ → 1,5%.
+  Ficam no KV para ajustar sem deploy.
+- Exemplos com impacto 5 e sorte 1: 120 seguidores → ~14 curtidas e 3
+  comentários; 1.250 → ~96 curtidas e 4–12 comentários; 12,5 mil → ~600
+  curtidas e 24–76 comentários. Nunca mais curtidas que 25% dos seguidores.
 - **Seguidores de verdade** (do jogo) entram como entrada. A saída (curtidas e
   comentários de NPC) **nunca** volta para seguidores (anti-objetivo).
 - **Proporção fã/hater:**
@@ -191,10 +202,9 @@ curtidas_npc    = comentarios_npc * aleatório(8, 25) * (impacto >= 7 ? 1.5 : 1)
     haters para até 40%.
 - **Problema da chamada única:** a IA só sabe a nota depois de ler o post, mas
   o número de comentários depende da nota. Solução: **pedir sempre o teto
-  possível** para aquele artista (`base * 1.6 * 1.3`, limitado a 100) e, depois
-  da resposta, **guardar só os primeiros `comentarios_npc`**. Para economizar,
-  o teto pedido nunca passa de `round(base * 1.3) + 10`. Aceita-se que posts
-  de impacto muito alto fiquem um pouco abaixo do máximo teórico. Alternativa
+  possível** para aquele artista (a meta com `impacto` 10, `sorte` 1,3 e
+  `razao` 8, limitada a 100) e, depois da resposta, **guardar só os
+  primeiros `comentarios_npc`**. Alternativa
   que o construtor pode escolher: fazer a nota numa chamada minúscula separada
   (~150 tokens) antes da grande. Custa uma chamada a mais por post; só vale se
   o limite diário de chamadas estiver folgado.
