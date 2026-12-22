@@ -26,7 +26,7 @@ export const TIPOS_SINGLE_FAIXA: readonly string[] = [
   "INTERLUDE",
 ];
 
-const MAX_PARTICIPANTES = 5;
+export const MAX_PARTICIPANTES = 5;
 
 export type FaixaPendente = {
   musicaRowIndex: number;
@@ -54,6 +54,15 @@ export type FormularioFaixa = {
   audio: File | null;
   linkAudio: string;
 };
+
+/** Os campos do passo 2 ao escolher a faixa: o que ela já tem, ou os padrões do modal de hoje. */
+export function valoresDaFaixa(f: FaixaPendente) {
+  return {
+    tipoSingle: f.tipoSingleAtual || "LEAD SINGLE",
+    tipoMusica: f.tipoMusicaAtual || "SOLO",
+    participantes: f.participantes.length > 0 ? [...f.participantes] : [""],
+  };
+}
 
 function semAcento(s: string): string {
   return s

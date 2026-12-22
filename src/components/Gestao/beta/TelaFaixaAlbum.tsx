@@ -3,13 +3,20 @@
 // continua abrindo o modal de hoje (`LancarFaixaAlbumModal.tsx`, que não pode ser editado).
 // Ver `docs/superpowers/specs/2026-12-22-fase-8-faixa-album-4a-design.md`.
 //
+// As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`; esta tela não decide nada sozinha.
+//
 // Dois passos: escolher a faixa pendente e preencher o lançamento dela. O segundo é uma camada de
 // histórico própria, para o "voltar" do celular levar à lista.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
-import { BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Mensagem, Secao } from "@/components/Lancamento/beta/PecasEditor";
+import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
+import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
+import { BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, ListaOpcoes, Mensagem, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
+import { rotuloFoco } from "@/lib/focoMusica";
+import { MAX_PARTICIPANTES, TIPOS_MUSICA_FAIXA, TIPOS_SINGLE_FAIXA } from "@/lib/gestao/faixaAlbum";
 import { useFaixaAlbum, type EstadoFaixaAlbum } from "./useFaixaAlbum";
 
 const AVISO = "mx-4 break-words rounded-2xl bg-superficie-1 px-4 py-6 text-center text-[13px] text-texto-secundario";
@@ -55,8 +62,9 @@ function ListaDeFaixas({ e }: { e: EstadoFaixaAlbum }) {
           className="flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-2 text-left"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14.5px] font-bold leading-snug text-foreground">{f.titulo}</span>
-            <span className="block truncate text-[12px] text-texto-secundario">{f.album}</span>
+            {/* Por inteiro: duas faixas do mesmo álbum podem começar igual. */}
+            <span className="block break-words text-[14.5px] font-bold leading-snug text-foreground [overflow-wrap:anywhere]">{f.titulo}</span>
+            <span className="block break-words text-[12px] text-texto-secundario [overflow-wrap:anywhere]">{f.album}</span>
           </span>
           <span className="shrink-0 rounded-full bg-fundo-amarelo-500-15 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-texto-amarelo-400">
             Pendente
@@ -64,6 +72,119 @@ function ListaDeFaixas({ e }: { e: EstadoFaixaAlbum }) {
         </button>
       ))}
     </Grupo>
+  );
+}
+
+/**
+ * Um campo de participante. `ArtistaParticipanteInput` (da tela de hoje, importado sem
+ * alteração) não aceita `aria-label`; o nome acessível entra direto no <input> dele.
+ */
+function CampoParticipante({ numero, valor, extras, aoMudar }: { numero: number; valor: string; extras: string[]; aoMudar: (v: string) => void }) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const nome = `Artista participante #${numero}`;
+  useEffect(() => {
+    raiz.current?.querySelector("input")?.setAttribute("aria-label", nome);
+  });
+  return (
+    <div ref={raiz} className="min-w-0 flex-1">
+      <ArtistaParticipanteInput value={valor} onChange={aoMudar} placeholder={nome} extras={extras} className={CAMPO_EDITOR} />
+    </div>
+  );
+}
+
+type Qual = "single" | "musica" | "foco" | null;
+
+/** Passo 2: os tipos, o foco e quem participa da faixa escolhida. */
+function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
+  const [aberto, setAberto] = useState<Qual>(null);
+  // Chegou o foco salvo com a folha de escolher aberta: não há mais o que escolher.
+  useEffect(() => {
+    if (e.focoTravado) setAberto((a) => (a === "foco" ? null : a));
+  }, [e.focoTravado]);
+  const botao = (qual: Exclude<Qual, null>, nome: string) => (
+    <button type="button" aria-label={`Editar ${nome}`} onClick={() => setAberto(qual)} className={BOTAO_SEC}>
+      <span className="min-w-0 truncate">Editar</span>
+    </button>
+  );
+
+  return (
+    <>
+      <Secao titulo="O lançamento">
+        <Grupo>
+          <LinhaCampo rotulo="Tipo de single" valor={e.tipoSingle} acao={botao("single", "tipo de single")} />
+          <LinhaCampo rotulo="Tipo de música" valor={e.tipoMusica} acao={botao("musica", "tipo de música")} />
+          {e.tipoSingle !== "TRACKLIST ALBUM" &&
+            (e.focoTravado ? (
+              <LinhaCampo
+                rotulo="Foco do lançamento"
+                valor={
+                  <>
+                    {rotuloFoco(e.focoTravado)}
+                    <span className="block text-[12px] font-normal text-texto-secundario">Para alterar, fale com a administração.</span>
+                  </>
+                }
+              />
+            ) : (
+              <LinhaCampo rotulo="Foco do lançamento" valor={e.foco ? rotuloFoco(e.foco) : "escolher"} acao={botao("foco", "foco do lançamento")} />
+            ))}
+        </Grupo>
+      </Secao>
+
+      {e.tipoMusica !== "SOLO" && (
+        <Secao titulo="Participantes (feat)">
+          <div className="mx-4 min-w-0 space-y-3">
+            {e.participantes.map((p, i) => (
+              <div key={i} className="flex min-w-0 items-center gap-2">
+                <CampoParticipante numero={i + 2} valor={p} extras={e.artistasDoJogador} aoMudar={(v) => e.trocarParticipante(i, v)} />
+                {e.participantes.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Remover artista participante #${i + 2}`}
+                    onClick={() => e.tirarParticipante(i)}
+                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                  >
+                    <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
+            {e.participantes.length < MAX_PARTICIPANTES && (
+              <button type="button" onClick={e.adicionarParticipante} className={`${BOTAO_SEC} max-w-full`}>
+                <Plus className="size-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 truncate">Adicionar participante</span>
+              </button>
+            )}
+          </div>
+        </Secao>
+      )}
+
+      <Folha aberto={aberto === "single"} titulo="Tipo de single" aoFechar={() => setAberto(null)} movimento="beta">
+        {(fechar) => (
+          <div data-folha="single">
+            <ListaOpcoes opcoes={TIPOS_SINGLE_FAIXA} atual={e.tipoSingle} aoEscolher={(v) => { e.setTipoSingle(v); fechar(); }} />
+          </div>
+        )}
+      </Folha>
+
+      <Folha aberto={aberto === "musica"} titulo="Tipo de música" aoFechar={() => setAberto(null)} movimento="beta">
+        {(fechar) => (
+          <div data-folha="musica">
+            <ListaOpcoes opcoes={TIPOS_MUSICA_FAIXA} atual={e.tipoMusica} aoEscolher={(v) => { e.setTipoMusica(v); fechar(); }} />
+          </div>
+        )}
+      </Folha>
+
+      <Folha aberto={aberto === "foco"} titulo="Foco do lançamento" aoFechar={() => setAberto(null)} movimento="beta">
+        {(fechar) => (
+          <div data-folha="foco" className="space-y-3">
+            <FocoSelect value={e.foco} onChange={e.setFoco} obrigatorio className={CAMPO_EDITOR} />
+            <button type="button" onClick={() => fechar()} className={`${BOTAO_PRI} w-full min-w-0`}>
+              <span className="min-w-0 truncate">Pronto</span>
+            </button>
+          </div>
+        )}
+      </Folha>
+    </>
   );
 }
 
@@ -106,6 +227,7 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
               </button>
             </div>
           </Secao>
+          <Lancamento key={e.faixa.musicaRowIndex} e={e} />
         </div>
       ) : (
         <Secao titulo="Faixas pendentes">
@@ -128,22 +250,15 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
 
       <Folha aberto={escolhendoArtista} titulo="Artista" aoFechar={() => setEscolhendoArtista(false)} movimento="beta">
         {(fechar) => (
-          <div data-folha="artista" className="space-y-2">
-            {e.artistasDoJogador.map((a) => (
-              <button
-                key={a}
-                type="button"
-                data-opcao={a}
-                aria-pressed={a === e.artista}
-                onClick={() => {
-                  e.setArtista(a);
-                  fechar();
-                }}
-                className={`flex min-h-11 w-full min-w-0 items-center rounded-xl px-4 text-left text-[14px] font-bold ${a === e.artista ? "bg-destaque text-background" : "bg-folha-2 text-foreground"}`}
-              >
-                <span className="min-w-0 truncate">{a}</span>
-              </button>
-            ))}
+          <div data-folha="artista">
+            <ListaOpcoes
+              opcoes={e.artistasDoJogador}
+              atual={e.artista}
+              aoEscolher={(a) => {
+                e.setArtista(a);
+                fechar();
+              }}
+            />
           </div>
         )}
       </Folha>

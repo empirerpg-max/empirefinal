@@ -10,6 +10,8 @@ import {
   montarResumo,
   subirArquivosFaixa,
   validarFaixaAlbum,
+  valoresDaFaixa,
+  MAX_PARTICIPANTES,
   type FaixaPendente,
   type FormularioFaixa,
 } from "./faixaAlbum";
@@ -73,6 +75,18 @@ test("as 12 opções de tipo de single, na ordem do modal de hoje, TRACKLIST ALB
   expect([...TIPOS_SINGLE_FAIXA]).toEqual(listaDoModal("TIPOS_SINGLE_FAIXA"));
   expect(TIPOS_MUSICA_FAIXA).toBe(TIPOS_MUSICA);
   expect([...TIPOS_MUSICA_FAIXA]).toEqual(listaDoModal("TIPOS_MUSICA_FAIXA"));
+});
+
+test("valoresDaFaixa preenche com o que a faixa tem; sem nada, os padrões do modal de hoje", () => {
+  const cheia = faixa({ tipoSingleAtual: "REMIX", tipoMusicaAtual: "DUETO", participantes: ["Ed", "Ana"] });
+  expect(valoresDaFaixa(cheia)).toEqual({ tipoSingle: "REMIX", tipoMusica: "DUETO", participantes: ["Ed", "Ana"] });
+  // Cópia: mexer nos campos não pode alterar a faixa lida da lista.
+  expect(valoresDaFaixa(cheia).participantes).not.toBe(cheia.participantes);
+  expect(valoresDaFaixa(faixa())).toEqual({ tipoSingle: "LEAD SINGLE", tipoMusica: "SOLO", participantes: [""] });
+  expect(MODAL).toContain('setTipoSingle(f.tipoSingleAtual || "LEAD SINGLE")');
+  expect(MODAL).toContain('setTipoMusica(f.tipoMusicaAtual || "SOLO")');
+  expect(MODAL).toContain('setParticipantes(f.participantes.length > 0 ? f.participantes : [""])');
+  expect(MODAL).toContain(`participantes.length < ${MAX_PARTICIPANTES} &&`);
 });
 
 test("filtrarFaixas casa por título OU por álbum, sem acento e sem maiúscula", () => {

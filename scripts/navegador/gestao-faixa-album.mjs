@@ -22,6 +22,13 @@
 //   9. duas faixas de mesmo título são duas linhas, e a escolha guarda a linha da planilha certa;
 //      trocar de artista derruba a escolha; do passo 2, um voltar leva à lista e outro sai da tela.
 //
+// E o passo 2, preencher o lançamento (menos arquivos, letra e botões do tópico):
+//  10. escolher a faixa preenche tipo de single, tipo de música e participantes com o que ela já tem
+//      (e LEAD SINGLE / SOLO quando não tem), sem carregar nada da faixa escolhida antes;
+//  11. as folhas de tipo listam as 12 e as 4 opções, na ordem (lidas por `textContent`);
+//  12. TRACKLIST ALBUM esconde o foco; foco já salvo é texto, não campo;
+//  13. participantes só fora do SOLO, até 5, com "tirar" de 44 px.
+//
 // Roda nos dois temas: tela do Beta nasce nos dois.
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
 
@@ -52,11 +59,29 @@ const FAIXAS = {
   [OUTRO]: [faixa(30, 'Outra Canção', 'Disco do Outro')],
 };
 const URL_FAIXA = '/empire-play/gestao?acao=faixa-album';
+// As listas na ordem do modal de hoje, escritas aqui de novo de propósito: o roteiro não lê o código.
+const TIPOS_SINGLE = ['TRACKLIST ALBUM', 'LEAD SINGLE', 'PRÉ-ALBUM', 'AVULSO', 'PÓS-ALBUM', 'PÓS-ALBUM REMIX', 'SOUNDTRACK',
+  'PROMOCIONAL', 'REMIX', 'PRÉ-ALBUM REMIX', 'LEAD SINGLE REMIX', 'INTERLUDE'];
+const TIPOS_MUSICA = ['SOLO', 'PARCERIA', 'DUETO', 'CONJUNTO'];
+const TRAVADO = 'Para alterar, fale com a administração.';
 // Com faixas e com dois artistas vinculados (o seletor de artista só existe com mais de um).
 const DADOS_LISTA = {
   ...DADOS,
   '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: [ARTISTA, OUTRO] } },
   '/api/gestao/faixas-pendentes': (req) => ({ success: true, data: FAIXAS[new URL(req.url()).searchParams.get('artista')] ?? [] }),
+};
+// Passo 2: uma faixa com tudo preenchido, uma sem nada e uma com o foco já salvo (só ela tem Código único).
+const FAIXAS_PASSO2 = [
+  { ...faixa(41, 'Preenchida', 'Disco'), tipoSingleAtual: 'REMIX', tipoMusicaAtual: 'PARCERIA', participantes: ['Ed', 'Ana'] },
+  faixa(42, 'Vazia', 'Disco'),
+  { ...faixa(43, 'Com foco salvo', 'Disco'), codigoUnico: 'EMP042' },
+];
+const DADOS_PASSO2 = {
+  ...DADOS,
+  '/api/gestao/faixas-pendentes': { success: true, data: FAIXAS_PASSO2 },
+  '/api/musica-foco/paises': { success: true, paises: ['Brasil', 'Japão'] },
+  '/api/musica-foco': { success: true, foco: { pais: 'Japão', desde: '2026-12-01' }, travado: true },
+  '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Bia Kalli', foto: '' }, { nome: 'Dante Cruz', foto: '' }] },
 };
 const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
@@ -121,6 +146,31 @@ async function abrirPeloPainel(page) {
 /** Espera o ?acao= sair da URL (a Gestão aplicou o atalho); só então dá para conferir o que NÃO veio. */
 const esperarSemAcao = (page) =>
   page.waitForFunction(() => !new URLSearchParams(location.search).has('acao'), null, { timeout: 20000 }).then(() => true, () => false);
+
+/** O valor mostrado numa linha "rótulo · valor" do passo 2 (vazio se a linha não existe). */
+const linhaDoCampo = (page, rotulo) => page.locator(`${ESCOLHIDA} small:text-is("${rotulo}") + b`);
+const valorDe = async (page, rotulo) => ((await linhaDoCampo(page, rotulo).count()) ? (await linhaDoCampo(page, rotulo).textContent()).trim() : '');
+const editar = (page, nome) => page.getByRole('button', { name: `Editar ${nome}`, exact: true });
+const folhaDe = (page, qual) => page.locator(`[data-folha="${qual}"]`);
+async function escolherOpcao(page, nome, qual, opcao) {
+  await editar(page, nome).click();
+  await folhaDe(page, qual).locator(`[data-opcao="${opcao}"]`).click();
+  await sumiu(folhaDe(page, qual));
+}
+const campoParticipante = (page, n) => page.getByLabel(`Artista participante #${n}`, { exact: true });
+const camposParticipante = (page) => page.locator(`${ESCOLHIDA} input[aria-label^="Artista participante"]`);
+const tirar = (page, n) => page.getByRole('button', { name: `Remover artista participante #${n}`, exact: true });
+const valoresParticipantes = (page) => camposParticipante(page).evaluateAll((els) => els.map((el) => el.value));
+const adicionar = (page) => page.getByRole('button', { name: 'Adicionar participante' });
+async function escolher(page, titulo) {
+  await linhas(page).filter({ hasText: titulo }).click();
+  await apareceu(page.locator(ESCOLHIDA));
+}
+async function outraFaixa(page) {
+  await page.getByRole('button', { name: 'Escolher outra faixa' }).click();
+  await apareceu(linhas(page).first());
+  await page.waitForTimeout(500);
+}
 
 for (const tema of ['escuro', 'claro']) {
   await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'a tela nova' }, async ({ page, checar, pedidos }) => {
@@ -225,6 +275,171 @@ for (const tema of ['escuro', 'claro']) {
     checar(mesmaUrl(page), 'a URL continua a mesma');
     await page.goBack();
     checar(await sumiu(page.locator(MARCA)), `nenhuma entrada órfã: um voltar sai da tela — ${page.url()}`);
+  });
+
+  // Dois títulos longos com o mesmo começo: cortados com "…", as linhas ficariam iguais.
+  const LONGA = 'Uma canção de título comprido demais para caber numa linha só do celular';
+  const ALBUM_LONGO = 'Um álbum de nome também comprido demais para caber numa linha do celular';
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'título longo', dados: { ...DADOS,
+    '/api/gestao/faixas-pendentes': { success: true, data: [faixa(51, `${LONGA} (parte um)`, ALBUM_LONGO), faixa(52, `${LONGA} (parte dois)`, ALBUM_LONGO)] } } }, async ({ page, checar }) => {
+    await apareceu(linhas(page).first());
+    const cortes = await linhas(page).locator('span > span').evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+    checar(cortes.length === 4 && cortes.every((v) => v <= 0), `título e álbum aparecem por inteiro, sem "…" — sobra em px ${JSON.stringify(cortes)}`);
+  });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'o que a faixa já tem', dados: DADOS_PASSO2 }, async ({ page, checar, pedidos }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Preenchida');
+    const lidos = [await valorDe(page, 'Tipo de single'), await valorDe(page, 'Tipo de música')];
+    checar(lidos[0] === 'REMIX' && lidos[1] === 'PARCERIA', `traz os tipos da faixa — ${JSON.stringify(lidos)}`);
+    const ps = await valoresParticipantes(page);
+    checar(JSON.stringify(ps) === '["Ed","Ana"]', `e os participantes dela — ${JSON.stringify(ps)}`);
+    await outraFaixa(page);
+    await escolher(page, 'Vazia');
+    const vazios = [await valorDe(page, 'Tipo de single'), await valorDe(page, 'Tipo de música')];
+    checar(vazios[0] === 'LEAD SINGLE' && vazios[1] === 'SOLO', `faixa sem tipo: LEAD SINGLE e SOLO, sem herdar da anterior — ${JSON.stringify(vazios)}`);
+    checar((await camposParticipante(page).count()) === 0, 'no SOLO não há campo de participante');
+    await escolherOpcao(page, 'tipo de música', 'musica', 'DUETO');
+    const doNovo = await valoresParticipantes(page);
+    checar(JSON.stringify(doNovo) === '[""]', `e começa com um campo vazio — ${JSON.stringify(doNovo)}`);
+    checar(!pedidos.some((u) => /\/api\/musica-foco\?/.test(u)), 'faixa sem Código único não pede o foco salvo');
+
+    // O foco escolhido numa faixa não passa para a outra.
+    await editar(page, 'foco do lançamento').click();
+    await folhaDe(page, 'foco').locator('select').selectOption('Brasil');
+    await folhaDe(page, 'foco').getByRole('button', { name: 'Pronto' }).click();
+    await sumiu(folhaDe(page, 'foco'));
+    checar((await valorDe(page, 'Foco do lançamento')) === 'Brasil', 'o foco escolhido aparece na linha');
+    await outraFaixa(page);
+    await escolher(page, 'Preenchida');
+    checar((await valorDe(page, 'Foco do lançamento')) === 'escolher', `e não passa para outra faixa — "${await valorDe(page, 'Foco do lançamento')}"`);
+  });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'as folhas de tipo', dados: DADOS_PASSO2 }, async ({ page, checar }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Vazia');
+    for (const [nome, qual, rotulo, opcoes, atual] of [
+      ['tipo de single', 'single', 'Tipo de single', TIPOS_SINGLE, 'LEAD SINGLE'],
+      ['tipo de música', 'musica', 'Tipo de música', TIPOS_MUSICA, 'SOLO'],
+    ]) {
+      const botao = await alvos(editar(page, nome));
+      checar(botao.ok, `"Editar ${nome}" com alvo de 44 px — ${botao.caixas}`);
+      await editar(page, nome).click();
+      const folha = folhaDe(page, qual);
+      await apareceu(folha);
+      // `textContent`, nunca `innerText`: fora da tela o innerText volta vazio.
+      const lidas = await folha.locator('[data-opcao]').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+      checar(JSON.stringify(lidas) === JSON.stringify(opcoes), `a folha de ${nome} lista as ${opcoes.length} na ordem — ${JSON.stringify(lidas)}`);
+      const marcada = await folha.locator('[aria-pressed="true"]').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+      checar(JSON.stringify(marcada) === JSON.stringify([atual]), `com a atual marcada — ${JSON.stringify(marcada)}`);
+      const t = await alvos(folha.locator('[data-opcao]'));
+      checar(t.ok, `opções com alvo de 44 px — ${t.caixas}`);
+      await page.goBack();
+      checar(await sumiu(folha) && (await page.locator(ESCOLHIDA).count()) === 1, 'um voltar fecha só a folha');
+      await escolherOpcao(page, nome, qual, opcoes[2]);
+      checar((await valorDe(page, rotulo)) === opcoes[2], `escolher grava e fecha a folha — ${await valorDe(page, rotulo)}`);
+    }
+    await page.waitForTimeout(500);
+    await page.goBack();
+    checar(await sumiu(page.locator(ESCOLHIDA)) && await apareceu(linhas(page).first()), 'depois das folhas, um voltar volta à lista');
+  });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'o foco', dados: DADOS_PASSO2 }, async ({ page, checar, pedidos }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Vazia');
+    checar((await valorDe(page, 'Foco do lançamento')) === 'escolher', 'LEAD SINGLE mostra o foco, por escolher');
+    const t = await alvos(editar(page, 'foco do lançamento'));
+    checar(t.ok, `"Editar foco do lançamento" com alvo de 44 px — ${t.caixas}`);
+    await editar(page, 'foco do lançamento').click();
+    const folha = folhaDe(page, 'foco');
+    await apareceu(folha);
+    const ts = await alvos(folha.locator('select, button:has-text("Pronto")'));
+    checar(ts.ok, `campo e "Pronto" do foco com alvo de 44 px — ${ts.caixas}`);
+    await page.goBack();
+    checar(await sumiu(folha) && (await page.locator(ESCOLHIDA).count()) === 1, 'um voltar fecha só a folha do foco');
+
+    await escolherOpcao(page, 'tipo de single', 'single', 'TRACKLIST ALBUM');
+    checar((await linhaDoCampo(page, 'Foco do lançamento').count()) === 0 && (await editar(page, 'foco do lançamento').count()) === 0,
+      'TRACKLIST ALBUM esconde o foco');
+    await escolherOpcao(page, 'tipo de single', 'single', 'INTERLUDE');
+    checar((await linhaDoCampo(page, 'Foco do lançamento').count()) === 1, 'outro tipo mostra de novo');
+
+    await outraFaixa(page);
+    await escolher(page, 'Com foco salvo');
+    checar(await apareceu(page.getByText(TRAVADO)) && (await valorDe(page, 'Foco do lançamento')).includes('Japão'),
+      `foco salvo aparece como texto — "${await valorDe(page, 'Foco do lançamento')}"`);
+    checar((await editar(page, 'foco do lançamento').count()) === 0 && (await page.locator(`${ESCOLHIDA} select`).count()) === 0,
+      'sem campo e sem botão de editar');
+    checar(pedidos.some((u) => u.includes('/api/musica-foco?codigo=EMP042')), 'lê o foco pelo Código único da faixa');
+    await escolherOpcao(page, 'tipo de single', 'single', 'TRACKLIST ALBUM');
+    checar((await page.getByText(TRAVADO).count()) === 0, 'no TRACKLIST ALBUM o foco salvo também some');
+  });
+
+  // Leitura do foco lenta: segura a resposta e solta quando a tela já andou.
+  for (const caso of ['folha aberta', 'faixa trocada']) {
+    let soltar;
+    const preso = new Promise((ok) => { soltar = ok; });
+    const antes = (page) => page.route('**/api/musica-foco?*', async (rota) => { await preso; await rota.fallback(); });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: `foco atrasado, ${caso}`, antes, dados: DADOS_PASSO2 }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Com foco salvo');
+      const resposta = page.waitForResponse((r) => r.url().includes('/api/musica-foco?')).catch(() => null);
+      if (caso === 'folha aberta') {
+        await editar(page, 'foco do lançamento').click();
+        await apareceu(folhaDe(page, 'foco'));
+        soltar();
+        await resposta;
+        checar(await sumiu(folhaDe(page, 'foco')) && await apareceu(page.getByText(TRAVADO)) && (await page.locator(ESCOLHIDA).count()) === 1,
+          'chegado o foco salvo, a folha de escolher fecha e fica o texto');
+        await page.waitForTimeout(500);
+        await page.goBack();
+        checar(await sumiu(page.locator(ESCOLHIDA)) && await apareceu(linhas(page).first()) && mesmaUrl(page), 'sem entrada órfã: um voltar volta à lista');
+      } else {
+        await outraFaixa(page);
+        await escolher(page, 'Vazia');
+        soltar();
+        await resposta;
+        await page.waitForTimeout(800);
+        checar((await page.getByText(TRAVADO).count()) === 0 && (await valorDe(page, 'Foco do lançamento')) === 'escolher',
+          'o foco da faixa anterior não trava a de agora');
+      }
+    });
+  }
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'participantes', dados: DADOS_PASSO2 }, async ({ page, checar }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Vazia');
+    checar((await camposParticipante(page).count()) === 0 && (await adicionar(page).count()) === 0, 'no SOLO não há participantes');
+    await escolherOpcao(page, 'tipo de música', 'musica', 'CONJUNTO');
+    checar((await camposParticipante(page).count()) === 1 && (await tirar(page, 2).count()) === 0, 'um campo só, sem "tirar"');
+    const tc = await alvos(camposParticipante(page));
+    checar(tc.ok, `campo com alvo de 44 px — ${tc.caixas}`);
+    for (let n = 2; n <= 6; n++) {
+      await campoParticipante(page, n).fill(`Feat ${n}`);
+      // A lista de sugestões cobre o botão: fecha antes de clicar (clique de verdade).
+      await campoParticipante(page, n).press('Escape');
+      if (n < 6) await adicionar(page).click({ timeout: 5000 });
+      if (n === 2) {
+        const ta = await alvos(adicionar(page));
+        checar(ta.ok, `"Adicionar participante" com alvo de 44 px — ${ta.caixas}`);
+      }
+    }
+    checar((await camposParticipante(page).count()) === 5 && (await adicionar(page).count()) === 0, `vai até 5 e o botão some — ${await camposParticipante(page).count()}`);
+    const tt = await alvos(page.locator(`${ESCOLHIDA} button[aria-label^="Remover artista"]`));
+    checar(tt.ok, `"tirar" com alvo de 44 px — ${tt.caixas}`);
+    await tirar(page, 3).click();
+    const sobrou = await valoresParticipantes(page);
+    checar(JSON.stringify(sobrou) === '["Feat 2","Feat 4","Feat 5","Feat 6"]', `"tirar" tira o campo certo — ${JSON.stringify(sobrou)}`);
+    checar((await adicionar(page).count()) === 1, 'com 4, o botão volta');
+    await escolherOpcao(page, 'tipo de música', 'musica', 'SOLO');
+    checar((await camposParticipante(page).count()) === 0 && (await adicionar(page).count()) === 0, 'voltar para SOLO esconde');
+    await escolherOpcao(page, 'tipo de música', 'musica', 'PARCERIA');
+    checar(JSON.stringify(await valoresParticipantes(page)) === JSON.stringify(sobrou), 'e o que estava digitado continua lá ao sair do SOLO');
+    await campoParticipante(page, 2).fill('Bia');
+    const sugestao = page.locator(`${ESCOLHIDA} button:has-text("Bia Kalli")`);
+    checar(await apareceu(sugestao), 'o campo sugere artistas');
+    await sugestao.click();
+    checar((await campoParticipante(page, 2).inputValue()) === 'Bia Kalli', 'e a sugestão preenche o campo');
   });
 
   await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'vazio de verdade' }, async ({ page, checar }) => {

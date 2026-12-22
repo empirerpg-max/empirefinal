@@ -1,8 +1,9 @@
 // Estado da tela "Lançar faixa de álbum" do Beta (fase 8, entrega 4a): o artista, as faixas
-// pendentes dele e a faixa escolhida. As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`.
+// pendentes dele, a faixa escolhida e o que se preenche para lançá-la. As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`.
 import { useEffect, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
-import { filtrarFaixas, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
+import { lerFoco } from "@/lib/focoMusica";
+import { MAX_PARTICIPANTES, filtrarFaixas, valoresDaFaixa, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
 
 export type EstadoFaixaAlbum = {
   artista: string;
@@ -20,7 +21,20 @@ export type EstadoFaixaAlbum = {
   erroFaixas: boolean;
   recarregarFaixas: () => void;
   faixa: FaixaPendente | null;
+  /** Escolher uma faixa preenche os campos abaixo com o que ela já tem. */
   escolherFaixa: (f: FaixaPendente | null) => void;
+  tipoSingle: string;
+  setTipoSingle: (v: string) => void;
+  tipoMusica: string;
+  setTipoMusica: (v: string) => void;
+  foco: string;
+  setFoco: (v: string) => void;
+  /** País já salvo na faixa escolhida: só a administração altera. `null` se não há. */
+  focoTravado: string | null;
+  participantes: string[];
+  trocarParticipante: (i: number, v: string) => void;
+  adicionarParticipante: () => void;
+  tirarParticipante: (i: number) => void;
 };
 
 export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
@@ -29,7 +43,23 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   const [artista, setArtistaLido] = useState(artistaInicial ?? "");
   const [artistasDoJogador, setArtistasDoJogador] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
-  const [faixa, escolherFaixa] = useState<FaixaPendente | null>(null);
+  const [faixa, setFaixa] = useState<FaixaPendente | null>(null);
+  const [tipoSingle, setTipoSingle] = useState("");
+  const [tipoMusica, setTipoMusica] = useState("");
+  const [participantes, setParticipantes] = useState<string[]>([]);
+  const [foco, setFoco] = useState("");
+  // O foco salvo lido guarda de QUAL faixa é: resposta atrasada da anterior não trava a de agora.
+  const [focoLido, setFocoLido] = useState<{ faixa: FaixaPendente; pais: string } | null>(null);
+
+  const escolherFaixa = (f: FaixaPendente | null) => {
+    setFaixa(f);
+    if (!f) return;
+    const v = valoresDaFaixa(f);
+    setTipoSingle(v.tipoSingle);
+    setTipoMusica(v.tipoMusica);
+    setParticipantes(v.participantes);
+    setFoco("");
+  };
 
   // O perfil lido guarda de QUEM e de QUAL tentativa ele é. Derivado, e não um booleano: no primeiro
   // efeito ainda não há usuário, e um booleano desligado ali dava o perfil por lido durante a busca.
@@ -96,6 +126,16 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     };
   }, [artista, tentativaLista]);
 
+  useEffect(() => {
+    if (!faixa?.codigoUnico) return;
+    lerFoco(faixa.codigoUnico)
+      .then((r) => {
+        if (r.foco) setFocoLido({ faixa, pais: r.foco.pais });
+      })
+      // Sem a leitura o campo fica aberto, como na tela de hoje; quem decide na gravação é o servidor.
+      .catch((err) => console.error("Erro ao ler o foco:", err));
+  }, [faixa]);
+
   // Sem artista, quem pode ter falhado é o perfil; com artista, a tela depende só da lista.
   const erroFaixas = artista ? !!daVez?.erro : !!perfilDaVez?.erro;
 
@@ -119,5 +159,16 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     },
     faixa,
     escolherFaixa,
+    tipoSingle,
+    setTipoSingle,
+    tipoMusica,
+    setTipoMusica,
+    foco,
+    setFoco,
+    focoTravado: faixa && focoLido?.faixa === faixa ? focoLido.pais : null,
+    participantes,
+    trocarParticipante: (i, v) => setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p))),
+    adicionarParticipante: () => setParticipantes((lista) => (lista.length < MAX_PARTICIPANTES ? [...lista, ""] : lista)),
+    tirarParticipante: (i) => setParticipantes((lista) => lista.filter((_, idx) => idx !== i)),
   };
 }
