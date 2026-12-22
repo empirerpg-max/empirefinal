@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import { createFileRoute, useRouter, useRouterState } from "@tanstack/react-router";
 import { Gestao, type TabType } from "@/components/EmpirePlay/Gestao";
+import { TelaGestaoInicio } from "@/components/Gestao/beta/TelaGestaoInicio";
 import { TelaNovaMusica } from "@/components/Gestao/beta/TelaNovaMusica";
 import { TelaNovoVideo } from "@/components/Gestao/beta/TelaNovoVideo";
 import { TelaNovoAlbum } from "@/components/Gestao/beta/TelaNovoAlbum";
 import { atalhoGestao, buscaSemAcao, lerAcaoGestao, type AcaoGestao, type AtalhoGestao } from "@/lib/casca/criar";
+import { telaNovaDoCaso, travaAtalho, type TravaAtalho } from "@/lib/casca/telaGestao";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useBeta } from "@/hooks/useBeta";
 import { haCamadaAberta } from "@/hooks/useHistoryOverlay";
@@ -34,6 +36,12 @@ function EmpirePlayGestao() {
   // fecha os modais de atalho (Faixa de álbum / Performance).
   const atalho = useRef<AtalhoGestao | null>(null);
   atalho.current = atalhoGestao(atalho.current, { acao, carimbo, entrada, beta });
+  // Qual tela nova a URL pede, e a trava que impede a rota de trocar a Gestão por uma tela nova
+  // depois de o `?acao=` sair da URL (ver `lib/casca/telaGestao.ts`).
+  const telaPedida = telaNovaDoCaso({ beta, tab, acao });
+  const trava = useRef<TravaAtalho>(null);
+  trava.current = travaAtalho(trava.current, { beta, tela: telaPedida, acao, geracao: atalho.current.geracao, tab });
+  const telaNova = trava.current ? null : telaPedida;
 
   // Beta: assim que o atalho foi aplicado (modal aberto ou aba escolhida), o
   // ?acao= sai da URL atual: recarregar não reabre nada. Roda depois do
@@ -88,9 +96,13 @@ function EmpirePlayGestao() {
   // Continuam na Gestão de hoje: o painel de entrada (sem `tab`) e todo outro
   // `?acao=`, que é onde moram os modais dos atalhos do Criar (editar, faixa-album, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
   // Criar. A versão anterior nunca chega aqui.
-  if (beta && tab === "musica" && !acao) return <TelaNovaMusica artistaInicial={nome} />;
-  if (beta && tab === "video" && !acao) return <TelaNovoVideo artistaInicial={nome} />;
-  if (beta && tab === "album") {
+  // Painel de entrada (sem `tab` e sem `acao`): tela nova do Beta. A Gestão de hoje continua
+  // atendendo a versão anterior, todo `?acao=` (os modais dos atalhos do Criar moram nela) e o
+  // tempo em que um desses atalhos está em andamento, mesmo depois de o `?acao=` sair da URL.
+  if (telaNova === "painel") return <TelaGestaoInicio nome={nome} />;
+  if (telaNova === "musica") return <TelaNovaMusica artistaInicial={nome} />;
+  if (telaNova === "video") return <TelaNovoVideo artistaInicial={nome} />;
+  if (telaNova === "album") {
     return <TelaNovoAlbum artistaInicial={nome} retroativoInicial={acao === "retroativo"} modoInicial={acao === "substituir" ? "substituir" : "registrar"} />;
   }
 

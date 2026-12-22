@@ -748,3 +748,78 @@ a própria sonda, que mede as cenas desta entrega: rodada de novo, na versão
 nova, nas 4 cenas do álbum — **0 controle e 0 ícone nos dois temas** (26 bordas
 isentas). Os aprendizados 63–65 e a seção que o main acrescentou ficaram os
 dois, sem renumerar nada: a outra frente escreveu seção, não item da lista.
+
+### O painel de entrada da Gestão e os consertos que vieram da frente paralela (22/12)
+
+De 17 a 21/12 uma segunda frente construiu a mesma entrega (vídeo, álbum e o
+painel) num ramo próprio, sem saber desta. Quando as duas se encontraram, o
+main já tinha as três telas pelas entregas 2, 3a e 3b, e por um caminho
+diferente no álbum (um modo dentro da `TelaNovoAlbum`, e não duas telas). O dono
+decidiu: **aproveitar do outro ramo só o que falta aqui**, sem reconciliar as
+duas versões do álbum. Foi o que estes commits fizeram.
+
+**O que entrou, e por quê:**
+
+1. **Nova música: dois toques em "Publicar agora" mandavam 2 POSTs.** A trava
+   era `if (enviando) return`, com ESTADO — e o estado só vale no render
+   seguinte, então dois toques no mesmo instante leem o `false` antigo e a
+   música era cadastrada duas vezes. Estava no ar desde 16/12. O vídeo e o álbum
+   já usavam `travado = useRef(false)`; a Nova música ficou para trás. A
+   verificação do roteiro que deveria pegar isso **não conseguia falhar**: eram
+   dois `click()` em sequência e, depois do primeiro, a folha já tinha fechado.
+   Agora são dois toques no mesmo instante, dentro do próprio botão.
+2. **Regra 6 do detector** (interpolação que imprime "undefined" em texto
+   visível) e os dois casos reais que ela existe para pegar, ambos no ar:
+   "Fulano • Álbum undefined" numa faixa pendente sem álbum, e a frase do
+   publicar que terminava em " · ." quando a faixa não tem álbum.
+3. **O painel de entrada** (`TelaGestaoInicio.tsx`): `/empire-play/gestao` sem
+   `tab` ainda caía na Gestão de hoje. Com ele veio a trava que o painel EXIGE
+   (`lib/casca/telaGestao.ts`): ligar o painel sozinho **quebrava "Sincronizar
+   letra"** — o atalho vai para `?acao=editar`, a rota tira o `?acao=` da URL
+   depois de aplicá-lo, e aí o painel assumia e o editor nunca abria. O módulo
+   separa "o que a URL pede" de "tem atalho do Criar em andamento". De quebra,
+   fecha um buraco que já existia: `?tab=video&acao=editar` abria a tela nova de
+   vídeo e engolia o editor (pela interface não dava para chegar lá — o Criar
+   troca a busca inteira, então o `tab` cai —, só por URL digitada).
+4. **"12 faixas hoje" e "Nova faixa #13"** no Substituir: a faixa nova de um
+   álbum que já tem 12 é a #13, não a #1. O número sai de `Albuns!M`, que a
+   resposta de `meus-albuns` **já lia** (nenhuma leitura de planilha a mais), e
+   `numeroNovaFaixa` é o único jeito de calculá-lo — cabeçalho, placeholder,
+   nome acessível, as quatro frases de validação e a barra de envio passam todos
+   por ele. O `num` do POST continua 1, 2, 3…
+
+**Medido (números fechados, com o main intocado como base):**
+
+| | main intocado | com estes commits |
+|---|---|---|
+| `bun test` | 326 fail / 8 errors / 2442 testes | 326 fail / 8 errors / **2461** |
+| `casca-beta` | 864/912 (48 falhas: 36 Criar, 12 Links diretos) | 864/912 (as mesmas 48) |
+| `anterior-igual` | — | **0 diferenças em 20 combinações** |
+| auditoria da cena nova `gestao-inicio` | não existia | **40 de 40** (5 tamanhos × 2 temas) |
+| `catracas.sh` | saída 0 | saída 0 |
+
+Roteiros: `gestao-nova-musica` 180, `gestao-novo-video` 398, `gestao-novo-album`
+400, `gestao-substituir-album` 204 (eram 164) e `gestao-painel` 72 — todos 0
+falha nos dois temas. Cada conserto tem a sua mutação: a trava do POST dá
+"veio 2" nos dois temas; o painel sem a trava dá 8 FALHA(S); `numeroNovaFaixa`
+devolvendo `num` dá 3 FALHA(S) (rótulo, placeholder e frase de erro).
+
+**O que NÃO foi trazido, de propósito:** as duas telas separadas do álbum
+(`TelaSubstituirAlbum`, `FaixaAlbumEditor`) — o main escolheu um modo dentro da
+`TelaNovoAlbum`, e trocar isso seria desfazer o que já está no ar.
+
+**Pendências escritas, para o dono decidir:**
+
+- **`casca-beta` no main está em 864/912 (48 falhas).** No merge-base da outra
+  frente eram 894/912 (18). As 30 a mais são das telas que entraram pelas
+  entregas 2, 3a e 3b: o roteiro procura o título antigo da Gestão (`<h2>` "Nova
+  Música") e as telas novas não o desenham. Não toquei: é expectativa do roteiro
+  a atualizar, não defeito do app — mas, do jeito que está, essas 48 escondem
+  qualquer falha nova que apareça ali.
+- **A catraca `leituras-sem-faixa` conta o TEXTO, comentário incluído.** Um
+  comentário meu citava a chamada de leitura entre crases e virou "leitura nova
+  de aba inteira" (19 → 20). Reescrevi o comentário; a catraca continua cega
+  para a diferença entre código e comentário.
+- **A catraca `cor-sem-token` está gravada em 430 e o main mede 428** (medido
+  também no main intocado, então não é desta frente): o arquivo gravado pede
+  `--gravar`.

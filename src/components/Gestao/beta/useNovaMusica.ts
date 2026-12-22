@@ -1,7 +1,7 @@
 // Estado da tela "Nova música" do Beta (fase 8). Cresce por seção: o lançamento, o chart, quem participa e os extras.
 // As regras de jogo moram em `src/lib/gestao/novaMusica.ts`; este hook só guarda o que a
 // pessoa digitou e lê o perfil, como a tela de hoje (`Gestao.tsx`, ~linha 785).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { emptyExtraMaterialEditorValue, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { salvarFoco } from "@/lib/focoMusica";
@@ -120,6 +120,8 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const [resumo, setResumo] = useState<{ label: string; valor: string }[] | null>(null);
+  // Trava síncrona: `enviando` só vale no próximo render, e dois toques seguidos cabem antes dele.
+  const travado = useRef(false);
   const nomeJogador = nomePerfil || user?.name || "Jogador";
   const jogadorId = tgId;
   const porCapa = useCallback((f: File) => {
@@ -162,7 +164,8 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
   const fecharResumo = () => setResumo(null);
   // Mesma ordem do `publicarMusica` da tela de hoje (Gestao.tsx ~1064).
   const publicar = async () => {
-    if (enviando) return;
+    if (travado.current) return;
+    travado.current = true;
     setResumo(null);
     setEnviando(true);
     setErro(null);
@@ -221,6 +224,7 @@ export function useNovaMusica(artistaInicial?: string): EstadoNovaMusica {
     } finally {
       setEnviando(false);
       setEnvio(null);
+      travado.current = false;
     }
   };
   const recarregarCatalogo = useCallback(() => setTentativa((n) => n + 1), []);

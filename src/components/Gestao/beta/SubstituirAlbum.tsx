@@ -13,7 +13,7 @@ import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { Secao, BOTAO_PRI, BOTAO_SEC, BOTAO_SETA, CAMPO_EDITOR } from "@/components/Lancamento/beta/PecasEditor";
 import { driveImg } from "@/lib/api";
-import { FAIXAS_MAX, FAIXAS_SUBST_MIN } from "@/lib/gestao/substituirAlbum";
+import { FAIXAS_MAX, FAIXAS_SUBST_MIN, rotuloNovaFaixa } from "@/lib/gestao/substituirAlbum";
 import { faixaExigeFoco } from "@/lib/gestao/novoAlbum";
 import { FaixaAlbum } from "./FaixaAlbum";
 import { LoadErrorState } from "@/components/LoadErrorState";
@@ -101,6 +101,11 @@ export function SubstituirAlbum({ ativo = true }: { ativo?: boolean }) {
             <div data-bloco="quantidade" className="mx-4 min-w-0 space-y-2">
               <span id="subst-album-qtd-rotulo" className={ROTULO}>
                 Adicionar Faixas Novas (Opcional) ({e.faixas.length})
+                {/* O que o álbum já tem hoje: sem isso a pessoa não sabe de onde a numeração parte.
+                    Só aparece quando a tracklist do álbum é conhecida (`null` = álbum antigo). */}
+                {typeof e.album?.faixas === "number" && (
+                  <span className="font-normal text-texto-secundario"> · {e.album.faixas} faixas hoje</span>
+                )}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <button
@@ -142,6 +147,7 @@ export function SubstituirAlbum({ ativo = true }: { ativo?: boolean }) {
                   <div key={i} className="min-w-0 space-y-2">
                     <FaixaAlbum
                       faixa={f}
+                      nomeVisivel={rotuloNovaFaixa(f.num, e.album?.faixas)}
                       aoMudar={(patch) => e.mudarFaixa(i, patch)}
                       focoObrigatorio={faixaExigeFoco(f)}
                       musicasChart={e.musicasChart}

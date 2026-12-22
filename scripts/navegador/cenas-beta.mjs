@@ -352,6 +352,9 @@ export const TELAS_NOVAS = [
   // cena cadastrada e as FOLHAS da tela nunca seriam medidas pela URL sozinha — e é dentro delas que
   // moram as peças importadas da tela de hoje (FocoSelect traz os próprios textos de erro, nunca
   // conferidos no claro) e o resumo do duplo aviso.
+  // Fase 8, entrega 2: o painel de entrada da Gestão. `dados: true` traz o artista (Artista Teste) com o perfil sem
+  // nacionalidade: o aviso aparece, a tela é a de verdade.
+  { nome: 'gestao-inicio', url: '/empire-play/gestao', dados: true },
   { nome: 'gestao-nova-musica', url: '/empire-play/gestao?tab=musica', dados: true },
   { nome: 'gestao-nova-musica-foco', url: '/empire-play/gestao?tab=musica', dados: true, abrirFolha: async (page) => {
     const tela = page.locator('[data-tela="nova-musica"]');
