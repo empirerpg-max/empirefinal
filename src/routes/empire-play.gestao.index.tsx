@@ -5,8 +5,9 @@ import { TelaGestaoInicio } from "@/components/Gestao/beta/TelaGestaoInicio";
 import { TelaNovaMusica } from "@/components/Gestao/beta/TelaNovaMusica";
 import { TelaNovoVideo } from "@/components/Gestao/beta/TelaNovoVideo";
 import { TelaNovoAlbum } from "@/components/Gestao/beta/TelaNovoAlbum";
+import { TelaFaixaAlbum } from "@/components/Gestao/beta/TelaFaixaAlbum";
 import { atalhoGestao, buscaSemAcao, lerAcaoGestao, type AcaoGestao, type AtalhoGestao } from "@/lib/casca/criar";
-import { telaNovaDoCaso, travaAtalho, type TravaAtalho } from "@/lib/casca/telaGestao";
+import { acaoTemTelaPropria, telaNovaDoCaso, travaAtalho, type TravaAtalho } from "@/lib/casca/telaGestao";
 import { useCarimboCriar } from "@/hooks/useCarimboCriar";
 import { useBeta } from "@/hooks/useBeta";
 import { haCamadaAberta } from "@/hooks/useHistoryOverlay";
@@ -53,8 +54,11 @@ function EmpirePlayGestao() {
   // `navigate({ replace: true })` criaria uma `key` nova e a Gestão
   // remontaria (reabrindo o editor). Com camada nova aberta, não troca agora:
   // tenta de novo quando ela fechar (o fechamento sempre assenta num popstate).
+  // Exceção: o apagamento existe para MODAL (recarregar não pode reabri-lo). Ação com tela própria
+  // (`ACOES_TELA_PROPRIA`, hoje a faixa de álbum) não é modal: o `?acao=` fica, a decisão da tela
+  // continua saindo da URL e recarregar reabre a tela.
   useEffect(() => {
-    if (!beta || !acao) return;
+    if (!beta || !acao || acaoTemTelaPropria(acao)) return;
     let t: number | undefined;
     const tirar = () => {
       if (haCamadaAberta()) return false;
@@ -93,12 +97,14 @@ function EmpirePlayGestao() {
   // modo). LIMITE, escrito porque é fácil achar o contrário: isso vale enquanto a rota continuar
   // montada. Quem abre o Substituir, navega para OUTRA rota e volta cai no Registrar, porque o
   // `?acao=` já não está na URL e `modoInicial` volta ao padrão.
+  // Entrega 4a: `?acao=faixa-album` sem `tab` abre `TelaFaixaAlbum`.
   // Continuam na Gestão de hoje: o painel de entrada (sem `tab`) e todo outro
-  // `?acao=`, que é onde moram os modais dos atalhos do Criar (editar, faixa-album, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
+  // `?acao=`, que é onde moram os modais dos atalhos do Criar (editar, performance, banners, empiretv). Mandá-los para a tela nova quebraria o menu
   // Criar. A versão anterior nunca chega aqui.
   // Painel de entrada (sem `tab` e sem `acao`): tela nova do Beta. A Gestão de hoje continua
-  // atendendo a versão anterior, todo `?acao=` (os modais dos atalhos do Criar moram nela) e o
+  // atendendo a versão anterior, todo `?acao=` de modal (os atalhos do Criar moram nela) e o
   // tempo em que um desses atalhos está em andamento, mesmo depois de o `?acao=` sair da URL.
+  if (telaNova === "faixa-album") return <TelaFaixaAlbum artistaInicial={nome} />;
   if (telaNova === "painel") return <TelaGestaoInicio nome={nome} />;
   if (telaNova === "musica") return <TelaNovaMusica artistaInicial={nome} />;
   if (telaNova === "video") return <TelaNovoVideo artistaInicial={nome} />;
