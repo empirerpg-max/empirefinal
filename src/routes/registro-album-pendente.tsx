@@ -4,6 +4,7 @@ import { Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { getStoredSessionToken } from "@/components/LoginScreen";
+import { ComentariosSemAvaliacao } from "@/components/MeuImperio/ComentariosSemAvaliacao";
 
 // Admin: linhas extras de álbum ("ÁLBUNS - 6 E 10" etc.) que não entraram em
 // REGISTRO na hora do comentário. Reenviar grava de novo; descartar tira da lista.
@@ -115,6 +116,9 @@ function RegistroAlbumPendente() {
       </p>
 
       {erro && <p className="text-sm text-texto-vermelho-400">{erro}</p>}
+
+      {/* A conversão grava em REGISTRO e pode deixar pendência nova: recarrega a tela. */}
+      <ComentariosSemAvaliacao aoConverter={carregar} />
 
       {fila.length > 0 && (
         <div className="p-3 rounded-2xl bg-white/[0.03] border border-linha-2 space-y-2 min-w-0">

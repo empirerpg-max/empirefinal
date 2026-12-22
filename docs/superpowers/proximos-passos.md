@@ -1627,6 +1627,10 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   avaliação: não grava no REGISTRO, sem nota, sem média, sem prestígio; o dono do artista ainda é avisado; a linha em
   Comentarios_Musicas/MV/Albuns ganha "Sim" na coluna H; o tópico continua "não comentado" para quem comentou.
   Respostas também deixaram de contar como "comentado" (decisão do dono). Roteiro: `scripts/navegador/forum-sem-avaliacao.mjs`.
+  **22/12:** ao escolher "Sem avaliação" o quadro avisa que não vale pontos. Se o jogador escolheu errado, a administração
+  converte em Meu Império → "Registro de álbuns pendente" → "Comentários sem avaliação" (nota + Converter): REGISTRO, linha extra
+  do álbum, nota/média e prestígio. Rota `/api/admin/comentario-sem-avaliacao`; teste `scripts/comentario-sem-avaliacao-admin.test.ts`.
+  Pendência: `/api/registro/reconciliar-aditivo` ainda ignora a marca "Sem avaliação" (não usar `confirmar=1`).
 - Achado no caminho: no Beta o quadro do comentário aparecia cortado à esquerda (o brilho de fundo passava da borda e o
   conteúdo rolava para o lado); `overflow-clip` resolve sem mudar a aparência. O roteiro novo confere que nada rola de lado.
 

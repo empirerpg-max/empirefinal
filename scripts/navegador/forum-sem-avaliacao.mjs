@@ -44,7 +44,9 @@ for (const versao of ['anterior', 'beta']) {
   ok(await p.getByRole('button', { name: '91 - 100' }).isVisible(), `${versao}: com avaliação mostra as notas`);
   await sem.click();
   ok(!(await p.getByRole('button', { name: '91 - 100' }).isVisible()), `${versao}: sem avaliação esconde as notas`);
+  ok(await p.getByText(/Sem avaliação não vale pontos/).isVisible(), `${versao}: avisa que sem avaliação não vale pontos`);
   await p.waitForTimeout(800);
+  if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}-${versao}.png` });
   const rolados = await p.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.scrollLeft > 0).length);
   ok(rolados === 0, `${versao}: nada rolado para o lado (${rolados})`);
   await p.locator('textarea').first().fill('Gostei muito, sem nota.');
