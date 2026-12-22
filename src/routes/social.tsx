@@ -810,6 +810,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
         atualizarPostEmTodos((p) =>
           p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
         );
+      } else {
+        // Ex.: post trancado (403, "Comentários desativados neste post.").
+        toast.error(res?.error || "Não deu pra enviar o comentário. Tenta de novo.");
       }
     } finally {
       setSubmitting(false);
@@ -971,6 +974,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
         material: result.payload.material as PostMaterial | undefined,
         extra_media: result.payload.extra_media as string[] | undefined,
         audio: result.payload.audio as PostAudio | undefined,
+        // Já nasce sem contador e com o aviso, antes do feed confirmar a trava.
+        trancado: result.payload.npc_modo === "trancado" || undefined,
       },
       ...prev,
     ]);

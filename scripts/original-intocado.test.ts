@@ -73,7 +73,7 @@ const EXCECOES: Record<string, string> = {
   "src/components/Inicio/CronometroSemana.tsx": "o #f87171 cru virou `text-texto-perigo`, que no ORIGINAL vale exatamente #f87171",
   "src/lib/forum/lancamento.ts": "os 12 hex de nome viraram `var(--nome-cor-N)`, que no ORIGINAL valem exatamente os mesmos hex",
   "src/routes/acervo.tsx": "o `cardControle`, cujo `--linha-controle` no ORIGINAL vale o mesmo que `--linha` (branco 10%)",
-  "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha. Desde 22/12, também o post \"Trancado para comentários\" (pedido do dono): sem contador e com o aviso \"Comentários desativados\" no lugar do campo; post destrancado fica igual",
+  "src/routes/social.tsx": "DESFAZ uma regressão da própria fase 5: as duas classes mortas que o rename fez ganhar da folha. Desde 22/12, também o post \"Trancado para comentários\" (pedido do dono): sem contador e com o aviso \"Comentários desativados\" no lugar do campo; post destrancado fica igual. O post recém-criado já nasce trancado e a recusa do comentário mostra o motivo que o servidor mandou",
   "src/lib/lancamento/uploadsEditor.ts": "fase 7, pedido do dono (15/12): os uploads do editor passaram de `fetch` para XMLHttpRequest, que é o que dá a porcentagem real do envio. Rota, corpos e a ordem das tentativas (FormData e, falhando, Base64) são os mesmos; nada aqui é alcançável pela versão anterior, que não tem o editor de lançamento",
   // Unslop, 15/12, pedido do dono ("pode aplicar tudo"): três telas GRAVAVAM um estado de erro
   // quando a leitura falhava e nunca o DESENHAVAM, então caíam no mesmo ramo do "vazio" e diziam

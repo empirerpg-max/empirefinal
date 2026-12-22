@@ -100,8 +100,9 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         invalidarPerfis(qc); // a resposta e o contador do perfil aparecem na hora
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
       } else {
-        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo.
-        toast.error("Não deu para enviar o comentário. Tente de novo.");
+        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo. A mensagem do servidor
+        // (ex.: "Comentários desativados neste post.") diz o motivo quando houver.
+        toast.error(res?.error || "Não deu para enviar o comentário. Tente de novo.");
       }
     } catch {
       toast.error("Não deu para enviar o comentário. Confira a conexão e tente de novo.");

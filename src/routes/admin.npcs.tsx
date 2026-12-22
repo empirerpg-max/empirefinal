@@ -532,7 +532,7 @@ function FormConfig({ config }: { config: ConfigNpc }) {
   });
   const interruptores = [
     ["ligado", "Comentários automáticos", "Vale para posts novos. A chave da IA é configurada fora do app."],
-    ["curtidasLigado", "Curtidas automáticas", "Vale para todo post novo de artista, qualquer que seja a opção de comentários."],
+    ["curtidasLigado", "Curtidas automáticas", "Vale para todo post novo de artista, qualquer que seja a opção de comentários. Ao ligar, também preenche uma vez os posts antigos que ainda não têm curtidas."],
   ] as const;
   const numeros: [string, string, (v: string) => void][] = [
     ["Chamadas de IA por dia (máximo)", chamadas, setChamadas],
