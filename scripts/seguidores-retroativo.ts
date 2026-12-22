@@ -40,7 +40,12 @@ if (!charts || !semanas || !perfis || !social || (!previa && !sql)) {
   process.exit(1);
 }
 
-const lerJson = (caminho: string) => JSON.parse(readFileSync(caminho, "utf8"));
+// entradas guardadas comprimidas em scripts/dados/seguidores-retro/: `.gz` abre direto
+const ler = (caminho: string): string => {
+  const cru = readFileSync(caminho);
+  return new TextDecoder().decode(caminho.endsWith(".gz") ? Bun.gunzipSync(cru) : cru);
+};
+const lerJson = (caminho: string) => JSON.parse(ler(caminho));
 
 type LinhaCrua = {
   c: string;
@@ -88,7 +93,7 @@ const bases = simularHistorico({
 
 // postagens do app: "artista|rede|MM|posts|curtidas|comentarios;..." (só gente), somadas por artista
 const doApp = new Map<string, { posts: number; curtidas: number; comentarios: number }>();
-for (const item of readFileSync(social, "utf8").trim().split(";").filter(Boolean)) {
+for (const item of ler(social).trim().split(";").filter(Boolean)) {
   const [artista, , , posts, curtidas, comentarios] = item.split("|");
   const chave = chaveNome(canonizar(artista));
   const soma = doApp.get(chave) ?? { posts: 0, curtidas: 0, comentarios: 0 };
