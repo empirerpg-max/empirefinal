@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
 import { lerFoco } from "@/lib/focoMusica";
-import { MAX_PARTICIPANTES, filtrarFaixas, valoresDaFaixa, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
+import { driveImg } from "@/lib/api";
+import { enviarParaDrive } from "@/lib/envioComProgresso";
+import type { EnvioEmAndamento } from "@/components/Beta/FaixaEnvio";
+import { MAX_PARTICIPANTES, filtrarFaixas, subirArquivosFaixa, valoresDaFaixa, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
 
 export type EstadoFaixaAlbum = {
   artista: string;
@@ -35,6 +38,19 @@ export type EstadoFaixaAlbum = {
   trocarParticipante: (i: number, v: string) => void;
   adicionarParticipante: () => void;
   tirarParticipante: (i: number) => void;
+  /** Arquivo de capa NOVO; a capa que a faixa já tem não é arquivo e não é reenviada. */
+  capa: File | null;
+  escolherCapa: (f: File | null) => void;
+  /** A capa escolhida ou, sem ela, a que a faixa já tem. */
+  previaCapa: string | null;
+  audio: File | null;
+  escolherAudio: (f: File | null) => void;
+  linkAudio: string;
+  setLinkAudio: (v: string) => void;
+  /** Andamento do envio; `null` quando não há envio em curso. */
+  envio: EnvioEmAndamento | null;
+  /** Sobe os arquivos escolhidos (quem chama é o "publicar"). */
+  enviarArquivos: () => ReturnType<typeof subirArquivosFaixa>;
 };
 
 export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
@@ -50,9 +66,23 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   const [foco, setFoco] = useState("");
   // O foco salvo lido guarda de QUAL faixa é: resposta atrasada da anterior não trava a de agora.
   const [focoLido, setFocoLido] = useState<{ faixa: FaixaPendente; pais: string } | null>(null);
+  const [capaEscolhida, setCapaEscolhida] = useState<{ arquivo: File; url: string } | null>(null);
+  const [audio, setAudio] = useState<File | null>(null);
+  const [linkAudio, setLinkAudio] = useState("");
+  const [envio, setEnvio] = useState<EnvioEmAndamento | null>(null);
+  const escolherCapa = (f: File | null) => setCapaEscolhida(f ? { arquivo: f, url: URL.createObjectURL(f) } : null);
+  // A URL da prévia segura o arquivo na memória até ser revogada: vale só enquanto é a da vez.
+  useEffect(() => {
+    const url = capaEscolhida?.url;
+    if (url) return () => URL.revokeObjectURL(url);
+  }, [capaEscolhida]);
 
   const escolherFaixa = (f: FaixaPendente | null) => {
     setFaixa(f);
+    // Arquivo escolhido é da faixa em que foi escolhido: nunca passa para outra.
+    escolherCapa(null);
+    setAudio(null);
+    setLinkAudio(f?.audioUrl ?? "");
     if (!f) return;
     const v = valoresDaFaixa(f);
     setTipoSingle(v.tipoSingle);
@@ -136,6 +166,18 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
       .catch((err) => console.error("Erro ao ler o foco:", err));
   }, [faixa]);
 
+  const capa = capaEscolhida?.arquivo ?? null;
+  const enviarArquivos = async () => {
+    const r = await subirArquivosFaixa(
+      { artista, faixa, tipoSingle, tipoMusica, participantes, foco, focoTravado, capa, audio, linkAudio, letra: faixa?.letra ?? "" },
+      (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
+      setEnvio,
+    );
+    setEnvio(null);
+    return r;
+  };
+  const focoTravado = faixa && focoLido?.faixa === faixa ? focoLido.pais : null;
+
   // Sem artista, quem pode ter falhado é o perfil; com artista, a tela depende só da lista.
   const erroFaixas = artista ? !!daVez?.erro : !!perfilDaVez?.erro;
 
@@ -165,10 +207,19 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     setTipoMusica,
     foco,
     setFoco,
-    focoTravado: faixa && focoLido?.faixa === faixa ? focoLido.pais : null,
+    focoTravado,
     participantes,
     trocarParticipante: (i, v) => setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p))),
     adicionarParticipante: () => setParticipantes((lista) => (lista.length < MAX_PARTICIPANTES ? [...lista, ""] : lista)),
     tirarParticipante: (i) => setParticipantes((lista) => lista.filter((_, idx) => idx !== i)),
+    capa,
+    escolherCapa,
+    previaCapa: capaEscolhida?.url ?? driveImg(faixa?.capaUrl, 100) ?? null,
+    audio,
+    escolherAudio: setAudio,
+    linkAudio,
+    setLinkAudio,
+    envio,
+    enviarArquivos,
   };
 }

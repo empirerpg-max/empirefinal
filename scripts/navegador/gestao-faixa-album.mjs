@@ -22,12 +22,19 @@
 //   9. duas faixas de mesmo título são duas linhas, e a escolha guarda a linha da planilha certa;
 //      trocar de artista derruba a escolha; do passo 2, um voltar leva à lista e outro sai da tela.
 //
-// E o passo 2, preencher o lançamento (menos arquivos, letra e botões do tópico):
+// E o passo 2, preencher o lançamento (menos letra e botões do tópico):
 //  10. escolher a faixa preenche tipo de single, tipo de música e participantes com o que ela já tem
 //      (e LEAD SINGLE / SOLO quando não tem), sem carregar nada da faixa escolhida antes;
 //  11. as folhas de tipo listam as 12 e as 4 opções, na ordem (lidas por `textContent`);
 //  12. TRACKLIST ALBUM esconde o foco; foco já salvo é texto, não campo;
-//  13. participantes só fora do SOLO, até 5, com "tirar" de 44 px.
+//  13. participantes só fora do SOLO, até 5, com "tirar" de 44 px;
+//  14. a prévia mostra a capa que a faixa já tem e, escolhido um arquivo, a nova; o link do áudio vem
+//      com o da faixa e aceita Drive/YouTube; o arquivo de áudio mostra o nome e pode ser tirado; nada
+//      passa de uma faixa para outra e escolher arquivo não envia nada;
+//  15. o envio (`enviarArquivos`, que o "publicar" vai chamar) mostra a barra com rótulo e número,
+//      some no fim e não reenvia a capa que a faixa já tem. Ainda não há botão que publique: o
+//      roteiro chama a função pelas props do React. O número que ANDA não se prova aqui (com a
+//      resposta segurada o navegador não emite `upload.onprogress`): é do envioComProgresso.test.ts.
 //
 // Roda nos dois temas: tela do Beta nasce nos dois.
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
@@ -83,6 +90,19 @@ const DADOS_PASSO2 = {
   '/api/musica-foco': { success: true, foco: { pais: 'Japão', desde: '2026-12-01' }, travado: true },
   '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Bia Kalli', foto: '' }, { nome: 'Dante Cruz', foto: '' }] },
 };
+// Arquivos: uma faixa com capa e áudio já na planilha e outra sem nada.
+const ID_CAPA = 'CapaQueAFaixaJaTem_0123456789';
+const AUDIO_ATUAL = 'https://drive.google.com/file/d/AudioQueAFaixaJaTem_012345678/view';
+const DADOS_ARQUIVOS = {
+  ...DADOS,
+  '/api/gestao/faixas-pendentes': { success: true, data: [
+    { ...faixa(61, 'Com arquivos', 'Disco'), capaUrl: `https://drive.google.com/file/d/${ID_CAPA}/view`, audioUrl: AUDIO_ATUAL },
+    faixa(62, 'Sem arquivos', 'Disco'),
+  ] },
+};
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const ARQ_CAPA = { name: 'capa nova.png', mimeType: 'image/png', buffer: PNG1 };
+const ARQ_AUDIO = { name: 'minha faixa final.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3 audio de teste') };
 const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
 const { chromium } = await carregarPlaywright();
@@ -166,6 +186,38 @@ async function escolher(page, titulo) {
   await linhas(page).filter({ hasText: titulo }).click();
   await apareceu(page.locator(ESCOLHIDA));
 }
+const previa = (page) => page.locator(`${ESCOLHIDA} img[data-previa-capa]`);
+const srcDaPrevia = async (page) => ((await previa(page).count()) ? (await previa(page).getAttribute('src')) ?? '' : '');
+const campoLink = (page) => page.getByLabel('Áudio: link do YouTube ou Drive', { exact: true });
+const entradaCapa = (page) => page.locator(`${ESCOLHIDA} input[type="file"][accept="image/*"]`);
+const entradaAudio = (page) => page.locator(`${ESCOLHIDA} input[type="file"][accept="audio/*"]`);
+const rotuloDaEntrada = async (page, entrada) => page.locator(`${ESCOLHIDA} label[for="${await entrada.getAttribute('id')}"]`);
+const tirarAudio = (page) => page.getByRole('button', { name: 'Tirar o arquivo de áudio', exact: true });
+/**
+ * Chama o `enviarArquivos` da tela pelas props do React (o "publicar" ainda não existe). Procura na
+ * árvore ATUAL, a partir da raiz: a fibra presa ao nó pode ser a do render anterior, sem os arquivos.
+ * Não espera o fim; o resultado fica em `window.__envio`.
+ */
+const chamarEnvio = (page) => page.evaluate((marca) => {
+  window.__envio = undefined;
+  const no = document.querySelector(marca);
+  let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
+  while (f.return) f = f.return;
+  const pilha = [f.stateNode.current];
+  while (pilha.length) {
+    const atual = pilha.pop();
+    const e = atual.memoizedProps?.e;
+    if (e && typeof e.enviarArquivos === 'function') {
+      e.enviarArquivos().then((r) => { window.__envio = r; }, (err) => { window.__envio = { erro: String(err) }; });
+      return true;
+    }
+    if (atual.sibling) pilha.push(atual.sibling);
+    if (atual.child) pilha.push(atual.child);
+  }
+  return false;
+}, MARCA);
+const resultadoDoEnvio = (page) => page.waitForFunction(() => window.__envio, null, { timeout: 10000 })
+  .then((h) => h.jsonValue(), () => null);
 async function outraFaixa(page) {
   await page.getByRole('button', { name: 'Escolher outra faixa' }).click();
   await apareceu(linhas(page).first());
@@ -442,6 +494,92 @@ for (const tema of ['escuro', 'claro']) {
     await sugestao.click();
     checar((await campoParticipante(page, 2).inputValue()) === 'Bia Kalli', 'e a sugestão preenche o campo');
   });
+
+  await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'capa e áudio', dados: DADOS_ARQUIVOS }, async ({ page, checar, pedidos }) => {
+    await apareceu(linhas(page).first());
+    await escolher(page, 'Com arquivos');
+    const atual = await srcDaPrevia(page);
+    checar(atual.includes(ID_CAPA), `a prévia mostra a capa que a faixa já tem — "${atual}"`);
+    checar((await campoLink(page).inputValue().catch(() => null)) === AUDIO_ATUAL, 'o campo de link vem com o áudio da faixa');
+    const botaoCapa = await rotuloDaEntrada(page, entradaCapa(page));
+    const botaoAudio = await rotuloDaEntrada(page, entradaAudio(page));
+    for (const [nome, loc] of [['botão da capa', botaoCapa], ['campo de link', campoLink(page)], ['botão do arquivo de áudio', botaoAudio]]) {
+      const t = await alvos(loc);
+      checar(t.ok, `${nome} com alvo de 44 px — ${t.caixas}`);
+    }
+    checar((await botaoCapa.textContent()).trim() === 'Trocar a capa', 'com capa, o botão diz "Trocar a capa"');
+    for (const link of ['https://youtu.be/abc123', 'https://drive.google.com/file/d/outroArquivo/view']) {
+      await campoLink(page).fill(link);
+      checar((await campoLink(page).inputValue()) === link, `o campo de link aceita ${new URL(link).host}`);
+    }
+
+    await entradaCapa(page).setInputFiles(ARQ_CAPA);
+    const carregou = () => previa(page).evaluate((i) => i.decode().then(() => i.naturalWidth, () => 0));
+    const nova = await srcDaPrevia(page);
+    checar(nova.startsWith('blob:') && (await carregou()) === 1, `escolhido um arquivo, a prévia mostra o novo, carregado — "${nova}"`);
+    await entradaCapa(page).setInputFiles({ ...ARQ_CAPA, name: 'outra.png' });
+    const outra = await srcDaPrevia(page);
+    checar(outra.startsWith('blob:') && outra !== nova && (await carregou()) === 1, 'trocar de novo mostra o último escolhido');
+
+    checar((await tirarAudio(page).count()) === 0, 'sem arquivo de áudio não há o que tirar');
+    await entradaAudio(page).setInputFiles(ARQ_AUDIO);
+    checar(await apareceu(page.getByText(`Selecionado: ${ARQ_AUDIO.name}`)), 'escolher o arquivo de áudio mostra o nome');
+    const tt = await alvos(tirarAudio(page));
+    checar(tt.ok, `"tirar o áudio" com alvo de 44 px — ${tt.caixas}`);
+    await tirarAudio(page).click();
+    checar((await page.getByText(ARQ_AUDIO.name).count()) === 0, 'tirar o arquivo some com o nome');
+    await entradaAudio(page).setInputFiles(ARQ_AUDIO);
+    // Volta a escolher um, para conferir abaixo que ele não passa para a outra faixa.
+    await apareceu(page.getByText(`Selecionado: ${ARQ_AUDIO.name}`));
+
+    await outraFaixa(page);
+    await escolher(page, 'Sem arquivos');
+    checar((await previa(page).count()) === 0, 'faixa sem capa: sem prévia, nem a escolhida na outra');
+    checar((await (await rotuloDaEntrada(page, entradaCapa(page))).textContent()).trim() === 'Selecionar a capa', 'e o botão diz "Selecionar a capa"');
+    checar((await campoLink(page).inputValue()) === '', 'link vazio, sem herdar o da anterior');
+    checar((await page.getByText(ARQ_AUDIO.name).count()) === 0, 'e sem o arquivo de áudio da anterior');
+    await outraFaixa(page);
+    await escolher(page, 'Com arquivos');
+    checar((await srcDaPrevia(page)).includes(ID_CAPA) && (await campoLink(page).inputValue()) === AUDIO_ATUAL
+      && (await page.getByText(ARQ_AUDIO.name).count()) === 0, 'de volta à primeira: a capa e o link dela, sem a escolha descartada');
+    checar(!pedidos.some((u) => u.includes('/api/gestao/upload')), 'escolher arquivo não envia nada');
+  });
+
+  // Envio: cada upload fica preso até o roteiro soltar; `controle.n` conta os que chegaram.
+  {
+    const controle = { n: 0, soltar: [] };
+    const antes = (page) => page.route('**/api/gestao/upload', async (rota) => {
+      const n = ++controle.n;
+      await new Promise((ok) => controle.soltar.push(ok));
+      await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { fileUrl: `https://drive/enviado-${n}` } }) });
+    });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'o envio', antes, dados: DADOS_ARQUIVOS }, async ({ page, checar }) => {
+      const barra = page.locator(`${ESCOLHIDA} [data-envio]`);
+      const lida = async () => (await barra.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+      const chegou = async (n) => { for (let i = 0; i < 100 && controle.n < n; i++) await page.waitForTimeout(50); return controle.n === n; };
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Com arquivos');
+      checar((await barra.count()) === 0, 'antes do envio não há barra');
+
+      checar(await chamarEnvio(page), 'a tela tem o enviarArquivos');
+      const semNada = await resultadoDoEnvio(page);
+      checar(JSON.stringify(semNada) === '{}' && controle.n === 0,
+        `sem arquivo novo nada é enviado: a capa que a faixa já tem não vai de novo — ${JSON.stringify(semNada)}, ${controle.n} envio(s)`);
+
+      await entradaCapa(page).setInputFiles(ARQ_CAPA);
+      await entradaAudio(page).setInputFiles(ARQ_AUDIO);
+      await chamarEnvio(page);
+      checar(await chegou(1) && await apareceu(barra) && (await lida()) === 'Enviando a capa 0%', `a barra aparece com rótulo e número — "${await lida()}"`);
+      controle.soltar.shift()?.();
+      await chegou(2);
+      await page.waitForTimeout(300);
+      checar((await lida()) === 'Enviando o áudio 50%', `no segundo arquivo, o rótulo dele — "${await lida()}"`);
+      controle.soltar.shift()?.();
+      const r = await resultadoDoEnvio(page);
+      checar(r?.capaUrl === 'https://drive/enviado-1' && r?.audioUrl === 'https://drive/enviado-2', `volta o link dos dois — ${JSON.stringify(r)}`);
+      checar(await sumiu(barra), 'a barra some no fim');
+    });
+  }
 
   await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'vazio de verdade' }, async ({ page, checar }) => {
     checar(await apareceu(page.getByText(VAZIO)), 'sem faixa pendente, diz que não há nenhuma pra esse artista');

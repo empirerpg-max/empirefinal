@@ -9,6 +9,8 @@
 // Dois passos: escolher a faixa pendente e preencher o lançamento dela. O segundo é uma camada de
 // histórico própria, para o "voltar" do celular levar à lista.
 import { useEffect, useState } from "react";
+import { ImageIcon, Trash2 } from "lucide-react";
+import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { Folha } from "@/components/Beta/Folha";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { FocoSelect } from "@/components/EmpirePlay/FocoSelect";
@@ -75,9 +77,100 @@ function ListaDeFaixas({ e }: { e: EstadoFaixaAlbum }) {
   );
 }
 
+const ROTULO_BLOCO = "block text-[12px] font-bold uppercase tracking-wider text-texto-secundario";
+
+/** Capa e áudio da faixa. Nada é enviado aqui: o envio é do "publicar", e a barra é dele. */
+function Arquivos({ e }: { e: EstadoFaixaAlbum }) {
+  return (
+    <Secao titulo="Arquivos">
+      <div className="mx-4 min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2">
+          <span className={ROTULO_BLOCO}>Capa</span>
+          <div className="flex min-w-0 items-center gap-3">
+            {e.previaCapa ? (
+              <img
+                data-previa-capa=""
+                src={e.previaCapa}
+                alt={e.capa ? "Capa escolhida" : "Capa atual"}
+                className="size-16 shrink-0 rounded-xl border border-linha object-cover"
+              />
+            ) : (
+              <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-linha bg-superficie-1 text-texto-secundario">
+                <ImageIcon className="size-6 shrink-0" aria-hidden="true" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <input
+                id="faixa-album-capa"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(ev) => {
+                  const f = ev.target.files?.[0];
+                  if (f) e.escolherCapa(f);
+                  // Zera para a pessoa poder escolher O MESMO arquivo de novo.
+                  ev.target.value = "";
+                }}
+              />
+              <label htmlFor="faixa-album-capa" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                <span className="min-w-0 truncate">{e.previaCapa ? "Trocar a capa" : "Selecionar a capa"}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="min-w-0 space-y-2">
+          <label htmlFor="faixa-album-link" className={ROTULO_BLOCO}>
+            Áudio: link do YouTube ou Drive
+          </label>
+          <input
+            id="faixa-album-link"
+            type="text"
+            value={e.linkAudio}
+            onChange={(ev) => e.setLinkAudio(ev.target.value)}
+            placeholder="Link do Drive ou YouTube"
+            className={CAMPO_EDITOR}
+          />
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <input
+              id="faixa-album-audio"
+              type="file"
+              accept="audio/*"
+              className="sr-only"
+              onChange={(ev) => {
+                const f = ev.target.files?.[0];
+                if (f) e.escolherAudio(f);
+                ev.target.value = "";
+              }}
+            />
+            <label htmlFor="faixa-album-audio" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+              <span className="min-w-0 truncate">Selecionar o arquivo de áudio</span>
+            </label>
+          </div>
+          {e.audio && (
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.audio.name}</p>
+              <button
+                type="button"
+                aria-label="Tirar o arquivo de áudio"
+                onClick={() => e.escolherAudio(null)}
+                className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+              >
+                <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <FaixaEnvio envio={e.envio} />
+      </div>
+    </Secao>
+  );
+}
+
 type Qual = "single" | "musica" | "foco" | null;
 
-/** Passo 2: os tipos, o foco e quem participa da faixa escolhida. */
+/** Passo 2: os tipos, o foco, quem participa e os arquivos da faixa escolhida. */
 function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
   const [aberto, setAberto] = useState<Qual>(null);
   // Chegou o foco salvo com a folha de escolher aberta: não há mais o que escolher.
@@ -125,6 +218,8 @@ function Lancamento({ e }: { e: EstadoFaixaAlbum }) {
           />
         </Secao>
       )}
+
+      <Arquivos e={e} />
 
       <Folha aberto={aberto === "single"} titulo="Tipo de single" aoFechar={() => setAberto(null)} movimento="beta">
         {(fechar) => (
