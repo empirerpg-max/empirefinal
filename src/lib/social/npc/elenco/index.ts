@@ -7,7 +7,8 @@ import lote03 from "./lote-03.json";
 import lote04 from "./lote-04.json";
 import lote05 from "./lote-05.json";
 import lote06 from "./lote-06.json";
+import lote07 from "./lote-07.json";
 
-const LOTES: unknown[] = [lote01, lote02, lote03, lote04, lote05, lote06];
+const LOTES: unknown[] = [lote01, lote02, lote03, lote04, lote05, lote06, lote07];
 
 export const ELENCO = LOTES.flat() as NpcElenco[];
