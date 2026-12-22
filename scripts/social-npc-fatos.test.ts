@@ -82,3 +82,33 @@ test("foto do Picsum que falha cai direto na inicial", async () => {
     expect(driveRawImg(f)).toBeUndefined();
   }
 });
+
+import { fatosDoArtista } from "../src/lib/social/npc/fatos";
+const L = (data: string, pos: number, titulo: string, artistas: string[], chart = "SPOTIFY") => ({ data, chart, pos, titulo, artistas });
+const DATAS = ["2026-12-16", "2026-12-09", "2026-12-02", "2026-11-25"];
+
+test("fatos do próprio artista: posição desta semana, movimento e pico recente", () => {
+  // caso real do Marco (16/12): a melhor música caiu de #8 para #16 e já foi #8 antes; outra música no #79
+  const h = [
+    L("2026-12-16", 16, "Marco - Arthur Morgan", ["Marco"]),
+    L("2026-12-16", 79, "Marco - Alma (feat Helena)", ["Marco"]),
+    L("2026-12-09", 8, "Marco - Arthur Morgan", ["Marco"]),
+    L("2026-12-09", 3, "Marco - Outra", ["Marco"]),
+    L("2026-12-02", 5, "Marco - Arthur Morgan", ["Marco"]),
+  ];
+  expect(fatosDoArtista({ artista: "Marco", historico: h, datas: DATAS })).toEqual([
+    'SPOTIFY desta semana: Marco em #16 com "Arthur Morgan" (caiu de #8).',
+    '"Arthur Morgan" já esteve em #5 no SPOTIFY, em 02/12.',
+  ]);
+});
+
+test("fatos do próprio artista: estreia, saída do chart e semanas sem entrar", () => {
+  expect(fatosDoArtista({ artista: "Lisa", historico: [L("2026-12-16", 12, "Lisa - Nova", ["Lisa"])], datas: DATAS })).toEqual([
+    'SPOTIFY desta semana: Lisa em #12 com "Nova" (entrou nesta semana).',
+  ]);
+  expect(fatosDoArtista({ artista: "Lisa", historico: [L("2026-12-02", 40, "TED - X (feat. Lisa)", ["TED"])], datas: DATAS })[0]).toMatch(
+    /^Lisa está fora do SPOTIFY desta semana; a última vez foi #40 com "X \(feat\. Lisa\)", na semana de 02\/12\.$/,
+  );
+  expect(fatosDoArtista({ artista: "Zé", historico: [], datas: DATAS })).toEqual(["Nas últimas 4 semanas, Zé não entrou em nenhum chart."]);
+  expect(fatosDoArtista({ artista: "Zé", historico: [], datas: [] })).toEqual([]);
+});

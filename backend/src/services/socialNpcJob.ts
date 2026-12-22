@@ -41,8 +41,10 @@ import {
 } from "../../../src/lib/social/npc/geracao";
 import {
   fatosDeComparacao,
+  fatosDoArtista,
   vizinhosDe,
   type LinhaDoChart,
+  type LinhaDoChartNaSemana,
 } from "../../../src/lib/social/npc/fatos";
 import {
   SEMENTE_TORCIDAS,
@@ -155,8 +157,15 @@ async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<stri
   }
 }
 
+const SEMANAS_DE_HISTORICO = 4;
+/** Em cerca de 1 a cada 3 posts os NPCs recebem um fato de chart do próprio artista. */
+const CHANCE_FATO_PROPRIO = 0.35;
+
 interface DadosDosCharts {
   semana: LinhaDoChart[];
+  /** As últimas 4 semanas (inclui a desta), mais nova primeiro em \`datas\`. */
+  historico: LinhaDoChartNaSemana[];
+  datas: string[];
   seguidores: Record<string, number>;
 }
 
@@ -189,26 +198,33 @@ async function lerDadosDosCharts(d: D1DatabaseLike): Promise<DadosDosCharts> {
       return [];
     }
   };
-  const semana = await ler<{
+  const linhas = await ler<{
+    data: string;
     chart: string;
     pos: number;
     titulo: string | null;
     artistas: string | null;
   }>(
-    `SELECT chart, pos, titulo, artistas FROM chart_semana
-      WHERE chart IN (${CHARTS.map(() => "?").join(", ")}) AND data = (SELECT MAX(data) FROM chart_datas WHERE chart = 'SPOTIFY')`,
+    `SELECT data, chart, pos, titulo, artistas FROM chart_semana
+      WHERE chart IN (${CHARTS.map(() => "?").join(", ")})
+        AND data IN (SELECT data FROM chart_datas WHERE chart = 'SPOTIFY' ORDER BY data DESC LIMIT ${SEMANAS_DE_HISTORICO})`,
     ...CHARTS,
   );
   const base = await ler<{ artista_norm: string; base: number }>(
     "SELECT artista_norm, base FROM social_seguidores_base WHERE rede_norm = 'instagram'",
   );
+  const historico = linhas.map((l) => ({
+    data: l.data,
+    chart: l.chart,
+    pos: l.pos,
+    titulo: l.titulo ?? "",
+    artistas: lerArtistas(l.artistas),
+  }));
+  const datas = [...new Set(historico.map((l) => l.data))].sort().reverse();
   return {
-    semana: semana.map((l) => ({
-      chart: l.chart,
-      pos: l.pos,
-      titulo: l.titulo ?? "",
-      artistas: lerArtistas(l.artistas),
-    })),
+    semana: historico.filter((l) => l.data === datas[0]),
+    historico,
+    datas,
     seguidores: Object.fromEntries(base.map((b) => [b.artista_norm, b.base])),
   };
 }
@@ -440,10 +456,15 @@ async function processarPost(
   const porId = new Map(elenco.map((p) => [p.id, p]));
   const imprensa = normalizeComparison(post.autor) !== normalizeComparison(post.artista);
   const { rivais, amigos } = vizinhosDe(post.artista);
-  const fatos =
-    rivais.length || amigos.length
-      ? fatosDeComparacao({ artista: post.artista, rivais, amigos, ...(await a.charts()) })
-      : [];
+  // Fato de chart do próprio artista só em alguns posts (pedido do dono: não pode virar regra).
+  const fatoProprio = !imprensa && rnd() < CHANCE_FATO_PROPRIO;
+  const dados = rivais.length || amigos.length || fatoProprio ? await a.charts() : null;
+  const fatos = dados
+    ? [
+        ...(fatoProprio ? fatosDoArtista({ artista: post.artista, ...dados }) : []),
+        ...(rivais.length || amigos.length ? fatosDeComparacao({ artista: post.artista, rivais, amigos, ...dados }) : []),
+      ].slice(0, 3)
+    : [];
   const { referencias, jaDisse } = await referenciasDoPrompt(d, ids, rnd);
   const prompt = montarPrompt({
     referencias,
