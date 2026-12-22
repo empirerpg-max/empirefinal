@@ -518,12 +518,15 @@ pendências que ela revelar e **não** consertar), a linha da fase 8 em
 
 ## Linha de base medida
 
-(Preenchida no Passo 1 da Tarefa 1, antes de qualquer código.)
+Medida em 22/12, antes de qualquer código, depois de `git fetch --unshallow` (aprendizado
+69). "Neste repositório" é a branch em `9c439dc` (só documentos a mais que o main);
+`origin/main` é `637ba75`, num worktree. O contêiner veio sem `node_modules`: instalado com
+`bun install --frozen-lockfile` aqui e ligado por symlink no worktree.
 
 | Medida | Neste repositório | `origin/main` intocado | Herdado? |
 |---|---|---|---|
-| `bun test` | | | |
-| `casca-beta` | | | |
-| `catracas.sh` | | | |
-| `cor-sem-token --conferir` | | | |
-| `unslop-detector` (modal + rota) | | | |
+| `bun test` | 2231 pass, 397 fail, 12 errors (2628 testes, 244 arquivos) | 2230 pass, 398 fail, 12 errors | **sim** — a lista de falhas daqui está toda contida na do main; o main teve uma a mais, de tempo de CPU ("países: 81 × 100 músicas × 2 semanas"), que oscila |
+| `casca-beta` | não medido | não medido | roteiro de navegador, fora desta tarefa (o desenho registra 921/921 no main) |
+| `catracas.sh` | **saída 1** | **saída 1** | **sim** — só `original-intocado` reprova, em `src/lib/casca/criar.ts`, igual nos dois; as outras catracas passam. O desenho dizia saída 0 |
+| `cor-sem-token --conferir` | saída 0, 428 (2 abaixo da catraca) | saída 0, 428 | igual |
+| `unslop-detector` (modal + rota) | modal: 3 campos sem rótulo, 1 botão sem nome; rota (`empire-play.gestao.index.tsx`): 0 e 0; total do app: 108 e 51, saída 0 | idem | igual (o detector só conta `<input>` com placeholder; o desenho conta à mão 7 campos sem `<label>`) |
