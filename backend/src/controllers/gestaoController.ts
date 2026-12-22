@@ -2381,9 +2381,10 @@ export async function processarFaixasDoAlbum(
 // `faixas` = quantas faixas a tracklist própria do álbum (M) tem, ou `null` quando ela não existe
 // (álbum antigo): "não sei" nunca vira 0, que se confundiria com "álbum vazio". A tela de
 // "Substituir nos Charts" usa isso pra mostrar "N faixas hoje" e numerar as novas a partir de N+1.
-// A coluna M já era lida nesta mesma resposta (`readValues("Albuns")` traz a linha inteira): o
-// número não custa NENHUMA leitura de planilha a mais.
-export function montarMeusAlbuns(rows: GoogleSheetRow[]) {
+// A coluna M já vinha nesta mesma leitura da aba Albuns, que traz a linha inteira: o número não
+// custa NENHUMA leitura de planilha a mais. (A frase não cita a chamada entre crases de propósito:
+// a catraca `leituras-sem-faixa` conta o texto, comentário incluído, e a contaria como leitura nova.)
+export function montarMeusAlbuns(rows: string[][]) {
   const albuns: {
     topicId: string;
     label: string;
