@@ -9,6 +9,7 @@ import {
 } from "../services/googleDriveService";
 import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDbService";
 import { parsearTracklist, renomearNaTracklist } from "./albumTracklist";
+import { artistaDoPrefixo, PREFIXO_ARTISTA } from "./videosArtistaIntegridade";
 import {
   albumEhDaFaixa,
   albunsDaFaixa,
@@ -156,12 +157,26 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
 }
 
 /** Título de vídeo a gravar: sempre com "Artista - ", sem repetir nem trocar o que a pessoa digitou completo. */
-export function tituloDeVideoComArtista(digitado: string, gravado: string, artistaDoBody: string): string {
-  const temPrefixo = /^(.+?)\s[-–—]\s(.+)$/;
-  const artista = (gravado.match(temPrefixo)?.[1] || artistaDoBody).trim();
+export function tituloDeVideoComArtista(
+  digitado: string,
+  gravado: string,
+  artistaDoBody: string,
+  nomeNosCharts = "",
+): string {
+  // Três fontes, nesta ordem: o título JÁ gravado na linha (verdade da própria linha), o
+  // artista que o front mandou, e a coluna P ("Nome original nos charts") — a mesma
+  // segunda fonte que buildCleanItem e getReleasesForEditController usam. Sem a terceira,
+  // bastava a linha já estar sem prefixo (ou a leitura de B falhar, ela tem
+  // `.catch(() => [])`) e o corpo vir sem artista pra regravar o título pelado de novo.
+  const artista = (
+    artistaDoPrefixo(gravado) ||
+    artistaDoBody ||
+    artistaDoPrefixo(nomeNosCharts) ||
+    ""
+  ).trim();
   const limpo = digitado.trim();
   const base = dedupeArtistPrefix(limpo, artista);
-  if (!artista || (base === limpo && temPrefixo.test(limpo))) return limpo;
+  if (!artista || (base === limpo && PREFIXO_ARTISTA.test(limpo))) return limpo;
   return `${artista} - ${base}`;
 }
 
@@ -673,11 +688,24 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // (o dedupe lá em cima tira) e nunca recolocava — depois de uma edição o
       // clipe virava "sem artista" e sumia da lista de edição. Mesma correção
       // já feita em música e álbum: o artista vem do que está gravado.
-      const atual = (
-        await googleSheetsService.principal.readValues(sheetName, `B${rowIndex}:B${rowIndex}`).catch(() => [])
-      )[0]?.[0] as string | undefined;
+      // Foi essa gravação que quebrou o clipe "thorns" (Clara Kant, editado em
+      // 18/12/2026, três dias antes desta correção existir): por isso lê junto a coluna
+      // P ("Nome original nos charts") e passa como terceira fonte de artista — assim
+      // nem linha já quebrada nem falha de leitura de B regravam o título pelado.
+      const linhaAtual = (
+        await googleSheetsService.principal.readValues(sheetName, `B${rowIndex}:P${rowIndex}`).catch(() => [])
+      )[0] as string[] | undefined;
+      const atual = linhaAtual?.[0];
+      const nomeNosCharts = linhaAtual?.[14]; // P — B é o índice 0 deste intervalo
       await googleSheetsService.principal.updateValues(sheetName, `B${rowIndex}`, [
-        [tituloDeVideoComArtista(String(tituloRaw), atual || "", String(artista || ""))],
+        [
+          tituloDeVideoComArtista(
+            String(tituloRaw),
+            atual || "",
+            String(artista || ""),
+            nomeNosCharts || "",
+          ),
+        ],
       ]);
       if (descricao !== undefined) {
         await googleSheetsService.principal.updateValues(sheetName, `I${rowIndex}`, [
