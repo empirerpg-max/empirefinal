@@ -1,0 +1,89 @@
+// Engajamento de NPC (perfis inventados) do Empire Social, parte A: a meta de curtidas/comentários
+// é gravada UMA vez por post em `social_npc_post`; o número visível o cliente calcula pela curva de tempo.
+// NPC nunca conta para seguidores, prestígio, ranking ou notificação, e nunca entra em social_contador,
+// analytics_json nem na fila de cópia para a planilha.
+import { getCatalogoDb } from "./catalogoDbService";
+import { garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
+import {
+  baseDeSeguidores,
+  CONFIG_NPC_PADRAO,
+  metaEngajamento,
+  type ConfigNpc,
+  type ModoNpc,
+} from "../../../src/lib/social/npc/engajamento";
+
+const CHAVE_CONFIG = "ia-social-config";
+
+type KvLike = { get(k: string): Promise<string | null> };
+function kv(): KvLike | undefined {
+  return (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
+}
+
+const numPositivo = (v: unknown, padrao: number): number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : padrao;
+
+function curvaValida(v: unknown): [number, number][] | null {
+  if (!Array.isArray(v) || v.length < 2) return null;
+  const pontos: [number, number][] = [];
+  for (const p of v) {
+    if (!Array.isArray(p) || p.length !== 2) return null;
+    const [x, y] = p;
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || y > 100) return null;
+    pontos.push([x, y]);
+  }
+  return pontos.sort((a, b) => a[0] - b[0]);
+}
+
+/** Config viva (KV `ia-social-config`) mesclada sobre o padrão; campo inválido cai no padrão. Nunca lança. */
+export async function lerConfigNpc(): Promise<ConfigNpc> {
+  const padrao: ConfigNpc = { ...CONFIG_NPC_PADRAO, curvaSeguidores: CONFIG_NPC_PADRAO.curvaSeguidores.map((p) => [...p] as [number, number]) };
+  try {
+    const cru = await kv()?.get(CHAVE_CONFIG);
+    const o = cru ? JSON.parse(cru) : null;
+    if (!o || typeof o !== "object" || Array.isArray(o)) return padrao;
+    const c = o as Record<string, unknown>;
+    return {
+      ligado: typeof c.ligado === "boolean" ? c.ligado : padrao.ligado,
+      curvaSeguidores: curvaValida(c.curvaSeguidores) ?? padrao.curvaSeguidores,
+      chamadasDiaMax: numPositivo(c.chamadasDiaMax, padrao.chamadasDiaMax),
+      postsPorRodada: numPositivo(c.postsPorRodada, padrao.postsPorRodada),
+      probTreplica: typeof c.probTreplica === "number" && c.probTreplica >= 0 && c.probTreplica <= 1 ? c.probTreplica : padrao.probTreplica,
+      modelo: typeof c.modelo === "string" && c.modelo.trim() ? c.modelo.trim() : padrao.modelo,
+    };
+  } catch {
+    return padrao;
+  }
+}
+
+/**
+ * Grava a meta de engajamento de NPC do post (uma linha, 1 escrita). Sem efeito com `modo="nenhum"` ou
+ * com a config desligada. `rnd` (padrão Math.random) existe para o teste ser determinístico.
+ */
+export async function registrarNpcDoPost(
+  a: { postId: string; modo: ModoNpc; artista: string; rede: string; agoraMs: number },
+  rnd: () => number = Math.random,
+): Promise<void> {
+  if (a.modo !== "fa" && a.modo !== "fa_hater") return;
+  const cfg = await lerConfigNpc();
+  if (!cfg.ligado) return;
+  await garantirTabelasSocial();
+  const perfil = await lerPerfilDoD1(a.artista, a.rede);
+  const seguidores = perfil?.contagens.seguidores ?? 0;
+  const impacto = 5;
+  const meta = metaEngajamento({
+    base: baseDeSeguidores(seguidores, cfg.curvaSeguidores),
+    impacto,
+    sorte: 0.7 + rnd() * 0.6,
+    sorteLikes: 8 + rnd() * 17,
+  });
+  const d = getCatalogoDb();
+  if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
+  await d
+    .prepare(
+      `INSERT INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, comentarios_total, impacto, gerado_em_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(post_id) DO NOTHING`,
+    )
+    .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, meta.comentarios, impacto, a.agoraMs)
+    .run();
+}

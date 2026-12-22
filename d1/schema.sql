@@ -229,6 +229,16 @@ CREATE INDEX IF NOT EXISTS idx_social_post_rede_atividade ON social_post(lower(t
 CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha);
 CREATE INDEX IF NOT EXISTS idx_social_post_story ON social_post(data_ms) WHERE tipo = 'Instagram' AND subtipo = 'Story';
+CREATE TABLE IF NOT EXISTS social_npc_post (
+  post_id TEXT PRIMARY KEY,
+  modo TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  rede TEXT NOT NULL,
+  curtidas_total INTEGER NOT NULL DEFAULT 0,
+  comentarios_total INTEGER NOT NULL DEFAULT 0,
+  impacto INTEGER NOT NULL DEFAULT 5,
+  gerado_em_ms INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS social_perfil (
   artista TEXT NOT NULL,
   rede TEXT NOT NULL,

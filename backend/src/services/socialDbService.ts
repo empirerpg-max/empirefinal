@@ -17,6 +17,7 @@ import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
 import { lerPesos } from "./socialSeguidores";
+import type { ModoNpc } from "../../../src/lib/social/npc/engajamento";
 import { seguidoresDoPerfil, seguindoDoPerfil, type Pesos } from "../../../src/lib/social/seguidores";
 import {
   MENSAGEM_MANUTENCAO,
@@ -58,6 +59,17 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_social_post_rede_data ON social_post(lower(tipo), data_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_rede_atividade ON social_post(lower(tipo), ultima_atividade_ms DESC, linha ASC)`,
   `CREATE INDEX IF NOT EXISTS idx_social_post_autor ON social_post(autor_norm, data_ms DESC)`,
+  // Meta de engajamento de NPC (perfis inventados) por post. Nunca entra em contador/analytics/fila de cópia.
+  `CREATE TABLE IF NOT EXISTS social_npc_post (
+    post_id TEXT PRIMARY KEY,
+    modo TEXT NOT NULL,
+    artista TEXT NOT NULL,
+    rede TEXT NOT NULL,
+    curtidas_total INTEGER NOT NULL DEFAULT 0,
+    comentarios_total INTEGER NOT NULL DEFAULT 0,
+    impacto INTEGER NOT NULL DEFAULT 5,
+    gerado_em_ms INTEGER NOT NULL DEFAULT 0
+  ) WITHOUT ROWID`,
   // Escrita (Task 5): "próxima linha" = MAX(linha)+1 e a guarda contra duas gravações na mesma linha.
   `CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha)`,
   // Story vencido (cron): índice PARCIAL, só tem os stories; a busca não varre a tabela de posts.
@@ -1008,6 +1020,8 @@ export interface PostSocialApi {
   audio: PostAudio | undefined;
   /** Só existe quando há repost (sem repost o JSON é o mesmo da E1). Mais recente primeiro. */
   reposts?: { artista: string; rede: string; data_ms: number }[];
+  /** Meta de curtidas/comentários de NPC (só quando o post pediu). O visível é calculado no cliente. */
+  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number };
 }
 
 export interface ComentarioSocialApi {
@@ -1063,6 +1077,7 @@ interface LinhaPostD1 {
   media_url: string; analytics_json: string; data: string; telegram_id: string; media_tipo: string;
   material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number; linha: number;
   reposts_json?: string | null;
+  npc_json?: string | null;
 }
 
 const COLUNAS_POST =
@@ -1071,6 +1086,26 @@ const COLUNAS_POST =
 /** Os reposts do post como JSON (uma subconsulta pela chave primária: 1 pedido só, sem leitura a mais por post). */
 const REPOSTS_DO_POST =
   "(SELECT json_group_array(json_object('artista', r.artista, 'rede', r.rede, 'data_ms', r.data_ms)) FROM (SELECT artista, rede, data_ms FROM social_repost WHERE post_id = social_post.id ORDER BY data_ms DESC) r) AS reposts_json";
+
+/** A meta de NPC do post por subconsulta na chave primária (como os reposts: nenhum pedido a mais). */
+const NPC_DO_POST =
+  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
+
+function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
+  if (!raw) return undefined;
+  try {
+    const v = JSON.parse(raw);
+    if (!v || (v.modo !== "fa" && v.modo !== "fa_hater" && v.modo !== "nenhum")) return undefined;
+    return {
+      modo: v.modo,
+      curtidasTotal: Number(v.curtidasTotal) || 0,
+      comentariosTotal: Number(v.comentariosTotal) || 0,
+      geradoEmMs: Number(v.geradoEmMs) || 0,
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 function parseReposts(raw: string | null | undefined): { artista: string; rede: string; data_ms: number }[] | undefined {
   if (!raw || raw === "[]") return undefined;
@@ -1181,12 +1216,12 @@ export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: 
   const ordem = ` ORDER BY ${colunaOrdem} DESC, linha ASC` + (limite ? ` LIMIT ${limite + 1}` : "");
   if (!ramos) {
     const sql =
-      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post` +
+      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post` +
       (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
       ordem;
     return { sql, args };
   }
-  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
+  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
   const argsRamos: (string | number)[] = [];
   for (const r of redes) argsRamos.push(r, ...args);
   return { sql: redes.map(() => ramo).join(" UNION ALL ") + ordem, args: argsRamos };
@@ -1245,6 +1280,7 @@ export async function lerPostsDoD1(
       extra_media: parseExtraMedia(r.extra_media_json),
       audio: parseAudio(r.audio_json),
       ...(parseReposts(r.reposts_json) ? { reposts: parseReposts(r.reposts_json) } : {}),
+      ...(parseNpc(r.npc_json) ? { npc: parseNpc(r.npc_json) } : {}),
     };
   });
   return { itens, proximoCursor };
@@ -1645,6 +1681,7 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   if (!linha) return;
   await executarLote(d, [
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "clear", `A${linha}:M${linha}`, undefined),
   ]);
 }
