@@ -1,7 +1,7 @@
 // Cenas do Beta compartilhadas pelas auditorias de navegador (tv-beta-auditoria.mjs, contraste-nao-texto.mjs).
 // Extraído de tv-beta-auditoria.mjs: uma lista só de cenas, para as duas auditorias medirem as MESMAS telas.
 import { DADOS_MEDIR } from './medir-pedidos.mjs';
-import { dadosDaTela } from './dados-editor-2-3.mjs';
+import { dadosDaTela, PENDENTES_ALBUM } from './dados-editor-2-3.mjs';
 import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { DADOS_SOCIAL_4B } from './dados-social-4b.mjs';
 import { DADOS_SOCIAL_NPC, NPC_NOME } from './dados-social-npc.mjs';
@@ -53,6 +53,25 @@ async function comCatalogoDoVideo(page, esperar = '[data-tela="novo-video"]') {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator(esperar).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(600);
+}
+
+// Fase 8, entrega 4a: a tela "Lançar faixa de álbum". Cada passo espera o que só existe com a lista ou a folha
+// montada e cheia: sem isso uma folha que não abriu "passa" sem medir nada (aprendizado 55).
+const URL_FAIXA_ALBUM = '/empire-play/gestao?acao=faixa-album';
+async function listaDeFaixas(page) {
+  const tela = page.locator('[data-tela="faixa-album"][data-conteudo-beta]');
+  await tela.locator('[data-regiao="faixas"][aria-busy="false"] [data-faixa]').nth(1).waitFor({ timeout: 20000 });
+  return tela;
+}
+/** Passo 2 da faixa que tem tudo, com os participantes e os botões do tópico já na tela. */
+async function escolherFaixaPendente(page) {
+  const tela = await listaDeFaixas(page);
+  await tela.locator('[data-faixa="41"]').click();
+  const bloco = tela.locator('[data-bloco="faixa-selecionada"]');
+  await bloco.getByLabel('Artista participante #3', { exact: true }).waitFor({ timeout: 6000 });
+  await bloco.locator('img[data-previa-capa]').waitFor({ timeout: 6000 });
+  await bloco.getByRole('button', { name: 'Shop', exact: true }).waitFor({ timeout: 6000 });
+  return bloco;
 }
 
 export const TELAS_NOVAS = [
@@ -500,6 +519,41 @@ export const TELAS_NOVAS = [
     await page.getByRole('dialog', { name: 'Confirmar publicação' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // Fase 8, entrega 4a: a lista, o passo 2 e duas folhas (uma por cena).
+  { nome: 'gestao-faixa-album', url: URL_FAIXA_ALBUM, dados: 'faixa-album', abrirFolha: async (page) => {
+    await listaDeFaixas(page);
+    await page.waitForTimeout(600);
+  } },
+  { nome: 'gestao-faixa-album-escolhida', url: URL_FAIXA_ALBUM, dados: 'faixa-album', abrirFolha: async (page) => {
+    const bloco = await escolherFaixaPendente(page);
+    await bloco.locator('input[type="file"][accept="audio/*"]').setInputFiles({ name: 'minha faixa final.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3 audio de teste') });
+    await bloco.getByRole('button', { name: 'Tirar o arquivo de áudio', exact: true }).waitFor({ timeout: 6000 });
+    // A auditoria só mede o que está na janela: os participantes vão para o alto, com os arquivos logo abaixo.
+    // O artista 1 é o responsável: os participantes começam no 2.
+    await bloco.getByLabel('Artista participante #2', { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() => window.scrollBy(0, -120));
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-faixa-album-tipo', url: URL_FAIXA_ALBUM, dados: 'faixa-album', abrirFolha: async (page) => {
+    const bloco = await escolherFaixaPendente(page);
+    await bloco.getByRole('button', { name: 'Editar tipo de single', exact: true }).click();
+    await page.locator('[data-folha="single"] [data-opcao="INTERLUDE"]').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
+  { nome: 'gestao-faixa-album-confirmar', url: URL_FAIXA_ALBUM, dados: 'faixa-album', abrirFolha: async (page) => {
+    const bloco = await escolherFaixaPendente(page);
+    // Sem o foco a confirmação nem abre.
+    await bloco.getByRole('button', { name: 'Editar foco do lançamento', exact: true }).click();
+    const foco = page.locator('[data-folha="foco"]');
+    await foco.locator('select').selectOption('GLOBAL');
+    await foco.getByRole('button', { name: 'Pronto' }).click();
+    await foco.waitFor({ state: 'detached', timeout: 6000 });
+    await bloco.getByRole('button', { name: 'Lançar faixa', exact: true }).click();
+    const folha = page.locator('[data-folha="confirmar"]');
+    await folha.locator('dd').first().waitFor({ timeout: 6000 });
+    await folha.getByRole('button', { name: 'Publicar agora' }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();
@@ -519,4 +573,4 @@ export async function irPara(page, url, opcoes) {
 
 export const VISTAS = [[320, 760], [390, 760], [1300, 800], [844, 390], [667, 375]];
 /** Os dados simulados de cada cena (o campo `dados` da cena escolhe o conjunto). */
-export const dadosDaCena = (t) => (t.dados === 'npc' ? DADOS_SOCIAL_NPC : t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
+export const dadosDaCena = (t) => (t.dados === 'npc' ? DADOS_SOCIAL_NPC : t.dados === 'explorar' ? DADOS_SOCIAL_EXPLORAR : t.dados === 'social4b' ? DADOS_SOCIAL_4B : t.dados === 'social' ? DADOS_SOCIAL : t.dados === 'imprensa' ? DADOS_IMPRENSA : t.dados === 'faixa-album' ? dadosDaTela([], { pendentes: PENDENTES_ALBUM }) : t.dados ? dadosDaTela([]) : DADOS_MEDIR);
