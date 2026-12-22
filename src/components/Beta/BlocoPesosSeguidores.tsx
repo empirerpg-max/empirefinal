@@ -203,7 +203,7 @@ export function BlocoPesosSeguidores() {
 
       <h2 className="mt-6 text-sm font-bold">Base dos charts por perfil</h2>
       <p className="text-xs text-texto-secundario">
-        Sem base, o perfil começa em 50 mil. O fator é o ajuste pelas postagens no app.
+        Sem base ou abaixo de 50 mil, o perfil começa em 50 mil. O fator é o ajuste pelas postagens no app.
       </p>
       <div className="mt-2 overflow-x-auto rounded-2xl bg-superficie-1">
         <table className="w-full whitespace-nowrap text-sm">
@@ -221,7 +221,8 @@ export function BlocoPesosSeguidores() {
                   {p.artista} <span className="text-texto-secundario">({p.rede})</span>
                 </th>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {p.base === null ? "—" : formatarSeguidores(p.base)}
+                  {/* o mesmo valor que soma no perfil (piso e teto), mesmo com a chave desligada */}
+                  {baseDoPerfil(p, true) ? formatarSeguidores(baseDoPerfil(p, true)) : "—"}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   {p.fator === null ? "—" : p.fator.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}
