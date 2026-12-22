@@ -499,7 +499,8 @@ for (const tema of ['escuro', 'claro']) {
     await apareceu(linhas(page).first());
     await escolher(page, 'Com arquivos');
     const atual = await srcDaPrevia(page);
-    checar(atual.includes(ID_CAPA), `a prévia mostra a capa que a faixa já tem — "${atual}"`);
+    // O endereço cru do Drive também tem o ID, mas não serve como imagem: exige o do `driveImg`.
+    checar(atual.includes(`lh3.googleusercontent.com/d/${ID_CAPA}`), `a prévia mostra a capa que a faixa já tem, como imagem — "${atual}"`);
     checar((await campoLink(page).inputValue().catch(() => null)) === AUDIO_ATUAL, 'o campo de link vem com o áudio da faixa');
     const botaoCapa = await rotuloDaEntrada(page, entradaCapa(page));
     const botaoAudio = await rotuloDaEntrada(page, entradaAudio(page));
@@ -515,6 +516,9 @@ for (const tema of ['escuro', 'claro']) {
 
     await entradaCapa(page).setInputFiles(ARQ_CAPA);
     const carregou = () => previa(page).evaluate((i) => i.decode().then(() => i.naturalWidth, () => 0));
+    // Sem zerar o campo, o navegador não avisa quando se escolhe o mesmo arquivo de novo.
+    const valorDaEntrada = (entrada) => entrada.evaluate((i) => i.value);
+    checar((await valorDaEntrada(entradaCapa(page))) === '', `o campo da capa zera depois da escolha — "${await valorDaEntrada(entradaCapa(page))}"`);
     const nova = await srcDaPrevia(page);
     checar(nova.startsWith('blob:') && (await carregou()) === 1, `escolhido um arquivo, a prévia mostra o novo, carregado — "${nova}"`);
     await entradaCapa(page).setInputFiles({ ...ARQ_CAPA, name: 'outra.png' });
@@ -524,6 +528,7 @@ for (const tema of ['escuro', 'claro']) {
     checar((await tirarAudio(page).count()) === 0, 'sem arquivo de áudio não há o que tirar');
     await entradaAudio(page).setInputFiles(ARQ_AUDIO);
     checar(await apareceu(page.getByText(`Selecionado: ${ARQ_AUDIO.name}`)), 'escolher o arquivo de áudio mostra o nome');
+    checar((await valorDaEntrada(entradaAudio(page))) === '', `o campo do áudio zera depois da escolha — "${await valorDaEntrada(entradaAudio(page))}"`);
     const tt = await alvos(tirarAudio(page));
     checar(tt.ok, `"tirar o áudio" com alvo de 44 px — ${tt.caixas}`);
     await tirarAudio(page).click();
