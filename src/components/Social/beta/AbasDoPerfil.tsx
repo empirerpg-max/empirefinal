@@ -12,6 +12,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { tempoRelativo } from "@/lib/social/feed";
 import { formatarSeguidores } from "@/lib/social/seguidores";
 import { abasDaRede, ROTULOS_ABA_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
+import { curtidasExibidas } from "@/lib/social/cartao";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { GradeAlta } from "./GradeAlta";
@@ -57,7 +58,7 @@ function LinhaTweet({ post, perfil, aoAbrir, aoCurtir, euCurti }: { post: Post; 
             <MessageCircle aria-hidden="true" className="size-4" /> {post.analytics.comments}
           </button>
           <button type="button" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={() => aoCurtir(post.id)} className={`flex min-h-11 items-center gap-1.5 rounded-full px-3 ${euCurti ? "text-destaque" : ""} ${CLASSE_TOQUE}`}>
-            <Heart aria-hidden="true" className={`size-4 ${euCurti ? "fill-destaque" : ""}`} /> {post.analytics.likes}
+            <Heart aria-hidden="true" className={`size-4 ${euCurti ? "fill-destaque" : ""}`} /> {curtidasExibidas(post, Date.now())}
           </button>
         </div>
       </div>
@@ -134,7 +135,7 @@ function AbasDoPerfilBase({
             chave={(p) => p.id}
             rotulo={(p) => `Abrir a publicação de ${p.autor}`}
             fundo={(p) => ({ url: p.media_url || undefined, video: p.media_tipo === "video", gradiente: gradienteDoArtista(p.autor), textoReserva: p.texto })}
-            selo={(p) => ({ icone: Heart, texto: formatarSeguidores(p.analytics.likes) })}
+            selo={(p) => ({ icone: Heart, texto: formatarSeguidores(curtidasExibidas(p, Date.now())) })}
             aoAbrir={aoAbrirTela ?? aoAbrirPost}
           />
         </div>

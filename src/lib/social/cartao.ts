@@ -7,6 +7,7 @@
 // novo. Sem backend não existe quem traduza id de jogador em nome, então só dá para nomear quem tem perfil no
 // Social: o resto é contado em `semPerfil`, dito com todas as letras na tela (R7).
 import type { PerfilSocialApi } from "./perfil";
+import { curtidasNpcVisiveis } from "./npc/engajamento";
 import type { Post } from "./tipos";
 
 export type Densidade = "alta" | "rente";
@@ -31,6 +32,12 @@ function jogadoresQueCurtiram(p: Pick<Post, "analytics">): string[] {
 /** Quantas daquelas curtidas vieram de jogador de verdade. Zero quando não há (e aí a tela não mostra selo nenhum). */
 export function curtidasDeJogador(p: Pick<Post, "analytics">): number {
   return jogadoresQueCurtiram(p).length;
+}
+
+/** Número grande de curtidas na tela: as reais (`analytics.likes`) mais as de NPC já liberadas pela curva de tempo. */
+export function curtidasExibidas(p: Pick<Post, "analytics" | "npc">, agoraMs: number): number {
+  const reais = p.analytics.likes;
+  return p.npc ? reais + curtidasNpcVisiveis(p.npc.curtidasTotal, p.npc.geradoEmMs, agoraMs) : reais;
 }
 
 export type QuemCurtiu = {

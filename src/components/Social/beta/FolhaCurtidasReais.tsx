@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { ChevronRight, Heart } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { CLASSE_TOQUE } from "@/lib/movimento";
-import { curtidasDeJogador, quemCurtiuDeVerdade } from "@/lib/social/cartao";
+import { curtidasDeJogador, curtidasExibidas, quemCurtiuDeVerdade } from "@/lib/social/cartao";
 import type { PerfilSocialApi } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
@@ -32,7 +32,7 @@ export function FolhaCurtidasReais({
   const post = postAberto ?? ultimo.current;
   const reais = post ? curtidasDeJogador(post) : 0;
   const { nomes, semPerfil } = post ? quemCurtiuDeVerdade(post, perfis as PerfilSocialApi[]) : { nomes: [], semPerfil: 0 };
-  const total = post?.analytics.likes ?? 0;
+  const total = post ? curtidasExibidas(post, Date.now()) : 0;
 
   return (
     <Folha aberto={!!postAberto} titulo="Quem curtiu de verdade" aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
