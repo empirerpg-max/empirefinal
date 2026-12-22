@@ -239,6 +239,15 @@ CREATE TABLE IF NOT EXISTS social_npc_post (
   impacto INTEGER NOT NULL DEFAULT 5,
   gerado_em_ms INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_post_trava (
+  post_id TEXT PRIMARY KEY,
+  criado_em_ms INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_npc_impulso (
+  post_id TEXT NOT NULL,
+  jogador_id TEXT NOT NULL,
+  PRIMARY KEY (post_id, jogador_id)
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS social_npc_agenda (
   post_id TEXT PRIMARY KEY,
   liberacoes TEXT NOT NULL

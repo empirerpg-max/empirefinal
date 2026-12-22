@@ -78,6 +78,13 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     post_id TEXT PRIMARY KEY,
     criado_em_ms INTEGER NOT NULL
   ) WITHOUT ROWID`,
+  // Impulso de curtidas de NPC: um por jogador por post (a primeira curtida dele no post dá o impulso;
+  // descurtir e curtir de novo não dá outro).
+  `CREATE TABLE IF NOT EXISTS social_npc_impulso (
+    post_id TEXT NOT NULL,
+    jogador_id TEXT NOT NULL,
+    PRIMARY KEY (post_id, jogador_id)
+  ) WITHOUT ROWID`,
   // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
   // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
   `CREATE TABLE IF NOT EXISTS social_npc_agenda (
@@ -1847,6 +1854,7 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_post_trava WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_impulso WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
@@ -1933,6 +1941,20 @@ export async function curtirNoD1(args: { postId: string; jogadorId: string; auto
       .bind(PLANILHA_USUARIOS, `G${post.linha}`, args.postId, ...naoCurtiu[1]),
     // o contador sobe para o DONO do post (autor + rede dele), não para quem curtiu
     ...subirContador(d, "curtidas", { autor: post.autor, tipo: post.tipo }, naoCurtiu[0], naoCurtiu[1]),
+    // Curtida de jogador espalha o post: as curtidas de NPC ganham 2% do total no 1º jogador e cada
+    // seguinte um pouco menos (2/(100+40n): 2%, 1,4%, 1,1%...). Uma vez por jogador por post; entra na
+    // mesma curva de tempo das outras. Sem linha em social_npc_post (post sem NPC), nada muda.
+    d
+      .prepare(
+        `UPDATE social_npc_post SET curtidas_total = curtidas_total
+           + (curtidas_total * 2) / (100 + 40 * (SELECT COUNT(*) FROM social_npc_impulso WHERE post_id = ?))
+         WHERE post_id = ? AND ${naoCurtiu[0]}
+           AND NOT EXISTS (SELECT 1 FROM social_npc_impulso WHERE post_id = ? AND jogador_id = ?)`,
+      )
+      .bind(args.postId, args.postId, ...naoCurtiu[1], args.postId, args.jogadorId),
+    d
+      .prepare(`INSERT INTO social_npc_impulso (post_id, jogador_id) VALUES (?, ?) ON CONFLICT DO NOTHING`)
+      .bind(args.postId, args.jogadorId),
     d
       .prepare(
         `INSERT INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES (?, ?, ?, ?, ?)
