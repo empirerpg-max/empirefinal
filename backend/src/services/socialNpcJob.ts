@@ -33,6 +33,7 @@ import {
   lerSaidaTreplicas,
   limitarHaters,
   manterLinhas,
+  ehRepeticao,
   montarPrompt,
   montarPromptTreplicas,
   sortearElenco,
@@ -304,9 +305,14 @@ async function referenciasDoPrompt(
   d: D1DatabaseLike,
   ids: string[],
   rnd: () => number,
-): Promise<{ referencias: { exemplos: string[]; jogadores: string[]; evitar: string[]; licoes: string[] }; jaDisse: Map<string, string> }> {
+): Promise<{
+  referencias: { exemplos: string[]; jogadores: string[]; evitar: string[]; licoes: string[] };
+  jaDisse: Map<string, string>;
+  historico: Map<string, string[]>;
+}> {
   const exemplos = escolherExemplos(rnd, 8);
   const jaDisse = new Map<string, string>();
+  const historico = new Map<string, string[]>(); // tudo o que cada NPC já disse (até 300 no total), para barrar repetição
   try {
     const linhas =
       (
@@ -331,13 +337,17 @@ async function referenciasDoPrompt(
       const j = Math.floor(rnd() * (i + 1));
       [limpos[i], limpos[j]] = [limpos[j]!, limpos[i]!];
     }
-    for (const r of linhas) if (r.tipo === "m" && !jaDisse.has(r.npc_id)) jaDisse.set(r.npc_id, r.texto);
+    for (const r of linhas) {
+      if (r.tipo !== "m") continue;
+      if (!jaDisse.has(r.npc_id)) jaDisse.set(r.npc_id, r.texto);
+      historico.set(r.npc_id, [...(historico.get(r.npc_id) ?? []), r.texto]);
+    }
     const evitar = linhas.filter((r) => r.tipo === "o").map((r) => limparReferencia(r.texto, 140)).filter(Boolean);
     const licoes = linhas.filter((r) => r.tipo === "l").map((r) => r.texto);
-    return { referencias: { exemplos, jogadores: limpos.slice(0, 8), evitar, licoes }, jaDisse };
+    return { referencias: { exemplos, jogadores: limpos.slice(0, 8), evitar, licoes }, jaDisse, historico };
   } catch (err) {
     console.warn("[npc] Sem referências para o prompt:", err instanceof Error ? err.message : err);
-    return { referencias: { exemplos, jogadores: [], evitar: [], licoes: [] }, jaDisse };
+    return { referencias: { exemplos, jogadores: [], evitar: [], licoes: [] }, jaDisse, historico };
   }
 }
 
@@ -355,6 +365,16 @@ function limitarPorNpc(linhas: LinhaNpc[], ids: string[]): LinhaNpc[] {
     const usados = usos.get(id) ?? 0;
     usos.set(id, usados + 1);
     return usados < MAX_POR_NPC;
+  });
+}
+
+/** Tira a linha que repete o que o mesmo NPC já disse (em qualquer post) ou outra linha deste lote. */
+function semRepeticao(linhas: LinhaNpc[], ids: string[], historico: Map<string, string[]>): LinhaNpc[] {
+  const doLote: string[] = [];
+  return manterLinhas(linhas, (l) => {
+    if (ehRepeticao(l.texto, [...(historico.get(ids[l.n - 1]!) ?? []), ...doLote])) return false;
+    doLote.push(l.texto);
+    return true;
   });
 }
 
@@ -479,7 +499,7 @@ async function processarPost(
         ...(rivais.length || amigos.length ? fatosDeComparacao({ artista: post.artista, rivais, amigos, ...dados }) : []),
       ].slice(0, 3)
     : [];
-  const { referencias, jaDisse } = await referenciasDoPrompt(d, ids, rnd);
+  const { referencias, jaDisse, historico } = await referenciasDoPrompt(d, ids, rnd);
   const prompt = montarPrompt({
     referencias,
     post: {
@@ -530,7 +550,7 @@ async function processarPost(
       nomesJogadores,
     });
     const ruim = saida.linhas.length === 0 || descartadas > saida.linhas.length * MAX_DESCARTE;
-    const validas = limitarPorNpc(aceitas, ids);
+    const validas = semRepeticao(limitarPorNpc(aceitas, ids), ids, historico);
     return {
       nota: saida.nota,
       polemico: saida.polemico,

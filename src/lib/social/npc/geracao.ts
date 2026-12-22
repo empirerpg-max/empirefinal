@@ -385,6 +385,40 @@ export function manterLinhas(linhas: LinhaNpc[], manter: (l: LinhaNpc) => boolea
   return saida;
 }
 
+const palavrasDe = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/**
+ * O texto repete um dos anteriores? Igual depois de tirar acento, pontuação e emoji; um contido no outro (com 3+
+ * palavras); ou 70%+ das palavras em comum (com 4+ palavras). Caso "só porque você achou ruim eu vou gravar outro
+ * igual" (22/12): a mesma NPC repetiu a frase em outro post, onde ela não fazia sentido.
+ */
+export function ehRepeticao(texto: string, anteriores: string[]): boolean {
+  const a = palavrasDe(texto);
+  if (!a.length) return false; // só emoji: repetir é normal
+  const ja = a.join(" ");
+  for (const outro of anteriores) {
+    const b = palavrasDe(outro);
+    if (!b.length) continue;
+    const jb = b.join(" ");
+    if (ja === jb) return true;
+    const menor = a.length <= b.length ? a : b;
+    if (menor.length >= 3 && (` ${jb} `.includes(` ${ja} `) || ` ${ja} `.includes(` ${jb} `))) return true;
+    if (menor.length >= 4) {
+      const sb = new Set(b);
+      const comuns = new Set(a.filter((w) => sb.has(w))).size;
+      if (comuns / Math.min(new Set(a).size, sb.size) >= 0.7) return true;
+    }
+  }
+  return false;
+}
+
 /** Tira os haters excedentes (os últimos) até que sejam no máximo 20% das linhas que sobram. */
 export function limitarHaters(linhas: LinhaNpc[], ehHater: (l: LinhaNpc) => boolean): LinhaNpc[] {
   // h <= 0,2 * (outros + h)  <=>  h <= outros / 4

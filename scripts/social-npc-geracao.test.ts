@@ -462,3 +462,15 @@ test("música atrelada vai no prompt; sem ela, ninguém 'ouviu' nada (caso 'vou 
   expect(INSTRUCOES_FIXAS).toMatch(/sem música atrelada, ninguém ouviu nada/);
   expect(INSTRUCOES_FIXAS).toMatch(/quem falar de música fala dessa música/);
 });
+
+import { ehRepeticao } from "../src/lib/social/npc/geracao";
+test("repetição: casos reais da Samantha (22/12) barram; comentário diferente e emoji passam", () => {
+  const ja = ["só porque você achou ruim eu vou gravar outro igual, obrigado pela inspiração", "O timbre lembra madeira encerada de tão polido", "meu deus que preguiça"];
+  expect(ehRepeticao("só porque você achou ruim eu vou gravar outro igual", ja)).toBe(true);
+  expect(ehRepeticao("O timbre lembra madeira encerada de tão polido, embora a estrutura careça de ousadia.", ja)).toBe(true);
+  expect(ehRepeticao("Meu Deus, que preguiça!!", ja)).toBe(true);
+  expect(ehRepeticao("a construção é interessante embora previsível", ["a construção rítmica é interessante embora previsível"])).toBe(true);
+  expect(ehRepeticao("que preguiça desse post", ja)).toBe(false);
+  expect(ehRepeticao("😍😍😍", ["😍😍😍"])).toBe(false);
+  expect(ehRepeticao("lindos", ja)).toBe(false);
+});
