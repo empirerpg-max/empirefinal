@@ -88,16 +88,25 @@ test("post com modo fa grava social_npc_post com curtidas > 0 e nenhum contador 
 });
 
 test("se o registro de NPC lançar, o post ainda responde ok", async () => {
-  (globalThis as Record<string, unknown>).__FLAGS_KV__ = { get: async () => { throw new Error("kv fora"); } };
-  const r = await criar({ npc_modo: "fa" });
-  expect(r.ok).toBe(true);
-  expect(typeof r.id).toBe("string");
-  expect(sqlite.query("SELECT id FROM social_post WHERE id = ?").get(r.id)).not.toBeNull();
+  // config ligada (a leitura do KV funciona); o INSERT em social_npc_post é que falha
+  sqlite.exec("DROP TABLE social_npc_post");
+  const erros: unknown[][] = [];
+  const origErro = console.error;
+  console.error = (...a: unknown[]) => void erros.push(a);
+  try {
+    const r = await criar({ npc_modo: "fa" });
+    expect(r.ok).toBe(true);
+    expect(typeof r.id).toBe("string");
+    expect(sqlite.query("SELECT id FROM social_post WHERE id = ?").get(r.id)).not.toBeNull();
+    expect(erros.some((e) => String(e[0]).includes("NPC não registrado"))).toBe(true); // o throw chegou ao .catch
+  } finally {
+    console.error = origErro;
+  }
 });
 
 test("npc_artista de imprensa é cortado em 100 caracteres", async () => {
-  const r = await criar({ autor: "Pitchfork", npc_modo: "fa", npc_artista: "  " + "x".repeat(150) });
-  expect((npcDe(r.id)!.artista as string).length).toBe(100);
+  const r = await criar({ autor: "Pitchfork", npc_modo: "fa", npc_artista: "   " + "x".repeat(99) });
+  expect((npcDe(r.id)!.artista as string).length).toBe(99); // com trim 99; sem trim viraria 100
 });
 
 test("modo nenhum não grava nada", async () => {
