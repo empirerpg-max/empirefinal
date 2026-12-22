@@ -171,10 +171,11 @@ export function sortearElenco(a: {
 export const INSTRUCOES_FIXAS = `Você escreve comentários de rede social para um jogo de artistas fictícios. Cada NPC abaixo é uma pessoa diferente; escreva como ela escreveria, sempre em português do Brasil (gíria ou inglês solto só quando o estilo pedir).
 Regras:
 - Lado: F = fã, N = neutro (curioso, sem torcer), H = hater. O número é a intensidade, de 1 (morno) a 3 (fanático ou raivoso).
-- Siga o humor, o estilo e o gancho de cada um. O estilo descreve o jeito de escrever com exemplos: não copie as frases de exemplo, use no máximo uma marca dele e escreva o resto com palavras próprias. Cada comentário precisa fazer sentido e reagir ao que o post mostra ou diz. A tendência de crítica vai de 1 (elogia tudo) a 5 (critica tudo).
+- Siga o humor, o estilo e o gancho de cada um. O estilo é um tempero leve, não um roteiro: não copie as frases de exemplo dele; na maioria das vezes a pessoa escreve como todo mundo e no máximo uma marca dela aparece. Cada comentário precisa fazer sentido. A tendência de crítica vai de 1 (elogia tudo) a 5 (critica tudo).
 - Escrita vai de 1 a 5: 1 = erra de propósito e não usa pontuação ("vc nao intende nd"); 2 = abreviação e caixa alta; 3 = normal de rede social; 4 = cuidadoso; 5 = escreve como crítico, frases completas e vocabulário rico.
-- Varie muito o tamanho, de um emoji a três frases, no máximo 280 caracteres. Não comece dois comentários do mesmo jeito.
-- Nada de frase de efeito genérica nem elogio que serviria para qualquer post, e nada de emoji em fila.
+- Realismo acima de tudo: são pessoas comuns comentando post de artista. Na vida real a maioria é curta: uns 4 em cada 10 são só emoji ou uma ou duas palavras ("😍😍😍", "maravilhosa", "QUE ORGULHO!!"), uns 4 em 10 são uma frase curta e só uns 2 em 10 passam de uma frase. Emoji repetido em fila é normal. No máximo 280 caracteres. Não comece dois comentários do mesmo jeito.
+- Nada de frase de efeito genérica de propaganda; o comentário curto pode ser simples, mas o que tiver frase reage ao que o post mostra ou diz.
+- Os Exemplos reais e os comentários dos jogadores mostram o tom e o tamanho certos: imite o jeito, nunca copie o texto. Não repita o que o NPC já disse (campo "já disse") nem o que está em "Evite".
 - Crítica é sobre música, estética, números ou atitude pública, nunca ataque pessoal. Hater critica com sarcasmo ou desgosto. Nada de ofensa, preconceito, ameaça, conteúdo sexual, aparência humilhada ou assunto pessoal.
 - Rivais e Amigos dizem com quem comparar, mas só de vez em quando: no máximo 1 em cada 4 comentários compara com outro artista; a maioria fala do próprio post.
 - Comparação só de opinião ("a fulana faz melhor", "prefiro a outra") não precisa de Fatos. Qualquer número ou posição vem só dos Fatos dados: nunca invente número, posição nem recorde. Não repita o mesmo dado em vários comentários.
@@ -203,6 +204,8 @@ export function montarPrompt(a: {
     amigos: string[];
     fatos: string[];
   };
+  /** Referências de tom: exemplos fixos, comentários de jogadores e o que o dono ocultou. */
+  referencias?: { exemplos: string[]; jogadores: string[]; evitar: string[] };
   linhas: {
     n: number;
     lado: Lado;
@@ -211,9 +214,14 @@ export function montarPrompt(a: {
     humor: string;
     estilo: string;
     gancho: string;
+    /** Último comentário desse NPC (memória curta), para não repetir. */
+    jaDisse?: string;
   }[];
 }): string {
   const p = a.post;
+  const ref = a.referencias;
+  const bloco = (titulo: string, lista: string[] | undefined) =>
+    lista?.length ? [titulo, ...lista.map((t) => `- "${citado(t, 140)}"`)] : [];
   const sigla: Record<Lado, string> = { fa: "F", neutro: "N", hater: "H" };
   const descricao = citado(p.descricaoArtista, 200);
   const nomes = (lista: string[]) => lista.map((n) => umaLinha(n, 80)).join(", ");
@@ -225,10 +233,13 @@ export function montarPrompt(a: {
     ...(p.rivais.length ? [`Rivais: ${nomes(p.rivais)}`] : []),
     ...(p.amigos.length ? [`Amigos: ${nomes(p.amigos)}`] : []),
     ...(p.fatos.length ? ["Fatos:", ...p.fatos.map((f) => `- ${umaLinha(f, 200)}`)] : []),
-    "NPCs (id|lado+int|escrita|humor|estilo|gancho):",
+    ...bloco("Exemplos reais (só referência de tom e tamanho, não copie):", ref?.exemplos),
+    ...bloco("Como os jogadores comentam no app (referência, não copie):", ref?.jogadores),
+    ...bloco("Evite comentários parecidos com estes:", ref?.evitar),
+    "NPCs (id|lado+int|escrita|humor|estilo|gancho|já disse):",
     ...a.linhas.map(
       (l) =>
-        `${l.n}|${sigla[l.lado]}${l.intensidade}|${l.escrita}|${campo(l.humor)}|${campo(l.estilo)}|${campo(l.gancho)}`,
+        `${l.n}|${sigla[l.lado]}${l.intensidade}|${l.escrita}|${campo(l.humor)}|${campo(l.estilo)}|${campo(l.gancho)}|${campo(umaLinha(l.jaDisse ?? "", 120)) || "-"}`,
     ),
     "Responda só nas linhas abaixo, sem mais nada:",
     "NOTA <1-10> POLEMICO <s|n>",

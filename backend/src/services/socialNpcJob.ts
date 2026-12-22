@@ -16,6 +16,7 @@ import {
 } from "./socialDbService";
 import { elencoEmCache, inserirRelacoes, lerConfigNpc, reguaDosArtistas } from "./socialNpcDb";
 import { normalizeComparison } from "./googleSheetsService";
+import { escolherExemplos, limparReferencia } from "../../../src/lib/social/npc/exemplos";
 import {
   metaEngajamento,
   taxaDeCurtidas,
@@ -264,6 +265,48 @@ async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
     .map((l) => l.nome);
 }
 
+/**
+ * Referências de tom para o prompt numa leitura só: comentários recentes de jogadores (tipo 'j'), o
+ * que o dono ocultou ('o') e o último comentário de cada NPC sorteado ('m'). Falha não impede a geração.
+ */
+async function referenciasDoPrompt(
+  d: D1DatabaseLike,
+  ids: string[],
+  rnd: () => number,
+): Promise<{ referencias: { exemplos: string[]; jogadores: string[]; evitar: string[] }; jaDisse: Map<string, string> }> {
+  const exemplos = escolherExemplos(rnd, 8);
+  const jaDisse = new Map<string, string>();
+  try {
+    const linhas =
+      (
+        await d
+          .prepare(
+            `SELECT * FROM (SELECT 'j' AS tipo, '' AS npc_id, texto FROM social_comentario
+               WHERE length(trim(texto)) BETWEEN 2 AND 140 ORDER BY data_ms DESC LIMIT 40)
+             UNION ALL SELECT * FROM (SELECT 'o', '', texto FROM social_comentario_npc WHERE oculto = 1
+               ORDER BY libera_em_ms DESC LIMIT 5)
+             UNION ALL SELECT * FROM (SELECT 'm', npc_id, texto FROM social_comentario_npc
+               WHERE npc_id IN (SELECT value FROM json_each(?)) ORDER BY libera_em_ms DESC LIMIT 300)`,
+          )
+          .bind(JSON.stringify(ids))
+          .all<{ tipo: string; npc_id: string; texto: string }>()
+      ).results ?? [];
+    const limpos = [
+      ...new Set(linhas.filter((r) => r.tipo === "j").map((r) => limparReferencia(r.texto)).filter(Boolean)),
+    ];
+    for (let i = limpos.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [limpos[i], limpos[j]] = [limpos[j]!, limpos[i]!];
+    }
+    for (const r of linhas) if (r.tipo === "m" && !jaDisse.has(r.npc_id)) jaDisse.set(r.npc_id, r.texto);
+    const evitar = linhas.filter((r) => r.tipo === "o").map((r) => limparReferencia(r.texto, 140)).filter(Boolean);
+    return { referencias: { exemplos, jogadores: limpos.slice(0, 8), evitar }, jaDisse };
+  } catch (err) {
+    console.warn("[npc] Sem referências para o prompt:", err instanceof Error ? err.message : err);
+    return { referencias: { exemplos, jogadores: [], evitar: [] }, jaDisse };
+  }
+}
+
 const tamanhoDoNpc = (p: NpcPerfil) => ["curto", "médio", "longo"][p.verbosidade - 1];
 
 /** Jeito do NPC nas tréplicas, num campo só; o que é curto vem antes para o corte do prompt não levar. */
@@ -396,7 +439,9 @@ async function processarPost(
     rivais.length || amigos.length
       ? fatosDeComparacao({ artista: post.artista, rivais, amigos, ...(await a.charts()) })
       : [];
+  const { referencias, jaDisse } = await referenciasDoPrompt(d, ids, rnd);
   const prompt = montarPrompt({
+    referencias,
     post: {
       rede: post.rede,
       artista: post.artista,
@@ -420,6 +465,7 @@ async function processarPost(
         humor: p.humor,
         estilo,
         gancho: r.gancho,
+        jaDisse: jaDisse.get(id),
       };
     }),
   });
