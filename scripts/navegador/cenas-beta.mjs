@@ -264,11 +264,13 @@ export const TELAS_NOVAS = [
     await page.getByRole('button', { name: 'Denúncias', exact: true }).click();
     await page.getByRole('button', { name: `Opções da denúncia de ${NPC_NOME}` }).click();
     await page.getByRole('button', { name: 'Ocultar', exact: true }).waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200); // fim da troca de cor da aba e da subida da folha
   } },
   { nome: 'admin-npcs-ativar-todos', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
     await page.locator('[data-npc]').first().waitFor({ timeout: 8000 });
     await page.getByRole('button', { name: 'Ativar todos', exact: true }).click();
     await page.getByRole('dialog').waitFor({ timeout: 6000 });
+    await page.waitForTimeout(1200);
   } },
   { nome: 'admin-npcs-menu', url: '/admin/npcs', dados: 'npc', abrirFolha: async (page) => {
     await page.getByRole('button', { name: `Mais opções de ${NPC_NOME}` }).click();

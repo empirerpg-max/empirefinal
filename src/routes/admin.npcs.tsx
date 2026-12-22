@@ -263,13 +263,13 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
       <ActionSheet aberto={!!menuDe} titulo={menuDe?.nome} acoes={acoes} aoFechar={() => setMenuDe(null)} />
       <ActionSheet
         aberto={confirmaLote}
-        titulo="Gerar 25 NPCs? Usa 3 chamadas de IA de hoje. Eles nascem inativos, para você revisar."
+        titulo="Gerar 25 inativos? Usa 3 chamadas."
         acoes={[{ id: "gerar", rotulo: "Gerar", icone: Sparkles, aoEscolher: () => gerar.mutate() }]}
         aoFechar={() => setConfirmaLote(false)}
       />
       <ActionSheet
         aberto={confirmaAtivar}
-        titulo={`Ativar os ${inativos} NPCs inativos? Eles passam a comentar nos posts.`}
+        titulo={inativos === 1 ? "Ativar o NPC inativo?" : `Ativar os ${inativos} inativos?`}
         acoes={[{ id: "ativar-todos", rotulo: "Ativar todos", icone: Power, aoEscolher: () => ativarTodos.mutate() }]}
         aoFechar={() => setConfirmaAtivar(false)}
       />
