@@ -335,3 +335,28 @@ describe("álbuns (Billboard 200 da planilha)", () => {
     expect(bases.get("SA5M")!.ig).toBeGreaterThan(0);
   });
 });
+
+test("começo do histórico: o ano de carreira inicial usa a média do primeiro ano, não só o 1º mês", () => {
+  const linha = (mes: string, fatia: number) => ({
+    chart: "SPOTIFY",
+    mes,
+    titulo: "Estreia - Hit",
+    artistas: ["Estreia"],
+    fatia,
+    pontos: 0,
+    semanas: 1,
+    semanasEm1: 0,
+  });
+  const semanasPorChartMes: Record<string, number> = {};
+  for (let m = 1; m <= 12; m++)
+    semanasPorChartMes[`SPOTIFY|2020-${String(m).padStart(2, "0")}`] = 1;
+  const bases = simularHistorico({
+    linhas: [linha("2020-01", 0.6)],
+    semanasPorChartMes,
+    mesInicio: "2020-01",
+    mesFim: "2020-12",
+    canonizar: (n) => n,
+  });
+  // só um mês forte: o "ano de carreira" inicial é 1/12 do que seria com o 1º mês valendo o ano todo
+  expect(bases.get("Estreia")!.ig).toBeLessThan(K.ig * 0.6 * 12 * 0.25);
+});

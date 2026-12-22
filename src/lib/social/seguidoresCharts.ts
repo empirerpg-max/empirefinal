@@ -356,8 +356,10 @@ export function simularHistorico(a: {
     const youtube = interpolar(
       meses.map((m) => (semanas("YOUTUBE", m) > 0 ? (dele.get(m)?.porChart.YOUTUBE ?? 0) : null)),
     );
-    // quem já estava nos charts no começo entra com um ano de carreira naquele nível
-    const f0 = forca[0] ?? 0;
+    // quem já estava nos charts no começo entra com um ano de carreira no nível médio do primeiro ano
+    // (só o 1º mês exagerava uma estreia excepcional, ex.: maio/2020 com uma única semana)
+    const primeiroAno = forca.slice(0, 12);
+    const f0 = primeiroAno.reduce((t, v) => t + v, 0) / Math.max(primeiroAno.length, 1);
     const base = { ig: K.ig * f0 * 12, tt: K.tt * f0 * 6, tw: K.tw * f0 * 12 };
     meses.forEach((m, i) => {
       for (const rede of ["ig", "tt", "tw"] as const) {
