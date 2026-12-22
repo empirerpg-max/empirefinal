@@ -795,7 +795,8 @@ try {
     const dados = {
       ...DADOS_SOCIAL,
       '/api/social/curtir': () => ({ ok: false, error: 'x' }),
-      '/api/social/comentar': () => ({ ok: false, error: 'x' }),
+      // sem mensagem do servidor: aviso genérico (com mensagem, a folha mostra a do servidor, ex.: comentários desativados)
+      '/api/social/comentar': () => ({ ok: false }),
       '/api/social/comentarios': [],
     };
     const { page, ctx } = await abrir(390, { dados });
