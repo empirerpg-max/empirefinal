@@ -12,6 +12,8 @@ const col = (l: string) => [...l].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64
 const linhaCom = (c: Record<string, string>, tam = 60) => { const l = Array(tam).fill(""); for (const k in c) l[col(k)] = c[k]; return l; };
 const planilha = {
   readValues: async (aba: string, intervalo?: string) => {
+    const umaLinha = /^A(\d+):[A-Z]+\1$/.exec(intervalo ?? "");
+    if (umaLinha) return abas[aba].slice(+umaLinha[1] - 1, +umaLinha[1]).map((l) => [...l]);
     const m = /^([A-Z]+)(\d+):\1\2$/.exec(intervalo ?? "");
     return m ? [[abas[aba][+m[2] - 1]?.[col(m[1])] ?? ""]] : abas[aba].map((l) => l.slice(/^[A-Z]+1:/.test(intervalo ?? "") ? col(intervalo!.match(/^[A-Z]+/)![0]) : 0));
   },

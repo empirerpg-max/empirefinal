@@ -63,7 +63,7 @@ const INFOS_MUSICAS_SHEET = "INFOS MÚSICAS";
 // união com as colunas ALBUM/ALBUM 2-5 da faixa, ver montarAlbumDoCatalogo),
 // então uma falha aqui não some com a faixa de novo — mas sem isto a ORDEM
 // dela no álbum se perderia. Só grava álbum que realmente tem a faixa.
-async function propagarTituloParaTracklists(
+export async function propagarTituloParaTracklists(
   antigos: string[],
   tituloNovoComArtista: string,
   // Álbuns da própria faixa (Musicas!K + ALBUM 2-5). Com "Track 1" em dois

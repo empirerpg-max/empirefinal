@@ -334,6 +334,69 @@ async function calcularChart(
   return { calculadas, antes };
 }
 
+/**
+ * Conserta no histórico uma música que entrou com nome e/ou artistas de outra
+ * (caso "Troublemaker", 22/12/2026): as linhas de `antigos` passam a `novo`,
+ * todas ficam com `artistas`, e status, posição anterior, pico, semanas e
+ * acumulado são refeitos com a run inteira. Diferente de renomear
+ * (renomearMusica.ts), que só troca o nome. Mexe só nas linhas desta música.
+ * Se numa semana existem as duas (nome velho e novo), não são a mesma música:
+ * aquele chart fica como está. Devolve quantas linhas mudaram de nome/artista.
+ */
+export async function corrigirMusicaNosCharts(
+  db: D1DatabaseLike,
+  p: { antigos: string[]; novo: string; artistas: string[] },
+): Promise<number> {
+  const normNovo = chaveMusica(p.novo);
+  const velhos = [...new Set(p.antigos.map(chaveMusica))].filter((n) => n && n !== normNovo);
+  if (!normNovo || p.artistas.length === 0) return 0;
+  const artistasJson = JSON.stringify(p.artistas);
+  const stmts: D1PreparedStatement[] = [];
+  let corrigidas = 0;
+  for (const chart of CHARTS) {
+    const r = await db
+      .prepare(
+        `SELECT data, pos, titulo, titulo_norm, artistas, valor, valor_total, valor_acumulado
+         FROM chart_semana INDEXED BY ix_chart_norm
+         WHERE chart = ? AND titulo_norm IN (${[normNovo, ...velhos].map(() => "?").join(", ")})`,
+      )
+      .bind(chart, normNovo, ...velhos)
+      .all<LinhaHistorico & { valor: number; valor_total: number | null }>();
+    const run = [...r.results].sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : a.pos - b.pos));
+    const errada = (l: LinhaHistorico) => l.titulo_norm !== normNovo || l.artistas !== artistasJson;
+    const primeira = run.findIndex(errada);
+    if (primeira === -1 || new Set(run.map((l) => l.data)).size !== run.length) continue;
+    corrigidas += run.filter(errada).length;
+    const antes: LinhaHistorico[] = run.slice(0, primeira).map((l) => ({ ...l }));
+    for (const l of run.slice(primeira)) {
+      const { hist, acumulado } = resumirHistorico(antes, await semanaVizinha(db, chart as ChartId, l.data, "anterior"));
+      const m = calcularMovimento(l.pos, hist.get(normNovo));
+      const total = l.valor_total ?? (acumulado.get(normNovo) ?? 0) + l.valor;
+      stmts.push(
+        db
+          .prepare(
+            `UPDATE chart_semana SET titulo = ?, titulo_norm = ?, artistas = ?, fonte_artistas = 'catalogo', valor_acumulado = ?,
+               status = ?, pos_anterior = ?, peak = ?, semanas = ?, semanas_n1 = ?
+             WHERE chart = ? AND data = ? AND pos = ? AND titulo_norm = ?`,
+          )
+          .bind(p.novo, normNovo, artistasJson, total, m.status, m.posAnterior, m.peak, m.semanas, m.semanasN1, chart, l.data, l.pos, l.titulo_norm),
+      );
+      antes.push({ ...l, titulo: p.novo, titulo_norm: normNovo, artistas: artistasJson, valor_acumulado: total });
+    }
+    if (!CHARTS_HOF.includes(chart as ChartId)) continue;
+    stmts.push(
+      ...statementsArtistaMusica(
+        db,
+        chart as ChartId,
+        run.map((l) => ({ data: l.data, pos: l.pos, titulo: p.novo, titulo_norm: normNovo, artistas: p.artistas })),
+        run.map((l) => ({ titulo_norm: l.titulo_norm, artistas: lerArtistas(l.artistas) })),
+      ),
+    );
+  }
+  if (stmts.length) await db.batch(stmts);
+  return corrigidas;
+}
+
 /** Upsert/remoção em chart_artista_musica das músicas tocadas pela semana gravada. */
 export function statementsArtistaMusica(
   db: D1DatabaseLike,
