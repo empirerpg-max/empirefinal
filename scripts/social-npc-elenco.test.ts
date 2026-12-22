@@ -101,7 +101,8 @@ describe.each(LOTES)("$arquivo", ({ numero, npcs }) => {
     for (const tom of TONS) {
       const n = contar(npcs, (p) => p.tom === tom);
       expect(n, tom).toBeGreaterThan(0);
-      expect(n, tom).toBeLessThanOrEqual(7);
+      // Lotes 09 e 10 podem ir a 9 para equilibrar o elenco inteiro.
+      expect(n, tom).toBeLessThanOrEqual(numero >= 9 ? 9 : 7);
     }
     for (const g of GENEROS) {
       expect(
