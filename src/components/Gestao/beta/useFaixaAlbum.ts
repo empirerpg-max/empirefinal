@@ -1,79 +1,123 @@
-// Estado da tela "Lançar faixa de álbum" do Beta (fase 8, entrega 4a). Por enquanto: o artista e as
-// faixas pendentes dele. As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`.
+// Estado da tela "Lançar faixa de álbum" do Beta (fase 8, entrega 4a): o artista, as faixas
+// pendentes dele e a faixa escolhida. As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`.
 import { useEffect, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
-import type { FaixaPendente } from "@/lib/gestao/faixaAlbum";
+import { filtrarFaixas, type FaixaPendente } from "@/lib/gestao/faixaAlbum";
 
 export type EstadoFaixaAlbum = {
   artista: string;
+  /** Trocar de artista derruba a faixa escolhida: ela é do artista anterior. */
   setArtista: (v: string) => void;
   artistasDoJogador: string[];
-  /** Faixas de álbum ainda sem tópico do artista escolhido, de todos os álbuns. */
+  busca: string;
+  setBusca: (v: string) => void;
+  /** Faixas de álbum ainda sem tópico do artista escolhido, de todos os álbuns, já filtradas pela busca. */
   faixas: FaixaPendente[];
+  /** O artista não tem faixa pendente nenhuma (não é a busca que escondeu nem leitura que falhou). */
+  semPendentes: boolean;
   carregandoFaixas: boolean;
+  /** A leitura do perfil (sem artista) ou a da lista falhou. */
+  erroFaixas: boolean;
+  recarregarFaixas: () => void;
+  faixa: FaixaPendente | null;
+  escolherFaixa: (f: FaixaPendente | null) => void;
 };
 
 export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   const { user, ready } = useTelegramUser();
   const tgId = user?.id ? String(user.id) : "";
-  const [artista, setArtista] = useState(artistaInicial ?? "");
+  const [artista, setArtistaLido] = useState(artistaInicial ?? "");
   const [artistasDoJogador, setArtistasDoJogador] = useState<string[]>([]);
-  // De QUEM é o perfil já lido (com sucesso ou não). Derivado, e não um booleano: no primeiro efeito
-  // ainda não há usuário, e um booleano desligado ali dava o perfil por lido durante a busca.
-  const [perfilDe, setPerfilDe] = useState<string | null>(null);
-  // `ready` sempre chega (sem identidade, o app entra como convidado); depois dele, sem `tgId` não
-  // há perfil a esperar.
-  const carregandoPerfil = !ready || (!!tgId && perfilDe !== tgId);
-  // A resposta guarda de QUEM ela é: ao trocar de artista, as faixas do anterior somem na hora.
-  const [lidas, setLidas] = useState<{ artista: string; faixas: FaixaPendente[] } | null>(null);
+  const [busca, setBusca] = useState("");
+  const [faixa, escolherFaixa] = useState<FaixaPendente | null>(null);
+
+  // O perfil lido guarda de QUEM e de QUAL tentativa ele é. Derivado, e não um booleano: no primeiro
+  // efeito ainda não há usuário, e um booleano desligado ali dava o perfil por lido durante a busca.
+  const [tentativaPerfil, setTentativaPerfil] = useState(0);
+  const chavePerfil = `${tgId}|${tentativaPerfil}`;
+  const [perfil, setPerfil] = useState<{ chave: string; erro: boolean } | null>(null);
+  const perfilDaVez = perfil?.chave === chavePerfil ? perfil : null;
+  // `ready` sempre chega (sem identidade, o app entra como convidado, com `tgId` "guest", que também
+  // passa pela busca do perfil).
+  const carregandoPerfil = !ready || (!!tgId && !perfilDaVez);
+
+  // Mesma ideia para as faixas: ao trocar de artista, as do anterior somem na hora.
+  const [tentativaLista, setTentativaLista] = useState(0);
+  const chaveLista = `${artista}|${tentativaLista}`;
+  const [lidas, setLidas] = useState<{ chave: string; faixas: FaixaPendente[]; erro: boolean } | null>(null);
+  const daVez = lidas?.chave === chaveLista ? lidas : null;
 
   useEffect(() => {
     let vivo = true;
     if (!tgId) return;
+    const chave = `${tgId}|${tentativaPerfil}`;
     fetch(`/api/user/me?telegram_id=${tgId}`, { headers: { "x-telegram-id": tgId } })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then((data) => {
-        if (!vivo || !data?.success || !data.data) return;
+        if (!data?.success || !data.data) throw new Error(data?.error || "Perfil não veio.");
+        if (!vivo) return;
         const associados: string[] = Array.isArray(data.data.associatedArtists) ? data.data.associatedArtists : [];
         setArtistasDoJogador(associados);
         // O artista vindo da URL (`artistaInicial`) vale mais que o do perfil.
-        if (!artistaInicial) setArtista(data.data.artistName || associados[0] || "");
+        if (!artistaInicial) setArtistaLido(data.data.artistName || associados[0] || "");
+        setPerfil({ chave, erro: false });
       })
-      .catch((err) => console.error("Erro ao carregar perfil:", err))
-      .finally(() => {
-        if (vivo) setPerfilDe(tgId);
+      .catch((err) => {
+        console.error("Erro ao carregar perfil:", err);
+        if (vivo) setPerfil({ chave, erro: true });
       });
     return () => {
       vivo = false;
     };
-  }, [tgId, artistaInicial]);
+  }, [tgId, artistaInicial, tentativaPerfil]);
 
   useEffect(() => {
     let vivo = true;
     if (!artista) return;
+    const chave = `${artista}|${tentativaLista}`;
     fetch(`/api/gestao/faixas-pendentes?artista=${encodeURIComponent(artista)}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((data) => {
-        if (vivo) setLidas({ artista, faixas: data?.success ? data.data : [] });
+        if (!data?.success || !Array.isArray(data.data)) throw new Error(data?.error || "Lista não veio.");
+        if (vivo) setLidas({ chave, faixas: data.data, erro: false });
       })
       .catch((err) => {
         console.error("Erro ao carregar faixas pendentes:", err);
-        if (vivo) setLidas({ artista, faixas: [] });
+        if (vivo) setLidas({ chave, faixas: [], erro: true });
       });
     return () => {
       vivo = false;
     };
-  }, [artista]);
+  }, [artista, tentativaLista]);
 
-  const daVez = lidas?.artista === artista ? lidas : null;
+  // Sem artista, quem pode ter falhado é o perfil; com artista, a tela depende só da lista.
+  const erroFaixas = artista ? !!daVez?.erro : !!perfilDaVez?.erro;
+
   return {
     artista,
-    setArtista,
+    setArtista: (v) => {
+      if (v === artista) return;
+      setArtistaLido(v);
+      escolherFaixa(null);
+    },
     artistasDoJogador,
-    faixas: daVez?.faixas ?? [],
+    busca,
+    setBusca,
+    faixas: filtrarFaixas(daVez?.faixas ?? [], busca),
+    semPendentes: !!daVez && !daVez.erro && daVez.faixas.length === 0,
     carregandoFaixas: artista ? !daVez : carregandoPerfil,
+    erroFaixas,
+    recarregarFaixas: () => {
+      if (artista) setTentativaLista((n) => n + 1);
+      else setTentativaPerfil((n) => n + 1);
+    },
+    faixa,
+    escolherFaixa,
   };
 }
