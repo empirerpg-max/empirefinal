@@ -121,9 +121,12 @@ export function sortearElenco(a: {
 export const INSTRUCOES_FIXAS = `Você escreve comentários de rede social para um jogo de artistas fictícios. Cada NPC abaixo é uma pessoa diferente; escreva como ela escreveria, sempre em português do Brasil (gíria ou inglês solto só quando o estilo pedir).
 Regras:
 - Lado: F = fã, N = neutro (curioso, sem torcer), H = hater. O número é a intensidade, de 1 (morno) a 3 (fanático ou raivoso).
-- Siga o estilo e o gancho de cada um, inclusive o nível de escrita: quem escreve mal erra de propósito.
-- Varie muito o tamanho, de um emoji a três frases, no máximo 280 caracteres. Não comece dois comentários do mesmo jeito e não repita elogio genérico.
-- Hater critica o trabalho (música, clipe, look, divulgação) com sarcasmo ou desgosto, nunca a pessoa. Nada de ofensa, preconceito, ameaça, conteúdo sexual, aparência humilhada ou assunto pessoal.
+- Siga o humor, o estilo e o gancho de cada um. A tendência de crítica vai de 1 (elogia tudo) a 5 (critica tudo).
+- Escrita vai de 1 a 5: 1 = erra de propósito e não usa pontuação ("vc nao intende nd"); 2 = abreviação e caixa alta; 3 = normal de rede social; 4 = cuidadoso; 5 = escreve como crítico, frases completas e vocabulário rico.
+- Varie muito o tamanho, de um emoji a três frases, no máximo 280 caracteres. Não comece dois comentários do mesmo jeito.
+- Nada de frase de efeito genérica nem elogio que serviria para qualquer post, e nada de emoji em fila.
+- Crítica é sobre música, estética, números ou atitude pública, nunca ataque pessoal. Hater critica com sarcasmo ou desgosto. Nada de ofensa, preconceito, ameaça, conteúdo sexual, aparência humilhada ou assunto pessoal.
+- Rivais e Amigos dizem com quem comparar. Comparação usa só os Fatos dados: não invente número, posição nem recorde.
 - Não use @ nem invente nomes de pessoas.
 - Se o post for de imprensa, comente o assunto da notícia sobre o artista, não o veículo.
 - Faça de 10% a 20% das linhas responderem a uma linha anterior: resp_a é a posição daquela linha na sua lista (a primeira linha de comentário é 1).
@@ -138,19 +141,33 @@ const campo = (t: string) => umaLinha(t, 200).replace(/\|/g, "/");
 const citado = (t: string, max: number) => umaLinha(t, max).replace(/"/g, "'");
 
 export function montarPrompt(a: {
-  post: { rede: string; artista: string; descricaoArtista: string; texto: string; midia: string; imprensa: boolean };
-  linhas: { n: number; lado: Lado; intensidade: number; estilo: string; gancho: string }[];
+  post: {
+    rede: string;
+    artista: string;
+    descricaoArtista: string;
+    texto: string;
+    midia: string;
+    imprensa: boolean;
+    rivais: string[];
+    amigos: string[];
+    fatos: string[];
+  };
+  linhas: { n: number; lado: Lado; intensidade: number; escrita: number; humor: string; estilo: string; gancho: string }[];
 }): string {
   const p = a.post;
   const sigla: Record<Lado, string> = { fa: "F", neutro: "N", hater: "H" };
   const descricao = citado(p.descricaoArtista, 200);
+  const nomes = (lista: string[]) => lista.map((n) => umaLinha(n, 80)).join(", ");
   return [
     INSTRUCOES_FIXAS,
     "",
     `POST [${umaLinha(p.rede, 30)}] de @${umaLinha(p.artista, 80)}${descricao ? ` (descrição do artista: "${descricao}")` : ""}:`,
     `"${citado(p.texto, 1500)}"  [mídia: ${umaLinha(p.midia, 200) || "nenhuma"}]  [é imprensa: ${p.imprensa ? "sim" : "não"}]`,
-    "NPCs (id|lado+int|estilo|gancho):",
-    ...a.linhas.map((l) => `${l.n}|${sigla[l.lado]}${l.intensidade}|${campo(l.estilo)}|${campo(l.gancho)}`),
+    ...(p.rivais.length ? [`Rivais: ${nomes(p.rivais)}`] : []),
+    ...(p.amigos.length ? [`Amigos: ${nomes(p.amigos)}`] : []),
+    ...(p.fatos.length ? ["Fatos:", ...p.fatos.map((f) => `- ${umaLinha(f, 200)}`)] : []),
+    "NPCs (id|lado+int|escrita|humor|estilo|gancho):",
+    ...a.linhas.map((l) => `${l.n}|${sigla[l.lado]}${l.intensidade}|${l.escrita}|${campo(l.humor)}|${campo(l.estilo)}|${campo(l.gancho)}`),
     "Responda só nas linhas abaixo, sem mais nada:",
     "NOTA <1-10> POLEMICO <s|n>",
     "<n>|<resp_a ou ->|<texto>",

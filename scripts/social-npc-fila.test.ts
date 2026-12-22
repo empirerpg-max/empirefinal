@@ -9,6 +9,7 @@ import { garantirTabelas } from "../backend/src/services/porteiroD1";
 import { PALAVRAS_PROIBIDAS } from "../src/lib/social/npc/geracao";
 import { comentariosExibidos } from "../src/lib/social/cartao";
 import { metaEngajamento, taxaDeCurtidas, CONFIG_NPC_PADRAO } from "../src/lib/social/npc/engajamento";
+import { garantirSchemaCharts } from "../backend/src/services/chartsD1/repo";
 import { SEMENTE_TORCIDAS, torcidaParaNovoArtista } from "../src/lib/social/npc/torcidas";
 
 const g = globalThis as Record<string, unknown>;
@@ -671,4 +672,40 @@ test("rodada com dois artistas novos (torcida dos dois) cabe nas 50 consultas do
   expect(relDe("Nova Valente").length).toBeGreaterThan(0);
   expect(relDe("Rival Zed").length).toBeGreaterThan(0);
   expect(n).toBeLessThanOrEqual(50);
+});
+
+test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a mais por rodada", async () => {
+  criarNpcs(20, 1, "SA5M");
+  sqlite.query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES ('SA5M', 'Twitter', 'sa5m', 'twitter', '99', 9)").run();
+  sqlite.query("INSERT INTO social_contador (artista, rede, curtidas) VALUES ('sa5m', 'twitter', 100)").run();
+  sqlite.query("UPDATE npc_perfil SET humor = 'debochado; crítica 4/5', escrita = 1").run();
+  await garantirSchemaCharts(g.__CATALOGO_DB__ as never);
+  sqlite.query("INSERT INTO chart_datas (chart, data) VALUES ('SPOTIFY', '2026-12-09'), ('SPOTIFY', '2026-12-16')").run();
+  const semana = sqlite.query("INSERT INTO chart_semana (chart, data, pos, titulo, artistas) VALUES ('SPOTIFY', ?, ?, ?, ?)");
+  semana.run("2026-12-09", 9, "SA5M - Velha", '["SA5M"]');
+  semana.run("2026-12-16", 1, "Samantha Cooper - Topo", '["Samantha Cooper"]');
+  semana.run("2026-12-16", 3, "SA5M - Nova", '["SA5M"]');
+  await criarPost("a", { artista: "SA5M", agoraMs: AGORA - 2 * H });
+  await criarPost("b", { artista: "SA5M", agoraMs: AGORA - H });
+  const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
+  const original = db.prepare.bind(db);
+  const sqls: string[] = [];
+  const embrulhar = (st: any, sql: string): any => ({
+    bind: (...v: unknown[]) => embrulhar(st.bind(...v), sql),
+    run: () => (sqls.push(sql), st.run()),
+    all: () => (sqls.push(sql), st.all()),
+    first: () => (sqls.push(sql), st.first()),
+  });
+  db.prepare = (sql: string) => embrulhar(original(sql), sql);
+  expect((await rodar()).feitos).toBe(2);
+  expect(prompts).toHaveLength(2);
+  for (const p of prompts) {
+    expect(p).toContain("Rivais: Samantha Cooper, Nathan");
+    expect(p).toContain("Amigos: TED, MOON GIRLS");
+    expect(p).toContain("- SPOTIFY desta semana: SA5M em #3 e Samantha Cooper em #1.");
+    expect(p).toMatch(/^1\|F2\|1\|debochado; crítica 4\/5\|médio, direto\|$/m);
+  }
+  // Um par de consultas para os dois posts juntos (lerPerfilDoD1 lê a base por JOIN, fora daqui).
+  expect(sqls.filter((s) => /chart_semana|FROM social_seguidores_base/.test(s))).toHaveLength(2);
+  expect(sqls.length).toBeLessThanOrEqual(50);
 });

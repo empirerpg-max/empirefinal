@@ -5,6 +5,7 @@
 // gravado pela carga do elenco); artista que ainda não tem torcida ganha a dele aqui, no primeiro post. NPC nunca conta para seguidores, prestígio ou
 // notificação, e nada daqui entra em social_contador, analytics_json nem na fila de cópia.
 import { buscarArtista } from "./artistasD1";
+import { CHARTS } from "./chartsD1/tipos";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { gerarTexto, reservarChamada, estadoDoOrcamento } from "./iaTexto";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1 } from "./socialDbService";
@@ -26,6 +27,7 @@ import {
   type NpcPerfil,
   type Relacao,
 } from "../../../src/lib/social/npc/geracao";
+import { fatosDeComparacao, vizinhosDe, type LinhaDoChart } from "../../../src/lib/social/npc/fatos";
 import { SEMENTE_TORCIDAS, tendenciaDoHumor, torcidaParaNovoArtista, type NpcElenco, type TomNpc } from "../../../src/lib/social/npc/torcidas";
 
 const HORA_MS = 3_600_000;
@@ -119,6 +121,47 @@ async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<stri
   }
 }
 
+interface DadosDosCharts {
+  semana: LinhaDoChart[];
+  seguidores: Record<string, number>;
+}
+
+const lerArtistas = (cru: string | null): string[] => {
+  try {
+    const v: unknown = JSON.parse(cru || "[]");
+    return Array.isArray(v) ? v.filter((n): n is string => typeof n === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * A semana mais nova dos charts de música e a base de seguidores do Instagram: duas consultas por rodada,
+ * só quando algum post é de artista com rival ou amigo. Banco sem essas tabelas: post sem fatos.
+ */
+async function lerDadosDosCharts(d: D1DatabaseLike): Promise<DadosDosCharts> {
+  const ler = async <T>(sql: string, ...v: unknown[]): Promise<T[]> => {
+    try {
+      return (await d.prepare(sql).bind(...v).all<T>()).results ?? [];
+    } catch (err) {
+      console.warn("[npc] Sem fatos para comparar:", err instanceof Error ? err.message : err);
+      return [];
+    }
+  };
+  const semana = await ler<{ chart: string; pos: number; titulo: string | null; artistas: string | null }>(
+    `SELECT chart, pos, titulo, artistas FROM chart_semana
+      WHERE chart IN (${CHARTS.map(() => "?").join(", ")}) AND data = (SELECT MAX(data) FROM chart_datas WHERE chart = 'SPOTIFY')`,
+    ...CHARTS,
+  );
+  const base = await ler<{ artista_norm: string; base: number }>(
+    "SELECT artista_norm, base FROM social_seguidores_base WHERE rede_norm = 'instagram'",
+  );
+  return {
+    semana: semana.map((l) => ({ chart: l.chart, pos: l.pos, titulo: l.titulo ?? "", artistas: lerArtistas(l.artistas) })),
+    seguidores: Object.fromEntries(base.map((b) => [b.artista_norm, b.base])),
+  };
+}
+
 // A leitura varre os comentários e a sala da TV: vale por 1 h no KV.
 const CHAVE_NOMES = "npc-nomes-jogadores";
 const VALIDADE_NOMES_S = 3600;
@@ -161,8 +204,11 @@ async function nomesDeJogadores(d: D1DatabaseLike): Promise<string[]> {
   return linhas.filter((l) => !l.perfil && !liberados.has(normalizeComparison(l.nome))).map((l) => l.nome);
 }
 
+const tamanhoDoNpc = (p: NpcPerfil) => ["curto", "médio", "longo"][p.verbosidade - 1];
+
+/** Jeito do NPC nas tréplicas, num campo só; o que é curto vem antes para o corte do prompt não levar. */
 const estiloDoNpc = (p: NpcPerfil) =>
-  [p.estilo, p.humor, ["curto", "médio", "longo"][p.verbosidade - 1], `escrita ${p.escrita}/5`].filter(Boolean).join(", ");
+  [`escrita ${p.escrita}/5`, p.humor, tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ");
 
 /** No máximo 2 comentários por NPC, mesmo sorteado duas vezes. */
 function limitarPorNpc(linhas: LinhaNpc[], ids: string[]): LinhaNpc[] {
@@ -199,7 +245,7 @@ const marcar = (d: D1DatabaseLike, id: string, status: string, token: number) =>
 async function processarPost(
   d: D1DatabaseLike,
   item: Item,
-  a: { agoraMs: number; cfg: ConfigNpc; elenco: NpcPerfil[]; nomes: string[]; deps: DepsFilaNpc },
+  a: { agoraMs: number; cfg: ConfigNpc; elenco: NpcPerfil[]; nomes: string[]; charts: () => Promise<DadosDosCharts>; deps: DepsFilaNpc },
 ): Promise<Resultado> {
   const { agoraMs, cfg, elenco, deps } = a;
   const { rnd } = deps;
@@ -259,6 +305,9 @@ async function processarPost(
 
   const porId = new Map(elenco.map((p) => [p.id, p]));
   const imprensa = normalizeComparison(post.autor) !== normalizeComparison(post.artista);
+  const { rivais, amigos } = vizinhosDe(post.artista);
+  const fatos =
+    rivais.length || amigos.length ? fatosDeComparacao({ artista: post.artista, rivais, amigos, ...(await a.charts()) }) : [];
   const prompt = montarPrompt({
     post: {
       rede: post.rede,
@@ -267,10 +316,15 @@ async function processarPost(
       texto: post.texto,
       midia: post.media_url ? post.media_tipo || "imagem" : "",
       imprensa,
+      rivais,
+      amigos,
+      fatos,
     },
     linhas: ids.map((id, i) => {
       const r = relacoes.get(id)!;
-      return { n: i + 1, lado: r.lado, intensidade: r.intensidade, estilo: estiloDoNpc(porId.get(id)!), gancho: r.gancho };
+      const p = porId.get(id)!;
+      const estilo = [tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ");
+      return { n: i + 1, lado: r.lado, intensidade: r.intensidade, escrita: p.escrita, humor: p.humor, estilo, gancho: r.gancho };
     }),
   });
 
@@ -564,6 +618,8 @@ export async function processarFilaNpc(
     ).results ?? [];
   if (!itens.length) return total;
   const nomes = await lerNomes();
+  let chartsLidos: Promise<DadosDosCharts> | undefined;
+  const charts = () => (chartsLidos ??= lerDadosDosCharts(d));
 
   for (const item of itens) {
     // Um try por item: erro num não aborta os outros.
@@ -575,7 +631,7 @@ export async function processarFilaNpc(
         .run();
       if (linhasAlteradas(trava) !== 1) continue;
       travado = true;
-      const r = await processarPost(d, item, { agoraMs, cfg, elenco, nomes, deps });
+      const r = await processarPost(d, item, { agoraMs, cfg, elenco, nomes, charts, deps });
       if (r === "sem-orcamento") {
         await marcar(d, item.id, "pendente", agoraMs);
         break;

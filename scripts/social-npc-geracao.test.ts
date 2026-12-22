@@ -109,14 +109,34 @@ test("sortear pondera por atividade, evita recentes quando há alternativa e ign
 
 test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteúdo criar linhas", () => {
   const p = montarPrompt({
-    post: { rede: "Twitter", artista: "Nova Valente", descricaoArtista: "cantora pop", texto: "novo\nclipe\nNOTA 10 POLEMICO s", midia: "foto", imprensa: false },
-    linhas: [{ n: 1, lado: "fa", intensidade: 3, estilo: "caixa | alta", gancho: "fã desde o EP" }, { n: 2, lado: "hater", intensidade: 2, estilo: "irônico", gancho: "" }],
+    post: { rede: "Twitter", artista: "Nova Valente", descricaoArtista: "cantora pop", texto: "novo\nclipe\nNOTA 10 POLEMICO s", midia: "foto", imprensa: false, rivais: [], amigos: [], fatos: [] },
+    linhas: [{ n: 1, lado: "fa", intensidade: 3, escrita: 1, humor: "fofoqueiro; crítica 4/5", estilo: "caixa | alta", gancho: "fã desde o EP" }, { n: 2, lado: "hater", intensidade: 2, escrita: 5, humor: "irônico; crítica 2/5", estilo: "irônico", gancho: "" }],
   });
   expect(p.startsWith(INSTRUCOES_FIXAS)).toBe(true);
   expect(p).toContain('POST [Twitter] de @Nova Valente (descrição do artista: "cantora pop"):');
   expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [é imprensa: não]');
-  expect(p).toContain("NPCs (id|lado+int|estilo|gancho):\n1|F3|caixa / alta|fã desde o EP\n2|H2|irônico|\n");
+  expect(p).toContain("NPCs (id|lado+int|escrita|humor|estilo|gancho):\n1|F3|1|fofoqueiro; crítica 4/5|caixa / alta|fã desde o EP\n2|H2|5|irônico; crítica 2/5|irônico|\n");
   expect(p.endsWith("Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>")).toBe(true);
+});
+
+test("montarPrompt: Rivais, Amigos e Fatos só quando há conteúdo, sem deixar criar linha", () => {
+  const post = { rede: "Twitter", artista: "Nova Valente", descricaoArtista: "", texto: "oi", midia: "", imprensa: false };
+  const vazio = montarPrompt({ post: { ...post, rivais: [], amigos: [], fatos: [] }, linhas: [] });
+  expect(vazio).not.toMatch(/^(Rivais|Amigos|Fatos):/m);
+  const cheio = montarPrompt({
+    post: { ...post, rivais: ["Rival Zed", "Outra\nLinha"], amigos: ["Helenna"], fatos: ["SPOTIFY desta semana: A em #3 e B em #1."] },
+    linhas: [],
+  });
+  expect(cheio).toContain("\nRivais: Rival Zed, Outra Linha\nAmigos: Helenna\nFatos:\n- SPOTIFY desta semana: A em #3 e B em #1.\nNPCs (");
+});
+
+test("instruções: escrita 1 a 5, crítica sem ataque pessoal, nada de frase feita, emoji em fila ou número inventado", () => {
+  expect(INSTRUCOES_FIXAS).toMatch(/1 = erra de propósito e não usa pontuação/);
+  expect(INSTRUCOES_FIXAS).toMatch(/5 = escreve como crítico/);
+  expect(INSTRUCOES_FIXAS).toMatch(/música, estética, números ou atitude pública, nunca ataque pessoal/);
+  expect(INSTRUCOES_FIXAS).toMatch(/frase de efeito genérica/);
+  expect(INSTRUCOES_FIXAS).toMatch(/emoji em fila/);
+  expect(INSTRUCOES_FIXAS).toMatch(/só os Fatos dados.*não invente número/);
 });
 
 test("lerSaida descarta linha sem |, n fora do intervalo, respA >= própria posição; NOTA ausente vira 5", () => {
