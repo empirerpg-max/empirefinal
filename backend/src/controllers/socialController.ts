@@ -61,7 +61,7 @@ import {
   type AnalyticsJson,
   type PostSocialApi,
 } from "../services/socialDbService";
-import { lerConfigNpc, registrarNpcDoPost, lerComentarioNpc, ehDonoDoArtista, ocultarComentarioNpc, denunciarComentarioNpc, curtirComentarioNpc, type ComentarioNpcComDono } from "../services/socialNpcDb";
+import { lerConfigNpc, registrarNpcDoPost, lerComentarioNpc, ehDonoDoArtista, ocultarComentarioNpc, denunciarComentarioNpc, curtirComentarioNpc, enfileirarTreplica, type ComentarioNpcComDono } from "../services/socialNpcDb";
 
 // Os tipos e leitores das colunas JSON moraram aqui; agora vêm do serviço (um mapa por informação).
 export type { PostMaterial, PostAudio };
@@ -1077,7 +1077,7 @@ export async function editSocialCommentController(request: Request): Promise<Res
 
 export async function comentarSocialPostController(request: Request, ctx?: WaitUntilCtx): Promise<Response> {
   const body = (await request.json().catch(() => ({}))) as { payload?: string; tgId?: string };
-  const payload = JSON.parse(body.payload || "{}") as { postId?: string; autor?: string; texto?: string };
+  const payload = JSON.parse(body.payload || "{}") as { postId?: string; autor?: string; texto?: string; respondeA?: string };
   const quem = await quemAge(request, body.tgId);
   if (quem instanceof Response) return quem;
   const tgId = quem.tgId;
@@ -1097,6 +1097,12 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
       texto: payload.texto,
       jogadorId: tgId,
     });
+    // Resposta a um NPC: pode render uma tréplica. Falha aqui não derruba o comentário, que já foi gravado.
+    if (typeof payload.respondeA === "string") {
+      await enfileirarTreplica({ respondeA: payload.respondeA, postId: payload.postId, respostaId: r.id, jogadorId: tgId, agoraMs: Date.now() }).catch((err) =>
+        console.warn("[comentarSocialPostController] tréplica não enfileirada:", err instanceof Error ? err.message : err),
+      );
+    }
     await notificarDonoDoPost(ctx, {
       evento: "comentario_social",
       postRow: r.post ? linhaDoPostParaNotificar(r.post) : undefined,

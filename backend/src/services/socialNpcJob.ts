@@ -1,4 +1,5 @@
-// Job do cron dos comentários de NPC (parte B): pega os posts da fila `ia_fila`, sorteia o elenco,
+// Job do cron dos comentários de NPC (parte B): pega os itens da fila `ia_fila` (primeiro o lote de
+// tréplicas, depois os posts), sorteia o elenco,
 // chama a IA uma vez por post e grava tudo num único batch (comentários com hora de liberação, meta
 // recalculada, relações novas e fila "feito"). NPC nunca conta para seguidores, prestígio ou
 // notificação, e nada daqui entra em social_contador, analytics_json nem na fila de cópia.
@@ -13,9 +14,11 @@ import {
   agendarLiberacao,
   filtrarLinhas,
   lerSaida,
+  lerSaidaTreplicas,
   limitarHaters,
   manterLinhas,
   montarPrompt,
+  montarPromptTreplicas,
   sortearElenco,
   PALAVRAS_PROIBIDAS,
   type LinhaNpc,
@@ -30,7 +33,11 @@ const MAX_TENTATIVAS = 3;
 const MAX_DESCARTE = 0.4;
 const MAX_POR_NPC = 2;
 // O plano grátis dá 50 consultas D1 por invocação, e o cron divide essa cota com os outros jobs.
-const MAX_POSTS_POR_RODADA = 2;
+const MAX_POSTS_POR_RODADA = 2; // o lote de tréplicas ocupa uma dessas vagas
+const MAX_TREPLICAS_POR_LOTE = 30;
+const MAX_NPC_POR_POST = 100;
+const MIN_TREPLICA_MS = 5 * 60_000;
+const JANELA_TREPLICA_MS = 85 * 60_000; // liberada 5 a 90 min depois da resposta do artista
 // Worker morto no meio deixa o item em "processando": depois disso, outra rodada o retoma.
 const PRAZO_DA_TRAVA_MS = 30 * 60_000;
 // O item ainda é desta rodada: o instante gravado na trava é o token.
@@ -128,6 +135,7 @@ async function descartarItem(d: D1DatabaseLike, postId: string): Promise<void> {
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
+    d.prepare("DELETE FROM ia_fila WHERE id >= ? AND id < ?").bind(`treplica:${postId}:`, `treplica:${postId};`),
   ]);
 }
 
@@ -295,6 +303,162 @@ async function processarPost(
   return "feito";
 }
 
+interface ItemTreplica {
+  id: string;
+  post_id: string | null;
+  npc_id: string | null;
+  original: string | null;
+  resposta_id: string | null;
+  resposta: string | null;
+  respondido_em_ms: number | null;
+  curtidas_total: number | null;
+  lado: Relacao["lado"] | null;
+  intensidade: number | null;
+  gancho: string | null;
+}
+
+// O lote de tréplicas desta rodada (o instante da trava é o token).
+const LOTE_MEU = "tipo = 'treplica' AND status = 'processando' AND processando_em_ms = ?";
+
+/** O que sobrou do lote sem resposta conta uma tentativa. */
+const devolverComTentativa = (d: D1DatabaseLike, token: number) =>
+  d
+    .prepare(
+      `UPDATE ia_fila SET tentativas = tentativas + 1,
+         status = CASE WHEN tentativas + 1 >= ? THEN 'falhou' ELSE 'pendente' END
+       WHERE ${LOTE_MEU}`,
+    )
+    .bind(MAX_TENTATIVAS, token)
+    .run();
+
+/** Gera todas as tréplicas travadas em UMA chamada de IA. Devolve quantas saíram, ou null sem orçamento. */
+async function gerarTreplicas(
+  d: D1DatabaseLike,
+  a: { agoraMs: number; elenco: NpcPerfil[]; nomes: string[]; deps: DepsFilaNpc },
+): Promise<number | null> {
+  const { agoraMs, deps } = a;
+  const linhas =
+    (
+      await d
+        .prepare(
+          `SELECT f.id, c.post_id, c.npc_id, c.texto AS original, r.id AS resposta_id, r.texto AS resposta,
+                  r.data_ms AS respondido_em_ms, n.curtidas_total, rel.lado, rel.intensidade, rel.gancho
+             FROM ia_fila f
+             LEFT JOIN social_comentario_npc c ON c.id = substr(f.ref, 1, instr(f.ref, '|') - 1) AND c.oculto = 0
+             LEFT JOIN social_comentario r ON r.id = substr(f.ref, instr(f.ref, '|') + 1) AND r.post_id = c.post_id
+             LEFT JOIN social_npc_post n ON n.post_id = c.post_id
+             LEFT JOIN npc_relacao rel ON rel.npc_id = c.npc_id AND rel.artista = n.artista
+            WHERE f.tipo = 'treplica' AND f.status = 'processando' AND f.processando_em_ms = ?
+            ORDER BY f.criado_em_ms, f.id`,
+        )
+        .bind(agoraMs)
+        .all<ItemTreplica>()
+    ).results ?? [];
+  const porId = new Map(a.elenco.map((p) => [p.id, p]));
+  const validas = linhas.filter((l) => l.post_id && l.resposta_id && porId.has(l.npc_id!));
+  // Comentário sumido ou ocultado: não há o que responder.
+  const semAlvo = linhas.filter((l) => !validas.includes(l)).map((l) => l.id);
+  const fechar = (ids: string[]) =>
+    d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${LOTE_MEU} AND id IN (${ids.map(() => "?").join(",")})`).bind(agoraMs, ...ids);
+  if (!validas.length) {
+    if (semAlvo.length) await fechar(semAlvo).run();
+    return 0;
+  }
+
+  if ((await deps.reservarChamada(new Date(agoraMs).toISOString().slice(0, 10))) === "esgotado") return null;
+  const prompt = montarPromptTreplicas(
+    validas.map((l, i) => ({
+      n: i + 1,
+      estilo: estiloDoNpc(porId.get(l.npc_id!)!),
+      lado: l.lado ?? "neutro",
+      gancho: l.gancho ?? "",
+      original: l.original!,
+      resposta: l.resposta!,
+    })),
+  );
+  const { texto } = await deps.gerarTexto(prompt, { maxTokens: Math.min(8000, 300 + validas.length * 80) });
+  const lidas = lerSaidaTreplicas(texto, validas.length);
+  const { aceitas } = filtrarLinhas(
+    [...lidas].map(([n, t]) => ({ n, respA: null, texto: t })),
+    { proibidas: PALAVRAS_PROIBIDAS, nomesJogadores: a.nomes },
+  );
+  if (!aceitas.length) throw new Error("A IA não devolveu nenhuma tréplica aproveitável.");
+
+  const respondidas = aceitas.map((l) => ({ texto: l.texto, item: validas[l.n - 1]! }));
+  const posts = [...new Set(respondidas.map((r) => r.item.post_id!))];
+  await executarLote(d, [
+    // Condicionado à fila ainda estar com esta rodada (post apagado leva o item junto) e ao teto por post.
+    ...respondidas.map(({ texto: fala, item }) =>
+      d
+        .prepare(
+          `INSERT INTO social_comentario_npc (id, post_id, npc_id, texto, resp_a, libera_em_ms, curtidas_npc_total)
+           SELECT ?, ?, ?, ?, ?, ?, ?
+            WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})
+              AND (SELECT COUNT(*) FROM social_comentario_npc WHERE post_id = ?) < ?
+           ON CONFLICT(id) DO NOTHING`,
+        )
+        .bind(
+          `${item.post_id}:tre:${item.npc_id}`,
+          item.post_id,
+          item.npc_id,
+          fala,
+          item.resposta_id,
+          item.respondido_em_ms! + MIN_TREPLICA_MS + Math.floor(deps.rnd() * JANELA_TREPLICA_MS),
+          curtidasDoComentario(item.curtidas_total ?? 0, item.intensidade ?? 1, deps.rnd),
+          item.id,
+          agoraMs,
+          item.post_id,
+          MAX_NPC_POR_POST,
+        ),
+    ),
+    d
+      .prepare(
+        `UPDATE social_npc_post SET comentarios_total =
+           (SELECT COUNT(*) FROM social_comentario_npc c WHERE c.post_id = social_npc_post.post_id)
+         WHERE post_id IN (${posts.map(() => "?").join(",")})`,
+      )
+      .bind(...posts),
+    fechar([...respondidas.map((r) => r.item.id), ...semAlvo]),
+  ]);
+  if (respondidas.length < validas.length) await devolverComTentativa(d, agoraMs);
+  return respondidas.length;
+}
+
+/** Trava até 30 tréplicas e gera o lote. `usouVaga` = houve lote nesta rodada. */
+async function processarTreplicas(
+  d: D1DatabaseLike,
+  a: { agoraMs: number; elenco: NpcPerfil[]; nomes: () => Promise<string[]>; deps: DepsFilaNpc },
+): Promise<{ usouVaga: boolean; semOrcamento: boolean; feitos: number; falhas: number }> {
+  const nada = { usouVaga: false, semOrcamento: false, feitos: 0, falhas: 0 };
+  const presoAntesDe = a.agoraMs - PRAZO_DA_TRAVA_MS;
+  try {
+    const trava = await d
+      .prepare(
+        `UPDATE ia_fila SET status = 'processando', processando_em_ms = ? WHERE id IN (
+           SELECT id FROM ia_fila WHERE tipo = 'treplica' AND (status = 'pendente' OR (status = 'processando' AND processando_em_ms < ?))
+           ORDER BY criado_em_ms LIMIT ?)`,
+      )
+      .bind(a.agoraMs, presoAntesDe, MAX_TREPLICAS_POR_LOTE)
+      .run();
+    if (!linhasAlteradas(trava)) return nada;
+    const feitos = await gerarTreplicas(d, { ...a, nomes: await a.nomes() });
+    if (feitos === null) {
+      await d.prepare(`UPDATE ia_fila SET status = 'pendente' WHERE ${LOTE_MEU}`).bind(a.agoraMs).run();
+      return { ...nada, semOrcamento: true };
+    }
+    return { ...nada, usouVaga: true, feitos };
+  } catch (err) {
+    console.error("[npc] Falha ao gerar tréplicas:", err instanceof Error ? err.message : err);
+    let falhas = 1;
+    try {
+      falhas = linhasAlteradas(await devolverComTentativa(d, a.agoraMs)) || 1;
+    } catch (e) {
+      console.error("[npc] Não marcou a falha das tréplicas:", e instanceof Error ? e.message : e);
+    }
+    return { ...nada, usouVaga: true, falhas };
+  }
+}
+
 /**
  * Roda em todo ciclo do cron de 10 min. Fila vazia: uma consulta por índice e nada mais.
  * Dois ciclos sobrepostos: só processa o item quem o marcou como `processando` (changes = 1) e só
@@ -309,8 +473,13 @@ export async function processarFilaNpc(
   const d = getCatalogoDb();
   if (!d) return total;
   await garantirTabelasSocial();
-  const haTrabalho = await d.prepare("SELECT 1 AS um FROM ia_fila WHERE status IN ('pendente', 'processando') LIMIT 1").all();
-  if (!haTrabalho.results?.length) return total;
+  // Uma consulta só diz se há trabalho e se há tréplica no meio.
+  const haTrabalho = (
+    await d
+      .prepare("SELECT COUNT(*) AS n, MAX(tipo = 'treplica') AS treplica FROM ia_fila WHERE status IN ('pendente', 'processando')")
+      .all<{ n: number; treplica: number | null }>()
+  ).results?.[0];
+  if (!haTrabalho?.n) return total;
 
   const vencidos = await d
     .prepare("UPDATE ia_fila SET status = 'expirado' WHERE status IN ('pendente', 'processando') AND criado_em_ms < ?")
@@ -325,6 +494,17 @@ export async function processarFilaNpc(
   const elenco = await elencoEmCache();
   if (!elenco.some((p) => p.ativo)) return total; // os itens esperam o elenco (ou expiram)
 
+  let nomesLidos: string[] | undefined;
+  const lerNomes = async () => (nomesLidos ??= await nomesDeJogadores(d));
+  // Primeiro as tréplicas (todas numa chamada só).
+  const treplicas = haTrabalho.treplica
+    ? await processarTreplicas(d, { agoraMs, elenco, nomes: lerNomes, deps })
+    : { usouVaga: false, semOrcamento: false, feitos: 0, falhas: 0 };
+  total.feitos += treplicas.feitos;
+  total.falhas += treplicas.falhas;
+  if (treplicas.semOrcamento) return total;
+  const vagas = Math.min(cfg.postsPorRodada, MAX_POSTS_POR_RODADA - (treplicas.usouVaga ? 1 : 0));
+
   // Com o orçamento no fim, só os posts recentes, do mais novo para o mais antigo.
   const folga = estado === "folga-baixa";
   const presoAntesDe = agoraMs - PRAZO_DA_TRAVA_MS;
@@ -336,11 +516,11 @@ export async function processarFilaNpc(
           `SELECT id, ref, criado_em_ms FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
            ORDER BY criado_em_ms ${folga ? "DESC" : "ASC"} LIMIT ?`,
         )
-        .bind(presoAntesDe, folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, Math.min(cfg.postsPorRodada, MAX_POSTS_POR_RODADA))
+        .bind(presoAntesDe, folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, vagas)
         .all<Item>()
     ).results ?? [];
   if (!itens.length) return total;
-  const nomes = await nomesDeJogadores(d);
+  const nomes = await lerNomes();
 
   for (const item of itens) {
     // Um try por item: erro num não aborta os outros.

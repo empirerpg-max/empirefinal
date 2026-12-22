@@ -1790,6 +1790,8 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
+    // tréplicas do post (id "treplica:<post>:<npc>"; ";" é o caractere seguinte a ":")
+    d.prepare("DELETE FROM ia_fila WHERE id >= ? AND id < ?").bind(`treplica:${postId}:`, `treplica:${postId};`),
     itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "clear", `A${linha}:M${linha}`, undefined),
   ]);
 }

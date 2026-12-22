@@ -196,3 +196,35 @@ export async function curtirComentarioNpc(comentarioId: string, curtir: boolean)
     : d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id = ?").bind(comentarioId)
   ).run();
 }
+
+/**
+ * Resposta a um comentário de NPC: com `probTreplica`, o NPC ganha uma tréplica na fila. Só quando quem
+ * responde é o dono do artista, o alvo é um comentário visível que não é ele mesmo uma tréplica, e o
+ * NPC ainda não teve tréplica naquele post (o id da fila é a trava: os itens feitos continuam lá).
+ * `ref` = "<comentário do NPC>|<resposta do artista>".
+ */
+export async function enfileirarTreplica(
+  a: { respondeA: string; postId: string; respostaId: string; jogadorId: string; agoraMs: number },
+  rnd: () => number = Math.random,
+): Promise<boolean> {
+  if (!a.respondeA.startsWith(`${a.postId}:npc:`)) return false; // tréplica (":tre:") e comentário de jogador ficam de fora
+  const cfg = await lerConfigNpc();
+  if (!cfg.ligado) return false;
+  const d = await banco();
+  const alvo = (
+    await d
+      .prepare(
+        `SELECT c.npc_id, n.artista FROM social_comentario_npc c JOIN social_npc_post n ON n.post_id = c.post_id
+         WHERE c.id = ? AND c.post_id = ? AND c.oculto = 0 AND c.libera_em_ms <= ?`,
+      )
+      .bind(a.respondeA, a.postId, a.agoraMs)
+      .all<{ npc_id: string; artista: string }>()
+  ).results?.[0];
+  if (!alvo || !(await ehDonoDoArtista(alvo.artista, a.jogadorId))) return false;
+  if (rnd() >= cfg.probTreplica) return false;
+  await d
+    .prepare("INSERT INTO ia_fila (id, tipo, ref, criado_em_ms) VALUES (?, 'treplica', ?, ?) ON CONFLICT(id) DO NOTHING")
+    .bind(`treplica:${a.postId}:${alvo.npc_id}`, `${a.respondeA}|${a.respostaId}`, a.agoraMs)
+    .run();
+  return true;
+}
