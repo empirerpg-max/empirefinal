@@ -1,9 +1,18 @@
 name: seguidores-albuns-baixar
 
 # Baixa uma vez o Billboard 200 da planilha de álbuns para o retroativo dos seguidores.
-# Só lê a planilha; o arquivo sai como artefato para ser guardado em scripts/dados/seguidores-retro/.
+# Só lê a planilha. O arquivo é gravado em scripts/dados/seguidores-retro/albuns.json.gz num ramo claude/*
+# (entrada `ramo`), nunca no main; sem `ramo`, sai só como artefato.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      ramo:
+        description: "Ramo claude/* onde gravar o arquivo (vazio = só artefato)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
 
 jobs:
   baixar:
@@ -30,6 +39,21 @@ jobs:
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
         run: bun scripts/albuns-planilha-baixar.ts albuns.json.gz
+
+      - name: Gravar no ramo
+        if: startsWith(inputs.ramo, 'claude/')
+        env:
+          RAMO: ${{ inputs.ramo }}
+        run: |
+          git fetch origin "$RAMO"
+          git checkout -B "$RAMO" "origin/$RAMO"
+          mkdir -p scripts/dados/seguidores-retro
+          cp albuns.json.gz scripts/dados/seguidores-retro/albuns.json.gz
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/dados/seguidores-retro/albuns.json.gz
+          git diff --cached --quiet || git commit -m "dados(social): Billboard 200 da planilha de álbuns para o retroativo"
+          git push origin "HEAD:$RAMO"
 
       - uses: actions/upload-artifact@v4
         with:
