@@ -104,6 +104,9 @@ function porAtividade(npcs: NpcPerfil[], rnd: () => number): string[] {
     .map((p) => p.id);
 }
 
+/** No modo "Fãs e jogadores", a fatia dos indiferentes (o resto é de fãs). */
+const FATIA_NEUTROS_MODO_FA = 0.15;
+
 /**
  * Escolhe quem comenta (um id por linha). Só entra quem já tem relação em `relacoes` (esta função
  * nunca cria relação). Faltando gente de um lado, sai menos comentário em vez de puxar outro lado.
@@ -140,7 +143,18 @@ export function sortearElenco(a: {
     return saida.slice(0, quota);
   };
 
-  if (a.modo === "fa") return embaralhar(escolher(doLado(["fa", "neutro"]), quantos), a.rnd);
+  if (a.modo === "fa") {
+    // Fãs ficam com a maior parte e alguns indiferentes completam; faltando gente de um dos dois
+    // lados, o outro cobre (os dois cabem neste modo).
+    const fas = escolher(doLado(["fa"]), quantos);
+    const neutros = escolher(doLado(["neutro"]), quantos);
+    const qtdNeutros = Math.min(
+      neutros.length,
+      Math.max(Math.round(quantos * FATIA_NEUTROS_MODO_FA), quantos - fas.length),
+    );
+    const qtdFas = Math.min(fas.length, quantos - qtdNeutros);
+    return embaralhar([...fas.slice(0, qtdFas), ...neutros.slice(0, qtdNeutros)], a.rnd);
+  }
 
   const hater = Math.round(quantos * (a.polemicoEsperado ? 0.4 : 0.2));
   const neutro = Math.round(quantos * 0.1);

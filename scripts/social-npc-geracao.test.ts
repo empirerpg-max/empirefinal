@@ -364,3 +364,61 @@ test("agenda: empurrão nunca passa de 24 h e a quantidade fica entre 0 e 100", 
   expect(agendarLiberacao(500, g, semente(1)).length).toBe(100);
   expect(agendarLiberacao(3, g, () => 0.999999).every((x) => x < g + 24 * H)).toBe(true);
 });
+
+// Revisão final (22/12): no modo "Fãs e jogadores" os fãs ficam com a maior parte; indiferentes são poucos.
+test("modo fa com o elenco real: a maioria dos comentários é de fã", async () => {
+  const { ELENCO } = await import("../src/lib/social/npc/elenco");
+  const { montarMapaTorcidas, humorDoNpc, SEMENTE_TORCIDAS } =
+    await import("../src/lib/social/npc/torcidas");
+  const entrada = (await import("./dados/npc-artistas-mapa.json")).default as {
+    artistas: { nome: string; genero: string; seguidores: number }[];
+  };
+  const mapa = montarMapaTorcidas({
+    elenco: ELENCO,
+    artistas: entrada.artistas,
+    semente: SEMENTE_TORCIDAS,
+  });
+  const elenco: NpcPerfil[] = ELENCO.map((p) => ({
+    id: p.id,
+    nome: p.nome,
+    handle: p.handle,
+    foto_url: p.foto,
+    estilo: p.estilo,
+    escrita: p.escrita,
+    humor: humorDoNpc(p),
+    verbosidade: p.verbosidade,
+    atividade: p.atividade,
+    gosto_generos: p.gosto_generos,
+    ativo: true,
+    bio: p.bio,
+  }));
+  // Igual ao job: quem não tem linha do artista entra como neutro morno.
+  const relacoes = new Map<string, Relacao>(
+    mapa.filter((r) => r.artista === "Samantha Cooper").map((r) => [r.npc_id, r]),
+  );
+  for (const p of elenco)
+    if (!relacoes.has(p.id))
+      relacoes.set(p.id, {
+        npc_id: p.id,
+        artista: "Samantha Cooper",
+        lado: "neutro",
+        intensidade: 1,
+        gancho: "",
+      });
+  for (const s of [1, 2, 3]) {
+    const ids = sortearElenco({
+      modo: "fa",
+      polemicoEsperado: true,
+      quantos: 30,
+      elenco,
+      relacoes,
+      recentes: new Set(),
+      rnd: semente(s),
+    });
+    expect(ids.length).toBe(30);
+    const fas = ids.filter((id) => relacoes.get(id)!.lado === "fa").length;
+    expect(fas / ids.length).toBeGreaterThanOrEqual(0.7);
+    expect(ids.some((id) => relacoes.get(id)!.lado === "neutro")).toBe(true);
+    expect(ids.some((id) => relacoes.get(id)!.lado === "hater")).toBe(false);
+  }
+});
