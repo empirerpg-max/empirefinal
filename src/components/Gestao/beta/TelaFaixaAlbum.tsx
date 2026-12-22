@@ -6,9 +6,13 @@
 // Listas, padrões, validação e corpo do POST moram em `src/lib/gestao/faixaAlbum.ts`. O que aparece
 // na tela (foco fora do TRACKLIST ALBUM, participantes fora do SOLO) é decidido aqui, como no modal.
 //
+// Publicando, nada se edita e nenhuma outra faixa se escolhe: o "voltar" do celular ainda leva à
+// lista (o histórico não se segura), mas com as linhas desligadas — o envio em curso é sempre o da
+// faixa que se confirmou.
+//
 // Dois passos: escolher a faixa pendente e preencher o lançamento dela. O segundo é uma camada de
 // histórico própria, para o "voltar" do celular levar à lista.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageIcon, Trash2 } from "lucide-react";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { Folha } from "@/components/Beta/Folha";
@@ -61,8 +65,9 @@ function ListaDeFaixas({ e }: { e: EstadoFaixaAlbum }) {
           key={f.musicaRowIndex}
           type="button"
           data-faixa={f.musicaRowIndex}
+          disabled={e.enviando}
           onClick={() => e.escolherFaixa(f)}
-          className="flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-2 text-left"
+          className="flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-2 text-left disabled:opacity-50"
         >
           <span className="min-w-0 flex-1">
             {/* Por inteiro: duas faixas do mesmo álbum podem começar igual. */}
@@ -296,6 +301,17 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
   const e = useFaixaAlbum(artistaInicial);
   const [escolhendoArtista, setEscolhendoArtista] = useState(false);
   const { fechar: voltarALista } = useHistoryOverlay(e.faixa !== null, () => e.escolherFaixa(null));
+  // Publicada, a tela volta à lista com a rolagem de onde estava o botão: traz o recado à vista.
+  const recados = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (e.sucesso) recados.current?.scrollIntoView({ block: "nearest" });
+  }, [e.sucesso]);
+  const recado = (
+    <div ref={recados} data-recados="" className="min-w-0 scroll-mt-24">
+      {e.sucesso && <Mensagem tipo="ok">{e.sucesso}</Mensagem>}
+      {e.erro && <Mensagem tipo="erro">{e.erro}</Mensagem>}
+    </div>
+  );
 
   return (
     <div data-tela="faixa-album" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-24">
@@ -309,7 +325,7 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
             valor={e.artista}
             acao={
               e.artistasDoJogador.length > 1 ? (
-                <button type="button" aria-label="Trocar artista" onClick={() => setEscolhendoArtista(true)} className={BOTAO_SEC}>
+                <button type="button" aria-label="Trocar artista" disabled={e.enviando} onClick={() => setEscolhendoArtista(true)} className={BOTAO_SEC}>
                   <span className="min-w-0 truncate">Trocar</span>
                 </button>
               ) : undefined
@@ -320,6 +336,7 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
 
       {e.faixa ? (
         <div data-bloco="faixa-selecionada" data-faixa-linha={e.faixa.musicaRowIndex} className="min-w-0">
+          <div data-bloco="formulario" inert={e.enviando} className="min-w-0">
           <Secao titulo="Faixa selecionada">
             <Grupo>
               <LinhaCampo rotulo="Faixa" valor={e.faixa.titulo} />
@@ -332,8 +349,25 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
             </div>
           </Secao>
           <Lancamento key={e.faixa.musicaRowIndex} e={e} />
+          </div>
+          {recado}
+          <div className="mx-4 mt-6 flex min-w-0">
+            {/* Os botões do tópico salvos ainda a caminho: publicar agora gravaria vazio por cima deles. */}
+            <button type="button" disabled={e.enviando || e.carregandoExtra} onClick={e.pedirConfirmacao} className={`${BOTAO_PRI} w-full`}>
+              <span className="min-w-0 truncate">{e.enviando ? "Publicando…" : "Lançar faixa"}</span>
+            </button>
+          </div>
         </div>
       ) : (
+        <>
+        {recado}
+        {/* Só se chega aqui publicando pelo "voltar" do celular: a barra acompanha. */}
+        {e.enviando && (
+          <div className="mx-4 mt-3 min-w-0">
+            <p role="status" className="break-words text-[13px] text-texto-secundario">Publicando a faixa… Aguarde para escolher outra.</p>
+            <FaixaEnvio envio={e.envio} />
+          </div>
+        )}
         <Secao titulo="Faixas pendentes">
           <div className="mx-4 mb-3 min-w-0">
             <input
@@ -350,7 +384,31 @@ export function TelaFaixaAlbum({ artistaInicial }: { artistaInicial?: string }) 
             <ListaDeFaixas e={e} />
           </div>
         </Secao>
+        </>
       )}
+
+      <Folha aberto={e.resumo !== null} titulo="Confirmar publicação" aoFechar={e.fecharResumo} movimento="beta">
+        {(fechar) => (
+          <div data-folha="confirmar" className="space-y-4">
+            <dl className="space-y-3">
+              {(e.resumo ?? []).map((l) => (
+                <div key={l.label} className="min-w-0">
+                  <dt className="text-[12px] text-texto-secundario">{l.label}</dt>
+                  <dd className="break-words text-[14px] font-bold text-foreground [overflow-wrap:anywhere]">{l.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex min-w-0 flex-col gap-2">
+              <button type="button" onClick={() => void e.publicar()} className={`${BOTAO_PRI} w-full`}>
+                <span className="min-w-0 truncate">Publicar agora</span>
+              </button>
+              <button type="button" onClick={() => fechar()} className={`${BOTAO_SEC} w-full`}>
+                <span className="min-w-0 truncate">Voltar e revisar</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </Folha>
 
       <Folha aberto={escolhendoArtista} titulo="Artista" aoFechar={() => setEscolhendoArtista(false)} movimento="beta">
         {(fechar) => (

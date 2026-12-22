@@ -6,6 +6,7 @@ import {
   TIPOS_SINGLE_FAIXA,
   exigeFoco,
   filtrarFaixas,
+  mensagemPosPublicacao,
   montarPayload,
   montarResumo,
   subirArquivosFaixa,
@@ -344,4 +345,28 @@ test("todo campo que o modal de hoje manda no POST sai de montarPayload", () => 
     audioUrl: "https://a",
   });
   expect(new Set(chavesDoBodyDoModal())).toEqual(new Set(Object.keys(completo)));
+});
+
+const AVISO_FOCO = "Música registrada, mas o foco não foi salvo. Defina na edição.";
+const AVISO_EXTRA = "Música registrada, mas os botões do tópico não foram salvos. Defina na edição.";
+const SUCESSO = "Faixa lançada com sucesso!";
+
+test("mensagemPosPublicacao: tudo gravado, ou nada a gravar, é só o sucesso", () => {
+  expect(mensagemPosPublicacao({ codigoUnico: "EMP011", focoSalvo: true, extraSalvo: true })).toEqual({ sucesso: SUCESSO, aviso: null });
+  expect(mensagemPosPublicacao({ codigoUnico: "", focoSalvo: null, extraSalvo: null })).toEqual({ sucesso: SUCESSO, aviso: null });
+});
+
+test("mensagemPosPublicacao: sem Código único na resposta, avisa que o foco não foi salvo", () => {
+  expect(mensagemPosPublicacao({ codigoUnico: "", focoSalvo: false, extraSalvo: null })).toEqual({ sucesso: SUCESSO, aviso: AVISO_FOCO });
+});
+
+test("mensagemPosPublicacao: material extra que falha vira aviso, não silêncio", () => {
+  expect(mensagemPosPublicacao({ codigoUnico: "EMP011", focoSalvo: null, extraSalvo: false }).aviso).toBe(AVISO_EXTRA);
+  expect(mensagemPosPublicacao({ codigoUnico: "EMP011", focoSalvo: false, extraSalvo: false }).aviso).toBe(`${AVISO_FOCO} ${AVISO_EXTRA}`);
+});
+
+test("mensagemPosPublicacao: o aviso de ressalva do servidor é repassado inteiro", () => {
+  const ressalva = "Tópico publicado, mas não achei a linha dessa faixa em EDIÇÃO CHARTS — atualize na mão.";
+  expect(mensagemPosPublicacao({ codigoUnico: "EMP011", aviso: ressalva, focoSalvo: true, extraSalvo: null }).aviso).toBe(ressalva);
+  expect(mensagemPosPublicacao({ codigoUnico: "EMP011", aviso: ressalva, focoSalvo: false, extraSalvo: null }).aviso).toBe(`${AVISO_FOCO} ${ressalva}`);
 });

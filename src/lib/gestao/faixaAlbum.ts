@@ -167,3 +167,23 @@ export async function subirArquivosFaixa(
     ...(r.mediaUrl ? { audioUrl: r.mediaUrl } : {}),
   };
 }
+
+/**
+ * O que a tela diz depois de publicar. A faixa JÁ foi publicada: o que falhou depois (foco, botões
+ * do tópico, ressalva do servidor) vira aviso ao lado do sucesso, nunca silêncio nem "erro ao
+ * lançar". `null` em `focoSalvo`/`extraSalvo`: aquela gravação não era para acontecer. Sem Código
+ * único na resposta, quem chama manda `false` para o que havia a gravar.
+ */
+export function mensagemPosPublicacao(r: {
+  codigoUnico: string;
+  aviso?: string;
+  focoSalvo: boolean | null;
+  extraSalvo: boolean | null;
+}): { sucesso: string; aviso: string | null } {
+  const avisos = [
+    r.focoSalvo === false ? "Música registrada, mas o foco não foi salvo. Defina na edição." : "",
+    r.extraSalvo === false ? "Música registrada, mas os botões do tópico não foram salvos. Defina na edição." : "",
+    r.aviso ?? "",
+  ].filter(Boolean);
+  return { sucesso: "Faixa lançada com sucesso!", aviso: avisos.join(" ") || null };
+}

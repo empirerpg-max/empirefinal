@@ -31,10 +31,9 @@
 //  14. a prévia mostra a capa que a faixa já tem e, escolhido um arquivo, a nova; o link do áudio vem
 //      com o da faixa e aceita Drive/YouTube; o arquivo de áudio mostra o nome e pode ser tirado; nada
 //      passa de uma faixa para outra e escolher arquivo não envia nada;
-//  15. o envio (`enviarArquivos`, que o "publicar" vai chamar) mostra a barra com rótulo e número,
-//      some no fim e não reenvia a capa que a faixa já tem. Ainda não há botão que publique: o
-//      roteiro chama a função pelas props do React. O número que ANDA não se prova aqui (com a
-//      resposta segurada o navegador não emite `upload.onprogress`): é do envioComProgresso.test.ts.
+//  15. o envio (pelo "Lançar faixa" de verdade) mostra a barra com rótulo e número, some no fim e
+//      não reenvia a capa que a faixa já tem. O número que ANDA não se prova aqui (com a resposta
+//      segurada o navegador não emite `upload.onprogress`): é do envioComProgresso.test.ts.
 //
 // E os extras, letra e botões do tópico:
 //  16. o campo da letra vem com a letra da faixa (vazio se ela não tem), a edição fica, e a faixa seguinte
@@ -44,8 +43,20 @@
 //      atrasada de uma faixa não cai na outra, e leitura que cai não prende a tela em "carregando";
 //  18. a imagem de um botão sobe para `materiaisMusica`, com "<artista> <título>" no nome.
 //
+// E o publicar:
+//  19. os três POSTs (publicar, botões do tópico e foco) saem iguais aos do modal de hoje, campo a campo;
+//  20. sem o foco obrigatório não há confirmação; a confirmação traz o resumo, e um voltar fecha só ela;
+//  21. dois toques no mesmo instante mandam um POST só; envio ou POST que falha não publica nada a mais
+//      e o erro aparece junto do botão;
+//  22. o que não foi junto (foco, botões, ressalva do servidor, resposta sem Código único) vira aviso;
+//  23. publicada, a tela volta à lista relida, com o recado à vista, sem entrada órfã no histórico;
+//  24. durante o envio nada se edita e nenhuma outra faixa se escolhe, nem voltando à lista;
+//  25. não se publica antes de os botões já salvos chegarem;
+//  26. em 768, 1300 e 1893 os dois passos respeitam o layout largo.
+//
 // Roda nos dois temas: tela do Beta nasce nos dois.
 import { BASE_PADRAO, abrirPagina, carregarPlaywright, conferirServidorNoDist, DADOS_PADRAO } from './comum.mjs';
+import { conferirLayoutLargo } from './layout-largo.mjs';
 
 const ARTISTA = 'Artista Teste';
 const DADOS = {
@@ -129,6 +140,56 @@ const DADOS_EXTRAS = {
   '/api/gestao/extra': (req) => ({ ok: true, data: EXTRAS_SALVOS[new URL(req.url()).searchParams.get('codigoUnico')] }),
 };
 const CARREGANDO_EXTRAS = 'Carregando os botões do tópico…';
+// Publicar: uma faixa cheia, uma que não exige foco e o bastante para a lista rolar.
+const PUBLICAVEIS = [
+  { ...faixa(81, 'Completa', 'Disco'), tipoMusicaAtual: 'PARCERIA', participantes: ['Ed'], letra: 'Letra antiga',
+    capaUrl: `https://drive.google.com/file/d/${ID_CAPA}/view`, audioUrl: AUDIO_ATUAL },
+  { ...faixa(82, 'Simples', 'Disco'), tipoSingleAtual: 'TRACKLIST ALBUM', audioUrl: AUDIO_ATUAL, letra: 'Letra da simples' },
+  ...Array.from({ length: 12 }, (_, i) => faixa(83 + i, `Enche ${i + 1}`, 'Disco')),
+];
+const SUCESSO = 'Faixa lançada com sucesso!';
+const AVISO_FOCO = 'Música registrada, mas o foco não foi salvo. Defina na edição.';
+const AVISO_EXTRA = 'Música registrada, mas os botões do tópico não foram salvos. Defina na edição.';
+const RESSALVA = 'Tópico publicado, mas não achei a linha dessa faixa em EDIÇÃO CHARTS. Atualize na mão.';
+/** JSON com as chaves em ordem, em qualquer profundidade: a ordem de escrita não é diferença. */
+const ordenado = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+/**
+ * Espia e responde as gravações. O que chega fica em `c`; a faixa publicada sai da lista na leitura
+ * seguinte. `segurar` prende cada envio de arquivo até o roteiro chamar `c.soltar.shift()()`.
+ */
+function espiao({ resposta = { success: true, data: { codigoUnico: 'EMP099' } }, extra = { ok: true }, foco = { success: true }, envioCai = false, segurar = false, artistas = [ARTISTA] } = {}) {
+  const c = { posts: [], uploads: [], extras: [], focos: [], soltar: [], leituras: 0, resposta };
+  const dados = {
+    ...DADOS,
+    '/api/user/me': { success: true, data: { artistName: ARTISTA, associatedArtists: artistas, playerName: 'Nome do Perfil' } },
+    '/api/gestao/faixas-pendentes': () => {
+      c.leituras++;
+      const fora = c.resposta.success ? c.posts.map((p) => p.musicaRowIndex) : [];
+      return { success: true, data: PUBLICAVEIS.filter((f) => !fora.includes(f.musicaRowIndex)) };
+    },
+    '/api/musica-foco/paises': { success: true, paises: ['Brasil', 'Japão'] },
+  };
+  const json = (rota, corpo, status = 200) => rota.fulfill({ status, contentType: 'application/json', body: JSON.stringify(corpo) });
+  const antes = async (page) => {
+    await page.route('**/api/gestao/upload', async (rota) => {
+      const corpo = rota.request().postDataBuffer()?.toString() ?? '';
+      const pasta = corpo.match(/name="folderType"\s+(\w+)/)?.[1];
+      c.uploads.push(pasta);
+      const n = c.uploads.length;
+      if (segurar) await new Promise((ok) => c.soltar.push(ok));
+      await (envioCai ? json(rota, { success: false, error: 'O Drive recusou o arquivo.' }) : json(rota, { success: true, data: { fileUrl: `https://drive/${pasta}-${n}` } }));
+    });
+    await page.route('**/api/gestao/faixa/publicar', (rota) => {
+      c.posts.push(rota.request().postDataJSON());
+      return json(rota, c.resposta, c.resposta.success ? 200 : 500);
+    });
+    await page.route('**/api/gestao/extra', (rota) => { c.extras.push(rota.request().postDataJSON()); return json(rota, extra); });
+    await page.route('**/api/musica-foco', (rota) => { c.focos.push(rota.request().postDataJSON()); return json(rota, foco, foco.success ? 200 : 403); });
+  };
+  return { c, antes, dados };
+}
 const base = BASE_PADRAO;
 await conferirServidorNoDist(base);
 const { chromium } = await carregarPlaywright();
@@ -136,9 +197,9 @@ const browser = await chromium.launch();
 const falhas = [];
 let oks = 0;
 
-async function cena({ tema, versao, url, nome, antes, dados = DADOS }, medir) {
+async function cena({ tema, versao, url, nome, antes, dados = DADOS, largura = 390 }, medir) {
   const { page, ctx } = await abrirPagina(browser, {
-    largura: 390, altura: 844, perfil: 'jogador',
+    largura, altura: 844, perfil: 'jogador',
     beta: { modo: 'todos', versao }, dados,
   });
   if (tema === 'claro') {
@@ -219,34 +280,23 @@ const entradaCapa = (page) => page.locator(`${ESCOLHIDA} input[type="file"][acce
 const entradaAudio = (page) => page.locator(`${ESCOLHIDA} input[type="file"][accept="audio/*"]`);
 const rotuloDaEntrada = async (page, entrada) => page.locator(`${ESCOLHIDA} label[for="${await entrada.getAttribute('id')}"]`);
 const tirarAudio = (page) => page.getByRole('button', { name: 'Tirar o arquivo de áudio', exact: true });
-/**
- * Chama o `enviarArquivos` da tela pelas props do React (o "publicar" ainda não existe). Procura na
- * árvore ATUAL, a partir da raiz: a fibra presa ao nó pode ser a do render anterior, sem os arquivos.
- * Não espera o fim; o resultado fica em `window.__envio`.
- */
-const chamarEnvio = (page) => page.evaluate((marca) => {
-  window.__envio = undefined;
-  const no = document.querySelector(marca);
-  let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
-  while (f.return) f = f.return;
-  const pilha = [f.stateNode.current];
-  while (pilha.length) {
-    const atual = pilha.pop();
-    const e = atual.memoizedProps?.e;
-    if (e && typeof e.enviarArquivos === 'function') {
-      e.enviarArquivos().then((r) => { window.__envio = r; }, (err) => { window.__envio = { erro: String(err) }; });
-      return true;
-    }
-    if (atual.sibling) pilha.push(atual.sibling);
-    if (atual.child) pilha.push(atual.child);
-  }
-  return false;
-}, MARCA);
-const resultadoDoEnvio = (page) => page.waitForFunction(() => window.__envio, null, { timeout: 10000 })
-  .then((h) => h.jsonValue(), () => null);
+const botaoLancar = (page) => page.locator(`${ESCOLHIDA} button`).filter({ hasText: /^(Lançar faixa|Publicando…)$/ });
+const folhaConfirmar = (page) => page.locator('[data-folha="confirmar"]');
+const publicarAgora = (page) => folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' });
+async function publicar(page) {
+  await botaoLancar(page).click({ timeout: 5000 });
+  await publicarAgora(page).click({ timeout: 5000 });
+}
+const recado = (page, texto) => page.locator(`${MARCA} [data-recados]`).getByText(texto);
+const erros = async (page) => textos(page.locator(`${MARCA} [data-recados] [role="alert"]`));
+/** Espera a contagem chegar a `n` (até 5 s) e devolve se é exatamente `n`. */
+async function chegou(page, lista, n) {
+  for (let i = 0; i < 100 && lista.length < n; i++) await page.waitForTimeout(50);
+  return lista.length === n;
+}
 const campoLetra = (page) => page.getByLabel('Letra', { exact: true });
 const valorDaLetra = (page) => campoLetra(page).inputValue({ timeout: 3000 }).catch(() => null);
-/** O `formulario` que o hook monta para o envio e o POST, pelas props do React (ver `chamarEnvio`). */
+/** O `formulario` que o hook monta para o envio e o POST, pelas props do React (na árvore ATUAL, a partir da raiz). */
 const lerFormulario = (page) => page.evaluate((marca) => {
   const no = document.querySelector(marca);
   let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
@@ -605,39 +655,39 @@ for (const tema of ['escuro', 'claro']) {
     checar(!pedidos.some((u) => u.includes('/api/gestao/upload')), 'escolher arquivo não envia nada');
   });
 
-  // Envio: cada upload fica preso até o roteiro soltar; `controle.n` conta os que chegaram.
+  // Envio: cada upload fica preso até o roteiro soltar.
   {
-    const controle = { n: 0, soltar: [] };
-    const antes = (page) => page.route('**/api/gestao/upload', async (rota) => {
-      const n = ++controle.n;
-      await new Promise((ok) => controle.soltar.push(ok));
-      await rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { fileUrl: `https://drive/enviado-${n}` } }) });
-    });
-    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'o envio', antes, dados: DADOS_ARQUIVOS }, async ({ page, checar }) => {
+    const { c, antes, dados } = espiao({ segurar: true });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'o envio', antes, dados }, async ({ page, checar }) => {
       const barra = page.locator(`${ESCOLHIDA} [data-envio]`);
-      const lida = async () => (await barra.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-      const chegou = async (n) => { for (let i = 0; i < 100 && controle.n < n; i++) await page.waitForTimeout(50); return controle.n === n; };
+      const lida = async () => (await barra.innerText({ timeout: 3000 }).catch(() => '')).replace(/\s+/g, ' ').trim();
       await apareceu(linhas(page).first());
-      await escolher(page, 'Com arquivos');
+      await escolher(page, 'Simples');
       checar((await barra.count()) === 0, 'antes do envio não há barra');
-
-      checar(await chamarEnvio(page), 'a tela tem o enviarArquivos');
-      const semNada = await resultadoDoEnvio(page);
-      checar(JSON.stringify(semNada) === '{}' && controle.n === 0,
-        `sem arquivo novo nada é enviado: a capa que a faixa já tem não vai de novo — ${JSON.stringify(semNada)}, ${controle.n} envio(s)`);
-
       await entradaCapa(page).setInputFiles(ARQ_CAPA);
       await entradaAudio(page).setInputFiles(ARQ_AUDIO);
-      await chamarEnvio(page);
-      checar(await chegou(1) && await apareceu(barra) && (await lida()) === 'Enviando a capa 0%', `a barra aparece com rótulo e número — "${await lida()}"`);
-      controle.soltar.shift()?.();
-      await chegou(2);
+      await publicar(page);
+      checar(await chegou(page, c.uploads, 1) && await apareceu(barra) && (await lida()) === 'Enviando a capa 0%', `a barra aparece com rótulo e número — "${await lida()}"`);
+      c.soltar.shift()?.();
+      await chegou(page, c.uploads, 2);
       await page.waitForTimeout(300);
       checar((await lida()) === 'Enviando o áudio 50%', `no segundo arquivo, o rótulo dele — "${await lida()}"`);
-      controle.soltar.shift()?.();
-      const r = await resultadoDoEnvio(page);
-      checar(r?.capaUrl === 'https://drive/enviado-1' && r?.audioUrl === 'https://drive/enviado-2', `volta o link dos dois — ${JSON.stringify(r)}`);
-      checar(await sumiu(barra), 'a barra some no fim');
+      checar(c.posts.length === 0, 'nada se publica antes de os arquivos subirem');
+      c.soltar.shift()?.();
+      checar(await chegou(page, c.posts, 1) && c.posts[0].capaUrl === 'https://drive/musica-1' && c.posts[0].audioUrl === 'https://drive/musicaAudio-2',
+        `o POST leva o link dos dois — ${JSON.stringify(c.posts[0])}`);
+      checar(await apareceu(recado(page, SUCESSO)) && (await page.locator(`${MARCA} [data-envio]`).count()) === 0, 'a barra some no fim');
+    });
+  }
+  {
+    const { c, antes, dados } = espiao();
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'sem arquivo novo', antes, dados }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Simples');
+      await publicar(page);
+      checar(await apareceu(recado(page, SUCESSO)) && c.posts.length === 1 && c.uploads.length === 0 && !('capaUrl' in c.posts[0]) && !('audioUrl' in c.posts[0]),
+        `nada é enviado nem repetido: a capa e o áudio que a faixa já tem não vão de novo — ${c.uploads.length} envio(s), ${JSON.stringify(c.posts[0])}`);
+      checar(c.extras.length === 0 && c.focos.length === 0, 'sem botão ligado e sem foco (TRACKLIST ALBUM), não grava nenhum dos dois');
     });
   }
 
@@ -676,9 +726,9 @@ for (const tema of ['escuro', 'claro']) {
       checar(t.ok, `botão ${nome} com alvo de 44 px — ${t.caixas}`);
     }
     await interruptor(page, 'Info').click();
-    await campoInfo(page).fill('Escrito agora');
+    await campoInfo(page).fill('Escrito agora', { timeout: 3000 }).catch(() => {});
     await escolherOpcao(page, 'tipo de música', 'musica', 'DUETO');
-    checar((await campoInfo(page).inputValue()) === 'Escrito agora', 'e segue funcionando: o que se escreve fica');
+    checar((await campoInfo(page).inputValue({ timeout: 3000 }).catch(() => null)) === 'Escrito agora', 'e segue funcionando: o que se escreve fica');
     await outraFaixa(page);
     await escolher(page, 'Sem letra');
     checar((await interruptores(page)) === 3 && (await botoesDoTopico(page)) === NADA, `e não passa para outra faixa — ${await botoesDoTopico(page)}`);
@@ -774,6 +824,300 @@ for (const tema of ['escuro', 'claro']) {
     checar(await apareceu(interruptor(page, 'Shop')) && (await page.getByText(CARREGANDO_EXTRAS).count()) === 0 && (await botoesDoTopico(page)) === NADA,
       'leitura que cai não prende a tela em "carregando": os botões abrem vazios, como hoje');
   });
+
+  // ---------------------------------------------------------------- publicar
+
+  // O mesmo preenchimento no modal de hoje (versão anterior) e na tela nova: os POSTs têm de ser iguais.
+  for (const caso of ['tudo preenchido', 'nada mexido', 'link novo e SOLO']) {
+    const gravado = {};
+    for (const versao of ['anterior', 'beta']) {
+      const { c, antes, dados } = espiao();
+      gravado[versao] = c;
+      // O modal de hoje aberto pelo endereço fixa o artista antes de o perfil chegar e não carrega
+      // (defeito antigo, da versão anterior): abre pelo botão da Gestão, como se faz nela.
+      const url = versao === 'beta' ? URL_FAIXA : '/empire-play/gestao';
+      const perfilLido = (page) => { page.perfil = page.waitForResponse((r) => r.url().includes('/api/user/me'), { timeout: 20000 }).catch(() => null); };
+      await cena({ tema, versao, url, nome: `POST igual, ${caso}`, antes: async (page) => { await antes(page); perfilLido(page); }, dados }, async ({ page, checar }) => {
+        const novo = versao === 'beta';
+        const tela = novo ? page.locator(ESCOLHIDA) : modalDeHoje(page).locator('xpath=../../..');
+        const titulo = caso === 'nada mexido' ? 'Simples' : 'Completa';
+        if (novo) {
+          await apareceu(linhas(page).first());
+          await escolher(page, titulo);
+        } else {
+          await page.perfil;
+          await page.waitForTimeout(800);
+          await page.getByRole('button', { name: 'Lançar Faixa de Álbum' }).click();
+          await page.getByRole('button', { name: new RegExp(`^${titulo}`) }).click();
+        }
+        const tipoMusica = async (v) => (novo
+          ? escolherOpcao(page, 'tipo de música', 'musica', v)
+          : tela.locator('select').filter({ has: page.locator('option[value="CONJUNTO"]') }).selectOption(v));
+        const foco = async (pais) => {
+          if (!novo) return tela.locator('select').filter({ has: page.locator(`option[value="${pais}"]`) }).selectOption(pais);
+          await editar(page, 'foco do lançamento').click();
+          await folhaDe(page, 'foco').locator('select').selectOption(pais);
+          await folhaDe(page, 'foco').getByRole('button', { name: 'Pronto' }).click();
+          await sumiu(folhaDe(page, 'foco'));
+        };
+        const participante = async (n, nome) => {
+          // Na tela nova o rótulo começa em #2 (o artista 1 é o responsável).
+          const campo = novo ? campoParticipante(page, n + 1) : tela.getByPlaceholder('Nome do artista').nth(n - 1);
+          await campo.fill(nome);
+          await campo.press('Escape');
+        };
+        if (caso === 'tudo preenchido') {
+          await foco('Brasil');
+          await tela.getByRole('button', { name: 'Adicionar participante' }).click();
+          await participante(2, 'Ana');
+          // Um campo em branco no meio não vai no POST.
+          await tela.getByRole('button', { name: 'Adicionar participante' }).click();
+          await tela.locator('input[type="file"][accept="image/*"]').first().setInputFiles(ARQ_CAPA);
+          await tela.locator('input[type="file"][accept="audio/*"]').setInputFiles(ARQ_AUDIO);
+          await tela.getByPlaceholder('Cole ou digite a letra completa...').fill('Letra nova\ncom duas linhas');
+          await tela.getByRole('button', { name: 'Info', exact: true }).click();
+          await tela.getByPlaceholder(/^Descreva o material/).fill('Sobre a faixa');
+        } else if (caso === 'link novo e SOLO') {
+          await foco('Japão');
+          await tipoMusica('SOLO');
+          await tela.getByPlaceholder('Link do Drive ou YouTube').fill('  https://youtu.be/abc123  ');
+        }
+        if (novo) await publicar(page);
+        else await tela.getByRole('button', { name: 'Lançar faixa', exact: true }).click({ timeout: 5000 });
+        checar(await chegou(page, c.posts, 1), `publica uma vez — ${c.posts.length}`);
+        await page.waitForTimeout(1000);
+      });
+    }
+    const pre = `${tema.padEnd(6)} hoje×nova POST igual, ${caso}:`;
+    for (const [oQue, campo, quantos] of [
+      ['publicar', 'posts', 1],
+      ['botões do tópico', 'extras', caso === 'tudo preenchido' ? 1 : 0],
+      ['foco', 'focos', caso === 'nada mexido' ? 0 : 1],
+    ]) {
+      const [a, b] = [gravado.anterior[campo], gravado.beta[campo]];
+      if (a.length === quantos && b.length === quantos && ordenado(a) === ordenado(b)) { oks++; console.log(`OK   ${pre} ${oQue}: ${ordenado(b)}`); }
+      else falhas.push(`${pre} ${oQue} difere — hoje ${ordenado(a)} | nova ${ordenado(b)}`);
+    }
+  }
+
+  {
+    const { c, antes, dados } = espiao();
+    await cena({ tema, versao: 'beta', url: '/empire-play/gestao', nome: 'a confirmação', antes, dados }, async ({ page, checar }) => {
+      await abrirPeloPainel(page);
+      await escolher(page, 'Completa');
+      const t = await alvos(botaoLancar(page));
+      checar(t.ok, `"Lançar faixa" com alvo de 44 px — ${t.caixas}`);
+      await botaoLancar(page).click();
+      await page.waitForTimeout(600);
+      checar(JSON.stringify(await erros(page)) === '["Escolha o foco do lançamento."]' && (await folhaConfirmar(page).count()) === 0,
+        `sem o foco não abre a confirmação, e diz por quê — ${JSON.stringify(await erros(page))}`);
+      await editar(page, 'foco do lançamento').click();
+      await folhaDe(page, 'foco').locator('select').selectOption('Brasil');
+      await folhaDe(page, 'foco').getByRole('button', { name: 'Pronto' }).click();
+      await sumiu(folhaDe(page, 'foco'));
+      await botaoLancar(page).click();
+      await apareceu(folhaConfirmar(page));
+      const resumo = await folhaConfirmar(page).locator('dl > div').evaluateAll((els) => els.map((el) => [...el.children].map((f) => f.textContent.trim())));
+      const esperado = [['Faixa', 'Completa'], ['Álbum', 'Disco'], ['Artista', ARTISTA], ['Tipo de Single', 'LEAD SINGLE'], ['Tipo de Música', 'PARCERIA'], ['Foco do lançamento', 'Brasil'], ['Participantes', 'Ed']];
+      checar(JSON.stringify(resumo) === JSON.stringify(esperado), `a confirmação traz o resumo — ${JSON.stringify(resumo)}`);
+      const tc = await alvos(folhaConfirmar(page).getByRole('button'));
+      checar(tc.ok, `botões da confirmação com alvo de 44 px — ${tc.caixas}`);
+      await page.goBack();
+      checar(await sumiu(folhaConfirmar(page)) && (await page.locator(ESCOLHIDA).count()) === 1, 'um voltar fecha só a confirmação');
+      await botaoLancar(page).click();
+      await folhaConfirmar(page).getByRole('button', { name: 'Voltar e revisar' }).click();
+      checar(await sumiu(folhaConfirmar(page)) && (await page.locator(ESCOLHIDA).count()) === 1 && c.posts.length === 0, '"Voltar e revisar" fecha sem publicar');
+      await outraFaixa(page);
+      await escolher(page, 'Simples');
+      checar((await erros(page)).length === 0, 'o recado de uma faixa não segue para a outra');
+      await page.goBack();
+      await apareceu(linhas(page).first());
+      await page.goBack();
+      checar(await sumiu(page.locator(MARCA)), `sem entrada órfã — ${page.url()}`);
+    });
+  }
+
+  // Dois toques no mesmo instante, dentro do próprio botão: o segundo chega antes de qualquer resposta.
+  {
+    const { c, antes, dados } = espiao();
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'dois toques', antes, dados }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Simples');
+      await botaoLancar(page).click();
+      await publicarAgora(page).click({ trial: true });
+      await publicarAgora(page).evaluate((b) => { b.click(); b.click(); });
+      await apareceu(recado(page, SUCESSO));
+      await page.waitForTimeout(800);
+      checar(c.posts.length === 1, `um POST só — veio ${c.posts.length}`);
+    });
+  }
+
+  {
+    const { c, antes, dados } = espiao({ envioCai: true });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'envio que falha', antes, dados }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Simples');
+      await entradaCapa(page).setInputFiles(ARQ_CAPA);
+      await publicar(page);
+      checar(await apareceu(recado(page, 'O Drive recusou o arquivo.')), `o erro aparece — ${JSON.stringify(await erros(page))}`);
+      await page.waitForTimeout(800);
+      checar(c.uploads.length === 1 && c.posts.length === 0, `zero POST — ${c.posts.length} (${c.uploads.length} envio)`);
+      const noBotao = await page.locator(`${MARCA} [data-recados]`).evaluate((el) => el.nextElementSibling?.textContent.trim()).catch(() => null);
+      checar(noBotao === 'Lançar faixa', `o erro fica junto do botão — depois dele vem "${noBotao}"`);
+      checar((await page.locator(`${ESCOLHIDA} [data-envio]`).count()) === 0 && (await previa(page).count()) === 1 && (await botaoLancar(page).isEnabled()),
+        'a faixa continua preenchida, sem barra, e dá para tentar de novo');
+    });
+  }
+
+  {
+    const { c, antes, dados } = espiao({ resposta: { success: false, error: 'Essa faixa já foi publicada.' } });
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'POST recusado', antes, dados }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Simples');
+      await publicar(page);
+      checar(await apareceu(recado(page, 'Essa faixa já foi publicada.')) && (await page.getByText(SUCESSO).count()) === 0 && (await page.locator(ESCOLHIDA).count()) === 1,
+        `o motivo do servidor aparece e a tela fica na faixa — ${JSON.stringify(await erros(page))}`);
+      await publicar(page);
+      checar(await chegou(page, c.posts, 2), `a trava solta: dá para tentar de novo — ${c.posts.length} POST(s)`);
+    });
+  }
+
+  // Cada gravação de depois que falha vira aviso, ao lado do sucesso (D6).
+  for (const [nome, opcoes, avisos, gravacoes] of [
+    ['botões que não salvam', { extra: { ok: false } }, [AVISO_EXTRA], [1, 1]],
+    ['foco que não salva', { foco: { success: false, error: 'x' } }, [AVISO_FOCO], [1, 1]],
+    ['resposta com ressalva', { resposta: { success: true, data: { codigoUnico: 'EMP099' }, aviso: RESSALVA } }, [RESSALVA], [1, 1]],
+    ['resposta sem Código único', { resposta: { success: true, data: {} } }, [`${AVISO_FOCO} ${AVISO_EXTRA}`], [0, 0]],
+    ['tudo grava', {}, [], [1, 1]],
+  ]) {
+    const { c, antes, dados } = espiao(opcoes);
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome, antes, dados }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Completa');
+      await editar(page, 'foco do lançamento').click();
+      await folhaDe(page, 'foco').locator('select').selectOption('Brasil');
+      await folhaDe(page, 'foco').getByRole('button', { name: 'Pronto' }).click();
+      await sumiu(folhaDe(page, 'foco'));
+      await interruptor(page, 'Info').click();
+      await campoInfo(page).fill('Sobre a faixa');
+      await publicar(page);
+      checar(await apareceu(recado(page, SUCESSO)), 'diz que a faixa foi lançada');
+      const lidos = await erros(page);
+      checar(JSON.stringify(lidos) === JSON.stringify(avisos), `e o aviso é ${JSON.stringify(avisos)} — veio ${JSON.stringify(lidos)}`);
+      checar(c.extras.length === gravacoes[0] && c.focos.length === gravacoes[1], `gravações de botões e foco — ${c.extras.length} e ${c.focos.length}`);
+    });
+  }
+
+  // Depois de publicar. A faixa é a última da lista: a pessoa está rolada lá embaixo.
+  {
+    const { c, antes, dados } = espiao();
+    await cena({ tema, versao: 'beta', url: '/empire-play/gestao', nome: 'depois de publicar', antes, dados }, async ({ page, checar }) => {
+      await abrirPeloPainel(page);
+      await page.getByLabel('Buscar faixa ou álbum').fill('Enche 12');
+      await escolher(page, 'Enche 12');
+      await escolherOpcao(page, 'tipo de single', 'single', 'TRACKLIST ALBUM');
+      const leituras = c.leituras;
+      await publicar(page);
+      checar(await apareceu(recado(page, SUCESSO)) && await sumiu(page.locator(ESCOLHIDA)) && await apareceu(linhas(page).first()) && mesmaUrl(page),
+        'volta à lista, na mesma URL, com "Faixa lançada com sucesso!"');
+      await page.waitForTimeout(800);
+      checar(c.leituras === leituras + 1, `relê as pendentes — ${c.leituras - leituras} leitura(s)`);
+      const nomes = await textos(linhas(page));
+      checar(nomes.length === PUBLICAVEIS.length - 1 && !nomes.some((n) => n.startsWith('Enche 12 ')), `a publicada sai da lista — ${nomes.length} faixas`);
+      checar((await page.getByLabel('Buscar faixa ou álbum').inputValue()) === '', 'com a busca limpa');
+      const caixa = await recado(page, SUCESSO).boundingBox();
+      checar(!!caixa && caixa.y >= 0 && caixa.y + caixa.height <= 844, `o recado está à vista — ${JSON.stringify(caixa)}`);
+      await page.goBack();
+      checar(await sumiu(page.locator(MARCA)), `sem entrada órfã: um voltar sai da tela — ${page.url()}`);
+    });
+  }
+
+  // Durante o envio (o arquivo fica preso no caminho).
+  for (const envioCai of [false, true]) {
+    const { c, antes, dados } = espiao({ segurar: true, envioCai, artistas: [ARTISTA, OUTRO] });
+    await cena({ tema, versao: 'beta', url: '/empire-play/gestao', nome: envioCai ? 'voltar e o envio cair' : 'trava do envio', antes, dados }, async ({ page, checar }) => {
+      await abrirPeloPainel(page);
+      await escolher(page, 'Simples');
+      await entradaCapa(page).setInputFiles(ARQ_CAPA);
+      await publicar(page);
+      await chegou(page, c.uploads, 1);
+      await sumiu(folhaConfirmar(page));
+      // A folha devolve a entrada dela do histórico: só depois o "voltar" é o do passo 2.
+      await page.waitForTimeout(500);
+      const lancar = botaoLancar(page);
+      checar((await lancar.textContent()).trim() === 'Publicando…' && (await lancar.isDisabled()), 'o botão diz "Publicando…" e fica desligado');
+      // Toque de verdade: com o formulário travado o Playwright não alcança o botão.
+      await page.getByRole('button', { name: 'Escolher outra faixa' }).click({ timeout: 1500 }).catch(() => {});
+      await editar(page, 'tipo de single').click({ timeout: 1500 }).catch(() => {});
+      await page.waitForTimeout(600);
+      checar((await page.locator(ESCOLHIDA).count()) === 1 && (await folhaDe(page, 'single').count()) === 0, 'nada no passo 2 responde: nem trocar de faixa, nem editar');
+      checar(await botaoArtista(page).isDisabled(), 'nem trocar de artista');
+      await page.goBack();
+      checar(await sumiu(page.locator(ESCOLHIDA)) && await apareceu(linhas(page).first()) && mesmaUrl(page), 'o voltar do celular leva à lista');
+      const ligadas = await linhas(page).evaluateAll((els) => els.filter((el) => !el.disabled).length);
+      checar(ligadas === 0 && (await botaoArtista(page).isDisabled()), `onde nenhuma faixa se escolhe — ${ligadas} linha(s) ligada(s)`);
+      await linhas(page).nth(2).click({ force: true });
+      await page.waitForTimeout(400);
+      checar((await page.locator(ESCOLHIDA).count()) === 0, 'nem tocando na linha');
+      checar((await page.locator(`${MARCA} [data-envio]`).count()) === 1 && (await page.getByText('Publicando a faixa…').count()) === 1, 'e a barra do envio acompanha');
+      c.soltar.shift()?.();
+      if (envioCai) {
+        checar(await apareceu(recado(page, 'O Drive recusou o arquivo.')) && c.posts.length === 0, `o erro aparece na lista, sem POST — ${c.posts.length}`);
+      } else {
+        checar(await apareceu(recado(page, SUCESSO)) && c.posts.length === 1 && c.posts[0].musicaRowIndex === 82, `publica a faixa que se confirmou — ${JSON.stringify(c.posts)}`);
+      }
+      await page.waitForTimeout(500);
+      const desligadas = await linhas(page).evaluateAll((els) => els.filter((el) => el.disabled).length);
+      checar(desligadas === 0 && (await botaoArtista(page).isEnabled()) && (await page.getByText('Publicando a faixa…').count()) === 0, `acabado o envio, a lista volta a responder — ${desligadas} desligada(s)`);
+      await page.goBack();
+      checar(await sumiu(page.locator(MARCA)), `um voltar sai da tela — ${page.url()}`);
+    });
+  }
+
+  // Botões salvos a caminho: publicar agora gravaria vazio por cima deles.
+  {
+    const { c, antes, dados } = espiao();
+    let soltar;
+    const preso = new Promise((ok) => { soltar = ok; });
+    const comExtras = { ...dados,
+      '/api/gestao/faixas-pendentes': { success: true, data: [{ ...faixa(71, 'Com extras', 'Disco'), tipoSingleAtual: 'TRACKLIST ALBUM', codigoUnico: 'EMP071' }] },
+      '/api/gestao/extra': { ok: true, data: EXTRAS_SALVOS.EMP071 } };
+    const antesLento = async (page) => {
+      await antes(page);
+      await page.route('**/api/gestao/extra?*', async (rota) => { await preso; await rota.fallback(); });
+    };
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'botões a caminho', antes: antesLento, dados: comExtras }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await escolher(page, 'Com extras');
+      await apareceu(page.getByText(CARREGANDO_EXTRAS));
+      checar(await botaoLancar(page).isDisabled(), 'enquanto não chegam, "Lançar faixa" fica desligado');
+      await botaoLancar(page).click({ force: true });
+      await page.waitForTimeout(600);
+      checar((await folhaConfirmar(page).count()) === 0 && c.posts.length === 0, 'e tocar não abre a confirmação');
+      soltar();
+      await apareceu(produto(page));
+      checar(await botaoLancar(page).isEnabled(), 'chegados, liga');
+      await publicar(page);
+      checar(await apareceu(recado(page, SUCESSO)) && c.extras.length === 1 && c.extras[0].info === 'Sobre a faixa' && c.extras[0].shop.length === 1 && c.extras[0].arte.length === 1,
+        `e os salvos seguem inteiros — ${JSON.stringify(c.extras)}`);
+    });
+  }
+
+  for (const largura of [768, 1300, 1893]) {
+    await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: `layout largo ${largura}`, dados: DADOS_PASSO2, largura }, async ({ page, checar }) => {
+      await apareceu(linhas(page).first());
+      await page.waitForTimeout(500);
+      let p = await conferirLayoutLargo(page, { tela: MARCA });
+      checar(p.length === 0, `passo 1 — ${JSON.stringify(p)}`);
+      await escolher(page, 'Preenchida');
+      await page.waitForTimeout(500);
+      p = await conferirLayoutLargo(page, { tela: MARCA });
+      checar(p.length === 0, `passo 2 — ${JSON.stringify(p)}`);
+      await botaoLancar(page).scrollIntoViewIfNeeded();
+      p = await conferirLayoutLargo(page, { tela: MARCA });
+      checar(p.length === 0, `passo 2, no fim — ${JSON.stringify(p)}`);
+    });
+  }
 
   await cena({ tema, versao: 'beta', url: URL_FAIXA, nome: 'vazio de verdade' }, async ({ page, checar }) => {
     checar(await apareceu(page.getByText(VAZIO)), 'sem faixa pendente, diz que não há nenhuma pra esse artista');

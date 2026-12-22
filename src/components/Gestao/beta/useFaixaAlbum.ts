@@ -1,13 +1,13 @@
 // Estado da tela "Lançar faixa de álbum" do Beta (fase 8, entrega 4a): o artista, as faixas
 // pendentes dele, a faixa escolhida e o que se preenche para lançá-la. As regras de jogo moram em `src/lib/gestao/faixaAlbum.ts`.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTelegramUser } from "@/lib/telegram";
-import { lerFoco } from "@/lib/focoMusica";
+import { lerFoco, salvarFoco } from "@/lib/focoMusica";
 import { driveImg } from "@/lib/api";
-import { emptyExtraMaterialEditorValue, fetchExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
+import { emptyExtraMaterialEditorValue, fetchExtraMaterial, saveExtraMaterial, type ExtraMaterialEditorValue } from "@/components/EmpirePlay/ExtraMaterial";
 import { enviarParaDrive } from "@/lib/envioComProgresso";
 import type { EnvioEmAndamento } from "@/components/Beta/FaixaEnvio";
-import { MAX_PARTICIPANTES, filtrarFaixas, subirArquivosFaixa, valoresDaFaixa, type FaixaPendente, type FormularioFaixa } from "@/lib/gestao/faixaAlbum";
+import { MAX_PARTICIPANTES, exigeFoco, filtrarFaixas, mensagemPosPublicacao, montarPayload, montarResumo, subirArquivosFaixa, validarFaixaAlbum, valoresDaFaixa, type FaixaPendente, type FormularioFaixa } from "@/lib/gestao/faixaAlbum";
 
 export type EstadoFaixaAlbum = {
   artista: string;
@@ -61,6 +61,17 @@ export type EstadoFaixaAlbum = {
   envio: EnvioEmAndamento | null;
   /** Sobe os arquivos escolhidos (quem chama é o "publicar"). */
   enviarArquivos: () => ReturnType<typeof subirArquivosFaixa>;
+  /** Valida e abre a confirmação com o resumo; sem passar, o motivo vai para `erro`. */
+  pedirConfirmacao: () => void;
+  fecharResumo: () => void;
+  /** Linhas da folha de confirmação; `null` com ela fechada. */
+  resumo: { label: string; valor: string }[] | null;
+  publicar: () => Promise<void>;
+  /** Publicação em curso: nada se edita e nenhuma outra faixa se escolhe. */
+  enviando: boolean;
+  /** Validação, falha ao publicar, ou o aviso do que não foi junto depois de publicar. */
+  erro: string | null;
+  sucesso: string | null;
 };
 
 export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
@@ -84,6 +95,12 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   // ter saído dela, e não pode escrever na de agora. `valor` nulo: os botões salvos ainda não chegaram.
   const [material, setMaterial] = useState<{ visita: object; valor: ExtraMaterialEditorValue | null } | null>(null);
   const [envio, setEnvio] = useState<EnvioEmAndamento | null>(null);
+  const [resumo, setResumo] = useState<{ label: string; valor: string }[] | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
+  // Trava síncrona: `enviando` só vale no próximo render, e dois toques seguidos cabem antes dele.
+  const travado = useRef(false);
   const escolherCapa = (f: File | null) => setCapaEscolhida(f ? { arquivo: f, url: URL.createObjectURL(f) } : null);
   // A URL da prévia segura o arquivo na memória até ser revogada: vale só enquanto é a da vez.
   useEffect(() => {
@@ -92,6 +109,9 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   }, [capaEscolhida]);
 
   const escolherFaixa = (f: FaixaPendente | null) => {
+    // Recado é do que se estava fazendo antes: não segue para a próxima escolha.
+    setErro(null);
+    setSucesso(null);
     setFaixa(f);
     // Arquivo escolhido é da faixa em que foi escolhido: nunca passa para outra.
     escolherCapa(null);
@@ -112,7 +132,7 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
   // efeito ainda não há usuário, e um booleano desligado ali dava o perfil por lido durante a busca.
   const [tentativaPerfil, setTentativaPerfil] = useState(0);
   const chavePerfil = `${tgId}|${tentativaPerfil}`;
-  const [perfil, setPerfil] = useState<{ chave: string; erro: boolean } | null>(null);
+  const [perfil, setPerfil] = useState<{ chave: string; erro: boolean; nome?: string } | null>(null);
   const perfilDaVez = perfil?.chave === chavePerfil ? perfil : null;
   // `ready` sempre chega (sem identidade, o app entra como convidado, com `tgId` "guest", que também
   // passa pela busca do perfil).
@@ -140,7 +160,7 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
         setArtistasDoJogador(associados);
         // O artista vindo da URL (`artistaInicial`) vale mais que o do perfil.
         if (!artistaInicial) setArtistaLido(data.data.artistName || associados[0] || "");
-        setPerfil({ chave, erro: false });
+        setPerfil({ chave, erro: false, nome: data.data.playerName ? String(data.data.playerName) : "" });
       })
       .catch((err) => {
         console.error("Erro ao carregar perfil:", err);
@@ -213,6 +233,70 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     return r;
   };
 
+  const pedirConfirmacao = () => {
+    setErro(null);
+    setSucesso(null);
+    const msg = validarFaixaAlbum(formulario);
+    if (msg) setErro(msg);
+    else setResumo(montarResumo(formulario));
+  };
+  // Mesma ordem do `handlePublicar` do modal de hoje. Tudo o que se grava vem do render em que se
+  // confirmou (`formulario`, `material`): o que mudar na tela durante o envio não entra.
+  const publicar = async () => {
+    if (travado.current || !formulario.faixa) return;
+    travado.current = true;
+    const extra = material?.valor;
+    setResumo(null);
+    setEnviando(true);
+    setErro(null);
+    setSucesso(null);
+    try {
+      const arq = await enviarArquivos();
+      if ("erro" in arq) {
+        setErro(arq.erro);
+        return;
+      }
+      const res = await fetch("/api/gestao/faixa/publicar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(montarPayload(formulario, perfilDaVez?.nome || user?.name || "Jogador", tgId, arq)),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.error || "Erro ao lançar a faixa.");
+
+      // Daqui em diante a faixa JÁ está publicada: falha vira aviso. Sem Código único na resposta
+      // não há onde gravar os botões nem o foco.
+      const codigo: string = data.data?.codigoUnico || "";
+      let extraSalvo: boolean | null = null;
+      if (extra && (extra.shopAtivo || extra.infoAtivo || extra.visualAtivo)) {
+        extraSalvo = codigo
+          ? await saveExtraMaterial(codigo, "musica", {
+              shop: extra.shopAtivo ? extra.shop : [],
+              info: extra.infoAtivo ? extra.info : "",
+              arte: extra.visualAtivo ? extra.arte : [],
+            }).catch(() => false)
+          : false;
+      }
+      let focoSalvo: boolean | null = null;
+      if (exigeFoco(formulario.tipoSingle, formulario.focoTravado) && formulario.foco) {
+        focoSalvo = codigo ? await salvarFoco(codigo, formulario.foco).then(() => true, () => false) : false;
+      }
+      const m = mensagemPosPublicacao({ codigoUnico: codigo, aviso: data.aviso, focoSalvo, extraSalvo });
+      escolherFaixa(null);
+      setBusca("");
+      setTentativaLista((n) => n + 1);
+      setSucesso(m.sucesso);
+      setErro(m.aviso);
+    } catch (err) {
+      console.error("Erro ao lançar a faixa:", err);
+      setErro(err instanceof Error && err.message ? err.message : "Não foi possível lançar essa faixa.");
+    } finally {
+      setEnviando(false);
+      setEnvio(null);
+      travado.current = false;
+    }
+  };
+
   // Sem artista, quem pode ter falhado é o perfil; com artista, a tela depende só da lista.
   const erroFaixas = artista ? !!daVez?.erro : !!perfilDaVez?.erro;
 
@@ -265,5 +349,12 @@ export function useFaixaAlbum(artistaInicial?: string): EstadoFaixaAlbum {
     formulario,
     envio,
     enviarArquivos,
+    pedirConfirmacao,
+    fecharResumo: () => setResumo(null),
+    resumo,
+    publicar,
+    enviando,
+    erro,
+    sucesso,
   };
 }
