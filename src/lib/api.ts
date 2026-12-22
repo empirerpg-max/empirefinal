@@ -2564,10 +2564,35 @@ export const api = {
     });
     return res.json();
   },
-  async listarComentariosSocial(postId: string): Promise<any[]> {
-    const res = await fetch(`/api/social/comentarios?postId=${encodeURIComponent(postId)}`);
+  // `comNpc`: só o Beta pede os comentários de NPC (perfis inventados).
+  async listarComentariosSocial(postId: string, comNpc = false): Promise<any[]> {
+    const res = await fetch(`/api/social/comentarios?postId=${encodeURIComponent(postId)}${comNpc ? "&npc=1" : ""}`);
     const data = await res.json().catch(() => null);
     return Array.isArray(data) ? data : [];
+  },
+  async ocultarComentarioNpc(comentarioId: string, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/ocultar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, tgId }),
+    });
+    return res.json();
+  },
+  async denunciarComentarioNpc(comentarioId: string, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/denunciar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, tgId }),
+    });
+    return res.json();
+  },
+  async curtirComentarioNpc(comentarioId: string, curtir: boolean, tgId: string): Promise<CommonResponse> {
+    const res = await fetch("/api/social/npc/curtir", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ comentarioId, curtir, tgId }),
+    });
+    return res.json();
   },
   async editarComentarioSocial(
     rowIndex: number,

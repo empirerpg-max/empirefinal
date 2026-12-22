@@ -286,6 +286,10 @@ CREATE TABLE IF NOT EXISTS social_comentario_npc (
   denuncias INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms);
+CREATE TABLE IF NOT EXISTS social_npc_curtida (
+  comentario_id TEXT PRIMARY KEY,
+  data_ms INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_social_npc_post_artista ON social_npc_post(artista, gerado_em_ms DESC);
 CREATE TABLE IF NOT EXISTS social_perfil (
   artista TEXT NOT NULL,

@@ -124,6 +124,7 @@ const curtidasDoComentario = (curtidasDoPost: number, intensidade: number, rnd: 
 
 async function descartarItem(d: D1DatabaseLike, postId: string): Promise<void> {
   await d.batch([
+    d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),

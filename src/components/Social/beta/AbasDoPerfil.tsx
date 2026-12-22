@@ -12,7 +12,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { tempoRelativo } from "@/lib/social/feed";
 import { formatarSeguidores } from "@/lib/social/seguidores";
 import { abasDaRede, ROTULOS_ABA_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
-import { curtidasExibidas } from "@/lib/social/cartao";
+import { comentariosExibidos, curtidasExibidas } from "@/lib/social/cartao";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { GradeAlta } from "./GradeAlta";
@@ -55,7 +55,7 @@ function LinhaTweet({ post, perfil, aoAbrir, aoCurtir, euCurti }: { post: Post; 
         )}
         <div className="mt-1 flex items-center gap-1 text-[12px] text-texto-secundario">
           <button type="button" aria-label="Comentários" onClick={() => aoAbrir(post)} className={`flex min-h-11 items-center gap-1.5 rounded-full px-3 ${CLASSE_TOQUE}`}>
-            <MessageCircle aria-hidden="true" className="size-4" /> {post.analytics.comments}
+            <MessageCircle aria-hidden="true" className="size-4" /> {comentariosExibidos(post, Date.now())}
           </button>
           <button type="button" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={() => aoCurtir(post.id)} className={`flex min-h-11 items-center gap-1.5 rounded-full px-3 ${euCurti ? "text-destaque" : ""} ${CLASSE_TOQUE}`}>
             <Heart aria-hidden="true" className={`size-4 ${euCurti ? "fill-destaque" : ""}`} /> {curtidasExibidas(post, Date.now())}

@@ -4,7 +4,7 @@
 import { motion } from "motion/react";
 import { Heart, MessageCircle, Repeat2 } from "lucide-react";
 import { CLASSE_TOQUE } from "@/lib/movimento";
-import { curtidasDeJogador, curtidasExibidas, type Densidade } from "@/lib/social/cartao";
+import { comentariosExibidos, curtidasDeJogador, curtidasExibidas, type Densidade } from "@/lib/social/cartao";
 import { formatarSeguidores } from "@/lib/social/seguidores";
 import type { Post } from "@/lib/social/tipos";
 
@@ -80,7 +80,7 @@ export function TrilhoAcoes({
       </button>
       <button type="button" data-acao="comentar" aria-label="Comentários" onClick={clique(aoComentar)} className={cls(false)}>
         <MessageCircle aria-hidden="true" className="size-[21px]" />
-        <span>{post.analytics.comments}</span>
+        <span>{comentariosExibidos(post, Date.now())}</span>
       </button>
       <button
         type="button"

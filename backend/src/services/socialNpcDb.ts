@@ -3,6 +3,7 @@
 // NPC nunca conta para seguidores, prestígio, ranking ou notificação, e nunca entra em social_contador,
 // analytics_json nem na fila de cópia para a planilha.
 import { getCatalogoDb } from "./catalogoDbService";
+import { normalizeComparison } from "./googleSheetsService";
 import { garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
 import {
   taxaDeCurtidas,
@@ -132,4 +133,66 @@ export async function elencoEmCache(): Promise<NpcPerfil[]> {
   const elenco = (r.results ?? []).map((p) => ({ ...p, gosto_generos: generos(p.gosto_generos), ativo: p.ativo === 1 }));
   if (elenco.length) await cache?.put?.(CHAVE_ELENCO, JSON.stringify(elenco), { expirationTtl: VALIDADE_ELENCO_S }).catch(() => {});
   return elenco;
+}
+
+// ------------------------------------------------------------ ações sobre comentário de NPC (spec §9 e §14)
+
+async function banco() {
+  await garantirTabelasSocial();
+  const d = getCatalogoDb();
+  if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
+  return d;
+}
+
+export interface ComentarioNpcComDono {
+  id: string;
+  post_id: string;
+  npc_id: string;
+  /** Artista do post (o marcado, no post de imprensa). */
+  artista: string;
+  /** Quem publicou o post. */
+  donoDoPost: string;
+}
+
+export async function lerComentarioNpc(comentarioId: string): Promise<ComentarioNpcComDono | null> {
+  const d = await banco();
+  const r = await d
+    .prepare(
+      `SELECT c.id, c.post_id, c.npc_id, n.artista, p.telegram_id AS donoDoPost
+         FROM social_comentario_npc c
+         JOIN social_npc_post n ON n.post_id = c.post_id
+         JOIN social_post p ON p.id = c.post_id
+        WHERE c.id = ?`,
+    )
+    .bind(comentarioId)
+    .all<ComentarioNpcComDono>();
+  return r.results?.[0] ?? null;
+}
+
+/** O jogador tem um perfil (em qualquer rede) desse artista? Perfil de mídia ("Todos") não conta. */
+export async function ehDonoDoArtista(artista: string, jogadorId: string): Promise<boolean> {
+  const id = jogadorId.trim();
+  if (!id || id.toLowerCase() === "todos") return false;
+  const d = await banco();
+  const r = await d
+    .prepare("SELECT 1 AS um FROM social_perfil WHERE artista_norm = ? AND telegram_id = ? LIMIT 1")
+    .bind(normalizeComparison(artista), id)
+    .all();
+  return !!r.results?.length;
+}
+
+export async function ocultarComentarioNpc(comentarioId: string): Promise<void> {
+  await (await banco()).prepare("UPDATE social_comentario_npc SET oculto = 1 WHERE id = ?").bind(comentarioId).run();
+}
+
+export async function denunciarComentarioNpc(comentarioId: string): Promise<void> {
+  await (await banco()).prepare("UPDATE social_comentario_npc SET denuncias = denuncias + 1 WHERE id = ?").bind(comentarioId).run();
+}
+
+export async function curtirComentarioNpc(comentarioId: string, curtir: boolean): Promise<void> {
+  const d = await banco();
+  await (curtir
+    ? d.prepare("INSERT INTO social_npc_curtida (comentario_id, data_ms) VALUES (?, ?) ON CONFLICT(comentario_id) DO NOTHING").bind(comentarioId, Date.now())
+    : d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id = ?").bind(comentarioId)
+  ).run();
 }
