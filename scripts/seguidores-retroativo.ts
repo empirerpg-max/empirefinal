@@ -148,6 +148,13 @@ if (sql) {
         `(${texto(normalizeComparison(nome))}, ${texto(normalizeComparison(nomeRede))}, ${base[rede]}, ${fator}, ${texto(ATE)})`,
     ),
   );
+  // a chave do D1 não é a `chaveNome`: conferir antes de gravar, para o INSERT não quebrar no meio
+  const chaves = resultado.map(({ nome }) => normalizeComparison(nome));
+  const repetidas = chaves.filter((c, i) => chaves.indexOf(c) !== i);
+  if (repetidas.length) {
+    console.error(`chave (artista_norm, rede_norm) repetida: ${repetidas.join(", ")}`);
+    process.exit(1);
+  }
   const comandos = ["DELETE FROM social_seguidores_base;"];
   for (let i = 0; i < valores.length; i += 50) {
     comandos.push(

@@ -239,3 +239,15 @@ describe("simularHistorico", () => {
     expect([...m.keys()]).toEqual(["Ana", "Novo"]);
   });
 });
+
+test("grafias com barra, hífen e barras nas pontas viram o mesmo artista", () => {
+  expect(chaveNome("tainted / ratchet")).toBe(chaveNome("Tainted/Ratchet"));
+  const semPerfil = criarCanonizador([], ["tainted / ratchet", "tainted/ratchet"]);
+  expect(semPerfil("tainted/ratchet")).toBe("tainted / ratchet");
+  // o perfil vence a grafia da base
+  const comPerfil = criarCanonizador(["tainted/ratchet"], ["tainted / ratchet"]);
+  expect(comPerfil("tainted / ratchet")).toBe("tainted/ratchet");
+  const c = criarCanonizador([], ["Skale A Ton", "|808|"]);
+  expect(c("Skale A Ton")).toBe("Skale-A-Ton");
+  expect(c("|808|")).toBe("808");
+});

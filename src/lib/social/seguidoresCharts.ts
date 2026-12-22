@@ -25,6 +25,8 @@ export const APELIDOS: Record<string, string> = {
   abigal: "Abigail",
   "annibal paris": "Anníbal Páris",
   toonya: "Toonya Parker",
+  "skale a ton": "Skale-A-Ton",
+  "|808|": "808",
 };
 
 const SEPARADOR = /\s*(?:,|&|\bx\b|\bvs\.?\b|\band\b|\+)\s*/i;
@@ -33,13 +35,14 @@ const FEAT = /\b(?:feat\.?|ft\.?|featuring)\s+([^)\]([]+)/gi;
 const WITH = /[([][^)\]]*?\b(?:with|com)\s+([^)\]]+)[)\]]/gi;
 const PONTAS = /^[\s.()]+|[\s.()]+$/g;
 
-/** Chave de comparação de nomes: sem acento, sem maiúscula, espaços simples, sem `.()` nas pontas. */
+/** Chave de comparação de nomes: sem acento, sem maiúscula, espaços simples, sem espaço em volta de "/", sem `.()` nas pontas. */
 export function chaveNome(nome: string): string {
   return nome
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/\s+/g, " ")
+    .replace(/ ?\/ ?/g, "/")
     .replace(PONTAS, "");
 }
 
