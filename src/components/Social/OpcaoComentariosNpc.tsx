@@ -58,7 +58,7 @@ export function OpcaoComentariosNpc({
       <p className="text-[10px] font-black uppercase text-muted-foreground">
         Comentários automáticos
       </p>
-      {perfilDeMidia && modo !== "trancado" && (
+      {perfilDeMidia && (
         <div className="min-w-0">
           <label
             htmlFor={`${id}-artista`}
@@ -110,7 +110,7 @@ export function OpcaoComentariosNpc({
           );
         })}
       </div>
-      {perfilDeMidia && modo !== "trancado" && !permitido && (
+      {perfilDeMidia && !permitido && (
         <p className="text-[10px] text-muted-foreground">
           Escolha um artista da lista para ativar fãs e haters.
         </p>

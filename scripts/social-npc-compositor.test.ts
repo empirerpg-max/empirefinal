@@ -13,7 +13,9 @@ test("perfil de artista sempre permite", () => {
 });
 
 import { camposNpcDoPost } from "../src/lib/social/npc/engajamento";
-import { npcModoSalvo } from "../src/components/Social/OpcaoComentariosNpc";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OpcaoComentariosNpc, npcModoSalvo } from "../src/components/Social/OpcaoComentariosNpc";
 
 const base = {
   ligado: true,
@@ -81,5 +83,20 @@ test("npcModoSalvo lembra o trancado", () => {
     expect(npcModoSalvo()).toBe("trancado");
   } finally {
     (globalThis as { localStorage?: unknown }).localStorage = antes;
+  }
+});
+test("perfil de mídia vê o campo Artista marcado nas quatro opções", () => {
+  for (const modo of ["fa_hater", "fa", "nenhum", "trancado"] as const) {
+    const html = renderToStaticMarkup(
+      createElement(OpcaoComentariosNpc, {
+        modo,
+        onModo: () => {},
+        perfilDeMidia: true,
+        artistaMarcado: "",
+        onArtistaMarcado: () => {},
+        artistas: ["Anitta"],
+      }),
+    );
+    expect(html).toContain("Artista marcado");
   }
 });
