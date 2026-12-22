@@ -1,14 +1,16 @@
 // Passo semanal da base de seguidores pelos charts (desenho de 22/12/2026), rodado pelo cron: lê só a semana
 // nova (data > marca no KV, ou a data mais nova da base se o KV estiver vazio), uma por chamada, e nunca o passado. No máximo 8 consultas ao D1.
+// Álbuns (Billboard 200) vêm direto da planilha "DADOS ÁLBUNS", só as linhas da mesma data (nada vai para o D1).
 import { getCatalogoDb } from "./catalogoDbService";
 import { CHARTS } from "./chartsD1/tipos";
-import { normalizeComparison } from "./googleSheetsService";
+import { googleSheetsService, normalizeComparison } from "./googleSheetsService";
 import {
   garantirTabelasSeguidoresBase,
   lerConfigSeguidoresCharts,
   redeCurta,
 } from "./socialSeguidoresBase";
 import {
+  albumSemCredito,
   chaveNome,
   creditosDoTitulo,
   criarCanonizador,
@@ -16,6 +18,7 @@ import {
   fatorSocial,
   forcaDoMes,
   ganhoDaRede,
+  linhaCruaDeAlbum,
   passoSemanal,
   PERDA_SEM_POST,
   type Rede,
@@ -23,6 +26,13 @@ import {
 
 const CHAVE_SEMANA = "seguidores-charts-semana";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
+const CHAVE_ALBUNS_LINHA = "seguidores-albuns-linha";
+const CHAVE_ALBUNS_TENTOU = "seguidores-albuns-tentou";
+/** Linha da aba de álbuns por onde começar a ler na primeira vez (a semana de 16/12/2026 começa na 12709). */
+const LINHA_ALBUNS_PADRAO = 12_600;
+const UMA_HORA_MS = 60 * 60 * 1000;
+const ESPERA_ALBUNS_MS = 3 * 24 * 60 * 60 * 1000;
+const CHART_ALBUNS = "BILLBOARD 200";
 const PONTOS_DA_SEMANA_BILLBOARD = 5050;
 // `chart IN (...)` faz a busca ir pela chave (chart, data) em vez de varrer o histórico
 const FILTRO_CHARTS = `chart IN (${CHARTS.map(() => "?").join(", ")})`;
@@ -53,6 +63,54 @@ type Artista = {
   social: Social;
 };
 type Passo = { feito: "nada" | "aplicado"; data?: string };
+/** Lê as linhas A..M da aba "DADOS ÁLBUNS" a partir da linha `inicio` (1 = cabeçalho). */
+export type LeitorAlbuns = (inicio: number) => Promise<string[][]>;
+
+const lerAlbunsDaPlanilha: LeitorAlbuns = (inicio) =>
+  googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS", `A${inicio}:M`);
+
+/**
+ * Linhas do Billboard 200 com a mesma data da semana de músicas. "esperar" quando a data ainda não chegou na
+ * planilha (ou a leitura falhou): tenta de novo no máximo 1× por hora e, passados 3 dias, segue sem álbuns.
+ */
+async function semanaDeAlbuns(
+  kv: KvLike,
+  data: string,
+  agoraMs: number,
+  ler: LeitorAlbuns,
+): Promise<"esperar" | { linhas: LinhaSemana[]; linha?: number }> {
+  const prazoVencido = agoraMs >= Date.parse(`${data}T00:00:00-03:00`) + ESPERA_ALBUNS_MS;
+  const tentou = Number(await kv.get(CHAVE_ALBUNS_TENTOU)) || 0;
+  if (!prazoVencido && agoraMs - tentou < UMA_HORA_MS) return "esperar";
+  const inicio = Number(await kv.get(CHAVE_ALBUNS_LINHA)) || LINHA_ALBUNS_PADRAO;
+  let crus: string[][] | null = null;
+  try {
+    crus = await ler(inicio);
+  } catch (e) {
+    console.error("[seguidores-charts] planilha de álbuns:", e);
+  }
+  const linhas: LinhaSemana[] = [];
+  let primeira = -1;
+  let temDepois = false;
+  (crus ?? []).forEach((cru, i) => {
+    const l = linhaCruaDeAlbum(cru);
+    if (!l) return;
+    if (l[0] > data) temDepois = true;
+    if (l[0] !== data) return;
+    if (primeira < 0) primeira = i;
+    linhas.push({
+      chart: CHART_ALBUNS,
+      pos: l[1],
+      titulo: l[2],
+      artistas: JSON.stringify(l[4] ? [l[4]] : []),
+      valor: l[3],
+    });
+  });
+  if (linhas.length) return { linhas, linha: inicio + primeira };
+  if (temDepois || prazoVencido) return { linhas: [] };
+  await kv.put(CHAVE_ALBUNS_TENTOU, String(agoraMs));
+  return "esperar";
+}
 
 function lerArtistas(cru: string | null): string[] {
   try {
@@ -63,7 +121,7 @@ function lerArtistas(cru: string | null): string[] {
   }
 }
 
-async function passo(): Promise<Passo> {
+async function passo(agoraMs: number, lerAlbuns: LeitorAlbuns): Promise<Passo> {
   if (!(await lerConfigSeguidoresCharts()).ligado) return { feito: "nada" };
   const kv = (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
   const d = getCatalogoDb();
@@ -87,13 +145,16 @@ async function passo(): Promise<Passo> {
     .all<{ data: string | null }>();
   const data = nova[0]?.data;
   if (!data) return { feito: "nada" };
+  const albuns = await semanaDeAlbuns(kv, data, agoraMs, lerAlbuns);
+  if (albuns === "esperar") return { feito: "nada" };
 
-  const { results: linhas } = await d
+  const { results: daMusica } = await d
     .prepare(
       `SELECT chart, pos, titulo, artistas, valor FROM chart_semana WHERE ${FILTRO_CHARTS} AND data = ?`,
     )
     .bind(...CHARTS, data)
     .all<LinhaSemana>();
+  const linhas = [...daMusica, ...albuns.linhas];
   await garantirTabelasSeguidoresBase(d);
   const { results: bases } = await d
     .prepare("SELECT artista_norm, rede_norm, base, atualizado_em FROM social_seguidores_base")
@@ -169,6 +230,11 @@ async function passo(): Promise<Passo> {
   const total: Record<string, number> = {};
   for (const l of linhas) total[l.chart] = (total[l.chart] ?? 0) + (l.valor ?? 0);
   for (const l of linhas) {
+    if (
+      l.chart === CHART_ALBUNS &&
+      albumSemCredito(l.titulo ?? "", lerArtistas(l.artistas)[0] ?? "")
+    )
+      continue;
     const creditos = creditosDoTitulo(l.titulo ?? "", lerArtistas(l.artistas), canonizar);
     if (creditos.principais.length === 0) continue;
     const fatia =
@@ -218,13 +284,17 @@ async function passo(): Promise<Passo> {
     .bind(data, JSON.stringify(gravar))
     .run();
   await kv.put(CHAVE_SEMANA, data);
+  if (albuns.linha) await kv.put(CHAVE_ALBUNS_LINHA, String(albuns.linha));
   return { feito: "aplicado", data };
 }
 
 /** Uma semana por chamada (atrasadas vão uma por rodada). Nunca lança. */
-export async function rodarPassoSeguidoresCharts(_agoraMs: number): Promise<Passo> {
+export async function rodarPassoSeguidoresCharts(
+  agoraMs: number,
+  lerAlbuns: LeitorAlbuns = lerAlbunsDaPlanilha,
+): Promise<Passo> {
   try {
-    return await passo();
+    return await passo(agoraMs, lerAlbuns);
   } catch (e) {
     console.error("[seguidores-charts] erro no passo semanal:", e);
     return { feito: "nada" };

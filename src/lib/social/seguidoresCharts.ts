@@ -237,6 +237,11 @@ export function linhaCruaDeAlbum(linha: string[]): LinhaCruaAlbum | null {
 
 const SEM_CREDITO = new Set(["various artists"]);
 
+/** Coletânea ("Various Artists") não credita ninguém. */
+export function albumSemCredito(titulo: string, artista: string): boolean {
+  return SEM_CREDITO.has(chaveNome(artista)) || SEM_CREDITO.has(chaveNome(titulo.split(" - ")[0]));
+}
+
 /** Agrupa as linhas cruas por mês e álbum no formato do retroativo (fatia = vendas ÷ total da semana). */
 export function linhasDosAlbuns(crus: LinhaCruaAlbum[]): {
   linhas: LinhaChartMes[];
@@ -251,8 +256,7 @@ export function linhasDosAlbuns(crus: LinhaCruaAlbum[]): {
     const mes = data.slice(0, 7);
     if (!datasDoMes.has(mes)) datasDoMes.set(mes, new Set());
     datasDoMes.get(mes)!.add(data);
-    if (SEM_CREDITO.has(chaveNome(artista)) || SEM_CREDITO.has(chaveNome(titulo.split(" - ")[0])))
-      continue;
+    if (albumSemCredito(titulo, artista)) continue;
     const chave = `${mes}|${titulo}`;
     let l = porMesTitulo.get(chave);
     if (!l) {
