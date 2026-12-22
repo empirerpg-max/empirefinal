@@ -1,6 +1,6 @@
 # Comentários automáticos no Empire Social — design
 
-Data: 2026-11-30 · Status: design aprovado em conversa, **implementação só no
+Data: 2026-11-30 · Status: aguardando aprovação do documento, **implementação só no
 app novo** (depois do feed/timeline novos). Nada aqui depende do código do app
 atual; os nomes de tabela/rota são propostas para o app novo.
 
@@ -220,14 +220,44 @@ e `gerado_em`. O número mostrado é
 `curtidas_npc_total * curvaCurtidas(agora - gerado_em)` (mesma curva, só que
 contínua), somado às curtidas reais. Calculado na leitura, sem gravar nada.
 
-**Curtidas de NPC em comentários:** cada comentário de NPC (e de jogador)
-ganha `curtidas_npc_total` sorteado na geração. Comentário de NPC com
+**Curtidas de NPC em comentários:** cada comentário de NPC (só de NPC, ver
+§14) ganha `curtidas_npc_total` sorteado na geração. Comentário de NPC com
 `intensidade` 3 ou engraçado tende a mais curtidas. Exibido pela mesma curva,
 a partir do `libera_em` do comentário.
 
 **Ordem de exibição:** como numa rede social (mais recentes ou "relevantes"),
 misturando jogadores reais e NPCs. O app novo decide a ordenação. O design só
 exige que NPC e jogador apareçam juntos, sem separação visual.
+
+## 7.1 Como as curtidas estão hoje (achado de 22/12)
+
+Conferido no D1 de produção (`social_post.analytics_json`): **de setembro
+em diante, `likes` é exatamente igual ao número de jogadores em `likedBy`**
+em todos os posts (dez: 314 = 314; nov: 725 = 725). Só julho/agosto têm
+`likes` maior que `likedBy`, porque são de antes de o app guardar quem curtiu.
+
+Ou seja: **não existe curtida fictícia nem automática hoje.** O compositor
+sempre cria o post com `likes: 0` (`SocialPostComposer.tsx`), e o único
+caminho que mexe em `likes` é a curtida de jogador (`curtirNoD1`, +1). Por
+isso, no Beta, o número grande do coração e o selo "curtida de verdade"
+mostram o mesmo valor, e nada cresce sozinho.
+
+Os seguidores já fazem a coisa certa para este projeto: somam
+`social_contador.curtidas`, que só sobe com curtida real
+(`subirContador` dentro de `curtirNoD1`).
+
+Consequência para o design:
+
+- `analytics.likes` continua significando **curtidas reais** (não mudar,
+  senão o selo e os seguidores se confundem).
+- As curtidas de NPC entram como campo separado (`curtidas_npc_total` +
+  `npc_gerado_em`, §7/§11) e o número grande passa a ser
+  `likes + curtidasNpcVisiveis(agora)`, calculado na leitura. O selo continua
+  mostrando só as reais — e aí, pela primeira vez, os dois números diferem.
+- Se quiser curtidas fictícias **antes** dos comentários de NPC, dá para
+  entregar só essa parte primeiro: a fórmula de §6 sem a nota da IA
+  (`impacto` fixo em 5) e a curva de §7. Zero IA, zero gravação por
+  curtida.
 
 ## 8. A chamada de IA (onde mora a economia de tokens)
 
@@ -411,6 +441,13 @@ Comentários automáticos
 - Abordagem B (fila + cron). Não precisa ser instantâneo.
 - Gemini gratuito (Claude descartado por custo de API).
 - Implementação só no app novo, depois do feed/timeline.
+- **Os artistas do jogo são inventados.** Haters podem ser ácidos com o
+  trabalho deles; as travas de §8.4 continuam (nada de ódio, ameaça,
+  sexualização, nem jogador real).
+- **Post de imprensa marca o artista de quem fala.** Esse artista marcado é
+  quem define a relação dos NPCs e os seguidores da conta de §6. Post de
+  imprensa sem artista marcado não recebe NPC (a opção fica desabilitada no
+  compositor).
 
 ## 14. Calls minhas (propostas, revisáveis)
 
@@ -425,6 +462,19 @@ Comentários automáticos
 - Padrão "sem comentários automáticos" no compositor.
 - Post editado não gera de novo; post apagado apaga os NPCs.
 - Horário de silêncio de madrugada.
+- Comentários sempre em português (com gíria/inglês solto quando o estilo do
+  NPC pedir).
+- Sem notificação por comentário de NPC (liberar por horário não tem job para
+  avisar; e avisar 100 vezes por post seria ruído).
+- O filtro de §8.4 bloqueia nomes e @ de **contas de jogador**; nomes de
+  **artistas** podem aparecer (comparações e ganchos dependem disso).
+- Relação nova NPC × artista é sorteada só pelo gosto, sem puxar para o lado
+  que o post pediu. Se faltar fã para a caixa "só fãs", o post recebe menos
+  comentários (audiência natural > bater meta).
+- Só comentários de NPC ganham curtidas de NPC; comentário de jogador fica só
+  com curtidas reais (justiça). Corrige o §7.
+- O dono do post pode **ocultar** um comentário de NPC (some só daquele post);
+  qualquer pessoa pode **denunciar**; denúncias aparecem no admin de §11.
 
 ## 15. Deixado para quem constrói
 
