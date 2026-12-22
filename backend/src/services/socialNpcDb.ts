@@ -80,7 +80,8 @@ export async function registrarNpcDoPost(
   });
   const d = getCatalogoDb();
   if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
-  // A meta e o pedido de comentários (fila da IA) entram juntos.
+  // A meta de curtidas e o pedido de comentários (fila da IA) entram juntos. comentarios_total nasce 0:
+  // ele conta só comentários já gravados pelo cron, para o card nunca mostrar mais do que a lista.
   await d.batch([
     d
       .prepare(
@@ -88,7 +89,7 @@ export async function registrarNpcDoPost(
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(post_id) DO NOTHING`,
       )
-      .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, meta.comentarios, impacto, a.agoraMs),
+      .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, 0, impacto, a.agoraMs),
     d
       .prepare("INSERT INTO ia_fila (id, tipo, ref, criado_em_ms) VALUES (?, 'post', ?, ?) ON CONFLICT(id) DO NOTHING")
       .bind(`post:${a.postId}`, a.postId, a.agoraMs),

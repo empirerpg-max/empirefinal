@@ -75,7 +75,7 @@ test("post com modo fa grava social_npc_post com curtidas > 0 e nenhum contador 
   const npc = npcDe(r.id)!;
   expect(npc).toMatchObject({ modo: "fa", artista: "Nova Valente", rede: "Twitter", impacto: 5 });
   expect(Number(npc.curtidas_total)).toBeGreaterThan(0);
-  expect(Number(npc.comentarios_total)).toBeGreaterThanOrEqual(3);
+  expect(Number(npc.comentarios_total)).toBe(0); // só o cron grava comentários
   expect(Number(npc.gerado_em_ms)).toBeGreaterThan(0);
   // só o contador de posts do artista subiu (o post em si conta, o NPC não)
   const c = sqlite.query("SELECT posts, curtidas, comentarios, reposts FROM social_contador WHERE artista = 'nova valente' AND rede = 'twitter'").get() as Record<string, number>;
@@ -137,7 +137,7 @@ test("registrarNpcDoPost usa seguidores do perfil e sorte injetada (determiníst
   // 1.500 seguidores; sorte 1,0; razão 16,5
   const esperado = E.metaEngajamento({ seguidores: 1500, taxa: E.taxaDeCurtidas(1500, E.CONFIG_NPC_PADRAO.curvaTaxaCurtidas), impacto: 5, sorte: 1, razaoComentarios: 16.5 });
   expect(esperado.curtidas).toBeGreaterThan(50);
-  expect(npcDe("p-1")).toMatchObject({ comentarios_total: esperado.comentarios, curtidas_total: esperado.curtidas, gerado_em_ms: 1234 });
+  expect(npcDe("p-1")).toMatchObject({ comentarios_total: 0, curtidas_total: esperado.curtidas, gerado_em_ms: 1234 });
   // perfil inexistente => 0 seguidores => 0 curtidas, não lança
   await N.registrarNpcDoPost({ postId: "p-2", modo: "fa", artista: "Ninguém", rede: "Twitter", agoraMs: 1 }, () => 0.5);
   expect(npcDe("p-2")).toMatchObject({ comentarios_total: 0, curtidas_total: 0 });
