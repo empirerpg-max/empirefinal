@@ -34,6 +34,7 @@ import {
   limitarHaters,
   manterLinhas,
   ehRepeticao,
+  copiaOEstilo,
   montarPrompt,
   montarPromptTreplicas,
   sortearElenco,
@@ -550,7 +551,8 @@ async function processarPost(
       nomesJogadores,
     });
     const ruim = saida.linhas.length === 0 || descartadas > saida.linhas.length * MAX_DESCARTE;
-    const validas = semRepeticao(limitarPorNpc(aceitas, ids), ids, historico);
+    const proprias = manterLinhas(aceitas, (l) => !copiaOEstilo(l.texto, porId.get(ids[l.n - 1]!)?.estilo ?? ""));
+    const validas = semRepeticao(limitarPorNpc(proprias, ids), ids, historico);
     return {
       nota: saida.nota,
       polemico: saida.polemico,
