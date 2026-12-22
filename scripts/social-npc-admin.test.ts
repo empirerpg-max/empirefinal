@@ -45,10 +45,11 @@ beforeEach(async () => {
   };
   respostaIa = "";
   prompts = [];
+  // a resposta preparada sai só no primeiro pedaço do lote; os outros voltam vazios ("x" não é linha)
   g.__AI__ = {
     run: async (_m: string, e: { messages: { content: string }[] }) => {
       prompts.push(e.messages[0]!.content);
-      return { response: respostaIa };
+      return { response: prompts.length === 1 ? respostaIa : "x" };
     },
   };
   admin = await issueSessionToken("Admin", ADMIN_TG_ID);
@@ -132,10 +133,10 @@ test("gerar lote rejeita nome igual a nome de jogador", async () => {
   // a distribuição vai explícita no pedido (5 níveis de escrita em 25 linhas), sem nome de jogador
   expect(prompts[0]).toContain("escrita 1");
   expect(prompts[0]).toContain("escrita 5");
-  expect(prompts[0]!.split("\n").filter((l) => /^\d+\) /.test(l))).toHaveLength(25);
-  expect(prompts[0]).not.toContain("João Pedro");
-  // conta no orçamento do dia
-  expect(kv.get(`ia-social-chamadas:${new Date().toISOString().slice(0, 10)}`)).toBe("1");
+  expect(prompts.map((p) => p.split("\n").filter((l) => /^\d+\) /.test(l)).length)).toEqual([10, 10, 5]);
+  expect(prompts.join()).not.toContain("João Pedro");
+  // cada pedaço conta no orçamento do dia
+  expect(kv.get(`ia-social-chamadas:${new Date().toISOString().slice(0, 10)}`)).toBe("3");
 });
 
 test("sem orçamento o lote não chama a IA", async () => {
@@ -259,4 +260,32 @@ test("lote nasce desativado e 'ativar todos' liga o elenco inteiro", async () =>
   expect(kv.has(N.CHAVE_ELENCO)).toBe(false);
   expect(agenda()).toEqual([5]);
   expect((await C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "ativar-todos" }, jogador))).status).toBe(403);
+});
+
+const fatia = (n: number) => `1|Pessoa ${n}|@pessoa.${n}|seca|pop|x`;
+
+test("lote em pedaços: numeração por pedaço, e o que já veio fica quando o orçamento ou a IA acaba", async () => {
+  g.__AI__ = { run: async (_m: string, e: { messages: { content: string }[] }) => ({ response: fatia(prompts.push(e.messages[0]!.content)) }) };
+  expect((await json(await gerar())).criados).toBe(3);
+  kv.set("ia-social-config", JSON.stringify({ chamadasDiaMax: 5 })); // já foram 3: cabem 2 pedaços
+  expect((await json(await gerar())).criados).toBe(2);
+  expect(prompts).toHaveLength(5);
+  kv.delete("ia-social-config");
+  g.__AI__ = { run: async () => { if (prompts.push("x") > 6) throw new Error("fora do ar"); return { response: fatia(100) }; } };
+  expect(await json(await gerar())).toMatchObject({ ok: true, criados: 1 });
+});
+
+test("nomes dos jogadores ficam 1 h no KV", async () => {
+  sqlite.query("INSERT INTO social_comentario (id, post_id, autor, texto, data, linha) VALUES ('c1', 'p1', 'João Pedro', 'oi', '', 2)").run();
+  const validade: unknown[] = [];
+  (g.__FLAGS_KV__ as any).put = async (k: string, v: string, o?: unknown) => {
+    if (k === "npc-nomes-jogadores") validade.push(o);
+    kv.set(k, v);
+  };
+  expect((await salvar({ ...npcNovo, nome: "João Pedro" })).ok).toBe(false);
+  expect(validade).toEqual([{ expirationTtl: 3600 }]);
+  sqlite.query("DELETE FROM social_comentario").run();
+  expect((await salvar({ ...npcNovo, nome: "João Pedro" })).ok).toBe(false); // ainda vem do cache
+  kv.delete("npc-nomes-jogadores");
+  expect((await salvar({ ...npcNovo, nome: "João Pedro" })).ok).toBe(true);
 });

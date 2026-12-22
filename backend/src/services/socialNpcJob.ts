@@ -91,11 +91,25 @@ async function descricaoDoArtista(d: D1DatabaseLike, nome: string): Promise<stri
   }
 }
 
+// A leitura varre os comentários e a sala da TV: vale por 1 h no KV.
+const CHAVE_NOMES = "npc-nomes-jogadores";
+const VALIDADE_NOMES_S = 3600;
+
 /**
  * Nomes conhecidos do Social numa leitura só: quem comentou e quem esteve na sala da TV (`perfil: 0`,
  * jogadores) e os perfis de artista ou mídia (`perfil: 1`). O admin do elenco usa a mesma fonte.
  */
 export async function lerNomesDoSocial(d: D1DatabaseLike): Promise<{ nome: string; perfil: number }[]> {
+  const cache = (globalThis as Record<string, unknown>).__FLAGS_KV__ as
+    | { get(k: string): Promise<string | null>; put?(k: string, v: string, o?: { expirationTtl?: number }): Promise<void> }
+    | undefined;
+  try {
+    const cru = await cache?.get(CHAVE_NOMES);
+    const lista = cru ? JSON.parse(cru) : null;
+    if (Array.isArray(lista)) return lista as { nome: string; perfil: number }[];
+  } catch {
+    // cache ilegível: lê do banco
+  }
   const autores = "SELECT DISTINCT autor AS nome, 0 AS perfil FROM social_comentario WHERE autor <> ''";
   const perfis = "SELECT artista AS nome, 1 AS perfil FROM social_perfil";
   const daTv = "SELECT DISTINCT nome, 0 AS perfil FROM tv_presenca WHERE nome <> ''";
@@ -108,6 +122,7 @@ export async function lerNomesDoSocial(d: D1DatabaseLike): Promise<{ nome: strin
     if (!/no such table: tv_presenca/i.test(err instanceof Error ? err.message : String(err))) throw err;
     linhas = await ler(`${autores} UNION ALL ${perfis}`);
   }
+  await cache?.put?.(CHAVE_NOMES, JSON.stringify(linhas), { expirationTtl: VALIDADE_NOMES_S }).catch(() => {});
   return linhas;
 }
 

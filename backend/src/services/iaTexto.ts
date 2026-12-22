@@ -2,11 +2,13 @@
 // de reserva, e o orçamento diário de chamadas no KV. A chave do Gemini só existe no cabeçalho do
 // pedido: nunca vai para log, mensagem de erro ou cliente.
 import { readRuntimeEnv } from "../google/service-account";
+import { comPrazo } from "./comPrazo";
 import { lerConfigNpc } from "./socialNpcDb";
 
 // Modelo indicado pela Cloudflare para substituir os Llama 3.x aposentados em 30/05/2026 e 20/11/2026.
 const MODELO_RESERVA = "@cf/google/gemma-4-26b-a4b-it";
 const PRAZO_GEMINI_MS = 30_000;
+const PRAZO_WORKERS_AI_MS = 30_000;
 const VALIDADE_CONTADOR_S = 172_800;
 
 /** Nenhuma das duas IAs respondeu (cota, chave ausente, rede). A mensagem só leva o motivo curto. */
@@ -67,17 +69,21 @@ async function peloGemini(prompt: string, maxTokens: number): Promise<{ texto: s
 async function peloWorkersAi(prompt: string, maxTokens: number): Promise<{ texto: string } | { motivo: string }> {
   const ai = global_().__AI__ as AiLike | undefined;
   if (!ai) return { motivo: "sem binding" };
-  try {
-    const r = await ai.run(MODELO_RESERVA, {
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: maxTokens,
-      chat_template_kwargs: { enable_thinking: false },
-    });
-    const texto = textoDaSaida(r);
-    return texto.trim() ? { texto } : { motivo: "resposta vazia" };
-  } catch {
-    return { motivo: "erro na chamada" };
-  }
+  const chamada = async (): Promise<{ texto: string } | { motivo: string }> => {
+    try {
+      const r = await ai.run(MODELO_RESERVA, {
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: maxTokens,
+        chat_template_kwargs: { enable_thinking: false },
+      });
+      const texto = textoDaSaida(r);
+      return texto.trim() ? { texto } : { motivo: "resposta vazia" };
+    } catch {
+      return { motivo: "erro na chamada" };
+    }
+  };
+  // O binding não aceita sinal de cancelamento: sem prazo, uma chamada pendurada seguraria o cron.
+  return comPrazo(chamada(), PRAZO_WORKERS_AI_MS, { motivo: "sem resposta no prazo" });
 }
 
 export async function gerarTexto(

@@ -11,6 +11,8 @@ import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
 
 export const NPCS_POR_LOTE = 25;
+// O lote sai em pedaços que cabem no maxTokens de uma resposta; cada pedaço é uma chamada do orçamento.
+const NPCS_POR_CHAMADA = 10;
 
 /** Pedido recusado, com a mensagem que o admin lê e o status HTTP. */
 export class ErroAdminNpc extends Error {
@@ -204,55 +206,70 @@ function promptDoLote(vagas: Vaga[]): string {
   ].join("\n");
 }
 
-export async function gerarLoteNpcs(rnd: () => number = Math.random): Promise<{ criados: number; rejeitados: number }> {
-  const d = await banco();
+/** Um pedido à IA. Lança com a mensagem que o admin lê (sem orçamento ou sem resposta). */
+async function pedirPerfis(vagas: Vaga[]): Promise<string> {
   if ((await reservarChamada(new Date().toISOString().slice(0, 10))) === "esgotado")
     throw new ErroAdminNpc("O limite de chamadas de IA de hoje acabou.", 429);
-  const vagas = vagasDoLote(rnd);
-  let resposta: string;
   try {
-    ({ texto: resposta } = await gerarTexto(promptDoLote(vagas), { maxTokens: 4000 }));
+    return (await gerarTexto(promptDoLote(vagas), { maxTokens: 4000 })).texto;
   } catch (err) {
     console.error("[npc] Falha ao gerar o lote:", err instanceof Error ? err.message : err);
     throw new ErroAdminNpc("A IA não respondeu. Tente de novo daqui a pouco.", 503);
   }
+}
+
+export async function gerarLoteNpcs(rnd: () => number = Math.random): Promise<{ criados: number; rejeitados: number }> {
+  const d = await banco();
+  const todas = vagasDoLote(rnd);
+  const pedacos: { vagas: Vaga[]; resposta: string }[] = [];
+  for (let i = 0; i < todas.length; i += NPCS_POR_CHAMADA) {
+    const vagas = todas.slice(i, i + NPCS_POR_CHAMADA);
+    try {
+      pedacos.push({ vagas, resposta: await pedirPerfis(vagas) });
+    } catch (err) {
+      if (!pedacos.length) throw err;
+      break; // o que já veio é aproveitado
+    }
+  }
 
   const tomados = await nomesTomados(d);
   const novos: NpcPerfil[] = [];
-  const usadas = new Set<number>();
   let rejeitados = 0;
-  for (const crua of resposta.split("\n")) {
-    const partes = crua.trim().split("|");
-    if (partes.length < 6 || !/^\d+$/.test(partes[0]!.trim())) continue;
-    const n = Number(partes[0]);
-    const vaga = vagas[n - 1];
-    if (!vaga || usadas.has(n)) {
-      rejeitados++;
-      continue;
-    }
-    try {
-      const npc = lerNpc({
-        nome: partes[1],
-        handle: partes[2]!.trim(),
-        estilo: partes[3]!.trim().slice(0, 200),
-        gosto_generos: partes[4]!.split(",").map((g) => g.trim().slice(0, 30)).filter(Boolean).slice(0, 8),
-        bio: partes.slice(5).join(" ").trim().slice(0, 300),
-        escrita: vaga.escrita,
-        humor: vaga.humor,
-        verbosidade: vaga.verbosidade,
-        atividade: vaga.atividade,
-        ativo: false, // o admin revisa antes de ir ao ar
-      });
-      if (recusa("nome", npc.nome, tomados) || recusa("handle", npc.handle, tomados)) {
+  for (const { vagas, resposta } of pedacos) {
+    const usadas = new Set<number>();
+    for (const crua of resposta.split("\n")) {
+      const partes = crua.trim().split("|");
+      if (partes.length < 6 || !/^\d+$/.test(partes[0]!.trim())) continue;
+      const n = Number(partes[0]);
+      const vaga = vagas[n - 1];
+      if (!vaga || usadas.has(n)) {
         rejeitados++;
         continue;
       }
-      usadas.add(n);
-      const id = novoId();
-      tomados.elenco.push({ id, nome: npc.nome, handle: npc.handle });
-      novos.push({ ...npc, id });
-    } catch {
-      rejeitados++;
+      try {
+        const npc = lerNpc({
+          nome: partes[1],
+          handle: partes[2]!.trim(),
+          estilo: partes[3]!.trim().slice(0, 200),
+          gosto_generos: partes[4]!.split(",").map((g) => g.trim().slice(0, 30)).filter(Boolean).slice(0, 8),
+          bio: partes.slice(5).join(" ").trim().slice(0, 300),
+          escrita: vaga.escrita,
+          humor: vaga.humor,
+          verbosidade: vaga.verbosidade,
+          atividade: vaga.atividade,
+          ativo: false, // o admin revisa antes de ir ao ar
+        });
+        if (recusa("nome", npc.nome, tomados) || recusa("handle", npc.handle, tomados)) {
+          rejeitados++;
+          continue;
+        }
+        usadas.add(n);
+        const id = novoId();
+        tomados.elenco.push({ id, nome: npc.nome, handle: npc.handle });
+        novos.push({ ...npc, id });
+      } catch {
+        rejeitados++;
+      }
     }
   }
   if (novos.length) {

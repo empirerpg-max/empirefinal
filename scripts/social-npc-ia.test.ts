@@ -140,3 +140,23 @@ test("reservarChamada usa chamadasDiaMax da config e fecha quando não dá para 
   delete g.__FLAGS_KV__;
   expect(await reservarChamada("2026-12-22")).toBe("esgotado");
 });
+
+test("Workers AI que não responde vence em 30 s", async () => {
+  comFetch(() => new Response("quota", { status: 429 }));
+  g.__AI__ = { run: () => new Promise(() => {}) };
+  const original = globalThis.setTimeout;
+  const prazos: number[] = [];
+  // o relógio anda na hora: só registra de quanto era a espera
+  globalThis.setTimeout = ((f: () => void, ms: number) => {
+    prazos.push(ms);
+    return original(f, 0);
+  }) as unknown as typeof setTimeout;
+  try {
+    const erro = await gerarTexto("oi", { maxTokens: 10 }).catch((e) => e);
+    expect(erro).toBeInstanceOf(SemCota);
+    expect(erro.message).toContain("workers-ai: sem resposta no prazo");
+    expect(prazos).toContain(30_000);
+  } finally {
+    globalThis.setTimeout = original;
+  }
+}, 2000);

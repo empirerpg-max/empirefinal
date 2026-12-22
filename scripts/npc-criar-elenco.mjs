@@ -1,5 +1,6 @@
 // Cria o elenco de NPCs chamando o "gerar lote" do admin até chegar à meta (custo único; o mesmo que tocar
-// no botão da tela /admin/npcs várias vezes). Cada lote gasta 1 chamada do orçamento diário.
+// no botão da tela /admin/npcs várias vezes). Cada lote gasta 3 chamadas do orçamento diário.
+// Os NPCs nascem inativos: depois de revisar, toque em "Ativar todos" na tela.
 //   BASE=https://<endereço do app> TOKEN=<token de sessão de um admin> node scripts/npc-criar-elenco.mjs [meta=400]
 const BASE = (process.env.BASE || '').replace(/\/+$/, '');
 const TOKEN = process.env.TOKEN || '';
@@ -28,4 +29,4 @@ while (total < META && semNada < 3) {
   semNada = r.criados ? 0 : semNada + 1;
   console.log(`+${r.criados} (${r.rejeitados} recusados) → ${total}/${META}`);
 }
-console.log(total >= META ? 'Elenco completo. Revise na tela /admin/npcs.' : 'Parei: três lotes seguidos sem ninguém novo.');
+console.log(total >= META ? 'Elenco completo. Revise na tela /admin/npcs e toque em "Ativar todos".' : 'Parei: três lotes seguidos sem ninguém novo.');
