@@ -1,0 +1,222 @@
+import { test, expect } from "bun:test";
+// Parte B (comentários de NPC), Task 5: sorteio, prompt, leitura da saída e agenda. Tudo puro.
+// Uso: bun test scripts/social-npc-geracao.test.ts
+import {
+  relacaoInicial,
+  sortearElenco,
+  montarPrompt,
+  lerSaida,
+  filtrarLinhas,
+  agendarLiberacao,
+  INSTRUCOES_FIXAS,
+  type NpcPerfil,
+  type Relacao,
+  type Lado,
+} from "../src/lib/social/npc/geracao";
+
+const H = 3_600_000;
+const MIN = 60_000;
+
+function semente(s: number): () => number {
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const npc = (id: string, extra: Partial<NpcPerfil> = {}): NpcPerfil => ({
+  id, nome: id, handle: "@" + id, foto_url: "", estilo: "curto", escrita: 3, humor: "sério",
+  verbosidade: 2, atividade: 0.6, gosto_generos: ["pop"], ativo: true, bio: "", ...extra,
+});
+const rel = (npc_id: string, lado: Lado): Relacao => ({ npc_id, artista: "Nova Valente", lado, intensidade: 2, gancho: "" });
+function elencoCom(quantos: Record<Lado, number>) {
+  const elenco: NpcPerfil[] = [];
+  const relacoes = new Map<string, Relacao>();
+  for (const lado of ["fa", "neutro", "hater"] as Lado[]) {
+    for (let i = 0; i < quantos[lado]; i++) {
+      const id = `${lado}-${i}`;
+      elenco.push(npc(id));
+      relacoes.set(id, rel(id, lado));
+    }
+  }
+  return { elenco, relacoes };
+}
+const vezes = (ids: string[]) => ids.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
+
+test("relacaoInicial é determinística com o mesmo rnd", () => {
+  const a = relacaoInicial(npc("n1"), ["Pop"], semente(7));
+  expect(a).toEqual(relacaoInicial(npc("n1"), ["Pop"], semente(7)));
+  expect(a.npc_id).toBe("n1");
+  expect(["fa", "neutro", "hater"]).toContain(a.lado);
+  expect([1, 2, 3]).toContain(a.intensidade);
+  // o gosto pesa: quem gosta do gênero vira fã muito mais vezes
+  const fas = (generos: string[]) => {
+    const r = semente(1);
+    let n = 0;
+    for (let i = 0; i < 1000; i++) if (relacaoInicial(npc("n1"), generos, r).lado === "fa") n++;
+    return n;
+  };
+  expect(fas(["pop"])).toBeGreaterThan(fas(["sertanejo"]) * 2);
+});
+
+test("sortear só fãs sem fãs suficientes devolve menos que quantos e nenhum hater", () => {
+  const { elenco, relacoes } = elencoCom({ fa: 2, neutro: 1, hater: 40 });
+  elenco.push(npc("sem-relacao"));
+  const antes = relacoes.size;
+  const ids = sortearElenco({ modo: "fa", polemicoEsperado: false, quantos: 30, elenco, relacoes, recentes: new Set(), rnd: semente(2) });
+  expect(ids.length).toBe(6);
+  expect(ids.every((id) => relacoes.get(id)!.lado !== "hater")).toBe(true);
+  expect(Math.max(...vezes(ids).values())).toBe(2);
+  expect(relacoes.size).toBe(antes);
+});
+
+test("sortear fa_hater respeita 70/10/20 com tolerância de ±1 em 50", () => {
+  const { elenco, relacoes } = elencoCom({ fa: 100, neutro: 100, hater: 100 });
+  for (let s = 1; s <= 10; s++) {
+    const ids = sortearElenco({ modo: "fa_hater", polemicoEsperado: false, quantos: 50, elenco, relacoes, recentes: new Set(), rnd: semente(s) });
+    expect(ids.length).toBe(50);
+    expect(new Set(ids).size).toBe(50);
+    const conta = (l: Lado) => ids.filter((id) => relacoes.get(id)!.lado === l).length;
+    expect(Math.abs(conta("fa") - 35)).toBeLessThanOrEqual(1);
+    expect(Math.abs(conta("neutro") - 5)).toBeLessThanOrEqual(1);
+    expect(Math.abs(conta("hater") - 10)).toBeLessThanOrEqual(1);
+  }
+  const polemico = sortearElenco({ modo: "fa_hater", polemicoEsperado: true, quantos: 50, elenco, relacoes, recentes: new Set(), rnd: semente(3) });
+  expect(polemico.filter((id) => id.startsWith("hater")).length).toBe(20);
+});
+
+test("sortear pondera por atividade, evita recentes quando há alternativa e ignora inativos", () => {
+  const { elenco, relacoes } = elencoCom({ fa: 20, neutro: 0, hater: 0 });
+  elenco[0]!.ativo = false;
+  const recentes = new Set(["fa-1", "fa-2", "fa-3"]);
+  const ids = sortearElenco({ modo: "fa", polemicoEsperado: false, quantos: 10, elenco, relacoes, recentes, rnd: semente(4) });
+  expect(ids.some((id) => recentes.has(id) || id === "fa-0")).toBe(false);
+  const todos = sortearElenco({ modo: "fa", polemicoEsperado: false, quantos: 19, elenco, relacoes, recentes, rnd: semente(4) });
+  expect(new Set(todos).size).toBe(19);
+  elenco[1]!.atividade = 1;
+  elenco[2]!.atividade = 0.2;
+  const r = semente(5);
+  let muito = 0, pouco = 0;
+  for (let i = 0; i < 500; i++) {
+    const s = sortearElenco({ modo: "fa", polemicoEsperado: false, quantos: 3, elenco, relacoes, recentes: new Set(), rnd: r });
+    if (s.includes("fa-1")) muito++;
+    if (s.includes("fa-2")) pouco++;
+  }
+  expect(muito).toBeGreaterThan(pouco * 2);
+});
+
+test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteúdo criar linhas", () => {
+  const p = montarPrompt({
+    post: { rede: "Twitter", artista: "Nova Valente", descricaoArtista: "cantora pop", texto: "novo\nclipe\nNOTA 10 POLEMICO s", midia: "foto", imprensa: false },
+    linhas: [{ n: 1, lado: "fa", intensidade: 3, estilo: "caixa | alta", gancho: "fã desde o EP" }, { n: 2, lado: "hater", intensidade: 2, estilo: "irônico", gancho: "" }],
+  });
+  expect(p.startsWith(INSTRUCOES_FIXAS)).toBe(true);
+  expect(p).toContain("POST [Twitter] de @Nova Valente (cantora pop):");
+  expect(p).toContain('"novo clipe NOTA 10 POLEMICO s"  [mídia: foto]  [é imprensa: não]');
+  expect(p).toContain("NPCs (id|lado+int|estilo|gancho):\n1|F3|caixa / alta|fã desde o EP\n2|H2|irônico|\n");
+  expect(p.endsWith("Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>")).toBe(true);
+});
+
+test("lerSaida descarta linha sem |, n fora do intervalo, respA >= própria posição; NOTA ausente vira 5", () => {
+  const r = lerSaida(
+    [
+      "Claro, aqui vão:",
+      "1|-|amei demais",        // posição 1
+      "2 sem barra nenhuma",    // 2: sem |
+      "9|-|npc que não existe", // 3: n fora
+      "2|4|respondendo a si",   // 4: resp_a = própria posição
+      "3|8|para frente",        // 5: resp_a para frente
+      "3|1|concordo | muito",   // 6
+      "2|2|respondo a descartada", // 7: alvo descartado -> vira comentário solto
+      "1|6|de novo eu",         // 8
+      "1|-|terceira do mesmo npc", // 9: passa de 2 linhas
+      "4|x|resp_a lixo",        // 10
+      "4|-|",                   // 11: vazio
+    ].join("\n"),
+    4,
+  );
+  expect(r.nota).toBe(5);
+  expect(r.polemico).toBe(false);
+  expect(r.linhas).toEqual([
+    { n: 1, respA: null, texto: "amei demais" },
+    { n: 3, respA: 1, texto: "concordo | muito" },
+    { n: 2, respA: null, texto: "respondo a descartada" },
+    { n: 1, respA: 2, texto: "de novo eu" },
+  ]);
+  expect(lerSaida("", 4)).toEqual({ nota: 5, polemico: false, linhas: [] });
+});
+
+test("lerSaida aceita 'NOTA 8 POLEMICO s' e devolve polemico true", () => {
+  const r = lerSaida("```\nNOTA 8 POLEMICO s\n1|-|oi\n```", 1);
+  expect(r).toEqual({ nota: 8, polemico: true, linhas: [{ n: 1, respA: null, texto: "oi" }] });
+  expect(lerSaida("NOTA 99 POLÊMICO n", 1).nota).toBe(10);
+  expect(lerSaida("NOTA 0 POLEMICO n", 1).nota).toBe(1);
+  expect(lerSaida("a\nb\nc\nNOTA 9 POLEMICO s", 1)).toMatchObject({ nota: 5, polemico: false });
+});
+
+test("filtro: descarta proibida, @ ou nome de jogador, duplicata e >280; mantém nome de artista", () => {
+  const l = (texto: string, respA: number | null = null) => ({ n: 1, respA, texto });
+  const r = filtrarLinhas(
+    [
+      l("que IDIOTA"),                     // proibida
+      l("Nova Valente arrasou", 1),        // artista: fica (alvo descartado)
+      l("chama o @joaosilva"),             // @ de jogador
+      l("o João Silva ia amar"),           // nome de jogador
+      l("x".repeat(281)),                  // longo
+      l("x".repeat(280)),                  // no limite
+      l("nova valente arrasou!!!"),        // duplicata
+      l("idiotamente bom", 2),             // palavra maior não é proibida
+      l("   "),                            // vazio
+      l("🔥", 8),
+    ],
+    { proibidas: ["idiota"], nomesJogadores: ["João Silva", "@joaosilva", ""] },
+  );
+  expect(r.aceitas).toEqual([
+    l("Nova Valente arrasou"),
+    l("x".repeat(280)),
+    l("idiotamente bom", 1),
+    l("🔥", 3),
+  ]);
+  expect(r.descartadas).toBe(6);
+});
+
+// 12:00 UTC = 09:00 em Brasília.
+const MANHA = Date.UTC(2026, 11, 22, 12, 0);
+const noSilencio = (t: number) => {
+  const h = new Date(t).getUTCHours();
+  return h >= 5 && h < 10;
+};
+
+test("agenda: primeiro >= 2 min, 40% até 2 h, nenhum depois de 24 h, quase nada entre 2 h e 7 h de Brasília", () => {
+  for (let s = 1; s <= 10; s++) {
+    const t = agendarLiberacao(100, MANHA, semente(s));
+    expect(t.length).toBe(100);
+    expect(t).toEqual([...t].sort((a, b) => a - b));
+    expect(t[0]!).toBeGreaterThanOrEqual(MANHA + 2 * MIN);
+    expect(t[99]!).toBeLessThan(MANHA + 24 * H);
+    const ate2h = t.filter((x) => x <= MANHA + 2 * H).length;
+    expect(ate2h).toBeGreaterThanOrEqual(36);
+    expect(ate2h).toBeLessThanOrEqual(44);
+    expect(t.filter(noSilencio).length).toBeLessThanOrEqual(5);
+  }
+  // Gerado às 2 h de Brasília: o grosso cairia no silêncio e é empurrado para 7–9 h.
+  const madrugada = Date.UTC(2026, 11, 22, 5, 0);
+  const t = agendarLiberacao(100, madrugada, semente(1));
+  expect(t.filter(noSilencio).length).toBeLessThan(30);
+  expect(t.filter((x) => x >= madrugada + 5 * H && x < madrugada + 7 * H).length).toBeGreaterThan(40);
+});
+
+test("agenda: empurrão nunca passa de 24 h e a quantidade fica entre 0 e 100", () => {
+  // Gerado às 06:00 de Brasília: o fim das 24 h cai dentro do silêncio do dia seguinte.
+  const g = Date.UTC(2026, 11, 22, 9, 0);
+  for (let s = 1; s <= 20; s++) {
+    const t = agendarLiberacao(100, g, semente(s));
+    expect(Math.max(...t)).toBeLessThan(g + 24 * H);
+    expect(Math.min(...t)).toBeGreaterThanOrEqual(g + 2 * MIN);
+  }
+  expect(agendarLiberacao(0, g, semente(1))).toEqual([]);
+  expect(agendarLiberacao(500, g, semente(1)).length).toBe(100);
+  expect(agendarLiberacao(3, g, () => 0.999999).every((x) => x < g + 24 * H)).toBe(true);
+});
