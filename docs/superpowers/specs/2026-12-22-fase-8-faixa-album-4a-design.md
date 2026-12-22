@@ -1,6 +1,8 @@
 # Fase 8, entrega 4a — "Lançar Faixa de Álbum" no Beta
 
-Data: 22/12/2026 · Estado: desenho, aguardando o OK do dono
+Data: 22/12/2026 · Estado: **aprovado pelo dono em 22/12** ("Aprovo o desenho":
+as seis divergências D1–D6, a troca de destino do "Sincronizar letra" e o mecanismo (1)
+do endereço)
 Projeto: `docs/superpowers/projetos/telas-antigas-no-beta.md`
 Abertura: `docs/superpowers/abertura-fase-8-entrega-4.md`
 Molde: `docs/superpowers/specs/2026-12-15-fase-8-nova-musica-design.md`
