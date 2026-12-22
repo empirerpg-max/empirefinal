@@ -181,9 +181,9 @@ export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
 /**
  * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. O mapa vem pronto de
  * `mapa-torcidas.json` (gerado por scripts/npc-mapa-torcidas.ts): montá-lo aqui passaria do limite de CPU.
- * Pode rodar de novo: NPC que já existe é atualizado sem mexer no `ativo` (o novo nasce inativo); linha antiga
- * de um NPC do elenco que saiu do mapa é apagada. Artista fora do arquivo ganha torcida no job, no primeiro
- * post.
+ * Pode rodar de novo e só acrescenta o que falta: NPC que já existe fica como está (edições do admin e o
+ * `ativo`), o novo nasce inativo; par NPC-artista que já existe fica como está e nada é apagado. Artista fora
+ * do arquivo ganha torcida no job, no primeiro post. Duas consultas.
  */
 export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; relacoes: number }> {
   const d = await banco();
@@ -210,18 +210,10 @@ export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; r
                 json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]'),
                 json_extract(value, '$[8]'), json_extract(value, '$[9]'), 0, json_extract(value, '$[10]')
            FROM json_each(?) WHERE true
-         ON CONFLICT(id) DO UPDATE SET nome = excluded.nome, handle = excluded.handle, foto_url = excluded.foto_url,
-           estilo = excluded.estilo, escrita = excluded.escrita, humor = excluded.humor, verbosidade = excluded.verbosidade,
-           atividade = excluded.atividade, gosto_generos = excluded.gosto_generos, bio = excluded.bio`,
+         ON CONFLICT(id) DO NOTHING`,
       )
       .bind(JSON.stringify(npcs)),
-    d
-      .prepare(
-        `DELETE FROM npc_relacao WHERE npc_id IN (SELECT value FROM json_each(?))
-           AND npc_id || '|' || artista NOT IN (SELECT value FROM json_each(?))`,
-      )
-      .bind(JSON.stringify(ELENCO.map((p) => p.id)), JSON.stringify(relacoes.map((r) => `${r.npc_id}|${r.artista}`))),
-    inserirRelacoes(d, relacoes, agoraMs, true),
+    inserirRelacoes(d, relacoes, agoraMs, false),
   ]);
   await invalidarElenco();
   return { npcs: ELENCO.length, relacoes: relacoes.length };

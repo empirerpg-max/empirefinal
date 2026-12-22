@@ -276,7 +276,7 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
       <ActionSheet aberto={!!menuDe} titulo={menuDe?.nome} acoes={acoes} aoFechar={() => setMenuDe(null)} />
       <ActionSheet
         aberto={confirmaCarga}
-        titulo="Carregar os 500 NPCs do projeto e o mapa de torcidas? Os novos chegam inativos."
+        titulo="Carregar os 500 NPCs do projeto e o mapa de torcidas? Só entra o que falta: quem já está no banco fica como está (edições e torcidas) e os novos chegam inativos."
         acoes={[{ id: "carregar-elenco", rotulo: "Carregar", icone: Upload, aoEscolher: () => carregar.mutate() }]}
         aoFechar={() => setConfirmaCarga(false)}
       />

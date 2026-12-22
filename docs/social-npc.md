@@ -61,9 +61,9 @@ Código: `backend/src/services/socialNpcAdmin.ts`, `src/routes/admin.npcs.tsx`.
 
 - "Carregar elenco do projeto" grava os 500 em `npc_perfil` e o mapa de torcidas em `npc_relacao`. Não gasta
   IA. Novos nascem **inativos**; quem já existe mantém o ativo/inativo.
-- **Repetir a carga sobrescreve** nome, @, foto, bio, estilo e demais campos dos NPCs do projeto com o que
-  está nos arquivos. Foto trocada ou texto editado na tela volta ao original: para ficar de vez, mudar no
-  JSON do lote.
+- **Repetir a carga só acrescenta o que falta**: NPC que já está no banco fica como está (nome, @, foto, bio,
+  estilo editados na tela continuam) e par NPC-artista do mapa que já existe também; nada é apagado. Mudança
+  no JSON do lote não chega a um NPC que já foi carregado: editar na tela.
 - **Fotos**: 350 têm foto do Lorem Picsum (`https://picsum.photos/id/<n>/200/200`, sem repetir) e 150 não têm
   (aparece a inicial do nome). Foto que não carrega também vira a inicial. Alguma com rosto de gente, o dono
   troca em `/admin/npcs` (⋯, Editar, "Foto (endereço https)").
@@ -96,6 +96,9 @@ Código: `backend/src/services/socialNpcAdmin.ts`, `src/routes/admin.npcs.tsx`.
   bun scripts/npc-mapa-torcidas.ts
   bun scripts/npc-mapa-torcidas.ts --conferir
   ```
+
+  Na próxima carga só entram os pares que ainda não estão no banco: o mapa já gravado não muda. Para
+  refazer do zero, apagar antes as linhas de `npc_relacao` dos NPCs do projeto.
 
 - **Artista novo** (perfil criado depois do arquivo) ganha torcida sozinho no primeiro post que for para os
   comentários, sem passo manual.

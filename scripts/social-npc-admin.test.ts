@@ -373,19 +373,40 @@ test("carregar elenco: 500 NPCs inativos, campos do arquivo e o mapa inteiro, em
   expect(await N.elencoEmCache()).toHaveLength(500);
 });
 
-test("carregar elenco de novo: nada duplica, quem estava ativo continua ativo, mapa igual", async () => {
+test("carregar elenco de novo: só entra o que falta; edições, ativo e mapa gravado ficam", async () => {
   cenarioDaCarga();
   await carregar();
-  const mapa = relacoes();
+  const mapa = relacoes() as any[];
   sqlite.query("UPDATE npc_perfil SET ativo = 1 WHERE id IN ('npc-001', 'npc-250')").run();
-  sqlite.query("UPDATE npc_perfil SET bio = 'mexida' WHERE id = 'npc-002'").run();
+  sqlite
+    .query("UPDATE npc_perfil SET nome = 'Nome Mexido', foto_url = 'https://exemplo.com/f.jpg', bio = 'mexida', estilo = 'outro' WHERE id = 'npc-002'")
+    .run();
   sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES ('npc-003', 'Artista Velho', 'fa', 1, '', 0)").run();
+  const [mexida, apagada] = mapa as any[];
+  sqlite.query("UPDATE npc_relacao SET lado = 'hater', intensidade = 3 WHERE npc_id = ? AND artista = ?").run(mexida.npc_id, mexida.artista);
+  sqlite.query("DELETE FROM npc_relacao WHERE npc_id = ? AND artista = ?").run(apagada.npc_id, apagada.artista);
+  sqlite.query("DELETE FROM npc_perfil WHERE id = 'npc-499'").run(); // um NPC que ainda não está no banco
+  // a lista de artistas muda entre as cargas: perfil novo e seguidores novos não mexem no mapa gravado
+  sqlite.query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES ('Outra Nova', 'Instagram', 'outra nova', 'instagram', '79', 6)").run();
+  sqlite.query("UPDATE social_seguidores_base SET base = 99000000 WHERE artista_norm = 'nova valente'").run();
   const r = await carregar();
   expect(r.npcs).toBe(500);
   expect(sqlite.query("SELECT COUNT(*) AS n FROM npc_perfil").get()).toEqual({ n: 500 });
   expect(sqlite.query("SELECT id FROM npc_perfil WHERE ativo = 1 ORDER BY id").all()).toEqual([{ id: "npc-001" }, { id: "npc-250" }]);
-  expect((sqlite.query("SELECT bio FROM npc_perfil WHERE id = 'npc-002'").get() as any).bio).toBe(ELENCO[1]!.bio);
-  expect(relacoes()).toEqual(mapa); // a linha que não é do mapa sai
+  expect(sqlite.query("SELECT nome, foto_url, bio, estilo FROM npc_perfil WHERE id = 'npc-002'").get()).toEqual({
+    nome: "Nome Mexido",
+    foto_url: "https://exemplo.com/f.jpg",
+    bio: "mexida",
+    estilo: "outro",
+  });
+  expect((sqlite.query("SELECT nome, ativo FROM npc_perfil WHERE id = 'npc-499'").get() as any)).toEqual({ nome: ELENCO[498]!.nome, ativo: 0 });
+  const depois = relacoes() as any[];
+  const chave = (x: any) => `${x.npc_id}|${x.artista}`;
+  const porChave = new Map(depois.map((x) => [chave(x), x]));
+  expect(porChave.get(chave(mexida))).toMatchObject({ lado: "hater", intensidade: 3 }); // linha gravada não muda
+  expect(porChave.get(chave(apagada))).toMatchObject({ lado: apagada.lado }); // a que faltava volta
+  expect(porChave.has("npc-003|Artista Velho")).toBe(true); // linha fora do mapa não é apagada
+  expect(depois).toHaveLength(mapa.length + 1);
 });
 
 test("carregar elenco é só do admin", async () => {
