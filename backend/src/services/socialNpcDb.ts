@@ -4,7 +4,7 @@
 // analytics_json nem na fila de cópia para a planilha.
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
-import { garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
+import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1 } from "./socialDbService";
 import {
   taxaDeCurtidas,
   CONFIG_NPC_PADRAO,
@@ -192,7 +192,11 @@ export async function ehDonoDoArtista(artista: string, jogadorId: string): Promi
 }
 
 export async function ocultarComentarioNpc(comentarioId: string): Promise<void> {
-  await (await banco()).prepare("UPDATE social_comentario_npc SET oculto = 1 WHERE id = ?").bind(comentarioId).run();
+  const d = await banco();
+  await executarLote(d, [
+    d.prepare("UPDATE social_comentario_npc SET oculto = 1 WHERE id = ?").bind(comentarioId),
+    gravarAgendaNpc(d, "n.post_id = (SELECT post_id FROM social_comentario_npc WHERE id = ?)", comentarioId),
+  ]);
 }
 
 export async function denunciarComentarioNpc(comentarioId: string): Promise<void> {

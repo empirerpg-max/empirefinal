@@ -71,6 +71,12 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     impacto INTEGER NOT NULL DEFAULT 5,
     gerado_em_ms INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID`,
+  // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
+  // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
+  `CREATE TABLE IF NOT EXISTS social_npc_agenda (
+    post_id TEXT PRIMARY KEY,
+    liberacoes TEXT NOT NULL
+  ) WITHOUT ROWID`,
   // Parte B: elenco, relações, fila da IA e comentários de NPC (nunca entram em contador/analytics/fila de cópia).
   `CREATE TABLE IF NOT EXISTS npc_perfil (
     id TEXT PRIMARY KEY,
@@ -1078,7 +1084,7 @@ export interface PostSocialApi {
   /** Só existe quando há repost (sem repost o JSON é o mesmo da E1). Mais recente primeiro. */
   reposts?: { artista: string; rede: string; data_ms: number }[];
   /** Meta de curtidas/comentários de NPC (só quando o post pediu). O visível é calculado no cliente. */
-  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string };
+  npc?: { modo: ModoNpc; curtidasTotal: number; comentariosTotal: number; geradoEmMs: number; artista?: string; liberacoes?: number[] };
 }
 
 export interface ComentarioSocialApi {
@@ -1156,7 +1162,7 @@ const REPOSTS_DO_POST =
 
 /** A meta de NPC do post por subconsulta na chave primária (como os reposts: nenhum pedido a mais). */
 const NPC_DO_POST =
-  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
+  "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista, 'liberacoes', json((SELECT a.liberacoes FROM social_npc_agenda a WHERE a.post_id = n.post_id))) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
 
 function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
@@ -1169,6 +1175,7 @@ function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
       comentariosTotal: Number(v.comentariosTotal) || 0,
       geradoEmMs: Number(v.geradoEmMs) || 0,
       artista: String(v.artista ?? ""),
+      ...(Array.isArray(v.liberacoes) ? { liberacoes: v.liberacoes.filter((t: unknown): t is number => typeof t === "number") } : {}),
     };
   } catch {
     return undefined;
@@ -1352,6 +1359,23 @@ export async function lerPostsDoD1(
     };
   });
   return { itens, proximoCursor };
+}
+
+/**
+ * Regrava a agenda dos posts de NPC que casam com `onde` (condição sobre `social_npc_post n`) a partir do que
+ * a lista mostra: comentários não ocultos de NPC ativo. Vai no mesmo batch de quem muda um dos dois.
+ */
+export function gravarAgendaNpc(d: D1DatabaseLike, onde: string, ...args: (string | number)[]): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO social_npc_agenda (post_id, liberacoes)
+       SELECT n.post_id, (SELECT json_group_array(c.libera_em_ms) FROM social_comentario_npc c
+                            JOIN npc_perfil p ON p.id = c.npc_id AND p.ativo = 1
+                           WHERE c.post_id = n.post_id AND c.oculto = 0)
+         FROM social_npc_post n WHERE ${onde}
+       ON CONFLICT(post_id) DO UPDATE SET liberacoes = excluded.liberacoes`,
+    )
+    .bind(...args);
 }
 
 /** Comentários de NPC já liberados e não ocultos do post (uma consulta por índice; os dados do NPC vêm do cache). */
@@ -1790,6 +1814,7 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   await executarLote(d, [
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),

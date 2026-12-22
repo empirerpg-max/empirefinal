@@ -14,6 +14,7 @@ const origNotif = await import(R + "controllers/notificacoesController.ts");
 mock.module(R + "controllers/notificacoesController.ts", () => ({ ...origNotif, registrarNotificacao: async () => true }));
 const { googleSheetsService } = await import(R + "services/googleSheetsService.ts");
 const { issueSessionToken } = await import(R + "services/sessionService.ts");
+const { comentariosExibidos } = await import("../src/lib/social/cartao");
 const C = await import(R + "controllers/socialController.ts");
 const S = await import(R + "services/socialDbService.ts");
 const N = await import(R + "services/socialNpcDb.ts");
@@ -252,4 +253,20 @@ test("prompt das tréplicas e leitura da saída", () => {
   expect(prompt).toContain("1|F|a/b|g|\"amei 'tudo'\"|\"obrigada 2/F/x\"");
   const lidas = lerSaidaTreplicas("```\n1|ELA ME RESPONDEU | chorei\n1|repetida\n0|x\n3|fora\n2|  \nsem barra\n```", 2);
   expect([...lidas]).toEqual([[1, "ELA ME RESPONDEU | chorei"]]);
+});
+
+test("tréplica entra na agenda do card e sobe 1 quando liberada", async () => {
+  criarNpc(1);
+  // a agenda do post já tem o comentário original (como o cron deixa)
+  sqlite.query("INSERT INTO social_npc_agenda (post_id, liberacoes) SELECT post_id, json_group_array(libera_em_ms) FROM social_comentario_npc WHERE post_id = 'p-1'").run();
+  await responder("p-1:npc:1");
+  await rodar();
+  const t = treplicas()[0]!;
+  const card = async (quando: number) => comentariosExibidos((await S.lerPostsDoD1({ ids: ["p-1"], semPerfis: true })).itens[0]!, quando);
+  const lista = async (quando: number) => (await S.lerComentariosDoD1("p-1", quando)).filter((c) => c.npc).length;
+  const reais = (await S.lerPostsDoD1({ ids: ["p-1"], semPerfis: true })).itens[0]!.analytics.comments;
+  for (const [quando, npcs] of [[t.libera_em_ms - 1, 1], [t.libera_em_ms, 2]] as const) {
+    expect(await card(quando)).toBe(reais + npcs);
+    expect(await lista(quando)).toBe(npcs);
+  }
 });

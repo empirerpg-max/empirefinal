@@ -5,7 +5,7 @@ import { postsSimulados } from './dados-social-4.mjs';
 
 const atras = (min) => new Date(AGORA - min * 60_000).toISOString();
 const POSTS_NPC = POSTS_4B.map((p) =>
-  p.id === 'b1' ? { ...p, telegram_id: 'admin-teste', npc: { modo: 'fa_hater', curtidasTotal: 320, comentariosTotal: 1, geradoEmMs: AGORA - 120 * 60_000, artista: 'Kai Moreau' } } : p,
+  p.id === 'b1' ? { ...p, telegram_id: 'admin-teste', npc: { modo: 'fa_hater', curtidasTotal: 320, comentariosTotal: 1, geradoEmMs: AGORA - 120 * 60_000, artista: 'Kai Moreau', liberacoes: [AGORA - 60 * 60_000] } } : p,
 );
 
 export const NPC_NOME = 'Bia do Pop';

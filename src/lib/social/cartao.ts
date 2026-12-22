@@ -7,7 +7,7 @@
 // novo. Sem backend não existe quem traduza id de jogador em nome, então só dá para nomear quem tem perfil no
 // Social: o resto é contado em `semPerfil`, dito com todas as letras na tela (R7).
 import type { PerfilSocialApi } from "./perfil";
-import { curtidasNpcVisiveis, fracaoCurtidas } from "./npc/engajamento";
+import { curtidasNpcVisiveis } from "./npc/engajamento";
 import type { Post } from "./tipos";
 
 export type Densidade = "alta" | "rente";
@@ -40,10 +40,9 @@ export function curtidasExibidas(p: Pick<Post, "analytics" | "npc">, agoraMs: nu
   return p.npc ? reais + curtidasNpcVisiveis(p.npc.curtidasTotal, p.npc.geradoEmMs, agoraMs) : reais;
 }
 
-/** Comentários no cartão: os reais mais a fração de NPC pela curva de tempo (sem contar linhas; pode divergir da lista). */
+/** Comentários no cartão: os reais mais os de NPC da agenda já liberados (os mesmos que a lista mostra). */
 export function comentariosExibidos(p: Pick<Post, "analytics" | "npc">, agoraMs: number): number {
-  const reais = p.analytics.comments;
-  return p.npc ? reais + Math.round(p.npc.comentariosTotal * fracaoCurtidas(agoraMs - p.npc.geradoEmMs)) : reais;
+  return p.analytics.comments + (p.npc?.liberacoes ?? []).filter((t) => t <= agoraMs).length;
 }
 
 export type QuemCurtiu = {

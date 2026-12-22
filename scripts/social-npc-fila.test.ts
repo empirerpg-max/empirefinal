@@ -7,6 +7,7 @@ import * as N from "../backend/src/services/socialNpcDb";
 import { processarFilaNpc } from "../backend/src/services/socialNpcJob";
 import { garantirTabelas } from "../backend/src/services/porteiroD1";
 import { PALAVRAS_PROIBIDAS } from "../src/lib/social/npc/geracao";
+import { comentariosExibidos } from "../src/lib/social/cartao";
 import { metaEngajamento, taxaDeCurtidas, CONFIG_NPC_PADRAO } from "../src/lib/social/npc/engajamento";
 
 const g = globalThis as Record<string, unknown>;
@@ -155,7 +156,8 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
   expect(c.length).toBeGreaterThan(0);
   expect(c.length).toBeLessThanOrEqual(meta.comentarios);
   for (const x of c) {
-    expect(x.libera_em_ms).toBeGreaterThanOrEqual(AGORA + 2 * 60_000);
+    // a liberação conta a partir da hora do post, não da hora em que o cron rodou
+    expect(x.libera_em_ms).toBeGreaterThanOrEqual(Number(geradoEm) + 2 * 60_000);
     expect(x.curtidas_npc_total).toBeGreaterThanOrEqual(0);
   }
   expect(fila("p-1")).toMatchObject({ status: "feito" });
@@ -493,4 +495,60 @@ test("elencoEmCache guarda no KV; elenco vazio não é guardado", async () => {
   expect(a[0]).toMatchObject({ gosto_generos: ["POP"], ativo: true, escrita: 3 });
   sqlite.query("DELETE FROM npc_perfil").run();
   expect(await N.elencoEmCache()).toEqual(a);
+});
+
+const agenda = (postId: string) => {
+  const r = um<{ liberacoes: string }>("SELECT liberacoes FROM social_npc_agenda WHERE post_id = ?", postId);
+  return r ? (JSON.parse(r.liberacoes) as number[]).sort((a, b) => a - b) : null;
+};
+const lerPost = async (id: string) => (await S.lerPostsDoD1({ ids: [id], semPerfis: true })).itens[0]!;
+/** Card e lista no instante `t`: os dois números têm de ser o mesmo. */
+async function cardELista(id: string, t: number) {
+  const card = comentariosExibidos(await lerPost(id), t);
+  const lista = (await S.lerComentariosDoD1(id, t)).length;
+  expect([t, card]).toEqual([t, lista]);
+  return card;
+}
+
+test("a liberação parte da hora do post: o que já passou aparece na hora", async () => {
+  criarNpcs(60);
+  await criarPost("p-1", { agoraMs: AGORA - 20 * H });
+  await rodar();
+  const c = comentarios("p-1");
+  expect(c.length).toBeGreaterThan(0);
+  expect(c.some((x) => x.libera_em_ms <= AGORA)).toBe(true);
+  expect(c.every((x) => x.libera_em_ms <= AGORA + 4 * H)).toBe(true);
+});
+
+test("card igual à lista em vários instantes; agenda nasce com os comentários; ocultar baixa 1", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  await rodar();
+  const c = comentarios("p-1");
+  expect(c.length).toBeGreaterThan(1);
+  expect(agenda("p-1")).toEqual(c.map((x) => x.libera_em_ms));
+  const instantes = [AGORA - H, AGORA - 30 * 60_000, AGORA, c[0]!.libera_em_ms, c[c.length - 1]!.libera_em_ms - 1, AGORA + 30 * H];
+  for (const t of instantes) await cardELista("p-1", t);
+  const fim = AGORA + 30 * H;
+  expect(await cardELista("p-1", fim)).toBe(c.length);
+  await N.ocultarComentarioNpc(c[0]!.id);
+  for (const t of instantes) await cardELista("p-1", t);
+  expect(await cardELista("p-1", fim)).toBe(c.length - 1);
+  expect(agenda("p-1")).toHaveLength(c.length - 1);
+});
+
+test("excluir o post apaga a agenda junto", async () => {
+  criarNpcs(40);
+  await criarPost("p-1");
+  await rodar();
+  expect(agenda("p-1")).not.toBeNull();
+  await S.excluirPostNoD1("p-1");
+  expect(agenda("p-1")).toBeNull();
+});
+
+test("card ignora o total gravado: sem agenda, só os reais", () => {
+  const base = { analytics: { likes: 0, comments: 3, shares: 0 } };
+  const npcDoPost = { modo: "fa" as const, curtidasTotal: 0, comentariosTotal: 20, geradoEmMs: 1_000 };
+  expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 30 * H)).toBe(3);
+  expect(comentariosExibidos({ ...base, npc: { ...npcDoPost, liberacoes: [10, 20, 30] } }, 20)).toBe(5);
 });

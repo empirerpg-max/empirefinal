@@ -6,7 +6,7 @@
 import { buscarArtista } from "./artistasD1";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { gerarTexto, reservarChamada, estadoDoOrcamento } from "./iaTexto";
-import { executarLote, garantirTabelasSocial, lerPerfilDoD1 } from "./socialDbService";
+import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1 } from "./socialDbService";
 import { elencoEmCache, lerConfigNpc } from "./socialNpcDb";
 import { normalizeComparison } from "./googleSheetsService";
 import { metaEngajamento, taxaDeCurtidas, tetoPedido, type ConfigNpc, type ModoNpc } from "../../../src/lib/social/npc/engajamento";
@@ -62,6 +62,7 @@ interface PostNpc {
   rede: string;
   texto: string;
   autor: string;
+  gerado_em_ms: number;
   media_url: string;
   media_tipo: string;
 }
@@ -140,6 +141,7 @@ async function descartarItem(d: D1DatabaseLike, postId: string): Promise<void> {
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE id >= ? AND id < ?").bind(`treplica:${postId}:`, `treplica:${postId};`),
   ]);
@@ -161,7 +163,7 @@ async function processarPost(
   const post = (
     await d
       .prepare(
-        `SELECT n.modo, n.artista, n.rede, p.texto, p.autor, p.media_url, p.media_tipo
+        `SELECT n.modo, n.artista, n.rede, n.gerado_em_ms, p.texto, p.autor, p.media_url, p.media_tipo
          FROM social_npc_post n JOIN social_post p ON p.id = n.post_id WHERE n.post_id = ?`,
       )
       .bind(item.ref)
@@ -262,7 +264,8 @@ async function processarPost(
   const meta = metaEngajamento({ seguidores, taxa, impacto: melhor.nota, sorte: 0.7 + rnd() * 0.6, razaoComentarios: 8 + rnd() * 17 });
   // O corte na meta muda a proporção: confere os haters de novo.
   const linhas = cortarHaters(melhor.linhas.slice(0, meta.comentarios), melhor.polemico);
-  const horarios = agendarLiberacao(linhas.length, agoraMs, rnd);
+  // Conta da hora do post: se o cron atrasou, o que já passou aparece na hora.
+  const horarios = agendarLiberacao(linhas.length, post.gerado_em_ms, rnd);
   const idDe = (posicao: number) => `${item.ref}:npc:${posicao}`;
   const usados = new Set(linhas.map((l) => ids[l.n - 1]!));
   // Tudo condicionado à fila ainda estar com esta rodada: se o post foi apagado durante a chamada
@@ -304,6 +307,7 @@ async function processarPost(
          WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`,
       )
       .bind(meta.curtidas, linhas.length, melhor.nota, item.ref, item.id, agoraMs),
+    gravarAgendaNpc(d, `n.post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`, item.ref, item.id, agoraMs),
     d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);
   return "feito";
@@ -424,6 +428,7 @@ async function gerarTreplicas(
          WHERE post_id IN (${posts.map(() => "?").join(",")})`,
       )
       .bind(...posts),
+    gravarAgendaNpc(d, `n.post_id IN (${posts.map(() => "?").join(",")}) AND EXISTS (SELECT 1 FROM ia_fila WHERE ${LOTE_MEU})`, ...posts, agoraMs),
     fechar([...respondidas.map((r) => r.item.id), ...semAlvo]),
   ]);
   if (respondidas.length < validas.length) await devolverComTentativa(d, agoraMs);

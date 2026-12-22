@@ -12,7 +12,6 @@ const { googleSheetsService } = await import(R + "services/googleSheetsService.t
 const { issueSessionToken, ADMIN_TG_ID } = await import(R + "services/sessionService.ts");
 const C = await import(R + "controllers/socialController.ts");
 const S = await import(R + "services/socialDbService.ts");
-const { comentariosExibidos } = await import("../src/lib/social/cartao");
 
 const g = globalThis as Record<string, unknown>;
 const antes = { kv: g.__FLAGS_KV__, db: g.__CATALOGO_DB__ };
@@ -164,15 +163,6 @@ test("excluir o post apaga também as curtidas do dono", async () => {
   await C.curtirComentarioNpcController(post("/api/social/npc/curtir", { comentarioId: "p-1:npc:1", tgId: "77", curtir: true }, dono));
   await S.excluirPostNoD1("p-1");
   expect(sqlite.query("SELECT COUNT(*) AS n FROM social_npc_curtida").get()).toEqual({ n: 0 });
-});
-
-test("contador do cartão soma a fração de NPC", () => {
-  const base = { analytics: { likes: 0, comments: 3, shares: 0 } };
-  const npcDoPost = { modo: "fa" as const, curtidasTotal: 0, comentariosTotal: 20, geradoEmMs: 1_000 };
-  expect(comentariosExibidos(base, 999_999_999)).toBe(3);
-  expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000)).toBe(3);
-  expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 2 * H)).toBe(3 + 8); // 40%
-  expect(comentariosExibidos({ ...base, npc: npcDoPost }, 1_000 + 30 * H)).toBe(23);
 });
 
 test("comentário ainda não liberado responde 404 em curtir, ocultar e denunciar, como inexistente", async () => {
