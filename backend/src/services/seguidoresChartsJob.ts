@@ -1,5 +1,5 @@
 // Passo semanal da base de seguidores pelos charts (desenho de 22/12/2026), rodado pelo cron: lê só a semana
-// nova (data > marca no KV), uma por chamada, e nunca o passado. No máximo 7 consultas ao D1.
+// nova (data > marca no KV, ou a data mais nova da base se o KV estiver vazio), uma por chamada, e nunca o passado. No máximo 8 consultas ao D1.
 import { getCatalogoDb } from "./catalogoDbService";
 import { CHARTS } from "./chartsD1/tipos";
 import { normalizeComparison } from "./googleSheetsService";
@@ -66,9 +66,18 @@ function lerArtistas(cru: string | null): string[] {
 async function passo(): Promise<Passo> {
   if (!(await lerConfigSeguidoresCharts()).ligado) return { feito: "nada" };
   const kv = (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
-  const marca = await kv?.get(CHAVE_SEMANA);
   const d = getCatalogoDb();
-  if (!kv || !marca || !d) return { feito: "nada" };
+  if (!kv || !d) return { feito: "nada" };
+  // Sem marca no KV (ninguém gravou à mão): a semana mais nova já contada é a data mais nova
+  // gravada na própria base pelo retroativo. Base vazia = retroativo ainda não aplicado.
+  let marca = await kv.get(CHAVE_SEMANA);
+  if (!marca) {
+    const { results: r } = await d
+      .prepare("SELECT MAX(atualizado_em) AS m FROM social_seguidores_base WHERE atualizado_em <> ''")
+      .all<{ m: string | null }>();
+    marca = r[0]?.m ?? null;
+    if (!marca) return { feito: "nada" };
+  }
 
   const { results: nova } = await d
     .prepare(`SELECT MIN(data) AS data FROM chart_datas WHERE ${FILTRO_CHARTS} AND data > ?`)

@@ -60,7 +60,8 @@ As entradas ficam no repositório, comprimidas, em `scripts/dados/seguidores-ret
    bunx wrangler d1 execute CATALOGO_DB --remote --file base.sql
    ```
 
-4. Gravar a marca da última semana já contada:
+4. (Opcional) Gravar a marca da última semana já contada. Se o KV estiver vazio, o passo semanal usa
+   sozinho a data mais nova gravada na base (`atualizado_em`), então este passo pode ser pulado:
 
    ```bash
    bunx wrangler kv key put --binding FLAGS seguidores-charts-semana 2026-12-16 --remote
@@ -88,7 +89,7 @@ Nenhum ranking ou prestígio lê seguidores.
 | Chave | Valor | Para quê |
 |---|---|---|
 | `seguidores-charts-config` | `{"ligado":true}` | o interruptor do admin |
-| `seguidores-charts-semana` | `2026-12-16` (data) | última semana de chart já contada |
+| `seguidores-charts-semana` | `2026-12-16` (data) | última semana de chart já contada (vazio = data mais nova da base) |
 
 ## Apelidos (artista escrito de outro jeito)
 
