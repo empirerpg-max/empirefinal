@@ -227,6 +227,8 @@ test("montarResumo lista faixa, álbum, artista, tipos, foco e participantes", (
     { label: "Tipo de Single", valor: "LEAD SINGLE" },
     { label: "Tipo de Música", valor: "PARCERIA" },
     { label: "Foco do lançamento", valor: "Global / sem foco" },
+    { label: "Capa", valor: "A mesma" },
+    { label: "Áudio", valor: "O mesmo" },
     { label: "Participantes", valor: "Ed, Ana" },
   ]);
   const rotulos = (f: FormularioFaixa) => montarResumo(f).map((i) => i.label);
@@ -237,10 +239,32 @@ test("montarResumo lista faixa, álbum, artista, tipos, foco e participantes", (
     "Artista",
     "Tipo de Single",
     "Tipo de Música",
+    "Capa",
+    "Áudio",
   ]);
   // Foco já travado aparece com o valor salvo.
   const travado = montarResumo(form({ tipoSingle: "AVULSO", focoTravado: "Brasil" }));
   expect(travado.find((i) => i.label === "Foco do lançamento")?.valor).toBe("Brasil");
+});
+
+const noResumo = (label: string, mais: Partial<FormularioFaixa>) => montarResumo(form(mais)).find((i) => i.label === label)?.valor;
+
+test("montarResumo diz que capa vai: a nova, a que a faixa já tem ou nenhuma", () => {
+  expect(noResumo("Capa", { capa: CAPA() })).toBe("Nova capa");
+  expect(noResumo("Capa", { capa: CAPA(), faixa: faixa({ capaUrl: "" }) })).toBe("Nova capa");
+  expect(noResumo("Capa", {})).toBe("A mesma");
+  expect(noResumo("Capa", { faixa: faixa({ capaUrl: "" }) })).toBe("Nenhuma");
+});
+
+test("montarResumo diz que áudio vai: arquivo, link novo, o que a faixa já tem ou nenhum", () => {
+  const semAudio = faixa({ audioUrl: "" });
+  expect(noResumo("Áudio", { audio: AUDIO(), linkAudio: "https://youtu.be/x" })).toBe("Arquivo novo");
+  expect(noResumo("Áudio", { linkAudio: "https://youtu.be/x" })).toBe("Link novo");
+  expect(noResumo("Áudio", { linkAudio: " https://youtu.be/x ", faixa: semAudio })).toBe("Link novo");
+  // O campo vem preenchido com o áudio da faixa: intocado (ou apagado) não é link novo, como no POST.
+  expect(noResumo("Áudio", { linkAudio: "https://drive/antigo" })).toBe("O mesmo");
+  expect(noResumo("Áudio", { linkAudio: "  " })).toBe("O mesmo");
+  expect(noResumo("Áudio", { faixa: semAudio })).toBe("Nenhum");
 });
 
 function enviadorFalso(falhaEm: string | null = null, erro: string | null = null) {

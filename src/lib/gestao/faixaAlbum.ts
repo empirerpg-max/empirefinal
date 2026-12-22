@@ -93,6 +93,12 @@ function participantesDoPost(f: FormularioFaixa): string[] {
   return f.participantes.filter((p) => p.trim()).slice(0, MAX_PARTICIPANTES);
 }
 
+/** O link do campo, quando vai no POST: sem arquivo e diferente do que a faixa já tem (o campo vem preenchido com ele). */
+function linkNovo(f: FormularioFaixa): string {
+  const link = f.linkAudio.trim();
+  return !f.audio && link !== f.faixa?.audioUrl ? link : "";
+}
+
 /**
  * O corpo do POST de `/api/gestao/faixa/publicar`. `capaUrl` e `audioUrl` só entram quando há
  * valor novo: o backend mantém o que estava quando o campo não vem, e `""` apagaria.
@@ -106,9 +112,7 @@ export function montarPayload(
   urls: { capaUrl?: string; audioUrl?: string },
 ): Record<string, unknown> {
   if (!f.faixa) throw new Error("Escolha a faixa.");
-  const link = f.linkAudio.trim();
-  const linkNovo = !f.audio && link !== f.faixa.audioUrl ? link : "";
-  const audioUrl = urls.audioUrl || linkNovo;
+  const audioUrl = urls.audioUrl || linkNovo(f);
   return {
     musicaRowIndex: f.faixa.musicaRowIndex,
     nomeJogador,
@@ -133,6 +137,8 @@ export function montarResumo(f: FormularioFaixa): { label: string; valor: string
     { label: "Tipo de Single", valor: f.tipoSingle },
     { label: "Tipo de Música", valor: f.tipoMusica },
     ...(foco ? [{ label: "Foco do lançamento", valor: rotuloFoco(foco) }] : []),
+    { label: "Capa", valor: f.capa ? "Nova capa" : f.faixa.capaUrl ? "A mesma" : "Nenhuma" },
+    { label: "Áudio", valor: f.audio ? "Arquivo novo" : linkNovo(f) ? "Link novo" : f.faixa.audioUrl ? "O mesmo" : "Nenhum" },
     ...(ps.length > 0 ? [{ label: "Participantes", valor: ps.join(", ") }] : []),
   ];
 }

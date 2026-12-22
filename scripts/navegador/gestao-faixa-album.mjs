@@ -282,6 +282,8 @@ const rotuloDaEntrada = async (page, entrada) => page.locator(`${ESCOLHIDA} labe
 const tirarAudio = (page) => page.getByRole('button', { name: 'Tirar o arquivo de áudio', exact: true });
 const botaoLancar = (page) => page.locator(`${ESCOLHIDA} button`).filter({ hasText: /^(Lançar faixa|Publicando…)$/ });
 const folhaConfirmar = (page) => page.locator('[data-folha="confirmar"]');
+/** O valor de um item do resumo da confirmação (`null` se o item não está). */
+const noResumo = (page, rotulo) => folhaConfirmar(page).locator(`dt:text-is("${rotulo}") + dd`).textContent({ timeout: 3000 }).then((t) => t.trim(), () => null);
 const publicarAgora = (page) => folhaConfirmar(page).getByRole('button', { name: 'Publicar agora' });
 async function publicar(page) {
   await botaoLancar(page).click({ timeout: 5000 });
@@ -918,7 +920,7 @@ for (const tema of ['escuro', 'claro']) {
       await botaoLancar(page).click();
       await apareceu(folhaConfirmar(page));
       const resumo = await folhaConfirmar(page).locator('dl > div').evaluateAll((els) => els.map((el) => [...el.children].map((f) => f.textContent.trim())));
-      const esperado = [['Faixa', 'Completa'], ['Álbum', 'Disco'], ['Artista', ARTISTA], ['Tipo de Single', 'LEAD SINGLE'], ['Tipo de Música', 'PARCERIA'], ['Foco do lançamento', 'Brasil'], ['Participantes', 'Ed']];
+      const esperado = [['Faixa', 'Completa'], ['Álbum', 'Disco'], ['Artista', ARTISTA], ['Tipo de Single', 'LEAD SINGLE'], ['Tipo de Música', 'PARCERIA'], ['Foco do lançamento', 'Brasil'], ['Capa', 'A mesma'], ['Áudio', 'O mesmo'], ['Participantes', 'Ed']];
       checar(JSON.stringify(resumo) === JSON.stringify(esperado), `a confirmação traz o resumo — ${JSON.stringify(resumo)}`);
       const tc = await alvos(folhaConfirmar(page).getByRole('button'));
       checar(tc.ok, `botões da confirmação com alvo de 44 px — ${tc.caixas}`);
@@ -927,6 +929,15 @@ for (const tema of ['escuro', 'claro']) {
       await botaoLancar(page).click();
       await folhaConfirmar(page).getByRole('button', { name: 'Voltar e revisar' }).click();
       checar(await sumiu(folhaConfirmar(page)) && (await page.locator(ESCOLHIDA).count()) === 1 && c.posts.length === 0, '"Voltar e revisar" fecha sem publicar');
+      // Com capa e arquivo de áudio escolhidos, o resumo diz que vão os novos.
+      await entradaCapa(page).setInputFiles(ARQ_CAPA);
+      await entradaAudio(page).setInputFiles(ARQ_AUDIO);
+      await botaoLancar(page).click();
+      await apareceu(folhaConfirmar(page));
+      const enviados = [await noResumo(page, 'Capa'), await noResumo(page, 'Áudio')];
+      checar(JSON.stringify(enviados) === '["Nova capa","Arquivo novo"]', `com arquivos escolhidos, o resumo diz que vão os novos — ${JSON.stringify(enviados)}`);
+      await folhaConfirmar(page).getByRole('button', { name: 'Voltar e revisar' }).click();
+      await sumiu(folhaConfirmar(page));
       await outraFaixa(page);
       await escolher(page, 'Simples');
       await escolherOpcao(page, 'tipo de single', 'single', 'LEAD SINGLE');
