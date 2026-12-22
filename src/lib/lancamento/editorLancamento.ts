@@ -95,7 +95,7 @@ export function definirPosicao(faixas: readonly FaixaDoAlbum[], idx: number, dig
 /** Corpo do `POST /api/gestao/album-faixas/reordenar`. */
 export const corpoReordenar = (topicId: string, faixas: readonly FaixaDoAlbum[]) => ({
   topicId,
-  ordens: faixas.map((f) => ({ musicaRowIndex: f.musicaRowIndex, ordem: f.ordem })),
+  ordens: faixas.map((f) => ({ musicaRowIndex: f.musicaRowIndex, ordem: f.ordem, titulo: f.titulo })),
 });
 
 /** Cabeçalho "Disco N" só quando o álbum tem mais de um disco (mesma regra do `EditModal`). */
@@ -108,7 +108,7 @@ export function cabecalhoDeDisco(faixas: readonly FaixaDoAlbum[], idx: number): 
 
 export type EntradaSalvar = {
   categoria: CategoriaEditor;
-  item: Pick<ItemParaEditar, "rowIndex" | "titulo" | "capaUrl" | "codigoUnico">;
+  item: Pick<ItemParaEditar, "rowIndex" | "titulo" | "capaUrl" | "codigoUnico" | "fields">;
   titulo: string;
   descricao: string;
   artista: string;
@@ -129,7 +129,9 @@ export function corpoSalvarEdicao(e: EntradaSalvar) {
     descricao: e.descricao.trim(),
     artista: e.artista,
     oldCapaUrl: e.item.capaUrl,
+    // Identidade do que a tela mostrou: o servidor só grava se a linha ainda for desse lançamento (linhaCerta.ts).
     ...(e.item.codigoUnico ? { codigoUnico: e.item.codigoUnico } : {}),
+    ...(e.item.fields?.topicId ? { topicId: e.item.fields.topicId } : {}),
     ...(e.encarte ? { encarte: e.encarte } : {}),
     capaBase64: e.capaBase64,
     capaMimeType: e.capaMimeType,
@@ -190,7 +192,12 @@ export function corpoAdicionarFaixa(topicId: string, numero: number, f: NovaFaix
 }
 
 /** Corpo do `POST /api/gestao/faixa-letra`. */
-export const corpoFaixaLetra = (musicaRowIndex: number, letra: string) => ({ musicaRowIndex, letra });
+export const corpoFaixaLetra = (faixa: Pick<FaixaDoAlbum, "musicaRowIndex" | "titulo" | "codigoUnico">, letra: string) => ({
+  musicaRowIndex: faixa.musicaRowIndex,
+  titulo: faixa.titulo,
+  codigoUnico: faixa.codigoUnico,
+  letra,
+});
 
 /** Sincronizar só com áudio e letra completa (a mesma regra do `EditModal`). */
 export const podeSincronizar = (audioUrl: string | undefined, letra: string | undefined): boolean => !!audioUrl && !!letra?.trim();

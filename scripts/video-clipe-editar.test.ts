@@ -123,7 +123,7 @@ test("editar o título mantém o artista e o clipe continua na lista de edição
   const lista = async () => ((await (await getReleasesForEditController(new Request("http://x/api/editar?artist=Ashley%20Spring&tipo=videos"))).json()) as any).data;
   const item = (await lista())[0];
   expect(item.fields).toMatchObject({ topicId: "video_1", tipoVideo: "Music Video", musicasVinculadas: ERRADA });
-  await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", body: JSON.stringify({ tipo: "videos", rowIndex: 2, titulo: "Obsession (Clipe)", artista: "Ashley Spring" }) }));
+  await updateReleaseController(new Request("http://x/api/editar", { method: "PUT", body: JSON.stringify({ tipo: "videos", rowIndex: 2, oldTitulo: item.titulo, topicId: item.fields.topicId, titulo: "Obsession (Clipe)", artista: "Ashley Spring" }) }));
   expect(clipe()[1]).toBe("Ashley Spring - Obsession (Clipe)");
   expect((await lista()).length).toBe(1);
   // já estava sem prefixo: aparece pela música vinculada

@@ -4,6 +4,7 @@ import {
   audioParaGravar,
   cabecalhoDeDisco,
   corpoAdicionarFaixa,
+  corpoFaixaLetra,
   corpoReordenar,
   corpoSalvarEdicao,
   definirPosicao,
@@ -37,8 +38,11 @@ describe("tracklist", () => {
   });
   test("corpo do reordenar é o do EditModal (topicId + ordens)", () => {
     expect(JSON.stringify(corpoReordenar("T1", moverFaixa(trio, 1, -1)!))).toBe(
-      '{"topicId":"T1","ordens":[{"musicaRowIndex":11,"ordem":1},{"musicaRowIndex":10,"ordem":2},{"musicaRowIndex":12,"ordem":3}]}',
+      '{"topicId":"T1","ordens":[{"musicaRowIndex":11,"ordem":1,"titulo":"F11"},{"musicaRowIndex":10,"ordem":2,"titulo":"F10"},{"musicaRowIndex":12,"ordem":3,"titulo":"F12"}]}',
     );
+  });
+  test("letra da faixa vai com a identidade dela", () => {
+    expect(corpoFaixaLetra(f(10, 1, { codigoUnico: "EMP009" }), "la")).toEqual({ musicaRowIndex: 10, titulo: "F10", codigoUnico: "EMP009", letra: "la" });
   });
   test("cabeçalho Disco N só com mais de um disco", () => {
     expect(cabecalhoDeDisco(trio, 0)).toBeNull();
@@ -75,6 +79,9 @@ describe("salvar (PUT /api/editar) — o corpo do EditModal", () => {
     const vid = corpoSalvarEdicao({ ...base, categoria: "videos", descricao: " nova " }) as Record<string, unknown>;
     expect(vid.descricao).toBe("nova");
     expect("letra" in vid || "encarte" in vid).toBe(false);
+  });
+  test("leva o tópico quando o lançamento tem (o servidor confere de quem é a linha)", () => {
+    expect(corpoSalvarEdicao({ ...base, item: { ...item, fields: { topicId: "T9" } } }).topicId).toBe("T9");
   });
   test("sem Código único não manda a chave", () => {
     expect("codigoUnico" in corpoSalvarEdicao({ ...base, item: { ...item, codigoUnico: "" } })).toBe(false);

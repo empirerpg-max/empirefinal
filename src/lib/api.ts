@@ -2488,12 +2488,18 @@ export const api = {
     topicId: string | null | undefined,
     telegramId: string,
     lrc: string,
-    musicaRowIndex?: number,
+    // Sem tópico: a linha + de que música ela é (o servidor confere antes de gravar).
+    faixa?: { musicaRowIndex: number; titulo: string; codigoUnico?: string },
   ): Promise<{ success: boolean; error?: string }> {
     const res = await fetch("/api/gestao/faixa-letra-sincronizada", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topicId, telegramId, lrc, musicaRowIndex }),
+      body: JSON.stringify({
+        topicId,
+        telegramId,
+        lrc,
+        ...(faixa ? { musicaRowIndex: faixa.musicaRowIndex, titulo: faixa.titulo, codigoUnico: faixa.codigoUnico } : {}),
+      }),
     });
     return res.json();
   },

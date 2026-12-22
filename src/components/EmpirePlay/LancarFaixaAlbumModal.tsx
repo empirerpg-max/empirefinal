@@ -188,6 +188,8 @@ export function LancarFaixaAlbumModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           musicaRowIndex: selecionada.musicaRowIndex,
+          titulo: selecionada.titulo,
+          codigoUnico: selecionada.codigoUnico,
           nomeJogador,
           jogadorId,
           tipoSingle,
