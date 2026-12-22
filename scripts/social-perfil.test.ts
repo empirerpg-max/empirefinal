@@ -102,13 +102,8 @@ test("bio do perfil: só a configurada no perfil da rede, nunca a biografia do a
   expect(bioDoPerfil(undefined)).toBe("");
 });
 
-import { precisaDescricaoDoCatalogo } from "../src/lib/social/perfil";
-test("artista sem perfil naquela rede também cai na descrição do catálogo", async () => {
-  expect(precisaDescricaoDoCatalogo(undefined)).toBe(true); // sem perfil na rede
-  expect(precisaDescricaoDoCatalogo({ bio: "" })).toBe(true);
-  expect(precisaDescricaoDoCatalogo({ bio: "Cantora" })).toBe(false);
-  expect(bioDoPerfil(undefined, "Descrição do catálogo")).toBe("Descrição do catálogo");
-  // a página usa a regra (e não um `!!perfil &&` na frente)
+test("a página do perfil não busca nem mostra a biografia do artista", async () => {
   const src = await Bun.file(new URL("../src/components/Social/beta/PaginaPerfil.tsx", import.meta.url).pathname).text();
-  expect(src).toContain("enabled: precisaDescricaoDoCatalogo(perfil)");
+  expect(src).toContain("bioDoPerfil(perfil?.bio)");
+  expect(src).not.toContain("descricaoDoArtista");
 });
