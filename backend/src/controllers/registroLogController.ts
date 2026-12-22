@@ -116,16 +116,26 @@ export async function gravarLinhaRegistro(valores: string[]): Promise<boolean> {
   let rows = await googleSheetsService.registrosCharts.readValues("REGISTRO");
   for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
     const proximaLinha = acharProximaLinhaLivre(rows);
-    await googleSheetsService.registrosCharts.updateValues(
+    const gravou = await googleSheetsService.registrosCharts.updateValues(
       "REGISTRO",
       `B${proximaLinha}:D${proximaLinha}`,
       [valores],
     );
 
-    const confirmacao = await googleSheetsService.registrosCharts.readValues(
-      "REGISTRO",
-      `B${proximaLinha}:D${proximaLinha}`,
-    );
+    // Caso real (Junior / FOLLIA, 22/12/2026): o Google aceitou a gravação, mas a
+    // leitura de conferência bateu na cota de leituras. O erro virava "não gravou":
+    // o comentário era desfeito com a linha já em REGISTRO, e reenviar dobrava o
+    // ponto. Sem conseguir reler, vale a resposta da própria gravação.
+    let confirmacao: string[][];
+    try {
+      confirmacao = await googleSheetsService.registrosCharts.readValues(
+        "REGISTRO",
+        `B${proximaLinha}:D${proximaLinha}`,
+      );
+    } catch (err) {
+      console.warn(`[registroLog] Não consegui reler a linha ${proximaLinha} de REGISTRO:`, err);
+      return gravou;
+    }
     const linhaConfirmada = confirmacao?.[0] || [];
     const bateu = valores.every((v, i) => normalizeText(linhaConfirmada[i]) === normalizeText(v));
     if (bateu) return true;

@@ -14,7 +14,7 @@ import { registrarLinhaCategoriaAlbum } from "../services/registroAlbumFaixas";
 import { somarPrestigio } from "../services/prestigioService";
 import { esquecerRespostaDoTopico } from "../services/cacheRespostaTopico";
 import { registrarLogSistema } from "../services/logSistemaService";
-import { registrarAuditLog } from "./registroLogController";
+import { buscarNomeCanonico, registrarAuditLog } from "./registroLogController";
 import {
   MARCA_SEM_AVALIACAO,
   calculateAverageFromRatings,
@@ -113,15 +113,21 @@ async function converter(request: Request): Promise<Response> {
   let titulo = normalizeText(midia[cfg.titulo]);
   if (cfg.tipo !== "album" && codigoUnico) titulo = (await resolverTituloPorCodigoUnico(codigoUnico)) || titulo;
 
-  // Tira a marca ANTES do REGISTRO: se algo cair no meio, repetir nunca dá ponto em dobro.
+  const isAlbum = cfg.tipo === "album";
+  const tipoRegistro = isAlbum ? "COMENTÁRIOS (TODOS OS TIPOS DE ÁLBUM)" : "COMENTÁRIOS (SINGLES, VÍDEOS, MÚSICAS)";
+  // Linha que sobrou em REGISTRO de uma tentativa interrompida (o jogador não tem nota no
+  // lançamento, então não veio de outro comentário avaliado): reaproveita, não grava outra.
+  const canonico = await buscarNomeCanonico({ titulo, isAlbum, codigoUnico });
+  const esperado = [jogador, isAlbum ? `(ALBUM) - ${canonico}` : canonico, tipoRegistro].map(normalizeComparison);
+  const jaNoRegistro = (await googleSheetsService.registrosCharts.readValuesFresh("REGISTRO", "B:D")).some((l) =>
+    esperado.every((v, n) => normalizeComparison(l[n] || "") === v),
+  );
+
+  // Tira a marca ANTES do REGISTRO: dois toques seguidos não convertem duas vezes.
   if (!(await planilha.updateValues(aba, `H${linha}`, [[""]]))) return erro("Não consegui atualizar o comentário. Nada foi alterado.", 500);
-  const registrou = await registrarAuditLog({
-    nomeJogador: jogador,
-    titulo,
-    tipo: cfg.tipo === "album" ? "COMENTÁRIOS (TODOS OS TIPOS DE ÁLBUM)" : "COMENTÁRIOS (SINGLES, VÍDEOS, MÚSICAS)",
-    isAlbum: cfg.tipo === "album",
-    codigoUnico,
-  });
+  const registrou =
+    jaNoRegistro ||
+    (await registrarAuditLog({ nomeJogador: jogador, titulo, tipo: tipoRegistro, isAlbum, codigoUnico }));
   if (!registrou) {
     const voltou = await planilha.updateValues(aba, `H${linha}`, [[MARCA_SEM_AVALIACAO]]).catch(() => false);
     return erro(
@@ -141,7 +147,7 @@ async function converter(request: Request): Promise<Response> {
     .catch(() => false);
 
   // As duas abaixo nunca lançam (falha da linha extra vira pendência nesta mesma tela).
-  if (cfg.tipo === "album")
+  if (isAlbum)
     await registrarLinhaCategoriaAlbum({ jogador, album: titulo, codigoUnico, dataLancamento: normalizeText(midia[0]) });
   await somarPrestigio({ telegramId: jogadorId, usuario: jogador }, "comentario");
 
