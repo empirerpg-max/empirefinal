@@ -1,6 +1,7 @@
 // Passo semanal da base de seguidores pelos charts (desenho de 22/12/2026), rodado pelo cron: lê só a semana
 // nova (data > marca no KV), uma por chamada, e nunca o passado. No máximo 7 consultas ao D1.
 import { getCatalogoDb } from "./catalogoDbService";
+import { CHARTS } from "./chartsD1/tipos";
 import { normalizeComparison } from "./googleSheetsService";
 import {
   garantirTabelasSeguidoresBase,
@@ -23,6 +24,8 @@ import {
 const CHAVE_SEMANA = "seguidores-charts-semana";
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 const PONTOS_DA_SEMANA_BILLBOARD = 5050;
+// `chart IN (...)` faz a busca ir pela chave (chart, data) em vez de varrer o histórico
+const FILTRO_CHARTS = `chart IN (${CHARTS.map(() => "?").join(", ")})`;
 const REDES: [Rede, string][] = [
   ["ig", "instagram"],
   ["tt", "tiktok"],
@@ -37,6 +40,7 @@ type LinhaSemana = {
   artistas: string | null;
   valor: number | null;
 };
+type LinhaBase = { artista_norm: string; rede_norm: string; base: number; atualizado_em: string };
 type Social = { posts: number; curtidas: number; comentarios: number };
 type Artista = {
   nome: string;
@@ -66,20 +70,22 @@ async function passo(): Promise<Passo> {
   if (!kv || !marca || !d) return { feito: "nada" };
 
   const { results: nova } = await d
-    .prepare("SELECT MIN(data) AS data FROM chart_datas WHERE data > ?")
-    .bind(marca)
+    .prepare(`SELECT MIN(data) AS data FROM chart_datas WHERE ${FILTRO_CHARTS} AND data > ?`)
+    .bind(...CHARTS, marca)
     .all<{ data: string | null }>();
   const data = nova[0]?.data;
   if (!data) return { feito: "nada" };
 
   const { results: linhas } = await d
-    .prepare("SELECT chart, pos, titulo, artistas, valor FROM chart_semana WHERE data = ?")
-    .bind(data)
+    .prepare(
+      `SELECT chart, pos, titulo, artistas, valor FROM chart_semana WHERE ${FILTRO_CHARTS} AND data = ?`,
+    )
+    .bind(...CHARTS, data)
     .all<LinhaSemana>();
   await garantirTabelasSeguidoresBase(d);
   const { results: bases } = await d
-    .prepare("SELECT artista_norm, rede_norm, base FROM social_seguidores_base")
-    .all<{ artista_norm: string; rede_norm: string; base: number }>();
+    .prepare("SELECT artista_norm, rede_norm, base, atualizado_em FROM social_seguidores_base")
+    .all<LinhaBase>();
   const { results: perfis } = await d
     .prepare("SELECT artista, rede_norm FROM social_perfil WHERE telegram_id <> 'Todos'")
     .all<{ artista: string; rede_norm: string }>();
@@ -119,20 +125,34 @@ async function passo(): Promise<Passo> {
     }
     return a;
   };
-  for (const b of bases) {
-    const rede = redeCurta(b.rede_norm);
-    if (!rede) continue;
-    const a = artista(b.artista_norm);
-    // a chave gravada vale; a do perfil (abaixo) vence, porque é por ela que a leitura junta
-    a.norm = b.artista_norm;
-    a.base[rede] = b.base;
-  }
+  const chaveDoPerfil = new Map<Artista, string>();
   for (const p of perfis) {
     const a = artista(p.artista);
-    a.norm = normalizeComparison(p.artista);
+    // a chave do perfil é por onde a leitura junta
+    chaveDoPerfil.set(a, normalizeComparison(p.artista));
     const rede = redeCurta(p.rede_norm);
     if (rede) a.redesComPerfil.add(rede);
   }
+  // Grafias que caem no mesmo artista: vale a linha da chave final; senão a mais nova (empate: pela chave).
+  const linhasDoArtista = new Map<Artista, LinhaBase[]>();
+  for (const b of bases) {
+    const a = artista(b.artista_norm);
+    const dele = linhasDoArtista.get(a);
+    if (dele) dele.push(b);
+    else linhasDoArtista.set(a, [b]);
+  }
+  const maisNovaPrimeiro = (x: LinhaBase, y: LinhaBase) =>
+    y.atualizado_em.localeCompare(x.atualizado_em) || x.artista_norm.localeCompare(y.artista_norm);
+  for (const [a, dele] of linhasDoArtista) {
+    dele.sort(maisNovaPrimeiro);
+    a.norm = chaveDoPerfil.get(a) ?? dele[0].artista_norm;
+    dele.sort((x, y) => Number(y.artista_norm === a.norm) - Number(x.artista_norm === a.norm));
+    for (const b of dele) {
+      const rede = redeCurta(b.rede_norm);
+      if (rede) a.base[rede] ??= b.base;
+    }
+  }
+  for (const [a, chave] of chaveDoPerfil) a.norm = chave;
 
   const total: Record<string, number> = {};
   for (const l of linhas) total[l.chart] = (total[l.chart] ?? 0) + (l.valor ?? 0);

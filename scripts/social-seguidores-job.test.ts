@@ -21,6 +21,7 @@ const AGORA = Date.parse("2026-12-23T12:00:00Z");
 let sqlite: ReturnType<typeof instalarFakeD1>;
 let kv: Map<string, string>;
 let consultas: number;
+let sqls: string[];
 
 /** Conta idas ao D1: cada run/all/first e cada batch valem 1. */
 function contarConsultas() {
@@ -33,7 +34,7 @@ function contarConsultas() {
     first: () => (consultas++, st.first()),
     cru: st,
   });
-  d.prepare = (s: string) => contar(prepare(s));
+  d.prepare = (s: string) => (sqls.push(s), contar(prepare(s)));
   d.batch = (st: any[]) => (consultas++, batch(st.map((x) => x.cru ?? x)));
 }
 
@@ -52,6 +53,7 @@ beforeEach(async () => {
   await B.garantirTabelasSeguidoresBase(d);
   contarConsultas();
   consultas = 0;
+  sqls = [];
 });
 
 const ligar = async (marca: string | null = "2026-12-16") => {
@@ -225,6 +227,50 @@ test("grafia já gravada na base é reaproveitada, sem linha duplicada", async (
   const nomes = sqlite.query("SELECT DISTINCT artista_norm FROM social_seguidores_base").all();
   expect(nomes).toEqual([{ artista_norm: "tainted / ratchet" }]);
   expect(lerBase("tainted / ratchet")).toBeGreaterThan(1_000_000);
+});
+
+test("leituras de chart buscam pela chave (chart, data), sem varrer a tabela", async () => {
+  await ligar();
+  semana("2026-12-23", [["TED - A", 100]]);
+  await rodar();
+  const lidas = sqls.filter((q) => /FROM chart_(semana|datas)\b/.test(q));
+  expect(lidas).toHaveLength(2);
+  for (const q of lidas) {
+    expect(q).toContain("chart IN (?, ?, ?, ?, ?)");
+    const plano = sqlite.query(`EXPLAIN QUERY PLAN ${q}`).all(...CHARTS, "2026-12-16") as {
+      detail: string;
+    }[];
+    expect(plano.map((p) => p.detail).join(" | ")).not.toContain("SCAN chart_");
+  }
+});
+
+test("várias linhas do mesmo artista: vale a da chave final, senão a mais nova", async () => {
+  await ligar();
+  const linha = (artista: string, valor: number, em: string) => {
+    base(artista, valor);
+    sqlite
+      .query("UPDATE social_seguidores_base SET atualizado_em = ? WHERE artista_norm = ?")
+      .run(em, artista);
+  };
+  // sem perfil: a mais nova, qualquer que seja a ordem da chave
+  linha("a/b", 9_000_000, "2026-12-16");
+  linha("a / b", 1_000_000, "2026-12-09");
+  linha("c / d", 9_000_000, "2026-12-16");
+  linha("c/d", 1_000_000, "2026-12-09");
+  // com perfil: a da chave do perfil, mesmo mais antiga
+  linha("e/f", 1_000_000, "2026-12-09");
+  linha("e / f", 9_000_000, "2026-12-16");
+  perfil("E/F", "Instagram");
+  posts("E/F", 1, 0);
+  semana("2026-12-23", [["TED - A", 100]]);
+  await rodar();
+  const perde = (v: number) => Math.round(v * (1 - PERDA.ig) ** (12 / 52));
+  expect(lerBase("a/b")).toBe(perde(9_000_000));
+  expect(lerBase("a / b")).toBe(1_000_000);
+  expect(lerBase("c / d")).toBe(perde(9_000_000));
+  expect(lerBase("c/d")).toBe(1_000_000);
+  expect(lerBase("e/f")).toBe(perde(1_000_000));
+  expect(lerBase("e / f")).toBe(9_000_000);
 });
 
 test("erro no D1 não lança e não anda a marca", async () => {
