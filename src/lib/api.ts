@@ -536,6 +536,7 @@ export const api = {
   npcElenco: () => npcChamar<{ ok: true; npcs: NpcPerfil[] }>("elenco"),
   npcSalvar: (npc: NpcParaSalvar) => npcChamar<{ ok: true; id: string }>("elenco", { acao: "salvar", npc }),
   npcAtivar: (id: string, ativo: boolean) => npcChamar<{ ok: true }>("elenco", { acao: "ativar", id, ativo }),
+  npcAtivarTodos: () => npcChamar<{ ok: true; ativados: number }>("elenco", { acao: "ativar-todos" }),
   npcGerarLote: () => npcChamar<{ ok: true; criados: number; rejeitados: number }>("elenco", { acao: "gerar" }),
   npcFila: () => npcChamar<{ ok: true } & FilaNpc>("fila"),
   npcReprocessar: (id: string) => npcChamar<{ ok: true }>("fila/reprocessar", { id }),

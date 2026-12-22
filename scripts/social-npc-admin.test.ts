@@ -128,7 +128,7 @@ test("gerar lote rejeita nome igual a nome de jogador", async () => {
   expect(p.escrita).toBeLessThanOrEqual(5);
   expect(p.atividade).toBeGreaterThanOrEqual(0.2);
   expect(JSON.parse(p.gosto_generos)).toEqual(["pop", "funk"]);
-  expect(p.ativo).toBe(1);
+  expect(p.ativo).toBe(0); // nasce desativado, até o admin revisar
   // a distribuição vai explícita no pedido (5 níveis de escrita em 25 linhas), sem nome de jogador
   expect(prompts[0]).toContain("escrita 1");
   expect(prompts[0]).toContain("escrita 5");
@@ -223,4 +223,40 @@ test("denúncias listam só comentários denunciados, os mais denunciados primei
     ["dois", 3, "Bia Taveira", id],
     ["um", 1, "Bia Taveira", id],
   ]);
+});
+
+const gerarAgenda = () => {
+  sqlite.query("INSERT INTO social_npc_post (post_id, modo, artista, rede) VALUES ('p', 'fa', 'Nova Valente', 'Twitter')").run();
+  sqlite.query("INSERT INTO social_comentario_npc (id, post_id, npc_id, texto, libera_em_ms) SELECT 'p:npc:1', 'p', id, 'um', 5 FROM npc_perfil LIMIT 1").run();
+};
+const agenda = () => JSON.parse((sqlite.query("SELECT liberacoes FROM social_npc_agenda WHERE post_id = 'p'").get() as { liberacoes: string }).liberacoes);
+const elenco = (corpo: unknown) => C.adminNpcElencoController(req("/api/admin/npc/elenco", corpo));
+const listaNpc = async () => (await S.lerComentariosDoD1("p", 10)).map((c: any) => c.id);
+
+test("NPC desativado some da lista e da agenda do card; reativado volta", async () => {
+  const { id } = await salvar(npcNovo);
+  gerarAgenda();
+  await json(await elenco({ acao: "ativar", id, ativo: false }));
+  expect(await listaNpc()).toEqual([]);
+  expect(agenda()).toEqual([]);
+  await json(await elenco({ acao: "ativar", id, ativo: true }));
+  expect(await listaNpc()).toEqual(["p:npc:1"]);
+  expect(agenda()).toEqual([5]);
+  // pela edição também
+  await salvar({ ...npcNovo, id, ativo: false });
+  expect(await listaNpc()).toEqual([]);
+  expect(agenda()).toEqual([]);
+});
+
+test("lote nasce desativado e 'ativar todos' liga o elenco inteiro", async () => {
+  respostaIa = "1|Duda Reis|@duda.reis|caixa alta|pop|x\n2|Lia Moura|@lia.m|seca|pop|y";
+  expect((await json(await gerar())).criados).toBe(2);
+  expect(sqlite.query("SELECT DISTINCT ativo FROM npc_perfil").all()).toEqual([{ ativo: 0 }]);
+  expect((await N.elencoEmCache()).some((p: any) => p.ativo)).toBe(false);
+  gerarAgenda();
+  expect((await elenco({ acao: "ativar-todos" })).status).toBe(200);
+  expect(sqlite.query("SELECT DISTINCT ativo FROM npc_perfil").all()).toEqual([{ ativo: 1 }]);
+  expect(kv.has(N.CHAVE_ELENCO)).toBe(false);
+  expect(agenda()).toEqual([5]);
+  expect((await C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "ativar-todos" }, jogador))).status).toBe(403);
 });

@@ -364,7 +364,7 @@ async function gerarTreplicas(
         .bind(agoraMs)
         .all<ItemTreplica>()
     ).results ?? [];
-  const porId = new Map(a.elenco.map((p) => [p.id, p]));
+  const porId = new Map(a.elenco.filter((p) => p.ativo).map((p) => [p.id, p]));
   const validas = linhas.filter((l) => l.post_id && l.resposta_id && porId.has(l.npc_id!));
   // Comentário sumido ou ocultado: não há o que responder.
   const semAlvo = linhas.filter((l) => !validas.includes(l)).map((l) => l.id);

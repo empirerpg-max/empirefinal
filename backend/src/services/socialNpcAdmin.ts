@@ -4,7 +4,7 @@
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
-import { garantirTabelasSocial } from "./socialDbService";
+import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
 import { CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
@@ -126,6 +126,9 @@ const gravar = (d: Db, p: NpcPerfil) =>
     )
     .bind(p.id, p.nome, p.handle, p.foto_url, p.estilo, p.escrita, p.humor, p.verbosidade, p.atividade, JSON.stringify(p.gosto_generos), p.ativo ? 1 : 0, p.bio);
 
+/** Ligar ou desligar um NPC muda o que a lista mostra: a agenda do card dos posts dele vai junto. */
+const agendaDoNpc = (d: Db, id: string) => gravarAgendaNpc(d, "n.post_id IN (SELECT post_id FROM social_comentario_npc WHERE npc_id = ?)", id);
+
 /** Cria (sem `id`) ou edita um NPC. Nome e @ só são conferidos quando mudam. */
 export async function salvarNpc(o: unknown): Promise<string> {
   const npc = lerNpc(o);
@@ -139,16 +142,25 @@ export async function salvarNpc(o: unknown): Promise<string> {
     if (motivo) throw new ErroAdminNpc(motivo);
   }
   const id = npc.id || novoId();
-  await gravar(d, { ...npc, id }).run();
+  await executarLote(d, [gravar(d, { ...npc, id }), agendaDoNpc(d, id)]);
   await invalidarElenco();
   return id;
 }
 
 export async function ativarNpc(id: unknown, ativo: unknown): Promise<void> {
   if (typeof id !== "string" || typeof ativo !== "boolean") throw new ErroAdminNpc("Pedido inválido.");
-  const r = await (await banco()).prepare("UPDATE npc_perfil SET ativo = ? WHERE id = ?").bind(ativo ? 1 : 0, id).run();
+  const d = await banco();
+  const [r] = await executarLote(d, [d.prepare("UPDATE npc_perfil SET ativo = ? WHERE id = ?").bind(ativo ? 1 : 0, id), agendaDoNpc(d, id)]);
   if (!(r as { meta?: { changes?: number } }).meta?.changes) throw new ErroAdminNpc("NPC não encontrado.", 404);
   await invalidarElenco();
+}
+
+/** O passo depois de revisar o lote: liga o elenco inteiro de uma vez. */
+export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
+  const d = await banco();
+  const [r] = await executarLote(d, [d.prepare("UPDATE npc_perfil SET ativo = 1 WHERE ativo = 0"), gravarAgendaNpc(d, "1")]);
+  await invalidarElenco();
+  return { ativados: (r as { meta?: { changes?: number } }).meta?.changes ?? 0 };
 }
 
 // ------------------------------------------------------------ lote pela IA (spec §5.1)
@@ -229,7 +241,7 @@ export async function gerarLoteNpcs(rnd: () => number = Math.random): Promise<{ 
         humor: vaga.humor,
         verbosidade: vaga.verbosidade,
         atividade: vaga.atividade,
-        ativo: true,
+        ativo: false, // o admin revisa antes de ir ao ar
       });
       if (recusa("nome", npc.nome, tomados) || recusa("handle", npc.handle, tomados)) {
         rejeitados++;

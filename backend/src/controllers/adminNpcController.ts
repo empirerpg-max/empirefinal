@@ -6,6 +6,7 @@ import { lerConfigNpc } from "../services/socialNpcDb";
 import {
   ErroAdminNpc,
   ativarNpc,
+  ativarTodosNpcs,
   gerarLoteNpcs,
   gravarConfigNpc,
   listarDenuncias,
@@ -51,6 +52,7 @@ export const adminNpcElencoController = rota({
       await ativarNpc(c.id, c.ativo);
       return {};
     }
+    if (c.acao === "ativar-todos") return ativarTodosNpcs();
     if (c.acao === "gerar") return gerarLoteNpcs();
     throw new ErroAdminNpc("Ação desconhecida.");
   },

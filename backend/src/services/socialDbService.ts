@@ -1392,7 +1392,7 @@ async function lerComentariosNpc(postId: string, agoraMs: number): Promise<Comen
   const elenco = new Map((await elencoEmCache()).map((p) => [p.id, p]));
   return r.results.flatMap((c) => {
     const p = elenco.get(c.npc_id);
-    if (!p) return [];
+    if (!p?.ativo) return []; // NPC desativado pelo admin some da lista (e da agenda do card)
     return [
       {
         id: c.id,

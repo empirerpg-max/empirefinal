@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -162,10 +162,19 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   const [quantos, setQuantos] = useState(POR_PAGINA);
   const [menuDe, setMenuDe] = useState<NpcPerfil | null>(null);
   const [confirmaLote, setConfirmaLote] = useState(false);
+  const [confirmaAtivar, setConfirmaAtivar] = useState(false);
   const recarregar = () => qc.invalidateQueries({ queryKey: ["admin-npc", "elenco"] });
   const erro = (e: Error) => toast.error(e.message);
 
   const ativar = useMutation({ mutationFn: (n: NpcPerfil) => api.npcAtivar(n.id, !n.ativo), onSuccess: recarregar, onError: erro });
+  const ativarTodos = useMutation({
+    mutationFn: () => api.npcAtivarTodos(),
+    onSuccess: (r) => {
+      toast.success(`${r.ativados} NPCs ativados.`);
+      void recarregar();
+    },
+    onError: erro,
+  });
   const gerar = useMutation({
     mutationFn: () => api.npcGerarLote(),
     onSuccess: (r) => {
@@ -177,6 +186,7 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
 
   const todos = q.data ?? [];
   const alvo = busca.trim().toLowerCase();
+  const inativos = todos.filter((n) => !n.ativo).length;
   const lista = todos.filter(
     (n) => (filtro === "todos" || n.ativo === (filtro === "ativos")) && (!alvo || `${n.nome} ${n.handle}`.toLowerCase().includes(alvo)),
   );
@@ -198,6 +208,12 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
           <Plus className="size-4 shrink-0" />
           <span className="truncate">Novo NPC</span>
         </button>
+        {inativos > 0 && (
+          <button type="button" disabled={ativarTodos.isPending} onClick={() => setConfirmaAtivar(true)} className={cn(BOTAO, "bg-superficie-2")}>
+            {ativarTodos.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Power className="size-4 shrink-0" />}
+            <span className="truncate">Ativar todos</span>
+          </button>
+        )}
       </div>
       <Estado q={q}>
         <p className="mt-3 text-xs text-texto-secundario">
@@ -250,6 +266,12 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
         titulo="Gerar 25 NPCs? Usa 1 chamada de IA de hoje."
         acoes={[{ id: "gerar", rotulo: "Gerar", icone: Sparkles, aoEscolher: () => gerar.mutate() }]}
         aoFechar={() => setConfirmaLote(false)}
+      />
+      <ActionSheet
+        aberto={confirmaAtivar}
+        titulo={`Ativar os ${inativos} NPCs inativos? Eles passam a comentar nos posts.`}
+        acoes={[{ id: "ativar-todos", rotulo: "Ativar todos", icone: Power, aoEscolher: () => ativarTodos.mutate() }]}
+        aoFechar={() => setConfirmaAtivar(false)}
       />
     </section>
   );
@@ -402,6 +424,20 @@ function AbaFila() {
 function AbaDenuncias({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   const q = useQuery({ queryKey: ["admin-npc", "denuncias"], queryFn: async () => (await api.npcDenuncias()).denuncias, ...opcoesConsulta("aoVivo") });
   const elenco = useElenco();
+  const { jogador } = useJogador();
+  const qc = useQueryClient();
+  const [menuDe, setMenuDe] = useState<{ id: string; nome: string } | null>(null);
+  const ocultar = useMutation({
+    mutationFn: async (id: string) => {
+      const r = await api.ocultarComentarioNpc(id, String(jogador?.id ?? ""));
+      if (!(r as { ok?: boolean }).ok) throw new Error("Não deu para ocultar. Tente de novo.");
+    },
+    onSuccess: () => {
+      toast.success("Comentário ocultado.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "denuncias"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   return (
     <section className="mt-3">
       <Estado q={q}>
@@ -411,13 +447,25 @@ function AbaDenuncias({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
             const npc = elenco.data?.find((n) => n.id === c.npcId);
             return (
               <li key={c.id} className="min-w-0 rounded-2xl bg-superficie-1 p-3">
-                <p className="break-words text-sm font-bold">
-                  {c.nome}{" "}
-                  <span className="text-xs text-texto-secundario">
-                    {c.denuncias === 1 ? "1 denúncia" : `${c.denuncias} denúncias`}
-                    {c.oculto ? " · oculto" : ""}
-                  </span>
-                </p>
+                <div className="flex min-w-0 items-start gap-2">
+                  <p className="min-w-0 flex-1 break-words text-sm font-bold">
+                    {c.nome}{" "}
+                    <span className="text-xs text-texto-secundario">
+                      {c.denuncias === 1 ? "1 denúncia" : `${c.denuncias} denúncias`}
+                      {c.oculto ? " · oculto" : ""}
+                    </span>
+                  </p>
+                  {!c.oculto && (
+                    <button
+                      type="button"
+                      aria-label={`Opções da denúncia de ${c.nome}`}
+                      onClick={() => setMenuDe(c)}
+                      className="grid size-11 shrink-0 place-items-center rounded-full bg-superficie-2 px-1"
+                    >
+                      <MoreHorizontal className="size-5 shrink-0" />
+                    </button>
+                  )}
+                </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.texto}</p>
                 {npc && (
                   <button type="button" onClick={() => aoEditar(npc)} className={cn(BOTAO, "mt-2 bg-superficie-2")}>
@@ -430,6 +478,12 @@ function AbaDenuncias({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
           })}
         </ul>
       </Estado>
+      <ActionSheet
+        aberto={!!menuDe}
+        titulo={menuDe ? `Comentário de ${menuDe.nome}` : undefined}
+        acoes={menuDe ? [{ id: "ocultar", rotulo: "Ocultar", icone: EyeOff, destrutiva: true, aoEscolher: () => ocultar.mutate(menuDe.id) }] : []}
+        aoFechar={() => setMenuDe(null)}
+      />
     </section>
   );
 }

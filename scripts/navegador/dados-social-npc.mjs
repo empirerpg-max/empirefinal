@@ -20,7 +20,7 @@ const NPC_ADMIN = { id: 'n1', nome: NPC_NOME, handle: '@biadopop', foto_url: '',
 const DADOS_ADMIN_NPC = {
   '/api/admin/npc/elenco': { ok: true, npcs: [NPC_ADMIN, { ...NPC_ADMIN, id: 'n2', nome: 'Caio Ferreira de Albuquerque Neto', handle: '@caio.ferreira.albuquerque', ativo: false }] },
   '/api/admin/npc/fila': { ok: true, contagem: { pendente: 2, falhou: 1, feito: 30 }, chamadasHoje: 12, chamadasDiaMax: 200, itens: [{ id: 'post:1766400000000-abcdef', tipo: 'post', ref: '1766400000000-abcdef', status: 'falhou', tentativas: 3, criado_em_ms: AGORA - 3_600_000 }, { id: 'treplica:b1:n1', tipo: 'treplica', ref: 'b1:npc:1|c2', status: 'pendente', tentativas: 0, criado_em_ms: AGORA - 60_000 }] },
-  '/api/admin/npc/denuncias': { ok: true, denuncias: [{ id: 'b1:npc:1', npcId: 'n1', nome: NPC_NOME, texto: 'não gostei nada desse clipe', denuncias: 3, oculto: true }] },
+  '/api/admin/npc/denuncias': { ok: true, denuncias: [{ id: 'b1:npc:1', npcId: 'n1', nome: NPC_NOME, texto: 'não gostei nada desse clipe', denuncias: 3, oculto: false }] },
   '/api/admin/npc/config': { ok: true, config: { ligado: true, curvaTaxaCurtidas: [[100, 0.12], [1000000, 0.015]], chamadasDiaMax: 200, postsPorRodada: 5, probTreplica: 0.35, modelo: 'gemini-flash-lite-latest' } },
 };
 
