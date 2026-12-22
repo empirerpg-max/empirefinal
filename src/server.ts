@@ -388,6 +388,16 @@ export default {
       );
       return;
     }
+    // Comentários de NPC do Social (D1 ia_fila): fila vazia custa 1 consulta por índice. Nunca lança.
+    ctx.waitUntil(
+      (async () => {
+        const { processarFilaNpc } = await import("../backend/src/services/socialNpcJob");
+        const r = await processarFilaNpc(Date.now());
+        if (r.feitos || r.falhas || r.expirados) {
+          console.log(`[scheduled] Comentários de NPC: ${r.feitos} post(s), ${r.falhas} falha(s), ${r.expirados} expirado(s).`);
+        }
+      })().catch((err) => console.error("[scheduled] Erro na fila de comentários de NPC:", err)),
+    );
     const { processarParticipacaoTV, limparPresencaTVDiaria } = await import("../backend/src/controllers/tvController");
     const { limparUsoDiaria } = await import("../backend/src/controllers/usoController");
     const {

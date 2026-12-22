@@ -1,0 +1,350 @@
+import { test, expect, beforeEach, afterAll } from "bun:test";
+// Parte B (comentários de NPC), Task 7: elenco, relações, fila no D1 e o job do cron.
+// A IA é injetada (sem mock.module). Uso: bun test scripts/social-npc-fila.test.ts
+import { instalarFakeD1 } from "./helpers/fakeD1";
+import * as S from "../backend/src/services/socialDbService";
+import * as N from "../backend/src/services/socialNpcDb";
+import { processarFilaNpc } from "../backend/src/services/socialNpcJob";
+import { garantirTabelas } from "../backend/src/services/porteiroD1";
+import { PALAVRAS_PROIBIDAS } from "../src/lib/social/npc/geracao";
+import { metaEngajamento, taxaDeCurtidas, CONFIG_NPC_PADRAO } from "../src/lib/social/npc/engajamento";
+
+const g = globalThis as Record<string, unknown>;
+const antes = { kv: g.__FLAGS_KV__, db: g.__CATALOGO_DB__ };
+afterAll(() => {
+  g.__FLAGS_KV__ = antes.kv;
+  g.__CATALOGO_DB__ = antes.db;
+});
+
+const H = 3_600_000;
+const AGORA = Date.UTC(2026, 11, 22, 15, 0, 0);
+let sqlite: ReturnType<typeof instalarFakeD1>;
+let kv: Map<string, string>;
+let prompts: string[];
+let reservas: number;
+let estado: "ok" | "folga-baixa" | "esgotado";
+let resposta: (prompt: string, chamada: number) => string;
+
+/** Uma linha válida e diferente para cada NPC numerado no prompt. */
+const respostaBoa = (prompt: string, nota = 9) => {
+  const ns = [...prompt.matchAll(/^(\d+)\|[FNH]\d\|/gm)].map((m) => Number(m[1]));
+  return [`NOTA ${nota} POLEMICO n`, ...ns.map((n) => `${n}|-|comentário ${"abcdefghij"[n % 10]}${"klmnopqrst"[Math.floor(n / 10) % 10]} legal`)].join("\n");
+};
+
+const deps = {
+  gerarTexto: async (prompt: string) => {
+    prompts.push(prompt);
+    return { texto: resposta(prompt, prompts.length), fonte: "gemini" as const };
+  },
+  reservarChamada: async () => {
+    if (estado !== "esgotado") reservas++;
+    return estado;
+  },
+  estadoDoOrcamento: async () => estado,
+  rnd: () => 0.5,
+};
+const rodar = (agora = AGORA, outros: Partial<typeof deps> = {}) => processarFilaNpc(agora, { ...deps, ...outros });
+
+const um = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => sqlite.query(sql).get(...(v as never[])) as T | null;
+const todos = <T = Record<string, unknown>>(sql: string, ...v: unknown[]) => sqlite.query(sql).all(...(v as never[])) as T[];
+const fila = (postId: string) => um<{ status: string; tentativas: number }>("SELECT status, tentativas FROM ia_fila WHERE ref = ?", postId);
+const comentarios = (postId: string) =>
+  todos<{ id: string; npc_id: string; texto: string; resp_a: string | null; libera_em_ms: number; curtidas_npc_total: number }>(
+    "SELECT * FROM social_comentario_npc WHERE post_id = ? ORDER BY libera_em_ms, id",
+    postId,
+  );
+const npcPost = (postId: string) => um("SELECT * FROM social_npc_post WHERE post_id = ?", postId);
+
+function criarNpcs(qtd: number, ativo = 1) {
+  for (let i = 1; i <= qtd; i++)
+    sqlite
+      .query(
+        `INSERT INTO npc_perfil (id, nome, handle, foto_url, estilo, escrita, humor, verbosidade, atividade, gosto_generos, ativo, bio)
+         VALUES (?, ?, ?, '', 'direto', 3, 'leve', 2, 1, '["POP"]', ?, '')`,
+      )
+      .run(`npc-${i}`, `Nome ${i}`, `@n${i}`, ativo);
+}
+
+async function criarPost(id: string, extra: { agoraMs?: number; artista?: string; autor?: string; modo?: "fa" | "fa_hater"; texto?: string } = {}) {
+  const artista = extra.artista ?? "Nova Valente";
+  sqlite
+    .query("INSERT INTO social_post (id, tipo, autor, autor_norm, texto, data, linha) VALUES (?, 'Twitter', ?, ?, ?, '', ?)")
+    .run(id, extra.autor ?? artista, (extra.autor ?? artista).toLowerCase(), extra.texto ?? "single novo saiu", Math.floor(Math.random() * 1e9));
+  await N.registrarNpcDoPost({ postId: id, modo: extra.modo ?? "fa_hater", artista, rede: "Twitter", agoraMs: extra.agoraMs ?? AGORA - H }, () => 0.5);
+}
+
+beforeEach(async () => {
+  sqlite = instalarFakeD1();
+  S._zerarCacheSocialParaTeste();
+  kv = new Map([["ia-social-config", JSON.stringify({ ligado: true })]]);
+  g.__FLAGS_KV__ = {
+    get: async (k: string) => kv.get(k) ?? null,
+    put: async (k: string, v: string) => void kv.set(k, v),
+    delete: async (k: string) => void kv.delete(k),
+  };
+  prompts = [];
+  reservas = 0;
+  estado = "ok";
+  resposta = (p) => respostaBoa(p);
+  await S.garantirTabelasSocial();
+  await garantirTabelas(g.__CATALOGO_DB__ as never); // fila_backup_planilha (usada ao excluir o post)
+  sqlite
+    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .run("Nova Valente", "nova valente", "77", 2);
+  sqlite
+    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .run("Pitchfork", "pitchfork", "Todos", 3);
+  sqlite
+    .query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, 'Twitter', ?, 'twitter', ?, ?)")
+    .run("Rival Zed", "rival zed", "88", 4);
+  sqlite.query("INSERT INTO social_contador (artista, rede, curtidas) VALUES ('nova valente', 'twitter', 100)").run();
+});
+
+test("registrar o post enfileira um item e excluir leva fila, meta e comentários; cron não recria", async () => {
+  criarNpcs(40);
+  await criarPost("p-1");
+  expect(um("SELECT * FROM ia_fila")).toMatchObject({ tipo: "post", ref: "p-1", status: "pendente", tentativas: 0, criado_em_ms: AGORA - H });
+  await N.registrarNpcDoPost({ postId: "p-1", modo: "fa", artista: "Nova Valente", rede: "Twitter", agoraMs: AGORA }, () => 0.5);
+  expect(todos("SELECT * FROM ia_fila")).toHaveLength(1);
+  await rodar();
+  expect(comentarios("p-1").length).toBeGreaterThan(0);
+  await S.excluirPostNoD1("p-1");
+  expect(comentarios("p-1")).toEqual([]);
+  expect(npcPost("p-1")).toBeNull();
+  expect(fila("p-1")).toBeNull();
+  expect(await rodar()).toEqual({ feitos: 0, falhas: 0, expirados: 0 });
+  expect(comentarios("p-1")).toEqual([]);
+});
+
+test("post apagado durante a chamada da IA não grava nada", async () => {
+  criarNpcs(40);
+  await criarPost("p-1");
+  await rodar(AGORA, {
+    gerarTexto: async (p: string) => {
+      await S.excluirPostNoD1("p-1", 1);
+      return { texto: respostaBoa(p), fonte: "gemini" as const };
+    },
+  });
+  expect(comentarios("p-1")).toEqual([]);
+  expect(todos("SELECT * FROM npc_relacao")).toEqual([]);
+  expect(npcPost("p-1")).toBeNull();
+});
+
+test("post que sumiu de social_post com a fila pendente: limpa tudo sem chamar a IA", async () => {
+  criarNpcs(10);
+  await criarPost("p-1");
+  sqlite.query("DELETE FROM social_post").run();
+  await rodar();
+  expect(prompts).toEqual([]);
+  expect(fila("p-1")).toBeNull();
+  expect(npcPost("p-1")).toBeNull();
+});
+
+test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marca feito, contador e prestígio intactos", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  const geradoEm = npcPost("p-1")!.gerado_em_ms;
+  const contadores = JSON.stringify(todos("SELECT * FROM social_contador"));
+  const seguidores = (await S.lerPerfilDoD1("Nova Valente", "Twitter"))!.contagens.seguidores;
+  expect(await rodar()).toEqual({ feitos: 1, falhas: 0, expirados: 0 });
+  const meta = metaEngajamento({ seguidores, taxa: taxaDeCurtidas(seguidores, CONFIG_NPC_PADRAO.curvaTaxaCurtidas), impacto: 9, sorte: 1, razaoComentarios: 16.5 });
+  expect(npcPost("p-1")).toMatchObject({ impacto: 9, curtidas_total: meta.curtidas, comentarios_total: meta.comentarios, gerado_em_ms: geradoEm });
+  const c = comentarios("p-1");
+  expect(c.length).toBeGreaterThan(0);
+  expect(c.length).toBeLessThanOrEqual(meta.comentarios);
+  for (const x of c) {
+    expect(x.libera_em_ms).toBeGreaterThanOrEqual(AGORA + 2 * 60_000);
+    expect(x.curtidas_npc_total).toBeGreaterThanOrEqual(0);
+  }
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+  expect(JSON.stringify(todos("SELECT * FROM social_contador"))).toBe(contadores);
+  expect(todos("SELECT * FROM social_comentario")).toEqual([]);
+  expect(todos("SELECT * FROM fila_backup_planilha")).toEqual([]);
+  // relação só de quem foi sorteado, um por NPC
+  const rel = todos<{ npc_id: string; artista: string }>("SELECT * FROM npc_relacao");
+  expect(rel.length).toBeGreaterThan(0);
+  expect(rel.length).toBeLessThan(60);
+  expect(new Set(c.map((x) => x.npc_id))).toEqual(new Set(rel.map((r) => r.npc_id)));
+  expect(rel.every((r) => r.artista === "Nova Valente")).toBe(true);
+  // prompt: artista no texto, sem dado de jogador
+  expect(prompts[0]).toContain("single novo saiu");
+  expect(prompts[0]).not.toContain("77");
+});
+
+test("resp_a vira o id do comentário respondido e o mesmo NPC não passa de 2 comentários", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  resposta = () => "NOTA 8 POLEMICO n\n1|-|primeiro aqui\n2|1|respondendo você\n1|-|outra coisa\n1|-|terceira do mesmo";
+  await rodar();
+  const c = comentarios("p-1");
+  expect(c.map((x) => x.texto).sort()).toEqual(["outra coisa", "primeiro aqui", "respondendo você"]);
+  const primeiro = c.find((x) => x.texto === "primeiro aqui")!;
+  const resp = c.find((x) => x.texto === "respondendo você")!;
+  expect(resp.resp_a).toBe(primeiro.id);
+  expect(resp.libera_em_ms).toBeGreaterThanOrEqual(primeiro.libera_em_ms);
+});
+
+test("filtra palavra proibida e nome de outro perfil; o artista do post pode ser citado", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  resposta = () => `NOTA 8 POLEMICO n\n1|-|Nova Valente arrasou\n2|-|melhor que Rival Zed\n3|-|que ${PALAVRAS_PROIBIDAS[0]}\n4|-|amei demais\n5|-|Pitchfork falou bem`;
+  await rodar();
+  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["Nova Valente arrasou", "Pitchfork falou bem", "amei demais"]);
+});
+
+test("modo fã não sorteia hater já existente", async () => {
+  criarNpcs(6);
+  for (let i = 1; i <= 5; i++) sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', 'hater', 2, '', 0)").run(`npc-${i}`);
+  await criarPost("p-1", { modo: "fa" });
+  await rodar();
+  expect(new Set(comentarios("p-1").map((x) => x.npc_id))).toEqual(new Set(["npc-6"]));
+});
+
+test("dois processamentos simultâneos do mesmo item gravam uma vez só", async () => {
+  criarNpcs(40);
+  await criarPost("p-1");
+  const [a, b] = await Promise.all([rodar(), rodar()]);
+  expect(a.feitos + b.feitos).toBe(1);
+  expect(prompts).toHaveLength(1);
+  const c = comentarios("p-1");
+  expect(c.length).toBeLessThanOrEqual(Number(npcPost("p-1")!.comentarios_total));
+  expect(new Set(c.map((x) => x.id)).size).toBe(c.length);
+});
+
+test("erro da IA: tentativas+1; na 3ª, falhou", async () => {
+  criarNpcs(10);
+  await criarPost("p-1");
+  const quebrada = { gerarTexto: async () => Promise.reject(new Error("IA indisponível")) };
+  const erro = console.error;
+  console.error = () => {};
+  try {
+    for (const [tentativas, status] of [[1, "pendente"], [2, "pendente"], [3, "falhou"]] as const) {
+      expect(await rodar(AGORA, quebrada)).toEqual({ feitos: 0, falhas: 1, expirados: 0 });
+      expect(fila("p-1")).toEqual({ status, tentativas });
+    }
+    expect(await rodar(AGORA, quebrada)).toEqual({ feitos: 0, falhas: 0, expirados: 0 });
+  } finally {
+    console.error = erro;
+  }
+  expect(comentarios("p-1")).toEqual([]);
+});
+
+test("item com mais de 24 h vira expirado sem chamar a IA", async () => {
+  criarNpcs(10);
+  await criarPost("p-1", { agoraMs: AGORA - 25 * H });
+  expect(await rodar()).toEqual({ feitos: 0, falhas: 0, expirados: 1 });
+  expect(fila("p-1")).toMatchObject({ status: "expirado" });
+  expect(prompts).toEqual([]);
+});
+
+test("sem NPC ativo: fica pendente, sem chamar nem contar", async () => {
+  criarNpcs(3, 0);
+  await criarPost("p-1");
+  await rodar();
+  expect(fila("p-1")).toEqual({ status: "pendente", tentativas: 0 });
+  expect(prompts).toEqual([]);
+  expect(reservas).toBe(0);
+});
+
+test("esgotado: nada é chamado; folga-baixa: só posts das últimas 6 h, o mais novo primeiro", async () => {
+  criarNpcs(60);
+  await criarPost("velho", { agoraMs: AGORA - 7 * H, texto: "texto velho" });
+  await criarPost("meio", { agoraMs: AGORA - 5 * H, texto: "texto meio" });
+  await criarPost("novo", { agoraMs: AGORA - H, texto: "texto novo" });
+  estado = "esgotado";
+  expect(await rodar()).toEqual({ feitos: 0, falhas: 0, expirados: 0 });
+  expect(prompts).toEqual([]);
+  expect(fila("novo")).toEqual({ status: "pendente", tentativas: 0 });
+  estado = "folga-baixa";
+  expect((await rodar()).feitos).toBe(2);
+  expect(prompts.map((p) => /texto (velho|meio|novo)/.exec(p)![1])).toEqual(["novo", "meio"]);
+  expect(fila("velho")).toEqual({ status: "pendente", tentativas: 0 });
+});
+
+test("orçamento que acaba entre a olhada e a reserva: item volta a pendente sem tentativa", async () => {
+  criarNpcs(10);
+  await criarPost("p-1");
+  await rodar(AGORA, { reservarChamada: async () => "esgotado" as const });
+  expect(fila("p-1")).toEqual({ status: "pendente", tentativas: 0 });
+  expect(prompts).toEqual([]);
+});
+
+test("respeita postsPorRodada, do mais antigo para o mais novo", async () => {
+  criarNpcs(20);
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, postsPorRodada: 1 }));
+  await criarPost("b", { agoraMs: AGORA - H });
+  await criarPost("a", { agoraMs: AGORA - 2 * H });
+  expect((await rodar()).feitos).toBe(1);
+  expect(fila("a")).toMatchObject({ status: "feito" });
+  expect(fila("b")).toMatchObject({ status: "pendente" });
+});
+
+test("config desligada não processa (mas expira)", async () => {
+  criarNpcs(10);
+  await criarPost("p-1");
+  kv.set("ia-social-config", JSON.stringify({ ligado: false }));
+  await rodar();
+  expect(prompts).toEqual([]);
+  expect(fila("p-1")).toMatchObject({ status: "pendente" });
+});
+
+test("mais de 40% descartado refaz uma vez e fica com o melhor", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  const p = PALAVRAS_PROIBIDAS[0];
+  resposta = (_, n) => (n === 1 ? `NOTA 8 POLEMICO n\n1|-|bom demais\n2|-|${p}\n3|-|${p} mesmo` : "NOTA 8 POLEMICO n\n1|-|segunda um\n2|-|outra ideia");
+  await rodar();
+  expect(prompts).toHaveLength(2);
+  expect(reservas).toBe(2);
+  expect(comentarios("p-1").map((x) => x.texto).sort()).toEqual(["outra ideia", "segunda um"]);
+});
+
+test("refação que falha não perde o que passou na primeira", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  const p = PALAVRAS_PROIBIDAS[0];
+  await rodar(AGORA, {
+    gerarTexto: async (prompt: string) => {
+      prompts.push(prompt);
+      if (prompts.length > 1) throw new Error("caiu");
+      return { texto: `NOTA 8 POLEMICO n\n1|-|bom demais\n2|-|${p}`, fonte: "gemini" as const };
+    },
+  });
+  expect(comentarios("p-1").map((x) => x.texto)).toEqual(["bom demais"]);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+});
+
+test("resposta sem nenhuma linha aproveitável conta como tentativa", async () => {
+  criarNpcs(20);
+  await criarPost("p-1");
+  resposta = () => "desculpe, não posso";
+  const erro = console.error;
+  console.error = () => {};
+  try {
+    expect((await rodar()).falhas).toBe(1);
+  } finally {
+    console.error = erro;
+  }
+  expect(prompts).toHaveLength(2);
+  expect(fila("p-1")).toEqual({ status: "pendente", tentativas: 1 });
+  expect(npcPost("p-1")).toMatchObject({ impacto: 5 });
+});
+
+test("sem seguidores não há o que pedir: feito sem chamar a IA", async () => {
+  criarNpcs(10);
+  await criarPost("p-1", { artista: "Ninguém" });
+  await rodar();
+  expect(prompts).toEqual([]);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+});
+
+test("elencoEmCache guarda no KV; elenco vazio não é guardado", async () => {
+  expect(await N.elencoEmCache()).toEqual([]);
+  expect(kv.has("npc-elenco")).toBe(false);
+  criarNpcs(2);
+  const a = await N.elencoEmCache();
+  expect(a).toHaveLength(2);
+  expect(a[0]).toMatchObject({ gosto_generos: ["POP"], ativo: true, escrita: 3 });
+  sqlite.query("DELETE FROM npc_perfil").run();
+  expect(await N.elencoEmCache()).toEqual(a);
+});

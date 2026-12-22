@@ -70,6 +70,54 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     impacto INTEGER NOT NULL DEFAULT 5,
     gerado_em_ms INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID`,
+  // Parte B: elenco, relações, fila da IA e comentários de NPC (nunca entram em contador/analytics/fila de cópia).
+  `CREATE TABLE IF NOT EXISTS npc_perfil (
+    id TEXT PRIMARY KEY,
+    nome TEXT NOT NULL DEFAULT '',
+    handle TEXT NOT NULL DEFAULT '',
+    foto_url TEXT NOT NULL DEFAULT '',
+    estilo TEXT NOT NULL DEFAULT '',
+    escrita INTEGER NOT NULL DEFAULT 3,
+    humor TEXT NOT NULL DEFAULT '',
+    verbosidade INTEGER NOT NULL DEFAULT 2,
+    atividade REAL NOT NULL DEFAULT 1,
+    gosto_generos TEXT NOT NULL DEFAULT '[]',
+    ativo INTEGER NOT NULL DEFAULT 1,
+    bio TEXT NOT NULL DEFAULT ''
+  ) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS npc_relacao (
+    npc_id TEXT NOT NULL,
+    artista TEXT NOT NULL,
+    lado TEXT NOT NULL,
+    intensidade INTEGER NOT NULL DEFAULT 1,
+    gancho TEXT NOT NULL DEFAULT '',
+    atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (npc_id, artista)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista)`,
+  `CREATE TABLE IF NOT EXISTS ia_fila (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),
+    ref TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendente',
+    tentativas INTEGER NOT NULL DEFAULT 0,
+    criado_em_ms INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_ia_fila_status ON ia_fila(status, criado_em_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_ia_fila_ref ON ia_fila(ref)`,
+  `CREATE TABLE IF NOT EXISTS social_comentario_npc (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    npc_id TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    resp_a TEXT,
+    libera_em_ms INTEGER NOT NULL,
+    curtidas_npc_total INTEGER NOT NULL DEFAULT 0,
+    oculto INTEGER NOT NULL DEFAULT 0,
+    denuncias INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_npc_post_artista ON social_npc_post(artista, gerado_em_ms DESC)`,
   // Escrita (Task 5): "próxima linha" = MAX(linha)+1 e a guarda contra duas gravações na mesma linha.
   `CREATE INDEX IF NOT EXISTS idx_social_post_linha ON social_post(linha)`,
   // Story vencido (cron): índice PARCIAL, só tem os stories; a busca não varre a tabela de posts.
@@ -1682,6 +1730,8 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   await executarLote(d, [
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
     itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "clear", `A${linha}:M${linha}`, undefined),
   ]);
 }

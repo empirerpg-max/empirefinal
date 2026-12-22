@@ -38,6 +38,13 @@ const MAX_COMENTARIOS = 100;
 const MAX_CARACTERES = 280;
 const MAX_LINHAS_POR_NPC = 2;
 
+/** Termos que nunca são gravados (ofensa, ódio, sexualização); casam como palavra inteira, sem acento. */
+export const PALAVRAS_PROIBIDAS = [
+  "viado", "bicha", "traveco", "sapatão", "macaco", "crioulo", "retardado", "mongol", "aleijado", "vadia",
+  "vagabunda", "piranha", "puta", "arrombado", "filho da puta", "buceta", "piroca", "punheta", "boquete",
+  "estupro", "nazista", "se mata",
+];
+
 const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 /** Primeira relação NPC x artista: pesa só o gosto do NPC pelos gêneros do artista. */

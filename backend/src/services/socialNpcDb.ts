@@ -11,6 +11,7 @@ import {
   type ConfigNpc,
   type ModoNpc,
 } from "../../../src/lib/social/npc/engajamento";
+import type { NpcPerfil } from "../../../src/lib/social/npc/geracao";
 
 const CHAVE_CONFIG = "ia-social-config";
 
@@ -79,12 +80,55 @@ export async function registrarNpcDoPost(
   });
   const d = getCatalogoDb();
   if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
-  await d
-    .prepare(
-      `INSERT INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, comentarios_total, impacto, gerado_em_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(post_id) DO NOTHING`,
-    )
-    .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, meta.comentarios, impacto, a.agoraMs)
-    .run();
+  // A meta e o pedido de comentários (fila da IA) entram juntos.
+  await d.batch([
+    d
+      .prepare(
+        `INSERT INTO social_npc_post (post_id, modo, artista, rede, curtidas_total, comentarios_total, impacto, gerado_em_ms)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(post_id) DO NOTHING`,
+      )
+      .bind(a.postId, a.modo, a.artista, a.rede, meta.curtidas, meta.comentarios, impacto, a.agoraMs),
+    d
+      .prepare("INSERT INTO ia_fila (id, tipo, ref, criado_em_ms) VALUES (?, 'post', ?, ?) ON CONFLICT(id) DO NOTHING")
+      .bind(`post:${a.postId}`, a.postId, a.agoraMs),
+  ]);
+}
+
+/** Chave KV do elenco inteiro (muda raramente); quem editar um NPC apaga a chave. */
+export const CHAVE_ELENCO = "npc-elenco";
+const VALIDADE_ELENCO_S = 86_400;
+
+type LinhaNpcPerfil = Omit<NpcPerfil, "gosto_generos" | "ativo"> & { gosto_generos: string; ativo: number };
+
+function generos(json: string): string[] {
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.filter((g): g is string => typeof g === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Elenco de NPCs: do KV; sem ele, do D1 (e guarda no KV). Elenco vazio não é guardado. */
+export async function elencoEmCache(): Promise<NpcPerfil[]> {
+  const cache = (globalThis as Record<string, unknown>).__FLAGS_KV__ as
+    | (KvLike & { put?(k: string, v: string, o?: { expirationTtl?: number }): Promise<void> })
+    | undefined;
+  try {
+    const cru = await cache?.get(CHAVE_ELENCO);
+    const lista = cru ? JSON.parse(cru) : null;
+    if (Array.isArray(lista) && lista.length) return lista as NpcPerfil[];
+  } catch {
+    // cache ilegível: lê do banco
+  }
+  await garantirTabelasSocial();
+  const d = getCatalogoDb();
+  if (!d) throw new Error("Banco do catálogo (D1) indisponível.");
+  const r = await d
+    .prepare("SELECT id, nome, handle, foto_url, estilo, escrita, humor, verbosidade, atividade, gosto_generos, ativo, bio FROM npc_perfil")
+    .all<LinhaNpcPerfil>();
+  const elenco = (r.results ?? []).map((p) => ({ ...p, gosto_generos: generos(p.gosto_generos), ativo: p.ativo === 1 }));
+  if (elenco.length) await cache?.put?.(CHAVE_ELENCO, JSON.stringify(elenco), { expirationTtl: VALIDADE_ELENCO_S }).catch(() => {});
+  return elenco;
 }

@@ -91,6 +91,24 @@ export async function gerarTexto(
   throw new SemCota(`gemini: ${gemini.motivo}; workers-ai: ${reserva.motivo}`);
 }
 
+function situacao(usadas: number, teto: number): "ok" | "folga-baixa" | "esgotado" {
+  if (usadas >= teto) return "esgotado";
+  return usadas >= teto * 0.9 ? "folga-baixa" : "ok";
+}
+const chaveDoDia = (hojeUtc: string) => `ia-social-chamadas:${hojeUtc}`;
+
+/** Como está o orçamento do dia, sem contar chamada: o cron olha antes de escolher o que processar. */
+export async function estadoDoOrcamento(hojeUtc: string): Promise<"ok" | "folga-baixa" | "esgotado"> {
+  const kv = global_().__FLAGS_KV__ as KvLike | undefined;
+  if (!kv) return "esgotado";
+  const { chamadasDiaMax } = await lerConfigNpc();
+  try {
+    return situacao(Number(await kv.get(chaveDoDia(hojeUtc))) || 0, chamadasDiaMax);
+  } catch {
+    return "esgotado";
+  }
+}
+
 /**
  * Conta uma chamada de IA no dia (chave KV `ia-social-chamadas:<AAAA-MM-DD>`). "folga-baixa" a partir de
  * 90% de `chamadasDiaMax`; no teto, "esgotado" sem contar. Sem como contar (KV fora), também "esgotado":
@@ -100,12 +118,12 @@ export async function reservarChamada(hojeUtc: string): Promise<"ok" | "folga-ba
   const kv = global_().__FLAGS_KV__ as KvLike | undefined;
   if (!kv) return "esgotado";
   const { chamadasDiaMax } = await lerConfigNpc();
-  const chave = `ia-social-chamadas:${hojeUtc}`;
+  const chave = chaveDoDia(hojeUtc);
   try {
     const usadas = Number(await kv.get(chave)) || 0;
-    if (usadas >= chamadasDiaMax) return "esgotado";
-    await kv.put(chave, String(usadas + 1), { expirationTtl: VALIDADE_CONTADOR_S });
-    return usadas >= chamadasDiaMax * 0.9 ? "folga-baixa" : "ok";
+    const estado = situacao(usadas, chamadasDiaMax);
+    if (estado !== "esgotado") await kv.put(chave, String(usadas + 1), { expirationTtl: VALIDADE_CONTADOR_S });
+    return estado;
   } catch {
     return "esgotado";
   }

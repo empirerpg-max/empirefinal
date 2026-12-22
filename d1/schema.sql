@@ -239,6 +239,53 @@ CREATE TABLE IF NOT EXISTS social_npc_post (
   impacto INTEGER NOT NULL DEFAULT 5,
   gerado_em_ms INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS npc_perfil (
+  id TEXT PRIMARY KEY,
+  nome TEXT NOT NULL DEFAULT '',
+  handle TEXT NOT NULL DEFAULT '',
+  foto_url TEXT NOT NULL DEFAULT '',
+  estilo TEXT NOT NULL DEFAULT '',
+  escrita INTEGER NOT NULL DEFAULT 3,
+  humor TEXT NOT NULL DEFAULT '',
+  verbosidade INTEGER NOT NULL DEFAULT 2,
+  atividade REAL NOT NULL DEFAULT 1,
+  gosto_generos TEXT NOT NULL DEFAULT '[]',
+  ativo INTEGER NOT NULL DEFAULT 1,
+  bio TEXT NOT NULL DEFAULT ''
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS npc_relacao (
+  npc_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  lado TEXT NOT NULL,
+  intensidade INTEGER NOT NULL DEFAULT 1,
+  gancho TEXT NOT NULL DEFAULT '',
+  atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (npc_id, artista)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista);
+CREATE TABLE IF NOT EXISTS ia_fila (
+  id TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),
+  ref TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pendente',
+  tentativas INTEGER NOT NULL DEFAULT 0,
+  criado_em_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ia_fila_status ON ia_fila(status, criado_em_ms);
+CREATE INDEX IF NOT EXISTS idx_ia_fila_ref ON ia_fila(ref);
+CREATE TABLE IF NOT EXISTS social_comentario_npc (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  npc_id TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  resp_a TEXT,
+  libera_em_ms INTEGER NOT NULL,
+  curtidas_npc_total INTEGER NOT NULL DEFAULT 0,
+  oculto INTEGER NOT NULL DEFAULT 0,
+  denuncias INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms);
+CREATE INDEX IF NOT EXISTS idx_social_npc_post_artista ON social_npc_post(artista, gerado_em_ms DESC);
 CREATE TABLE IF NOT EXISTS social_perfil (
   artista TEXT NOT NULL,
   rede TEXT NOT NULL,
