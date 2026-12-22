@@ -419,6 +419,30 @@ export function ehRepeticao(texto: string, anteriores: string[]): boolean {
   return false;
 }
 
+/** Frases de exemplo do estilo do NPC: o que vem entre aspas simples ou duplas, com 2+ palavras. */
+export function frasesDoEstilo(estilo: string): string[] {
+  return [...(estilo || "").matchAll(/'([^']+)'|"([^"]+)"/g)]
+    .map((m) => (m[1] ?? m[2] ?? "").trim())
+    .filter((f) => palavrasDe(f).length >= 2);
+}
+
+/**
+ * O comentário é só colagem das frases de exemplo do estilo? Duas ou mais frases copiadas formando 70%+ do texto,
+ * ou o comentário inteiro sendo um bordão do estilo de 4+ palavras. Uma marca solta dentro de um comentário próprio continua valendo. Caso "KKKK mano o
+ * clipe gastaram 3 real o figurante salvou" (22/12): as três frases do estilo coladas num post de férias sem clipe.
+ */
+export function copiaOEstilo(texto: string, estilo: string): boolean {
+  const t = ` ${palavrasDe(texto).join(" ")} `;
+  const frases = frasesDoEstilo(estilo).map((f) => palavrasDe(f).join(" "));
+  const copiadas = frases.filter((f) => t.includes(` ${f} `));
+  const total = palavrasDe(texto).length;
+  // colagem: as frases do estilo são 70%+ do comentário, sem nada próprio sobre o post
+  const doEstilo = copiadas.reduce((n, f) => n + f.split(" ").length, 0);
+  if (copiadas.length >= 2 && doEstilo >= total * 0.7) return true;
+  // reação curta igual a uma frase do estilo ("que benção") é natural; bordão longo inteiro é cópia
+  return copiadas.some((f) => f.split(" ").length >= 4 && total - f.split(" ").length <= 1);
+}
+
 /** Tira os haters excedentes (os últimos) até que sejam no máximo 20% das linhas que sobram. */
 export function limitarHaters(linhas: LinhaNpc[], ehHater: (l: LinhaNpc) => boolean): LinhaNpc[] {
   // h <= 0,2 * (outros + h)  <=>  h <= outros / 4

@@ -474,3 +474,14 @@ test("repetição: casos reais da Samantha (22/12) barram; comentário diferente
   expect(ehRepeticao("😍😍😍", ["😍😍😍"])).toBe(false);
   expect(ehRepeticao("lindos", ja)).toBe(false);
 });
+
+import { copiaOEstilo } from "../src/lib/social/npc/geracao";
+test("comentário montado com as frases do estilo é barrado; uma marca dentro de frase própria passa", () => {
+  const estilo = "'KKKK mano o clipe', 'gastaram 3 real', 'o figurante salvou', sem vírgula";
+  expect(copiaOEstilo("KKKK mano o clipe gastaram 3 real o figurante salvou", estilo)).toBe(true);
+  expect(copiaOEstilo("BORA STREAMAR meta de hoje 2M", "'BORA STREAMAR - meta de hoje: 2M', caixa alta")).toBe(true);
+  expect(copiaOEstilo("que benção", "'que benção', 'glória'")).toBe(false);
+  expect(copiaOEstilo("KKKK mano o clipe, mas férias assim eu também queria", estilo)).toBe(false);
+  expect(copiaOEstilo("aproveita as férias mano", estilo)).toBe(false);
+  expect(copiaOEstilo("papo 10 esse descanso", "'papo 10', 'tá maneiro não em'")).toBe(false);
+});
