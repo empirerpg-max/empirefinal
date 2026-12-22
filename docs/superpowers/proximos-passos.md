@@ -63,6 +63,10 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     `scripts/catalogo-musicas-d1.test.ts` e nos roteiros `editor-2-3` e `gestao-novo-video`.
     **Processo:** `catracas.sh` em clone raso reprova `original-intocado` sem culpa do código:
     rodar `git fetch --unshallow` antes.
+    E a auditoria (`tv-beta-auditoria`, `contraste-nao-texto`) media folha ainda em opacidade 0,
+    ou seja, a tela de baixo: agora espera a entrada terminar (`esperarEntrada`). **Olhar a foto,
+    não só o "OK".** Pendência que ela revelou, antiga: no Social (escuro), o nome em 10 px sobre
+    rosa no Explorar (3,67:1) e as iniciais sobre lilás no "Interagindo como" (2,74:1).
 68. **Renomear música: todo lugar que guarda o título como texto troca junto, num serviço só.**
     Pedido do dono (20/12): o jogador troca o título de qualquer música (pendente ou não, já no
     chart ou não; ex.: "Track 1" que ganha nome). Mapeado: Musicas!H, Albuns!M, EDIÇÃO CHARTS!B,
