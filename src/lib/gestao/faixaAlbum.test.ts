@@ -117,6 +117,33 @@ test("validarFaixaAlbum: exige foco → 'Escolha o foco do lançamento.'", () =>
 const POST = (f: FormularioFaixa, urls: { capaUrl?: string; audioUrl?: string } = {}) =>
   montarPayload(f, "Jogador", "7", urls);
 
+// A paridade lá embaixo compara só os NOMES das chaves; aqui, cada campo com o seu valor.
+test("montarPayload põe cada valor no seu campo, com e sem arquivo novo", () => {
+  const f = form({
+    tipoSingle: "LEAD SINGLE",
+    tipoMusica: "DUETO",
+    participantes: ["Ed"],
+    letra: "  primeiro verso\n",
+  });
+  const semArquivo = {
+    musicaRowIndex: 12,
+    nomeJogador: "Jogador",
+    jogadorId: "7",
+    tipoSingle: "LEAD SINGLE",
+    tipoMusica: "DUETO",
+    participantes: ["Ed"],
+    letra: "  primeiro verso\n",
+  };
+  expect(POST(f)).toEqual(semArquivo);
+  expect(
+    POST({ ...f, capa: CAPA(), audio: AUDIO() }, { capaUrl: "https://c", audioUrl: "https://a" }),
+  ).toEqual({
+    ...semArquivo,
+    capaUrl: "https://c",
+    audioUrl: "https://a",
+  });
+});
+
 // Review Focus 5: a pessoa preenche os participantes e volta o tipo para SOLO.
 test("montarPayload manda participantes [] quando o tipo de música é SOLO", () => {
   expect(POST(form({ tipoMusica: "SOLO", participantes: ["Ed", "Ana"] })).participantes).toEqual(

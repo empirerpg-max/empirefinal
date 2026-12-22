@@ -2,9 +2,8 @@
 // (que não pode ser editado). faixaAlbum.test.ts confere que as listas e os campos do POST não
 // divergem. Sem React e sem navegador, no mesmo formato de novaMusica.ts.
 
-import { fatia } from "@/lib/envioComProgresso";
 import { rotuloFoco } from "@/lib/focoMusica";
-import { ERRO_ENVIO_PADRAO, type Enviador } from "./novaMusica";
+import { subirArquivos, type Enviador } from "./novaMusica";
 
 // Os tipos de música são os mesmos 4, na mesma ordem, da Nova música: reexportar em vez de
 // copiar evita que as duas listas se separem sem ninguém ver.
@@ -130,9 +129,10 @@ export function montarResumo(f: FormularioFaixa): { label: string; valor: string
 }
 
 /**
- * Sobe capa (pasta `musica`) e áudio (`musicaAudio`) com os nomes da tela de hoje. Devolve só as
- * URLs do que foi enviado; o link colado é assunto de `montarPayload`. Se um envio falha,
- * devolve `{ erro }` e NÃO tenta o seguinte. Com dois arquivos a barra é uma só.
+ * O envio é o mesmo da Nova música (`subirArquivos`: pastas, nomes, barra única, erro). Aqui só
+ * muda o que se pede a ele e o nome do que volta. Sem referência e sem link, voltam apenas as
+ * URLs do que foi enviado agora: a capa que a faixa já tem não é reenviada nem repetida, e o
+ * link colado é assunto de `montarPayload`. O título vai cru no nome do arquivo, como no modal.
  */
 export async function subirArquivosFaixa(
   f: FormularioFaixa,
@@ -140,31 +140,21 @@ export async function subirArquivosFaixa(
   aoAndar?: (e: { rotulo: string; pct: number; gravando: boolean }) => void,
 ): Promise<{ capaUrl?: string; audioUrl?: string } | { erro: string }> {
   if (!f.faixa) return { erro: "Escolha a faixa." };
-  const total = (f.capa ? 1 : 0) + (f.audio ? 1 : 0);
-  let indice = 0;
-  const urls: { capaUrl?: string; audioUrl?: string } = {};
-
-  if (f.capa) {
-    const i = indice++;
-    const r = await enviar(
-      f.capa,
-      "musica",
-      `CAPA_${f.artista}_${f.faixa.titulo}_${Date.now()}.jpg`,
-      (and) => aoAndar?.({ rotulo: "Enviando a capa", ...fatia(i, total, and) }),
-    );
-    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
-    urls.capaUrl = r.url;
-  }
-  if (f.audio) {
-    const i = indice++;
-    const r = await enviar(
-      f.audio,
-      "musicaAudio",
-      `AUDIO_${f.artista}_${f.faixa.titulo}_${Date.now()}`,
-      (and) => aoAndar?.({ rotulo: "Enviando o áudio", ...fatia(i, total, and) }),
-    );
-    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO };
-    urls.audioUrl = r.url;
-  }
-  return urls;
+  const r = await subirArquivos(
+    {
+      capa: f.capa,
+      media: f.audio,
+      linkMedia: "",
+      artista: f.artista,
+      nomeMusica: f.faixa.titulo,
+      referencia: null,
+    },
+    enviar,
+    aoAndar,
+  );
+  if ("erro" in r) return r;
+  return {
+    ...(r.capaUrl ? { capaUrl: r.capaUrl } : {}),
+    ...(r.mediaUrl ? { audioUrl: r.mediaUrl } : {}),
+  };
 }
