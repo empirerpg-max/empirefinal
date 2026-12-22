@@ -5,10 +5,22 @@ import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
-import { aplicarCurtidasRetroativas, CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
+import {
+  aplicarCurtidasRetroativas,
+  CHAVE_CONFIG,
+  curvaValida,
+  generos,
+  inserirRelacoes,
+  invalidarElenco,
+  lerConfigNpc,
+  reguaDosArtistas,
+} from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
+import { ELENCO } from "../../../src/lib/social/npc/elenco";
+import { AMIZADES, RIVALIDADES } from "../../../src/lib/social/npc/rivalidades";
+import { humorDoNpc, montarMapaTorcidas, SEMENTE_TORCIDAS, type ArtistaTorcida } from "../../../src/lib/social/npc/torcidas";
 
 export const NPCS_POR_LOTE = 25;
 // O lote sai em pedaços que cabem no maxTokens de uma resposta; cada pedaço é uma chamada do orçamento.
@@ -163,6 +175,79 @@ export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
   const [r] = await executarLote(d, [d.prepare("UPDATE npc_perfil SET ativo = 1 WHERE ativo = 0"), gravarAgendaNpc(d, "1")]);
   await invalidarElenco();
   return { ativados: (r as { meta?: { changes?: number } }).meta?.changes ?? 0 };
+}
+
+// ------------------------------------------------------------ carga do elenco do projeto (spec de 22/12)
+
+/**
+ * Artistas do mapa: os perfis que não são de mídia e todos os nomes das rivalidades e amizades (quem não
+ * tem perfil também é torcida e alvo de comparação), na grafia do perfil quando houver. Três consultas.
+ */
+async function artistasDoMapa(d: Db): Promise<ArtistaTorcida[]> {
+  const perfis =
+    (
+      await d
+        .prepare("SELECT artista FROM social_perfil WHERE artista <> '' AND LOWER(TRIM(telegram_id)) <> 'todos' ORDER BY linha")
+        .all<{ artista: string }>()
+    ).results ?? [];
+  const nomes = new Map<string, string>();
+  for (const { a, b } of [...RIVALIDADES, ...AMIZADES]) for (const nome of [a, b]) nomes.set(normalizeComparison(nome), nome);
+  const doPerfil = new Set<string>();
+  for (const { artista } of perfis) {
+    const k = normalizeComparison(artista);
+    if (doPerfil.has(k)) continue; // a primeira linha do perfil manda na grafia
+    doPerfil.add(k);
+    nomes.set(k, artista);
+  }
+  const { seguidores, generos: generoDe } = await reguaDosArtistas(d);
+  return [...nomes].map(([k, nome]) => ({ nome, genero: generoDe.get(k) ?? "", seguidores: seguidores.get(k) ?? 0 }));
+}
+
+/**
+ * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. Pode rodar de novo:
+ * NPC que já existe é atualizado sem mexer no `ativo` (o novo nasce inativo) e o mapa sai igual (mesma
+ * semente); linha antiga de um NPC do elenco que saiu do mapa é apagada. Seis consultas ao todo.
+ */
+export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; relacoes: number }> {
+  const d = await banco();
+  const relacoes = montarMapaTorcidas({ elenco: ELENCO, artistas: await artistasDoMapa(d), semente: SEMENTE_TORCIDAS });
+  const npcs = ELENCO.map((p) => [
+    p.id,
+    p.nome,
+    arroba(p.handle),
+    p.foto,
+    p.estilo,
+    p.escrita,
+    humorDoNpc(p),
+    p.verbosidade,
+    p.atividade,
+    JSON.stringify(p.gosto_generos),
+    p.bio,
+  ]);
+  await executarLote(d, [
+    // `WHERE true`: o SQLite exige um WHERE para aceitar ON CONFLICT depois de um SELECT.
+    d
+      .prepare(
+        `INSERT INTO npc_perfil (${COLUNAS})
+         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+                json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]'),
+                json_extract(value, '$[8]'), json_extract(value, '$[9]'), 0, json_extract(value, '$[10]')
+           FROM json_each(?) WHERE true
+         ON CONFLICT(id) DO UPDATE SET nome = excluded.nome, handle = excluded.handle, foto_url = excluded.foto_url,
+           estilo = excluded.estilo, escrita = excluded.escrita, humor = excluded.humor, verbosidade = excluded.verbosidade,
+           atividade = excluded.atividade, gosto_generos = excluded.gosto_generos, bio = excluded.bio`,
+      )
+      .bind(JSON.stringify(npcs)),
+    d
+      .prepare(
+        `DELETE FROM npc_relacao WHERE npc_id IN (SELECT value FROM json_each(?))
+           AND npc_id || '|' || artista NOT IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(JSON.stringify(ELENCO.map((p) => p.id)), JSON.stringify(relacoes.map((r) => `${r.npc_id}|${r.artista}`))),
+    inserirRelacoes(d, relacoes, agoraMs, true),
+  ]);
+  await invalidarElenco();
+  return { npcs: ELENCO.length, relacoes: relacoes.length };
 }
 
 // ------------------------------------------------------------ lote pela IA (spec §5.1)

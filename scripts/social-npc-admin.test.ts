@@ -297,3 +297,110 @@ test("nomes dos jogadores ficam 1 h no KV", async () => {
   kv.delete("npc-nomes-jogadores");
   expect((await salvar({ ...npcNovo, nome: "João Pedro" })).ok).toBe(true);
 });
+
+// ------------------------------------------------------------ carga do elenco do projeto (22/12)
+
+const { ELENCO } = await import("../src/lib/social/npc/elenco/index.ts");
+const T = await import("../src/lib/social/npc/torcidas.ts");
+const { RIVALIDADES, AMIZADES } = await import("../src/lib/social/npc/rivalidades.ts");
+
+/** Conta cada consulta que chega ao D1 (dentro de batch também). */
+function contarConsultas() {
+  const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
+  const original = db.prepare.bind(db);
+  const conta = { n: 0 };
+  const embrulhar = (st: any): any => ({
+    bind: (...v: unknown[]) => embrulhar(st.bind(...v)),
+    run: () => (conta.n++, st.run()),
+    all: () => (conta.n++, st.all()),
+    first: () => (conta.n++, st.first()),
+  });
+  db.prepare = (sql: string) => embrulhar(original(sql));
+  return conta;
+}
+
+function cenarioDaCarga() {
+  const perfil = sqlite.query("INSERT INTO social_perfil (artista, rede, artista_norm, rede_norm, telegram_id, linha) VALUES (?, ?, ?, ?, ?, ?)");
+  perfil.run("Nova Valente", "Instagram", "nova valente", "instagram", "77", 2);
+  perfil.run("Nova Valente", "Twitter", "nova valente", "twitter", "77", 3);
+  perfil.run("TED", "Instagram", "ted", "instagram", "78", 4);
+  perfil.run("Pitchfork", "Instagram", "pitchfork", "instagram", "Todos", 5); // mídia: fora do mapa
+  const base = sqlite.query("INSERT INTO social_seguidores_base (artista_norm, rede_norm, base) VALUES (?, ?, ?)");
+  base.run("ted", "instagram", 9_000_000);
+  base.run("ted", "twitter", 1); // outra rede não conta
+  base.run("nova valente", "instagram", 20_000);
+  sqlite.exec("CREATE TABLE artista_info (nome_upper TEXT PRIMARY KEY, nome TEXT, nacionalidade TEXT, foto TEXT, genero TEXT)");
+  sqlite.query("INSERT INTO artista_info (nome_upper, nome, genero) VALUES ('TED', 'TED', 'POP'), ('NOVA VALENTE', 'Nova Valente', NULL)").run();
+}
+
+const carregar = async () => json(await elenco({ acao: "carregar-elenco" }));
+const relacoes = () => sqlite.query("SELECT npc_id, artista, lado, intensidade, gancho FROM npc_relacao ORDER BY npc_id, artista").all();
+
+test("carregar elenco: 500 NPCs inativos, campos do arquivo e o mapa inteiro, em poucas consultas", async () => {
+  cenarioDaCarga();
+  const conta = contarConsultas();
+  const r = await carregar();
+  expect(conta.n).toBeLessThanOrEqual(15);
+  expect(r.ok).toBe(true);
+  expect(r.npcs).toBe(500);
+  const linhas = sqlite.query("SELECT * FROM npc_perfil ORDER BY id").all() as any[];
+  expect(linhas).toHaveLength(500);
+  expect(new Set(linhas.map((l) => l.ativo))).toEqual(new Set([0]));
+  const p = ELENCO[0]!;
+  expect(linhas[0]).toMatchObject({
+    id: p.id,
+    nome: p.nome,
+    handle: `@${p.handle}`,
+    foto_url: p.foto,
+    estilo: p.estilo,
+    escrita: p.escrita,
+    humor: `${p.tom}; crítica ${p.tendencia}/5`,
+    verbosidade: p.verbosidade,
+    atividade: p.atividade,
+    bio: p.bio,
+  });
+  expect(JSON.parse(linhas[0].gosto_generos)).toEqual(p.gosto_generos);
+  expect(linhas.every((l, i) => l.foto_url === ELENCO[i]!.foto)).toBe(true);
+
+  // o mapa: perfis que não são de mídia + nomes das rivalidades e amizades, seguidores do Instagram e gênero
+  const nomes = [...RIVALIDADES, ...AMIZADES].flatMap((x) => [x.a, x.b]);
+  const esperado = T.montarMapaTorcidas({
+    elenco: ELENCO,
+    artistas: [...new Set([...nomes, "Nova Valente", "TED"])].map((nome) => ({
+      nome,
+      genero: nome === "TED" ? "POP" : "",
+      seguidores: nome === "TED" ? 9_000_000 : nome === "Nova Valente" ? 20_000 : 0,
+    })),
+    semente: T.SEMENTE_TORCIDAS,
+  });
+  expect(r.relacoes).toBe(esperado.length);
+  const chave = (x: any) => `${x.npc_id}|${x.artista}|${x.lado}|${x.intensidade}`;
+  expect(relacoes().map(chave).sort()).toEqual(esperado.map(chave).sort());
+  const artistas = new Set((relacoes() as any[]).map((x) => x.artista));
+  expect(artistas.has("Nova Valente")).toBe(true);
+  expect(artistas.has("Raven")).toBe(true); // sem perfil, mas na lista de rivalidades
+  expect(artistas.has("Pitchfork")).toBe(false);
+  // o job lê o elenco novo
+  expect(kv.has(N.CHAVE_ELENCO)).toBe(false);
+  expect(await N.elencoEmCache()).toHaveLength(500);
+});
+
+test("carregar elenco de novo: nada duplica, quem estava ativo continua ativo, mapa igual", async () => {
+  cenarioDaCarga();
+  await carregar();
+  const mapa = relacoes();
+  sqlite.query("UPDATE npc_perfil SET ativo = 1 WHERE id IN ('npc-001', 'npc-250')").run();
+  sqlite.query("UPDATE npc_perfil SET bio = 'mexida' WHERE id = 'npc-002'").run();
+  sqlite.query("INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES ('npc-003', 'Artista Velho', 'fa', 1, '', 0)").run();
+  const r = await carregar();
+  expect(r.npcs).toBe(500);
+  expect(sqlite.query("SELECT COUNT(*) AS n FROM npc_perfil").get()).toEqual({ n: 500 });
+  expect(sqlite.query("SELECT id FROM npc_perfil WHERE ativo = 1 ORDER BY id").all()).toEqual([{ id: "npc-001" }, { id: "npc-250" }]);
+  expect((sqlite.query("SELECT bio FROM npc_perfil WHERE id = 'npc-002'").get() as any).bio).toBe(ELENCO[1]!.bio);
+  expect(relacoes()).toEqual(mapa); // a linha que não é do mapa sai
+});
+
+test("carregar elenco é só do admin", async () => {
+  expect((await C.adminNpcElencoController(req("/api/admin/npc/elenco", { acao: "carregar-elenco" }, jogador))).status).toBe(403);
+  expect(nomes()).toEqual([]);
+});

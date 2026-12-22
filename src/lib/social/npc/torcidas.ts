@@ -37,6 +37,19 @@ export interface ArtistaTorcida {
   seguidores: number;
 }
 
+/** Semente única do mapa: a carga e o job do cron usam a mesma, e a mesma entrada dá o mesmo mapa. */
+export const SEMENTE_TORCIDAS = 20261222;
+
+/** Como o tom e a tendência ficam guardados em `npc_perfil.humor`: "<tom>; crítica <tendencia>/5". */
+export const humorDoNpc = (npc: Pick<NpcElenco, "tom" | "tendencia">) =>
+  `${npc.tom}; crítica ${npc.tendencia}/5`;
+
+/** A tendência de volta do `humor` gravado; NPC sem ela (criado na tela ou pela IA) fica no meio, 3. */
+export function tendenciaDoHumor(humor: string): NpcElenco["tendencia"] {
+  const n = Number(/crítica ([1-5])\/5/.exec(humor ?? "")?.[1]);
+  return (n >= 1 && n <= 5 ? n : 3) as NpcElenco["tendencia"];
+}
+
 const FRACAO_NEUTROS = 0.15;
 const MIN_FAS = 8;
 const MIN_HATERS = 3;

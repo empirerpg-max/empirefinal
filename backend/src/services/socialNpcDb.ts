@@ -2,7 +2,7 @@
 // é gravada UMA vez por post em `social_npc_post`; o número visível o cliente calcula pela curva de tempo.
 // NPC nunca conta para seguidores, prestígio, ranking ou notificação, e nunca entra em social_contador,
 // analytics_json nem na fila de cópia para a planilha.
-import { getCatalogoDb } from "./catalogoDbService";
+import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { executarLote, garantirTabelasSocial, gravarAgendaNpc, lerPerfilDoD1, lerPerfisDoD1 } from "./socialDbService";
 import {
@@ -12,7 +12,7 @@ import {
   type ConfigNpc,
   type ModoNpc,
 } from "../../../src/lib/social/npc/engajamento";
-import type { NpcPerfil } from "../../../src/lib/social/npc/geracao";
+import type { NpcPerfil, Relacao } from "../../../src/lib/social/npc/geracao";
 
 export const CHAVE_CONFIG = "ia-social-config";
 
@@ -301,3 +301,49 @@ export async function enfileirarTreplica(
     .run();
   return true;
 }
+
+// ------------------------------------------------------------ régua do mapa de torcidas
+
+/** Lê ou devolve vazio quando a tabela (ou a coluna) ainda não existe neste banco. */
+async function lerSeExistir<T>(d: D1DatabaseLike, sql: string): Promise<T[]> {
+  try {
+    return (await d.prepare(sql).all<T>()).results ?? [];
+  } catch (err) {
+    if (/no such (table|column)/i.test(err instanceof Error ? err.message : String(err))) return [];
+    throw err;
+  }
+}
+
+/**
+ * O que o mapa de torcidas usa de cada artista, pela chave `normalizeComparison`: os seguidores do
+ * Instagram (`social_seguidores_base`) e o gênero (`artista_info`). Duas consultas.
+ */
+export async function reguaDosArtistas(d: D1DatabaseLike): Promise<{ seguidores: Map<string, number>; generos: Map<string, string> }> {
+  const base = await lerSeExistir<{ artista_norm: string; base: number }>(
+    d,
+    "SELECT artista_norm, base FROM social_seguidores_base WHERE rede_norm = 'instagram'",
+  );
+  const info = await lerSeExistir<{ nome_upper: string; genero: string | null }>(d, "SELECT nome_upper, genero FROM artista_info");
+  return {
+    seguidores: new Map(base.map((b) => [normalizeComparison(b.artista_norm), Number(b.base) || 0])),
+    generos: new Map(info.map((i) => [normalizeComparison(i.nome_upper), i.genero ?? ""])),
+  };
+}
+
+/**
+ * Grava linhas do mapa de torcidas num statement só (qualquer tamanho). `reaplicar` = linha que já
+ * existe recebe o lado e a intensidade novos; sem ele, fica como está.
+ */
+export const inserirRelacoes = (d: D1DatabaseLike, relacoes: Relacao[], agoraMs: number, reaplicar: boolean) =>
+  d
+    .prepare(
+      // `WHERE true`: o SQLite exige um WHERE para aceitar ON CONFLICT depois de um SELECT.
+      `INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms)
+       SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'),
+              json_extract(value, '$[3]'), json_extract(value, '$[4]'), ?
+         FROM json_each(?) WHERE true
+       ON CONFLICT(npc_id, artista) DO ${
+         reaplicar ? "UPDATE SET lado = excluded.lado, intensidade = excluded.intensidade, atualizado_em_ms = excluded.atualizado_em_ms" : "NOTHING"
+       }`,
+    )
+    .bind(agoraMs, JSON.stringify(relacoes.map((r) => [r.npc_id, r.artista, r.lado, r.intensidade, r.gancho])));
