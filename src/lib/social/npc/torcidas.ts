@@ -1,0 +1,415 @@
+// Mapa fixo de torcidas do elenco de NPCs (spec de 22/12): quem é fã e quem é hater de quem.
+// Puro e determinístico: sem banco, o acaso vem só da semente. Indiferença = sem linha.
+import type { Relacao } from "./geracao";
+import { AMIZADES, RIVALIDADES, type Par } from "./rivalidades";
+
+export type TomNpc =
+  | "elogia-tudo"
+  | "fa-exigente"
+  | "ironico"
+  | "debochado"
+  | "desanimado"
+  | "analitico"
+  | "fofoqueiro"
+  | "nostalgico"
+  | "fofo"
+  | "polemico";
+
+export interface NpcElenco {
+  id: string;
+  nome: string;
+  handle: string;
+  bio: string;
+  estilo: string;
+  escrita: 1 | 2 | 3 | 4 | 5;
+  tom: TomNpc;
+  /** 1 = elogia tudo, 5 = critica tudo. */
+  tendencia: 1 | 2 | 3 | 4 | 5;
+  verbosidade: 1 | 2 | 3;
+  atividade: number;
+  gosto_generos: string[];
+  foto: string;
+}
+
+export interface ArtistaTorcida {
+  nome: string;
+  genero: string;
+  seguidores: number;
+}
+
+const FRACAO_NEUTROS = 0.15;
+const MIN_FAS = 8;
+const MIN_HATERS = 3;
+const MAX_FAS_POR_NPC = 3;
+const MAX_HATERS_POR_NPC = 2;
+/** Nenhum artista leva mais que esta fatia do elenco como fã, por maior que seja. */
+const TETO_FAS = 0.35;
+const HATERS_POR_FA = 0.4;
+
+const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** O mesmo gênero aparece escrito de vários jeitos ("Hip-Hop", "RAP/HIP-HOP", "Rock"...). */
+const APELIDOS_GENERO: Record<string, string> = {
+  rap: "hip-hop",
+  "hip hop": "hip-hop",
+  trap: "hip-hop",
+  electronic: "dance",
+  eletronica: "dance",
+  rock: "alternative",
+  rnb: "r&b",
+  latino: "latin",
+};
+
+function generosDe(textos: string[]): Set<string> {
+  const partes = textos.flatMap((t) => norm(t ?? "").split(/[/,;|]/));
+  return new Set(partes.map((p) => APELIDOS_GENERO[p.trim()] ?? p.trim()).filter(Boolean));
+}
+
+function mulberry32(s: number): () => number {
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Sorteio ponderado sem reposição: devolve a lista inteira, os mais pesados tendendo à frente. */
+function ordemPonderada<T>(lista: T[], peso: (x: T) => number, rnd: () => number): T[] {
+  return lista
+    .map((x) => ({ x, chave: Math.pow(rnd(), 1 / Math.max(1e-6, peso(x))) }))
+    .sort((a, b) => b.chave - a.chave)
+    .map((i) => i.x);
+}
+
+function sortearUm<T>(lista: T[], peso: (x: T) => number, rnd: () => number): T | undefined {
+  let resto = rnd() * lista.reduce((s, x) => s + peso(x), 0);
+  return lista.find((x) => (resto -= peso(x)) < 0) ?? lista.at(-1);
+}
+
+/** nome normalizado do artista -> (nome normalizado do par -> peso) */
+function indice(pares: Par[]): Map<string, Map<string, number>> {
+  const saida = new Map<string, Map<string, number>>();
+  for (const { a, b, peso } of pares) {
+    for (const [x, y] of [
+      [norm(a), norm(b)],
+      [norm(b), norm(a)],
+    ] as const) {
+      if (!saida.has(x)) saida.set(x, new Map());
+      saida.get(x)!.set(y, peso);
+    }
+  }
+  return saida;
+}
+
+const RIVAIS = indice(RIVALIDADES);
+const AMIGOS = indice(AMIZADES);
+
+// Quem não divide fã-clube: rivais e, na principal do jogo, um lado com os amigos do outro (senão
+// faltaria fã de um lado livre para ser hater do outro).
+const PRINCIPAL = RIVALIDADES.reduce((m, p) => (p.peso > m.peso ? p : m));
+const SEPARADOS = indice([
+  ...RIVALIDADES,
+  ...[
+    [PRINCIPAL.a, PRINCIPAL.b],
+    [PRINCIPAL.b, PRINCIPAL.a],
+  ].flatMap(([um, outro]) =>
+    [...(AMIGOS.get(norm(outro!))?.keys() ?? [])].map((b) => ({ a: um!, b, peso: 0 })),
+  ),
+]);
+
+interface Torcedor {
+  npc: NpcElenco;
+  gostos: Set<string>;
+  fas: Set<string>;
+  haters: Set<string>;
+}
+
+const torcedor = (npc: NpcElenco): Torcedor => ({
+  npc,
+  gostos: generosDe(npc.gosto_generos),
+  fas: new Set(),
+  haters: new Set(),
+});
+
+const combina = (t: Torcedor, generos: Set<string>) => [...generos].some((g) => t.gostos.has(g));
+
+/** Já é fã de alguém da lista? (chaves são nomes normalizados) */
+const faDeAlgum = (t: Torcedor, nomes: Map<string, number> | undefined) =>
+  !!nomes && [...nomes.keys()].some((n) => t.fas.has(n));
+
+/** Pode virar fã sem se contradizer: nem hater do artista, nem fã de quem não se mistura com ele. */
+const podeSerFa = (t: Torcedor, artista: string) =>
+  !t.fas.has(artista) && !t.haters.has(artista) && !faDeAlgum(t, SEPARADOS.get(artista));
+
+/** Fã nunca é hater; fã de um amigo do artista também não (amigos não viram briga). */
+const podeSerHater = (t: Torcedor, artista: string) =>
+  !t.haters.has(artista) && !t.fas.has(artista) && !faDeAlgum(t, AMIGOS.get(artista));
+
+function intensidade(base: 1 | 2 | 3, rnd: () => number): 1 | 2 | 3 {
+  const sorte = rnd();
+  const n = base + (sorte < 0.2 ? -1 : sorte > 0.8 ? 1 : 0);
+  return Math.max(1, Math.min(3, n)) as 1 | 2 | 3;
+}
+
+function linha(t: Torcedor, artista: string, lado: "fa" | "hater", rnd: () => number): Relacao {
+  const { atividade, tendencia } = t.npc;
+  const base: 1 | 2 | 3 =
+    lado === "fa"
+      ? atividade < 0.45
+        ? 1
+        : atividade < 0.75
+          ? 2
+          : 3
+      : tendencia <= 2
+        ? 1
+        : tendencia === 3
+          ? 2
+          : 3;
+  return {
+    npc_id: t.npc.id,
+    artista,
+    lado,
+    intensidade: intensidade(base, rnd),
+    gancho: "",
+  };
+}
+
+/** Fãs por artista: o mínimo para todos, o resto proporcional aos seguidores (com teto). */
+function cotasDeFas(seguidores: number[], vagas: number, teto: number): number[] {
+  const cotas = seguidores.map(() => MIN_FAS);
+  let sobra = vagas - MIN_FAS * seguidores.length;
+  let abertos = seguidores.map((_, i) => i);
+  while (sobra >= 1 && abertos.length) {
+    const total = abertos.reduce((s, i) => s + Math.max(1, seguidores[i]!), 0);
+    let dado = 0;
+    for (const i of abertos) {
+      const parte = Math.min(
+        teto - cotas[i]!,
+        Math.floor((sobra * Math.max(1, seguidores[i]!)) / total),
+      );
+      if (parte > 0) {
+        cotas[i] = cotas[i]! + parte;
+        dado += parte;
+      }
+    }
+    if (!dado) break;
+    sobra -= dado;
+    abertos = abertos.filter((i) => cotas[i]! < teto);
+  }
+  return cotas;
+}
+
+/** Monta o mapa inteiro. A mesma entrada com a mesma semente dá sempre o mesmo resultado. */
+export function montarMapaTorcidas(a: {
+  elenco: NpcElenco[];
+  artistas: ArtistaTorcida[];
+  semente: number;
+}): Relacao[] {
+  const rnd = mulberry32(a.semente);
+  const porTexto = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+  // Ordena a entrada: a ordem em que o banco devolve as linhas não pode mudar o mapa.
+  const artistas = [...new Map(a.artistas.map((x) => [norm(x.nome), x])).entries()]
+    .sort(([x], [y]) => porTexto(x, y))
+    .map(([chave, x]) => ({ ...x, chave, generos: generosDe([x.genero]) }));
+  const todos = [...a.elenco].sort((x, y) => porTexto(x.id, y.id)).map(torcedor);
+  const neutros = new Set(
+    ordemPonderada(todos, (t) => 1 / (0.2 + t.npc.atividade), rnd).slice(
+      0,
+      Math.round(todos.length * FRACAO_NEUTROS),
+    ),
+  );
+  const ativos = todos.filter((t) => !neutros.has(t));
+  if (!artistas.length || !ativos.length) return [];
+
+  // Quantos artistas cada NPC acompanha: 1 (35%), 2 (40%) ou 3 (25%).
+  const meta = new Map(
+    ativos.map((t) => {
+      const s = rnd();
+      return [t, s < 0.35 ? 1 : s < 0.75 ? 2 : MAX_FAS_POR_NPC] as const;
+    }),
+  );
+  const cotas = cotasDeFas(
+    artistas.map((x) => x.seguidores),
+    [...meta.values()].reduce((s, n) => s + n, 0),
+    Math.max(MIN_FAS, Math.round(ativos.length * TETO_FAS)),
+  );
+  const qtdFas = artistas.map(() => 0);
+  const saida: Relacao[] = [];
+  const marcarFa = (t: Torcedor, i: number) => {
+    t.fas.add(artistas[i]!.chave);
+    qtdFas[i] = qtdFas[i]! + 1;
+    saida.push(linha(t, artistas[i]!.nome, "fa", rnd));
+  };
+  const afinidade = (t: Torcedor, i: number) =>
+    (combina(t, artistas[i]!.generos) ? 4 : 1) *
+    (faDeAlgum(t, AMIGOS.get(artistas[i]!.chave)) ? 3 : 1);
+  const indices = artistas.map((_, i) => i);
+
+  // 1) o mínimo de cada artista, de preferência com quem ainda não torce por ninguém
+  for (const i of ordemPonderada(indices, () => 1, rnd)) {
+    const livres = ativos.filter(
+      (t) => t.fas.size < MAX_FAS_POR_NPC && podeSerFa(t, artistas[i]!.chave),
+    );
+    const peso = (t: Torcedor) => afinidade(t, i) * (t.fas.size ? 1 : 20);
+    for (const t of ordemPonderada(livres, peso, rnd).slice(0, MIN_FAS)) marcarFa(t, i);
+  }
+  // 2) todo NPC que não é neutro torce por pelo menos um
+  for (const t of ordemPonderada(ativos, () => 1, rnd)) {
+    if (t.fas.size) continue;
+    const peso = (i: number) => Math.max(0.05, cotas[i]! - qtdFas[i]!) * afinidade(t, i);
+    marcarFa(t, sortearUm(indices, peso, rnd)!);
+  }
+  // 3) completa a cota dos grandes
+  for (const i of [...indices].sort((x, y) => cotas[y]! - cotas[x]!)) {
+    const livres = ativos.filter(
+      (t) => t.fas.size < meta.get(t)! && podeSerFa(t, artistas[i]!.chave),
+    );
+    const falta = Math.max(0, cotas[i]! - qtdFas[i]!);
+    for (const t of ordemPonderada(livres, (x) => afinidade(x, i), rnd).slice(0, falta)) {
+      marcarFa(t, i);
+    }
+  }
+
+  // Haters: briga de fã-clube.
+  const presentes = new Set(artistas.map((x) => x.chave));
+  const rivaisDe = (chave: string) =>
+    [...(RIVAIS.get(chave) ?? [])].filter(([nome]) => presentes.has(nome));
+  const maiorBriga = (i: number) =>
+    Math.max(0, ...rivaisDe(artistas[i]!.chave).map(([, peso]) => peso));
+  const fasDosRivais = (i: number) =>
+    ativos.filter((t) => rivaisDe(artistas[i]!.chave).some(([rival]) => t.fas.has(rival))).length;
+  const qtdHaters = artistas.map(() => 0);
+  const qtdDoPrincipal = artistas.map(() => 0);
+  // Na principal do jogo, o rival dá o tom: o resto é calculado em cima dos fãs dele.
+  const principalDe = (i: number) =>
+    rivaisDe(artistas[i]!.chave).find(([, peso]) => peso === PRINCIPAL.peso)?.[0];
+  const critico = (t: Torcedor) => t.npc.tendencia ** 2;
+  const livres = (i: number) =>
+    ativos.filter((t) => t.haters.size < MAX_HATERS_POR_NPC && podeSerHater(t, artistas[i]!.chave));
+  const marcarHater = (t: Torcedor, i: number) => {
+    t.haters.add(artistas[i]!.chave);
+    qtdHaters[i] = qtdHaters[i]! + 1;
+    saida.push(linha(t, artistas[i]!.nome, "hater", rnd));
+  };
+  // Sorteia o rival (peso ao quadrado, a maior briga domina) e um fã dele, até chegar em `ate`.
+  const puxarDosRivais = (i: number, ate: number) => {
+    const principal = principalDe(i);
+    while (qtdHaters[i]! < ate) {
+      const pool = livres(i);
+      const comGente = rivaisDe(artistas[i]!.chave)
+        .map(([rival, peso]) => ({ rival, peso, fas: pool.filter((t) => t.fas.has(rival)) }))
+        .filter((r) => r.fas.length);
+      let escolhido = sortearUm(comGente, (r) => r.peso ** 2, rnd);
+      // Acabaram os fãs do rival principal: os outros rivais param em 1 para cada 4.
+      const outros = qtdHaters[i]! - qtdDoPrincipal[i]!;
+      if (principal && escolhido?.rival !== principal && (outros + 1) * 4 > qtdDoPrincipal[i]!) {
+        escolhido = comGente.find((r) => r.rival === principal);
+      }
+      if (!escolhido) break;
+      marcarHater(sortearUm(escolhido.fas, critico, rnd)!, i);
+      if (escolhido.rival === principal) qtdDoPrincipal[i] = qtdDoPrincipal[i]! + 1;
+    }
+  };
+
+  // Primeiro o mínimo de todos, para os grandes não gastarem o fã-clube rival dos pequenos.
+  const comRival = indices.filter((i) => rivaisDe(artistas[i]!.chave).length);
+  for (const i of [...comRival].sort(
+    (x, y) =>
+      Number(!!principalDe(y)) - Number(!!principalDe(x)) || fasDosRivais(x) - fasDosRivais(y),
+  )) {
+    puxarDosRivais(i, MIN_HATERS);
+  }
+  // Depois a cota de cada um, das maiores brigas para quem não tem rival.
+  for (const i of [...indices].sort((x, y) => maiorBriga(y) - maiorBriga(x))) {
+    const cota = Math.max(MIN_HATERS, Math.round(qtdFas[i]! * HATERS_POR_FA));
+    puxarDosRivais(i, cota);
+    // Quem não é de fã-clube rival: no máximo 1 para cada 4 (artista sem rival: todos).
+    const base = principalDe(i) ? qtdDoPrincipal[i]! : qtdHaters[i]!;
+    const teto = rivaisDe(artistas[i]!.chave).length
+      ? Math.max(MIN_HATERS, base + Math.floor(base / 4))
+      : cota;
+    const faltam = Math.max(0, Math.min(cota, teto) - qtdHaters[i]!);
+    for (const t of ordemPonderada(livres(i), critico, rnd).slice(0, faltam)) marcarHater(t, i);
+  }
+
+  return saida;
+}
+
+/**
+ * Torcida e oposição de quem criou perfil depois da carga: sai primeiro dos neutros e de quem gosta
+ * do gênero. Artista que já tem alguma linha no mapa não ganha nada (dá para chamar sempre). Com o
+ * elenco inteiro lotado, o mínimo vale mais que o limite por NPC.
+ */
+export function torcidaParaNovoArtista(a: {
+  elenco: NpcElenco[];
+  relacoes: Relacao[];
+  artista: ArtistaTorcida;
+  semente: number;
+}): Relacao[] {
+  const chave = norm(a.artista.nome);
+  if (a.relacoes.some((r) => norm(r.artista) === chave)) return [];
+
+  const porId = new Map(a.elenco.map((p) => [p.id, torcedor(p)]));
+  for (const r of a.relacoes) {
+    const t = porId.get(r.npc_id);
+    if (r.lado === "fa") t?.fas.add(norm(r.artista));
+    else if (r.lado === "hater") t?.haters.add(norm(r.artista));
+  }
+  // A semente mistura o nome: cada artista novo sorteia gente diferente.
+  const rnd = mulberry32(
+    [...chave].reduce((h, c) => Math.imul(h ^ c.codePointAt(0)!, 16777619), a.semente),
+  );
+  const todos = [...porId.values()].sort((x, y) => (x.npc.id < y.npc.id ? -1 : 1));
+  const generos = generosDe([a.artista.genero]);
+  const preferencia = (t: Torcedor) =>
+    (!t.fas.size && !t.haters.size ? 2 : 0) + (combina(t, generos) ? 1 : 0);
+  // Ordenação estável: sorteia e depois agrupa por preferência.
+  const emOrdem = (lista: Torcedor[], peso: (t: Torcedor) => number) =>
+    ordemPonderada(lista, peso, rnd).sort((x, y) => preferencia(y) - preferencia(x));
+
+  // Cresce devagar com a fama: 8 fãs até 10 mil seguidores, +12 a cada 10 vezes mais.
+  const fama = Math.log10(Math.max(1, a.artista.seguidores / 10_000));
+  const cotaFas = Math.min(60, MIN_FAS + Math.round(12 * fama));
+  const cotaHaters = Math.max(MIN_HATERS, Math.round(cotaFas * HATERS_POR_FA));
+
+  const saida: Relacao[] = [];
+  const marcar = (t: Torcedor, lado: "fa" | "hater") => {
+    (lado === "fa" ? t.fas : t.haters).add(chave);
+    saida.push(linha(t, a.artista.nome, lado, rnd));
+  };
+
+  const podemFa = todos.filter((t) => podeSerFa(t, chave));
+  let fas = emOrdem(
+    podemFa.filter((t) => t.fas.size < MAX_FAS_POR_NPC),
+    () => 1,
+  ).slice(0, cotaFas);
+  if (fas.length < MIN_FAS) {
+    const lotados = emOrdem(
+      podemFa.filter((t) => t.fas.size >= MAX_FAS_POR_NPC),
+      () => 1,
+    );
+    fas = [...fas, ...lotados.slice(0, MIN_FAS - fas.length)];
+  }
+  for (const t of fas) marcar(t, "fa");
+
+  const podemHater = todos.filter((t) => podeSerHater(t, chave));
+  const critico = (t: Torcedor) => t.npc.tendencia ** 2;
+  // Fã-clube rival primeiro, quando o artista novo tem rivalidade registrada.
+  const rivais = RIVAIS.get(chave);
+  const ordenar = (lista: Torcedor[]) =>
+    emOrdem(lista, critico).sort(
+      (x, y) => Number(faDeAlgum(y, rivais)) - Number(faDeAlgum(x, rivais)),
+    );
+  let haters = ordenar(podemHater.filter((t) => t.haters.size < MAX_HATERS_POR_NPC)).slice(
+    0,
+    cotaHaters,
+  );
+  if (haters.length < MIN_HATERS) {
+    const lotados = ordenar(podemHater.filter((t) => t.haters.size >= MAX_HATERS_POR_NPC));
+    haters = [...haters, ...lotados.slice(0, MIN_HATERS - haters.length)];
+  }
+  for (const t of haters) marcar(t, "hater");
+
+  return saida;
+}
