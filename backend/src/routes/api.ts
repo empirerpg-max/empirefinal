@@ -784,6 +784,7 @@ async function despacharApi(
     "/api/gestao/admin/dump-linhas-musicas",
     "/api/gestao/admin/reparar-musicas-sem-codigo",
     "/api/gestao/admin/conferir-albuns",
+    "/api/gestao/admin/conferir-videos-artista",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
@@ -2631,6 +2632,11 @@ async function despacharApi(
       "../controllers/adminConferirAlbunsController"
     );
     response = await adminConferirAlbunsController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-videos-artista") {
+    const { adminConferirVideosArtistaController } = await import(
+      "../controllers/adminConferirVideosArtistaController"
+    );
+    response = await adminConferirVideosArtistaController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"

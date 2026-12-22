@@ -473,6 +473,26 @@ export default {
           }
         })().catch((err) => console.error("[scheduled] Erro na conferência de álbuns:", err)),
       );
+    // Conferência dos clipes sem artista, 1x por dia, junto da de álbuns: "Music Videos"
+    // não tem coluna de artista (o nome mora no prefixo do título), então título gravado
+    // sem o "Artista - " faz o catálogo mostrar "Artista Independente". Nasceu do clipe
+    // "thorns" (Clara Kant), que ficou assim sem nada reclamar. Só grava em LOGS quando
+    // acha problema; nunca repara sozinha (reparo é rota de admin). Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirVideosArtista, alertarClipesSemArtista } = await import(
+            "../backend/src/controllers/adminConferirVideosArtistaController"
+          );
+          const clipes = await conferirVideosArtista();
+          if (clipes.length) {
+            await alertarClipesSemArtista(clipes);
+            console.log(
+              `[scheduled] Conferência de clipes: ${clipes.length} sem artista no título (${clipes.filter((c) => c.tituloReparado).length} reparáveis pela música vinculada).`,
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na conferência de clipes:", err)),
+      );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.
     ctx.waitUntil(
