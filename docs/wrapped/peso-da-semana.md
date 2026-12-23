@@ -61,26 +61,81 @@ efeito é o mesmo (*Lion's Den* sai de #20 para #3).
 
 (O absoluto acima já exclui a Jessica Johnson, banida.)
 
-## Recomendação
+## A fatia não resolve — testei
 
-**Usar a fatia da semana como critério das categorias "do Ano" nos cinco charts
-de volume, e mostrar o número absoluto ao lado, como informação.**
+A primeira ideia era normalizar pela fatia da semana (valor ÷ total do chart
+naquela semana). Medindo a fatia do nº 1 de cada semana:
 
-O motivo é o mesmo que o dono deu para o Hot 100: um prêmio precisa comparar
-feitos comparáveis, e uma variação de 49× na régua entre uma semana e outra não é
-desempenho, é mudança de medida. Pela fatia, dominar o chart vale o mesmo em
-fevereiro e em junho.
+| chart | fatia do nº 1: mínima | máxima | razão |
+|---|---|---|---|
+| Spotify | 3,1% | 26,2% | **8,4×** |
+| Apple Music | 2,1% | 29,7% | **14,1×** |
+| YouTube | 3,1% | 29,8% | **9,6×** |
+| Digital Sales | 2,9% | 20,1% | **7,0×** |
+| Billboard 200 | 11,4% | 83,9% | **7,4×** |
 
-O custo de adotar: o número que aparece no palco deixa de ser "3,48 bilhões de
-streams" e passa a ser uma fração — por isso a recomendação é **mostrar os dois**,
-com o absoluto no card e a fatia decidindo a ordem.
+A fatia corrige de 49× para 8×, mas não zera: **não é só a escala que muda, é a
+concentração**. Em algumas semanas o nº 1 leva 3% do chart; em outras, 26%. Ser
+nº 1 numa semana concentrada continua valendo oito vezes mais do que numa semana
+espalhada. A fatia é menos injusta, não justa.
 
-O custo de não adotar: *Lion's Den*, *deal with it* e *RELIC* ficam fora do top 10
-de Spotify e YouTube por terem estourado no mês errado, e a cerimônia premia o
-calendário.
+## A única medida imune: a posição
 
-Não implementado ainda — muda quem ganha cinco categorias, então é decisão do
-dono.
+Posição 1 é posição 1 em qualquer semana — não depende de escala nem de
+concentração. É exatamente o critério que o dono já escolheu para o Hot 100, e é
+o que a Billboard usa quando a régua não é confiável (o *inverse point system*,
+em que cada semana no chart vale pontos pela colocação; foi o método do Year-End
+do Hot 100 até 1991 e segue em uso em paradas como Dance Club Songs e Social 50).
+
+Aplicando aos charts de volume o mesmo `pontosDaCorrida` do Hot 100:
+
+### Spotify, os três métodos lado a lado
+
+| # | valor absoluto | fatia da semana | **pontos de posição** |
+|---|---|---|---|
+| 1 | EVA - Hot Lens 70mm | Rose Thompson - Marilyn Monroe | **TED - Prize of the Year** — 1.790 |
+| 2 | Rose Thompson - Marilyn Monroe | EVA - Hot Lens 70mm | EVA - Hot Lens 70mm — 1.690 |
+| 3 | TED - Prize of the Year | TED - Prize of the Year | Rose Thompson - Marilyn Monroe — 1.680 |
+| 4 | Anníbal Páris - Bad Friend | Paul Carter - Lion's Den | Raven - RELIC — 1.260 *(era #18)* |
+| 5 | Rayna & Paul Carter - Kids Are Alright | Alexxa Hills - deal with it | Rayna & Paul Carter - Kids Are Alright |
+| 6 | Samantha Cooper - CURSED BLESSED | Raven - RELIC | Paul Carter - Lion's Den — 1.220 *(era #23)* |
+
+**Os três métodos concordam sobre quem são os três grandes do ano** e discordam só
+da ordem entre eles — o topo é robusto. Do quarto lugar em diante, a fatia e a
+posição concordam (sobem *Lion's Den* e *RELIC*) e o **absoluto é o método
+desviante**. No YouTube acontece o mesmo.
+
+E a posição devolve um número que a cerimônia consegue anunciar: *Prize of the
+Year* não é "2,57 bilhões de streams", é **49 semanas no chart, 24 delas no top 10,
+3 em primeiro**.
+
+## Decisão
+
+**Pontos de posição passam a ordenar todas as categorias de obra e de artista, nos
+seis charts, com o volume aparecendo ao lado no card.**
+
+Mas isso cria um problema de nome: "Música **Mais Ouvida** do Spotify" ordenada por
+posição é mentira — o nome promete volume. Por isso, junto com a mudança de
+critério:
+
+1. As famílias por chart passam a se chamar **"Música/Álbum/Artista do Spotify no
+   Ano"** (e equivalentes), que é o que elas passam a medir.
+2. Entra uma família nova e barata, **"Maior Volume do Ano"**, uma por chart,
+   ordenada por valor absoluto — é lá que o *Hot Lens 70mm* ganha com os seus 3,48
+   bilhões, e é onde o número grande deve brilhar. A categoria fica honesta: ela
+   mede volume bruto e diz isso no nome.
+
+Fica em 21 famílias (12 por posição + 5 de volume + 4 de presença), cada uma
+medindo o que o nome dela promete.
+
+### O caso que essa decisão sacrifica
+
+No Billboard 200 por posição, o **FOLLIA sai do top 10** — ele foi o segundo em
+volume (2.350.888) porque vendeu muito em poucas semanas, enquanto
+*HollyWouldn't* (1º por posição, 2.180 pontos) ficou as 49 semanas com 25 delas no
+top 10. É a tensão real entre pico e permanência, e não há critério que premie os
+dois. Com a família "Maior Volume do Ano" o FOLLIA continua ganhando um prêmio —
+o do pico, que é o mérito dele.
 
 ## Achado colateral: duas semanas duplicadas no arquivo
 
