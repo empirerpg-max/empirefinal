@@ -367,7 +367,7 @@ const ITENS_CRIAR = [
   { id: 'album-retroativo', via: 'album', url: `${G}?tab=album&acao=retroativo`, ok: async (p) => (await telaBeta('novo-album')(p)) && (await modoAlbum(p)) === 'registrar' && (await retroativoLigado(p)) === 'true' },
   // `?aba=nova` e `?novo=1` abrem uma CAMADA por cima da tela (useHistoryOverlay): a 1ª volta fecha
   // só a camada (medido em 22/12: o formulário some e fica a lista; o composer some e fica o Feed) e a
-  // 2ª sai da tela, como no item "letra". Antes o roteiro pedia uma volta só e acusava falha à toa.
+  // 2ª sai da tela. Antes o roteiro pedia uma volta só e acusava falha à toa.
   { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), voltas: 2 },
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
   { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true, voltas: 2 },
@@ -375,7 +375,8 @@ const ITENS_CRIAR = [
   { id: 'faixa-album', url: `${G}?acao=faixa-album`, ok: telaBeta('faixa-album'), mantemAcao: true },
   { id: 'editar', url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
   { id: 'antigo', mais: true, url: `${G}/album-antigo`, ok: async (p) => (await telaOk(p)).tam > 20 },
-  { id: 'letra', mais: true, url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
+  // Pela marca da tela: "MEUS LANÇAMENTOS" também está na barra lateral, e no computador o texto passava com qualquer tela.
+  { id: 'letra', mais: true, url: '/meus-lancamentos', ok: telaBeta('meus-lancamentos'), voltas: 1 },
   { id: 'performance', mais: true, url: `${G}?acao=performance`, ok: async (p) => p.locator('h3', { hasText: 'Performance Award' }).isVisible() },
   // O item aponta para /social?aba=News e o Social manda para a Imprensa (a News mudou de casa).
   { id: 'noticia', mais: true, url: '/acervo?aba=News', ok: async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible() },

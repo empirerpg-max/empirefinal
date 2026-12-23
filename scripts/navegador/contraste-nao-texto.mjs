@@ -43,6 +43,10 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
  * com a janela) cai na camada (`elementFromPoint`). O centro da caixa pode estar fora da janela, onde não há o que ler.
  * `aria-modal` sozinho não basta (23/12): o player expandido é modal e deixa a barra lateral e a do player à vista.
  * Parte coberta com o centro à vista continua medida; centro coberto com as bordas de fora sai (custo aceito).
+ * O ponto lido é o do TOPO (`elementFromPoint`, nunca a pilha toda): toast ou popover por cima do véu é medido.
+ * LIMITE CONHECIDO: elemento com `pointer-events:none` por cima do véu sai da conta sem aviso, porque
+ * `elementFromPoint` o ignora e devolve o véu. No `src` o único caso visto é o véu de carregamento de
+ * `src/routes/__root.tsx`, que só tem a logo.
  */
 export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel }) => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -312,6 +316,10 @@ if (quer('prova')) {
     'folha modal montada com display:none não conta');
   prova(await medir(pagina, () => { document.getElementById('embrulho').style.opacity = '0'; }), 'atras lado',
     'folha modal com opacity:0 não cega a página');
+  // Toast/popover em portal POR CIMA do véu, fora do embrulho: quem está no topo é ele, então é medido,
+  // mesmo havendo uma camada da folha logo abaixo dele no mesmo ponto.
+  prova(await medir(pagina.replace('</body>', botao('toast', 'position:fixed;left:10px;top:200px;z-index:10;') + '</body>')), 'dentro icone-dentro toast veu',
+    'elemento POR CIMA do véu, fora do embrulho da folha (toast, popover em portal): continua medido');
   // A segunda folha é baixa: o conteúdo da primeira fica por baixo do véu dela.
   prova(await medir(pagina.replace('</body>', folha('2', 'height:60px;') + '</body>')), 'dentro dentro2 icone-dentro icone-dentro2 veu veu2',
     'folhas empilhadas: a de baixo continua medida');
