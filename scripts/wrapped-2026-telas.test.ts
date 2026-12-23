@@ -61,3 +61,20 @@ test("a tela de hoje tem o mesmo interruptor, pela mesma regra", () => {
   // a música vinculada é opcional também aqui
   expect(g).toContain("!lancarNoProgramaEmpireTv && !guardarNoWrapped2026");
 });
+
+test("todo campo da tela do admin tem nome acessível (leitor de tela)", () => {
+  const f = ler("src/components/EmpirePlay/GestaoWrapped2026.tsx");
+  for (const campo of f.match(/<input[\s\S]*?\/>/g) ?? []) {
+    expect(campo, "campo sem aria-label nem id/label").toMatch(/aria-label=|id=/);
+  }
+});
+
+test("o campo de busca da tela do admin não usa véu preto (ilegível no claro)", () => {
+  // `--veu-25` é preto a 25% nos DOIS temas: no claro vira um bloco cinza com o
+  // texto de dica por cima. Campo usa superfície (`bg-folha-2`), que tem valor
+  // próprio em cada tema.
+  const f = ler("src/components/EmpirePlay/GestaoWrapped2026.tsx");
+  const campo = (f.match(/<input[\s\S]*?\/>/g) ?? []).join("\n");
+  expect(campo).not.toMatch(/bg-veu-/);
+  expect(campo).toMatch(/bg-folha-2/);
+});

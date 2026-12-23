@@ -266,6 +266,7 @@ export function GestaoWrapped2026() {
                     <div className="relative">
                       <input
                         type="text"
+                        aria-label={`Buscar música pra vincular em "${p.titulo}"`}
                         value={buscaAberta === p.id ? buscaQuery : ""}
                         onFocus={() => setBuscaAberta(p.id)}
                         onChange={(e) => {
@@ -273,7 +274,7 @@ export function GestaoWrapped2026() {
                           setBuscaQuery(e.target.value);
                         }}
                         placeholder="Buscar música pra vincular..."
-                        className="w-full rounded-lg border border-linha bg-veu-25 px-3 py-2 text-xs text-texto-principal placeholder-texto-secundario-2 focus:border-linha-esmeralda-500 focus:outline-none"
+                        className="w-full min-w-0 rounded-lg border border-linha bg-folha-2 px-3 py-2 text-xs text-texto-principal placeholder:text-texto-secundario focus:border-linha-esmeralda-500 focus:outline-none"
                       />
                       {buscaAberta === p.id && buscaQuery.trim().length >= 2 && (
                         <div className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-linha bg-fundo-neutro-900 shadow-2xl">

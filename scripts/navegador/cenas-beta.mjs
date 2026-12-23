@@ -409,6 +409,19 @@ export const TELAS_NOVAS = [
   // dados padrão só têm músicas de outros artistas e a folha de busca ficaria vazia (e a cena do duplo
   // aviso nem chegaria a escolher música). A rota nova vale para o recarregamento logo a seguir.
   { nome: 'gestao-novo-video', url: '/empire-play/gestao?tab=video', dados: true },
+  // Wrapped 2026 (23/12/2026): o bloco só aparece na categoria Performance e só
+  // até 28/12 às 21:00 de Brasília — passado o prazo a cena fica igual à
+  // `gestao-novo-video` (sem o bloco), e é isso mesmo: a janela acabou.
+  { nome: 'gestao-novo-video-wrapped', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    const tela = page.locator('[data-tela="novo-video"]');
+    await tela.getByLabel('Editar categoria / tipo de vídeo').click();
+    await page.locator('[data-opcao="Performance"]').click();
+    const bloco = tela.locator('[data-bloco="wrapped-2026"]');
+    if (await bloco.count()) {
+      await bloco.locator('[data-chave="wrapped-2026"]').click();
+      await page.waitForTimeout(600);
+    }
+  } },
   { nome: 'gestao-novo-video-musicas', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
     await comCatalogoDoVideo(page);
     const tela = page.locator('[data-tela="novo-video"]');
