@@ -38,6 +38,8 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
  *           3:1 da borda de um contêiner (prova `folha-tabindex`).
  *   icones: <svg> visível: a cor com que ele pinta (traço/preenchimento dos desenhos; sem desenho, o `color`) x fundo(el)
  * Fora: elemento desabilitado (WCAG isenta), com opacity 0 ou fora da tela.
+ * Com folha modal aberta (`role="dialog"` + `aria-modal="true"` visível), fora também tudo o que não é da camada
+ * dela (a folha e o embrulho fixo com o véu): atrás de um `aria-modal` nada é exposto nem alcançável (23/12).
  */
 export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel }) => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -114,8 +116,14 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPo
     }
     return false;
   };
+  // As camadas modais abertas. O embrulho `fixed` da folha é parte da camada (é onde mora o véu); folha sem ele vale sozinha.
+  // Folhas empilhadas: valem todas (errar para o lado de medir mais).
+  const camadas = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+    .filter((d) => vis(d) && !apagado(d))
+    .map((d) => (d.parentElement !== document.body && getComputedStyle(d.parentElement).position === 'fixed' ? d.parentElement : d));
   const out = { bordas: [], icones: [], incertos: [] };
   for (const el of document.querySelectorAll('body *')) {
+    if (camadas.length && !camadas.some((c) => c.contains(el))) continue;
     if (!vis(el) || apagado(el)) continue;
     // Escondido atrás de camada opaca (visualizador, folha de tela cheia): não se mede o que não se vê.
     if (cobertoPorOpaco(el)) continue;
@@ -260,6 +268,33 @@ if (quer('prova')) {
   confere(!achou(r.icones, 'icone-na-pseudo') && !achou(r.incertos, 'icone-na-pseudo'), 'prova: ícone branco sobre ::before escuro do botão é medido contra o ::before: não é acusado nem fica incerto', { icones: r.icones, incertos: r.incertos });
   const b = achou(r.bordas, 'borda-fraca');
   confere(!!b && b.cr < 1.1, 'prova: a razão medida da borda fraca vem junto (≈1,0:1)', b);
+  await page.close();
+}
+
+// Folha modal (23/12): página própria, porque uma folha aberta tiraria da conta todas as provas de cima.
+if (quer('prova')) {
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 600, height: 600 });
+  const borda = 'margin:10px;width:80px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13)';
+  await page.setContent(`<body style="margin:0;background:#fff">
+    <button id="atras" style="${borda}"></button>
+    <div id="embrulho" style="position:fixed;left:0;right:0;bottom:0;height:300px">
+      <div id="veu" style="position:absolute;inset:0;border:2px solid rgba(0,0,0,.02)"></div>
+      <div id="folha" role="dialog" aria-modal="true" style="position:relative;background:#fff;margin-top:200px">
+        <button id="dentro" style="${borda}"></button>
+        <svg id="icone-dentro" style="color:#f4f4f4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+      </div>
+    </div>
+  </body>`);
+  const medir = async () => { const r = await page.evaluate(SONDA_NAO_TEXTO); return [...r.bordas, ...r.icones].map((x) => x.id).filter(Boolean).sort().join(' '); };
+  const aberta = await medir();
+  confere(aberta === 'dentro icone-dentro veu', 'prova: com folha modal aberta, mede a folha e o véu dela, e nada do que está atrás', aberta);
+  await page.evaluate(() => document.getElementById('folha').removeAttribute('aria-modal'));
+  const semModal = await medir();
+  confere(semModal === 'atras dentro icone-dentro veu', 'prova: diálogo sem aria-modal não esconde a página de trás', semModal);
+  await page.evaluate(() => { const f = document.getElementById('folha'); f.setAttribute('aria-modal', 'true'); f.style.display = 'none'; });
+  const escondida = await medir();
+  confere(escondida === 'atras veu', 'prova: folha modal montada mas invisível não conta: a página inteira é medida', escondida);
   await page.close();
 }
 
