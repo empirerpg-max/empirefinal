@@ -548,3 +548,10 @@ test("filtro: comentário só com traço ou pontuação sai (caso Louise, \"-\")
   );
   expect(aceitas.map((l) => l.texto)).toEqual(["😍", "ok"]);
 });
+
+test("saída: \"|-\" no fim (sem L:) não entra no texto (caso \"registro curioso|-\", 22/12)", () => {
+  const r = lerSaida(["NOTA 5 POLEMICO n", "1|-|registro curioso|-", "2|-|que lindo|", "3|-|amei|L:-", "4|-|eita | rapaz|-"].join("\n"), 4);
+  expect(r.linhas.map((l) => l.texto)).toEqual(["registro curioso", "que lindo", "amei", "eita | rapaz"]);
+  const { aceitas } = filtrarLinhas([{ n: 1, respA: null, texto: "registro curioso|-" }, { n: 2, respA: null, texto: "-|oi gente" }], { proibidas: [], nomesJogadores: [] });
+  expect(aceitas.map((l) => l.texto)).toEqual(["registro curioso", "oi gente"]);
+});
