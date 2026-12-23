@@ -142,6 +142,8 @@ test("montarPayload põe cada valor no seu campo, com e sem arquivo novo", () =>
   });
   const semArquivo = {
     musicaRowIndex: 12,
+    titulo: "Track 1",
+    codigoUnico: "EMP011",
     nomeJogador: "Jogador",
     jogadorId: "7",
     tipoSingle: "LEAD SINGLE",
@@ -203,12 +205,16 @@ test("montarPayload manda audioUrl do link só quando ele difere do áudio que a
 });
 
 // Review Focus 4: dois álbuns do mesmo artista com uma "Track 1" cada.
-test("montarPayload anda por musicaRowIndex, nunca por título", () => {
+test("montarPayload anda por musicaRowIndex, mesmo com títulos iguais", () => {
   const a = POST(form({ faixa: faixa({ musicaRowIndex: 40, album: "Um" }) }));
   const b = POST(form({ faixa: faixa({ musicaRowIndex: 41, album: "Dois" }) }));
   expect(a.musicaRowIndex).toBe(40);
   expect(b.musicaRowIndex).toBe(41);
-  expect(Object.values(a)).not.toContain("Track 1");
+  expect([a.titulo, b.titulo]).toEqual(["Track 1", "Track 1"]);
+});
+
+test("montarPayload manda o Código único vazio como veio, sem inventar um (igual ao modal)", () => {
+  expect(POST(form({ faixa: faixa({ codigoUnico: "" }) })).codigoUnico).toBe("");
 });
 
 test("montarResumo lista faixa, álbum, artista, tipos, foco e participantes", () => {

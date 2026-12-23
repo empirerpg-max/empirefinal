@@ -115,6 +115,11 @@ export function montarPayload(
   const audioUrl = urls.audioUrl || linkNovo(f);
   return {
     musicaRowIndex: f.faixa.musicaRowIndex,
+    // Quem é a faixa que a tela mostrou: o servidor confere com a linha e recusa (409) sem isto
+    // (`linhaCerta.ts`). Vão como vieram da lista, igual ao modal: Código único vazio vai "" e o
+    // título responde sozinho.
+    titulo: f.faixa.titulo,
+    codigoUnico: f.faixa.codigoUnico,
     nomeJogador,
     jogadorId,
     tipoSingle: f.tipoSingle,
