@@ -263,15 +263,25 @@ Sem ela, toda linha desse tipo sai sem valor. A coluna `REGISTRO!D` tem validaç
 9. A caixinha **não vai ao ar** antes de a linha existir em `DADOS`.
 10. Peça nova `GaleriaFotos` em vez de editar `MidiaSocial.tsx` (compartilhado com a versão anterior).
 
+## A virada do registro de vídeo
+
+**(dono, 23/12): só daqui pra frente.** Nenhum ponto retroativo e **nenhum backfill** — os vídeos
+já publicados ficam como estão, e o Admin não precisa mexer em nada do que já lançou à mão.
+
+O que isso quer dizer na prática, e que precisa ser avisado ao Admin no dia:
+
+- O app começa a gravar a partir do **deploy**. A reconciliação de lançamento (acima) **só olha
+  lançamentos publicados a partir dessa data**, senão ela "completaria" centenas de linhas antigas
+  de propósito — a data de corte é uma constante do serviço, não um palpite em tempo de execução.
+- **No dia da virada, o Admin para de lançar o ponto de vídeo à mão.** O app não tem como conferir
+  isso sozinho: a linha manual em REGISTRO não tem nenhuma marca que a ligue ao lançamento, então
+  um vídeo publicado e registrado à mão no mesmo dia sairia com o ponto dobrado. Se acontecer, o
+  conserto é apagar a linha sobrando na planilha (REGISTRO não é aba D1-primeiro, então mexer ali
+  à mão é legítimo, ao contrário do catálogo).
+
 ## Em aberto com o dono (antes de planejar)
 
-1. **O que acontece com os vídeos que já existem, e com a virada.** Hoje o ponto de vídeo é
-   lançado à mão pelo Admin. Os vídeos já publicados ("Music Videos" tem centenas de linhas, cada
-   uma viraria 1 a 3 linhas de REGISTRO) recebem ponto retroativo, ou a regra vale só daqui pra
-   frente? E, a partir de quando o Admin para de lançar à mão — porque os lançamentos da semana da
-   virada podem receber o ponto **duas vezes** (manual + automático), e a linha manual não tem
-   nenhuma marca que a ligue ao lançamento pra o app conseguir conferir.
-2. **A performance em fotos aparece no Catálogo do Beta (Empire Play, busca, biblioteca, gênero,
+1. **A performance em fotos aparece no Catálogo do Beta (Empire Play, busca, biblioteca, gênero,
    página do artista) ou fica só no Fórum › Vídeos + "Meus Lançamentos"?** Ver a seção 5: no
    catálogo, o toque abre o player; com galeria, ele abriria vazio.
 
