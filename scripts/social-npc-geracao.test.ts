@@ -216,7 +216,7 @@ test("montarPrompt segue o formato e não deixa quebra de linha nem | do conteú
   );
   expect(
     p.endsWith(
-      "Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>|L:<o que esse NPC guarda deste post, ou ->",
+      "Responda só nas linhas abaixo, sem mais nada:\nNOTA <1-10> POLEMICO <s|n>\n<n>|<resp_a ou ->|<texto>|L:<o que esse NPC guarda deste post, ou ->\nForma das linhas (exemplo só do formato; o texto é sempre o comentário, nunca \"-\"):\n1|-|<comentário do NPC 1>|L:<lembrança ou ->\n2|1|<resposta do NPC 2 ao comentário da linha 1>|L:-",
     ),
   ).toBe(true);
 });
@@ -530,4 +530,21 @@ test("repetição: começo igual e molde com recheio trocado (caso Marco e Puert
   // Começo comum de 3 palavras com o resto diferente não é repetição.
   expect(ehRepeticao("meu deus que fofura essa foto", ["meu deus que preguiça de post"])).toBe(false);
   expect(ehRepeticao("que lindo", ["que preguiça"])).toBe(false);
+});
+
+test("saída: \"-\" repetido antes do texto não entra no comentário (caso \"-|Resignemo-nos\", 22/12)", () => {
+  const r = lerSaida(["NOTA 5 POLEMICO n", "1|-|-|Resignemo-nos. Mais um disco.|L:-", "2|1||ok|L:lança disco ao vivo", "3|-|- tá bom"].join("\n"), 3);
+  expect(r.linhas).toEqual([
+    { n: 1, respA: null, texto: "Resignemo-nos. Mais um disco." },
+    { n: 2, respA: 1, texto: "ok", lembranca: "lança disco ao vivo" },
+    { n: 3, respA: null, texto: "- tá bom" },
+  ]);
+});
+
+test("filtro: comentário só com traço ou pontuação sai (caso Louise, \"-\")", () => {
+  const { aceitas } = filtrarLinhas(
+    [{ n: 1, respA: null, texto: "-" }, { n: 2, respA: null, texto: "..." }, { n: 3, respA: null, texto: "😍" }, { n: 4, respA: null, texto: "ok" }],
+    { proibidas: [], nomesJogadores: [] },
+  );
+  expect(aceitas.map((l) => l.texto)).toEqual(["😍", "ok"]);
 });
