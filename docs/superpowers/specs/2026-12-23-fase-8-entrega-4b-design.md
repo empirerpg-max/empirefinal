@@ -24,12 +24,16 @@ O porquê é o mesmo da fase: **nenhuma tela antiga alcançável de dentro do Be
 3. O álbum legado ganha, no Beta, uma tela de **editar e excluir**; ninguém
    cadastra legado novo pelo Beta.
 4. "Material antigo" no Criar passa a abrir o álbum novo com o interruptor
-   "Material antigo" já ligado.
-5. A versão anterior continua **idêntica**, pixel a pixel.
+   "Material antigo" já ligado — e o mesmo conserto vale para o "Retroativo",
+   que tem o defeito hoje (decisão do dono, 23/12).
+5. A edição de álbum legado para de poder perder faixa **no servidor**: grava
+   antes de limpar, e sob trava de escrita (decisão do dono, 23/12).
+6. A versão anterior continua **idêntica**, pixel a pixel.
 
 **Não-objetivos**
 
-- Mexer no backend. Nenhum endpoint novo, nenhuma coluna nova.
+- Endpoint novo ou coluna nova. O conserto do servidor (objetivo 5) é dentro do
+  endpoint que já existe, sem mudar o corpo do pedido nem o que ele responde.
 - Migrar os 27 álbuns legados para o catálogo de verdade.
 - Tirar os legados do catálogo do Beta: eles continuam na busca, nas páginas de
   gênero, na biblioteca e no início, e continuam abrindo em
@@ -110,14 +114,17 @@ O porquê é o mesmo da fase: **nenhuma tela antiga alcançável de dentro do Be
 | 11 | `src/components/Gestao/beta/TelaAlbumLegado.tsx` | **novo** — editar e excluir |
 | 12 | `src/components/Gestao/beta/useAlbumLegado.ts` | **novo** |
 | 13 | `src/lib/gestao/albumLegado.ts` | **novo** — regras puras, inclusive a guarda de faixa sumida |
-| 14 | `docs/tutorial/tutorial-beta-test.md:152` | "Material antigo" passa a dizer que entra nos charts na semana da data real |
-| 15 | `scripts/navegador/cenas-beta.mjs` | cenas novas (seção 10) |
-| 16 | `scripts/navegador/gestao-performance.mjs` e `gestao-album-legado.mjs` | **novos** roteiros |
-| 17 | `scripts/conferir-tv.sh` | duas etapas novas |
-| 18 | `scripts/original-intocado.test.ts` | motivo da exceção de `criar.ts` atualizado |
-| 19 | `scripts/navegador/casca-beta.mjs` | expectativas dos itens `antigo` e `performance` |
+| 14 | `backend/src/controllers/playlistsController.ts` | `editarAlbumAntigoController`: grava antes de limpar, sob `withWriteLock`, com o plano de linhas numa função pura exportada (seção 7.5) |
+| 15 | `backend/src/controllers/albumLegadoRegravacao.test.ts` | **novo** — teste da função pura do plano de linhas |
+| 16 | `docs/tutorial/tutorial-beta-test.md:152` | "Material antigo" passa a dizer que entra nos charts na semana da data real |
+| 17 | `scripts/navegador/cenas-beta.mjs` | cenas novas (seção 10) |
+| 18 | `scripts/navegador/gestao-performance.mjs` e `gestao-album-legado.mjs` | **novos** roteiros |
+| 19 | `scripts/conferir-tv.sh` | duas etapas novas |
+| 20 | `scripts/original-intocado.test.ts` | motivo da exceção de `criar.ts` atualizado |
+| 21 | `scripts/navegador/casca-beta.mjs` | expectativas dos itens `antigo` e `performance` |
 
-São **13 arquivos de app** (6 novos) e 6 de prova/doc. Nada no backend. Nada em
+São **13 arquivos de app** (6 novos), **1 do servidor** (mais o teste dele) e 6
+de prova/doc. Nenhum endpoint novo, nenhuma coluna nova. Nada em
 `src/components/EmpirePlay/`.
 
 ## 6. Tela 1 — Performance Award
@@ -273,8 +280,9 @@ escrita em `Albuns`, `Musicas` ou BD.
 
 ### 7.3 A guarda que esta tela precisa ter
 
-Como o servidor **apaga e regrava** a lista de faixas, mandar uma lista menor do
-que a lida destrói faixa do jogador — e o único jeito de voltar seria digitar
+Como o servidor **regrava** a lista de faixas inteira (e, depois do conserto da
+seção 7.5, grava antes de limpar), mandar uma lista menor do que a lida destrói
+faixa do jogador — e o único jeito de voltar seria digitar
 tudo de novo. Então, em `src/lib/gestao/albumLegado.ts`:
 
 1. A tela dá a cada faixa lida uma **identidade local** (um id só do app, que
@@ -331,7 +339,39 @@ Essa guarda é o entregável principal da tela, não um detalhe.
 - Quem não é dono nem admin não chega aqui pelas portas do app; se chegar pelo
   endereço, o servidor recusa com 403 e a tela mostra a recusa.
 
-### 7.5 Divergências aprovadas
+### 7.5 O conserto no servidor (decisão do dono, 23/12)
+
+`editarAlbumAntigoController` hoje grava assim: linha do álbum → **limpa** cada
+linha de faixa daquele álbum, uma a uma → **escreve** a lista nova, uma a uma.
+Sem `withWriteLock` (o de criação tem duas) e sem volta atrás: erro ou tempo
+esgotado no meio deixa o álbum com faixa de menos, e nenhuma guarda de tela
+evita isso, porque o estrago acontece depois do envio.
+
+Conserto, dentro do endpoint que já existe, sem mudar corpo nem resposta:
+
+1. **Grava antes de limpar.** As linhas novas vão para o fim da aba (depois da
+   última linha com conteúdo, contando as deste álbum, que ainda estão lá), e só
+   então as linhas **velhas** são limpas. Falha no meio da escrita deixa faixa
+   **repetida**, não faixa faltando — e repetir o salvar converge, porque o
+   servidor reencontra o álbum pelo `id`.
+2. **As linhas velhas são as lidas antes de escrever**, pelos índices
+   capturados — nunca "todas as linhas deste álbum" depois da escrita, que
+   apagaria as novas junto.
+3. **Tudo sob uma trava só**: `withWriteLock('playlists:Playlists_Faixas', …)`
+   em volta do bloco inteiro "ler + calcular linha livre + escrever + limpar",
+   como `criarAlbumAntigoController` já faz (manter a trava aberta do cálculo
+   até a última escrita, nunca só em volta do cálculo).
+4. **O plano de linhas sai numa função pura exportada** — que linha escrever,
+   com que valores, e que linhas limpar, nessa ordem — testada em
+   `backend/src/controllers/albumLegadoRegravacao.test.ts` com o padrão do
+   projeto (`montarMeusAlbuns` em `meusAlbunsFaixas.test.ts`). É isso que prova
+   a ordem "escreve antes de limpar" sem falar com o Sheets.
+
+O que **continua** possível e fica registrado: falha no meio da **limpeza**
+deixa faixa repetida até alguém salvar de novo. É o lado seguro da troca —
+repetido se conserta, faltando não.
+
+### 7.6 Divergências aprovadas
 
 | # | Divergência |
 |---|---|
@@ -359,7 +399,8 @@ Essa guarda é o entregável principal da tela, não um detalhe.
   ficaria desligado. A tela precisa **reagir ao carimbo do Criar**
   (`useCarimboCriar`, que a rota já usa) e ligar o interruptor sem apagar o que
   a pessoa já digitou. Isso tem cena própria e teste. O `retroativo` tem hoje a
-  mesma limitação e **não** se conserta aqui (seção 11).
+  mesma limitação, e o dono decidiu (23/12) **consertar os dois juntos**: a reação
+ao carimbo serve aos dois interruptores, e a cena cobre os dois.
 - O `?acao=` sai da URL depois de aplicado, como já acontece com `retroativo`;
   o interruptor permanece ligado porque é estado da tela.
 - **A versão anterior não vê isso**: o Criar só existe na casca do Beta
@@ -393,7 +434,9 @@ nunca `| tail`.
 |---|---|
 | regras puras e corpo do POST das duas telas | `src/lib/gestao/performance.test.ts`, `albumLegado.test.ts` |
 | paridade campo a campo com o modal de hoje (Performance) | teste do corpo do POST, valor a valor, contra `PerformanceAwardModal.tsx` |
-| guarda de faixa sumida (7.3) | teste próprio, com o caso "leu 10, vai mandar 9" e o caso "leitura falhou" |
+| guarda de faixa sumida (7.3) | teste próprio: "leu 10, vai mandar 9", "tirou uma e pôs outra (total igual)" e "leitura falhou" |
+| ordem "grava antes de limpar" no servidor (7.5) | `backend/src/controllers/albumLegadoRegravacao.test.ts`, na função pura do plano de linhas |
+| interruptor que liga estando já na tela do álbum (seção 8) | cena própria + teste, nos dois interruptores (`antigo` e `retroativo`) |
 | as duas telas no navegador, nos dois temas | `scripts/navegador/gestao-performance.mjs` e `gestao-album-legado.mjs`, na esteira |
 | texto e alvo de toque das cenas novas | `tv-beta-auditoria.mjs` |
 | borda e ícone das cenas novas | `contraste-nao-texto.mjs` (conferir o `semMedir` do resumo) |
@@ -430,16 +473,17 @@ ganhou uma trava no meio da entrega e o git juntou sem conflito).
 4. *`?acao=antigo` na versão anterior* cair no painel de início da Gestão. Nenhuma
    porta leva lá; fica registrado em vez de consertado (consertar pediria mexer
    em `Gestao.tsx`, que tem catraca de byte e de pixel).
-5. *Edição de legado que falha no meio* (achado do revisor-construtor).
+5. *Edição de legado que falha no meio* (achado do revisor-construtor,
+   **consertado nesta entrega** por decisão do dono — ver seção 7.5).
    `editarAlbumAntigoController` **não tem trava de escrita** (o de criação tem
    duas) e grava assim: linha do álbum → limpa cada linha de faixa, uma a uma →
    escreve a lista nova, uma a uma. Erro ou tempo esgotado no meio deixa o álbum
    com faixa de menos, e a guarda da seção 7.3 não evita isso, porque o estrago
-   acontece depois do envio. Como "não mexer no backend" é não-objetivo desta
-   entrega (seção 2), a tela trata o que dá para tratar: **não perde o que foi
-   digitado**, oferece "tentar de novo" (o servidor reencontra o álbum pelo
-   `id`, então repetir conserta) e avisa para não sair da tela antes de dar
-   certo. O risco do servidor fica aqui, contado ao dono, não consertado.
+   acontece depois do envio. O servidor passa a gravar antes de limpar, sob
+   trava (7.5), e a tela ainda trata o resto: **não perde o que foi digitado**,
+   oferece "tentar de novo" (o servidor reencontra o álbum pelo `id`, então
+   repetir conserta) e avisa para não sair da tela antes de dar certo. Sobra
+   só o caso benigno: falha no meio da limpeza deixa faixa repetida.
 
 **Fica de fora, para o dono decidir (as três da abertura, mais uma)**
 
@@ -451,9 +495,6 @@ ganhou uma trava no meio da entrega e o git juntou sem conflito).
 4. A página do álbum legado (`empire-play.albuns-antigos.$id.tsx`) é tela antiga
    e **continua** sendo o destino dos legados no catálogo do Beta. Não está na
    tabela da fase 8. Achado desta conversa; não entra nesta entrega.
-5. **O interruptor "Retroativo" já tem o mesmo defeito**: quem está em
-   `?tab=album` e toca em Criar › Novo álbum › Retroativo não remonta a tela, e o
-   interruptor fica desligado. É de hoje, no main, e conserta junto com o
-   "antigo" **se** o dono quiser (uma reação a carimbo serve aos dois).
-6. A edição de álbum legado grava sem trava e sem volta atrás (risco 5). Mexer
-   nisso é backend.
+(As duas que estavam aqui — o interruptor "Retroativo" com o mesmo defeito e a
+gravação sem trava — o dono mandou consertar nesta entrega, em 23/12. Viraram os
+objetivos 4 e 5.)
