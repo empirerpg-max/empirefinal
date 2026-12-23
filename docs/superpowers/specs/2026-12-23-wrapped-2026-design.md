@@ -34,7 +34,9 @@ espelhado, com fila e tela próprias, e com uma janela de tempo.
 4. A publicação sai **sempre em nome do jogador/artista que enviou**, nunca do
    Admin, e reaproveita `criarVideoNoCatalogo` sem nenhuma lógica paralela.
 5. Fora da janela o interruptor some E o servidor recusa (falha fechada).
-6. **Enquanto o vídeo está guardado, NADA é cadastrado** — e os bônus só
+6. **Descartar** um envio da fila, só admin e com confirmação (decidido pelo
+   dono, 23/12), para duplicado, arquivo errado ou teste não ficarem presos.
+7. **Enquanto o vídeo está guardado, NADA é cadastrado** — e os bônus só
    entram depois da publicação efetiva do tópico (pedido explícito do dono,
    23/12). Ver a seção "Nada antes da publicação" abaixo.
 
@@ -52,6 +54,9 @@ espelhado, com fila e tela próprias, e com uma janela de tempo.
   música nem para álbum.
 - Nada de editar a planilha à mão em nenhuma etapa (regra permanente do
   CLAUDE.md: catálogo é D1-primeiro; conserto é rota).
+- Descartar NÃO apaga o arquivo do Drive: só tira o vídeo da fila. O arquivo
+  continua onde está (pode ser reenviado pelo jogador, e nenhum arquivo é
+  destruído por um clique de admin).
 
 ## Anti-objetivos (o que faria isso fracassar mesmo "funcionando")
 
@@ -67,6 +72,10 @@ espelhado, com fila e tela próprias, e com uma janela de tempo.
   ninguém poder publicar.
 - Botão que continua aparecendo depois do prazo, ou que o prazo esconde na tela
   mas o servidor ainda aceita.
+- Vídeo descartado por engano, sem confirmação, ou descarte que apaga o arquivo
+  do jogador.
+- Janela que fecha com o formulário aberto e o vídeo acaba **publicado na hora**
+  sem o jogador pedir.
 
 ## Restrições
 
@@ -116,6 +125,14 @@ Função pura nova, `src/lib/gestao/wrapped2026.ts`:
 Às 21:00:00 em ponto a janela já está **fechada** (`<`, não `<=`). Usada pelas
 duas telas (para mostrar o bloco) e pelo controller (para aceitar o envio), de
 modo que esconder e recusar nunca discordem.
+
+**Corte exato, sem folga** (decidido pelo dono, 23/12): quem apertar enviar
+perto das 21:00 com arquivo grande pode ter o envio recusado quando o upload
+terminar. Nesse caso o jogador vê **"A janela do Wrapped 2026 fechou às 21:00 —
+o vídeo não foi publicado. Envie de novo sem o Wrapped para publicar agora."** e
+o vídeo **não** é publicado normalmente por conta própria. Para a surpresa ser
+rara, o bloco mostra o prazo ("Fecha segunda, 28/12, às 21:00") e, na última
+hora, quanto falta.
 
 ### 2. Nada antes da publicação (requisito duro)
 
@@ -191,6 +208,9 @@ Espelho de `gestaoEmpireTvController.ts`, em
   - Registra em LOGS.
 - `GET /api/gestao/admin/wrapped-2026-pendentes` — só admin
   (`requestProvesAdmin`), lista ordenada do mais antigo para o mais novo.
+- `POST /api/gestao/admin/wrapped-2026-descartar` — só admin; limpa a linha da
+  fila sem cadastrar nada e sem tocar no arquivo do Drive, e registra em LOGS
+  quem descartou o quê (decidido pelo dono, 23/12).
 - `POST /api/gestao/admin/wrapped-2026-publicar` — só admin; pega o payload
   guardado, completa a música vinculada escolhida pelo Admin **só quando o
   jogador não escolheu nenhuma**, chama `criarVideoNoCatalogo`, limpa a linha e
