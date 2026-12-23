@@ -39,7 +39,8 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
  *   icones: <svg> visível: a cor com que ele pinta (traço/preenchimento dos desenhos; sem desenho, o `color`) x fundo(el)
  * Fora: elemento desabilitado (WCAG isenta), com opacity 0 ou fora da tela.
  * Com folha modal aberta (`role="dialog"` + `aria-modal="true"` visível), fora também o que ela COBRE: elemento de
- * fora da camada dela (a folha e o embrulho fixo com o véu) cujo ponto central cai na camada (`elementFromPoint`).
+ * fora da camada dela (a folha e o embrulho fixo com o véu) em que o centro da PARTE VISÍVEL (interseção da caixa
+ * com a janela) cai na camada (`elementFromPoint`). O centro da caixa pode estar fora da janela, onde não há o que ler.
  * `aria-modal` sozinho não basta (23/12): o player expandido é modal e deixa a barra lateral e a do player à vista.
  * Parte coberta com o centro à vista continua medida; centro coberto com as bordas de fora sai (custo aceito).
  */
@@ -124,7 +125,12 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPo
     .filter((d) => vis(d) && !apagado(d))
     .map((d) => (d.parentElement !== document.body && getComputedStyle(d.parentElement).position === 'fixed' ? d.parentElement : d));
   const naCamada = (n) => camadas.some((c) => c.contains(n));
-  const cobertoPorFolha = (el) => { const r = el.getBoundingClientRect(); return naCamada(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+  const cobertoPorFolha = (el) => {
+    const r = el.getBoundingClientRect();
+    const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth), y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight);
+    if (x1 <= x0 || y1 <= y0) return false; // inteiro fora da janela: não há ponto para ler (e `vis` já o descarta)
+    return naCamada(document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2));
+  };
   const out = { bordas: [], icones: [], incertos: [] };
   for (const el of document.querySelectorAll('body *')) {
     if (!naCamada(el) && cobertoPorFolha(el)) continue;
@@ -318,6 +324,18 @@ if (quer('prova')) {
   prova(await medir(`<body style="margin:0;background:#fff;position:fixed;inset:0">${botao('atras', 'position:absolute;left:10px;top:10px;')}
     <div role="dialog" aria-modal="true" style="position:fixed;inset:0">${botao('dentro', 'position:absolute;left:300px;top:200px;')}</div></body>`), 'dentro',
     'body fixo não entra na camada da folha');
+  // Caixas que passam da borda da janela: o centro da caixa está fora dela; vale o centro da parte visível.
+  const comBorda = (onde) => pagina.replace('</body>', botao('borda', `position:absolute;z-index:-1;${onde}`) + '</body>');
+  prova(await medir(comBorda('left:300px;top:-30px;')), 'dentro icone-dentro veu',
+    'parte visível sob o véu e centro da caixa ACIMA da janela: sai da conta');
+  prova(await medir(comBorda('left:-60px;top:100px;')), 'dentro icone-dentro veu',
+    'parte visível sob o véu e centro da caixa À ESQUERDA da janela: sai da conta');
+  prova(await medir(comBorda('left:10px;top:-30px;'), () => { document.getElementById('embrulho').style.left = '200px'; }), 'borda dentro icone-dentro lado veu',
+    'parte visível livre e centro da caixa fora da janela: continua medida');
+  // Só a beirada (3 dos 10 px à vista) está coberta: o ponto é o centro da parte visível, não o limite da janela.
+  prova(await medir(`<body style="margin:0;background:#fff">${botao('borda', 'position:absolute;left:10px;top:-30px;')}
+    <div role="dialog" aria-modal="true" style="position:fixed;left:0;top:0;width:600px;height:3px">x</div></body>`), 'borda',
+    'só a beirada coberta, meio da parte visível livre: continua medida');
   await page.close();
 }
 
