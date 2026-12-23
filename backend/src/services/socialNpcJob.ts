@@ -8,6 +8,7 @@ import { buscarArtista } from "./artistasD1";
 import { CHARTS } from "./chartsD1/tipos";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import { gerarTexto, reservarChamada, estadoDoOrcamento } from "./iaTexto";
+import { imagemDoPost } from "./imagemDoPost";
 import {
   executarLote,
   garantirTabelasSocial,
@@ -84,8 +85,10 @@ export interface DepsFilaNpc {
   reservarChamada: typeof reservarChamada;
   estadoDoOrcamento: typeof estadoDoOrcamento;
   rnd: () => number;
+  /** Imagem do post para a IA; ausente (testes antigos) = sem imagem. */
+  imagem?: typeof imagemDoPost;
 }
-const DEPS: DepsFilaNpc = { gerarTexto, reservarChamada, estadoDoOrcamento, rnd: Math.random };
+const DEPS: DepsFilaNpc = { gerarTexto, reservarChamada, estadoDoOrcamento, rnd: Math.random, imagem: imagemDoPost };
 
 interface Item {
   id: string;
@@ -547,14 +550,38 @@ async function processarPost(
       ].slice(0, 3)
     : [];
   const { referencias, jaDisse, historico } = await referenciasDoPrompt(d, ids, rnd);
-  const prompt = montarPrompt({
+  const imagem = post.media_url ? ((await deps.imagem?.(post.media_url, post.media_tipo)) ?? null) : null;
+  const linhasNpc = ids.map((id, i) => {
+    const r = relacoes.get(id)!;
+    const p = porId.get(id)!;
+    // Realismo: a maioria comenta como todo mundo (curto, sem o tempero do estilo); só uns 35% usam
+    // o estilo próprio. Fã não recebe a tendência de crítica (o lado manda).
+    const comEstilo = rnd() < FATIA_COM_ESTILO;
+    const estilo = comEstilo ? [tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ") : "curto";
+    const humor = r.lado === "fa" ? p.humor.replace(/;?\s*crítica \d\/5/i, "").trim() : p.humor;
+    return {
+      n: i + 1,
+      lado: r.lado,
+      intensidade: r.intensidade,
+      escrita: p.escrita,
+      humor,
+      estilo,
+      gancho: r.gancho,
+      jaDisse: jaDisse.get(id),
+      memoria: memorias.get(id),
+    };
+  });
+  const descricaoArtista = await descricaoDoArtista(d, post.artista);
+  // Os dois prompts usam o mesmo sorteio de estilo: o da reserva só troca a regra da imagem.
+  const montar = (veImagem: boolean) => montarPrompt({
     referencias,
     post: {
       rede: post.rede,
       artista: post.artista,
-      descricaoArtista: await descricaoDoArtista(d, post.artista),
+      descricaoArtista,
       texto: post.texto,
       midia: post.media_url ? post.media_tipo || "imagem" : "",
+      veImagem,
       musica: musicaDoPost(post),
       hoje: hojeEmBrasilia(agoraMs),
       imprensa,
@@ -562,27 +589,10 @@ async function processarPost(
       amigos,
       fatos,
     },
-    linhas: ids.map((id, i) => {
-      const r = relacoes.get(id)!;
-      const p = porId.get(id)!;
-      // Realismo: a maioria comenta como todo mundo (curto, sem o tempero do estilo); só uns 35% usam
-      // o estilo próprio. Fã não recebe a tendência de crítica (o lado manda).
-      const comEstilo = rnd() < FATIA_COM_ESTILO;
-      const estilo = comEstilo ? [tamanhoDoNpc(p), p.estilo].filter(Boolean).join(", ") : "curto";
-      const humor = r.lado === "fa" ? p.humor.replace(/;?\s*crítica \d\/5/i, "").trim() : p.humor;
-      return {
-        n: i + 1,
-        lado: r.lado,
-        intensidade: r.intensidade,
-        escrita: p.escrita,
-        humor,
-        estilo,
-        gancho: r.gancho,
-        jaDisse: jaDisse.get(id),
-        memoria: memorias.get(id),
-      };
-    }),
+    linhas: linhasNpc,
   });
+  const prompt = montar(!!imagem);
+  const promptSemImagem = imagem ? montar(false) : undefined;
 
   const doArtista = normalizeComparison(post.artista);
   const nomesJogadores = a.nomes.filter((n) => normalizeComparison(n) !== doArtista);
@@ -592,7 +602,7 @@ async function processarPost(
   const cortarHaters = (linhas: LinhaNpc[], polemico: boolean) =>
     post.modo === "fa_hater" && !polemico ? limitarHaters(linhas, ehHater) : linhas;
   const pedir = async () => {
-    const { texto } = await deps.gerarTexto(prompt, { maxTokens });
+    const { texto } = await deps.gerarTexto(prompt, { maxTokens, ...(imagem ? { imagem, promptSemImagem } : {}) });
     const saida = lerSaida(texto, ids.length);
     const { aceitas, descartadas } = filtrarLinhas(saida.linhas, {
       proibidas: PALAVRAS_PROIBIDAS,

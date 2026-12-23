@@ -989,3 +989,49 @@ test("complemento é limitado: na última tentativa grava o que tiver e termina"
   expect(comentarios("p-1")).toHaveLength(1);
   expect(fila("p-1")).toMatchObject({ status: "feito" });
 });
+
+test("post com imagem: a IA recebe a miniatura e o prompt da imagem; a reserva recebe o prompt sem imagem", async () => {
+  criarNpcs(40);
+  await criarPost("p-img");
+  sqlite
+    .query("UPDATE social_post SET media_url = ?, media_tipo = 'imagem' WHERE id = 'p-img'")
+    .run("https://drive.google.com/file/d/1lfAqxXJ51UFBDFW0L9Cfb1YUUX11dJU8/view");
+  const pedidos: { prompt: string; imagem?: unknown; promptSemImagem?: string }[] = [];
+  const vistos: string[] = [];
+  await rodar(AGORA, {
+    imagem: async (url: string, tipo: string) => {
+      vistos.push(`${tipo} ${url}`);
+      return { mime: "image/jpeg", dados: "QUJD" };
+    },
+    gerarTexto: async (prompt: string, a: { imagem?: unknown; promptSemImagem?: string }) => {
+      pedidos.push({ prompt, imagem: a.imagem, promptSemImagem: a.promptSemImagem });
+      return { texto: respostaBoa(prompt), fonte: "gemini" as const };
+    },
+  } as never);
+  expect(vistos).toEqual(["imagem https://drive.google.com/file/d/1lfAqxXJ51UFBDFW0L9Cfb1YUUX11dJU8/view"]);
+  expect(pedidos[0]!.imagem).toEqual({ mime: "image/jpeg", dados: "QUJD" });
+  expect(pedidos[0]!.prompt).toMatch(/A imagem do post vem anexa/);
+  expect(pedidos[0]!.prompt).not.toMatch(/Você não vê a foto/);
+  expect(pedidos[0]!.promptSemImagem).toMatch(/Você não vê a foto/);
+  // mesmo sorteio: as linhas dos NPCs são idênticas nos dois prompts
+  const npcs = (t: string) => t.slice(t.indexOf("NPCs ("));
+  expect(npcs(pedidos[0]!.promptSemImagem!)).toBe(npcs(pedidos[0]!.prompt));
+  expect(comentarios("p-img").length).toBeGreaterThan(0);
+});
+
+test("imagem indisponível: segue só pela legenda, como antes", async () => {
+  criarNpcs(40);
+  await criarPost("p-sem");
+  sqlite.query("UPDATE social_post SET media_url = 'https://drive.google.com/file/d/xxxxxxxxxxxxxxxxxxxxxxxxxxxx/view', media_tipo = 'imagem' WHERE id = 'p-sem'").run();
+  const pedidos: { prompt: string; imagem?: unknown }[] = [];
+  await rodar(AGORA, {
+    imagem: async () => null,
+    gerarTexto: async (prompt: string, a: { imagem?: unknown }) => {
+      pedidos.push({ prompt, imagem: a.imagem });
+      return { texto: respostaBoa(prompt), fonte: "gemini" as const };
+    },
+  } as never);
+  expect(pedidos[0]!.imagem).toBeUndefined();
+  expect(pedidos[0]!.prompt).toMatch(/Você não vê a foto/);
+  expect(comentarios("p-sem").length).toBeGreaterThan(0);
+});

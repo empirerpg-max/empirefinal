@@ -40,7 +40,13 @@ type KvLike = {
 const global_ = () => globalThis as Record<string, unknown>;
 
 /** Texto do Gemini, ou o motivo curto da falha (sem nada vindo do erro, que poderia citar a chave). */
-async function peloGemini(prompt: string, maxTokens: number): Promise<{ texto: string } | { motivo: string }> {
+export type ImagemAnexa = { mime: string; dados: string };
+
+async function peloGemini(
+  prompt: string,
+  maxTokens: number,
+  imagem?: ImagemAnexa,
+): Promise<{ texto: string } | { motivo: string }> {
   const chave = readRuntimeEnv("GEMINI_API_KEY");
   if (!chave) return { motivo: "sem chave" };
   const { modelo } = await lerConfigNpc();
@@ -51,7 +57,9 @@ async function peloGemini(prompt: string, maxTokens: number): Promise<{ texto: s
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [
+            { parts: [...(imagem ? [{ inline_data: { mime_type: imagem.mime, data: imagem.dados } }] : []), { text: prompt }] },
+          ],
           generationConfig: { temperature: 1, maxOutputTokens: maxTokens },
         }),
         signal: AbortSignal.timeout(PRAZO_GEMINI_MS),
@@ -86,13 +94,17 @@ async function peloWorkersAi(prompt: string, maxTokens: number): Promise<{ texto
   return comPrazo(chamada(), PRAZO_WORKERS_AI_MS, { motivo: "sem resposta no prazo" });
 }
 
+/**
+ * Com `imagem`, o Gemini a recebe junto do prompt. A reserva (Workers AI) não recebe imagem: usa
+ * `promptSemImagem`, para não ler "a imagem vem anexa" sem imagem nenhuma.
+ */
 export async function gerarTexto(
   prompt: string,
-  a: { maxTokens: number },
+  a: { maxTokens: number; imagem?: ImagemAnexa; promptSemImagem?: string },
 ): Promise<{ texto: string; fonte: "gemini" | "workers-ai" }> {
-  const gemini = await peloGemini(prompt, a.maxTokens);
+  const gemini = await peloGemini(prompt, a.maxTokens, a.imagem);
   if ("texto" in gemini) return { texto: gemini.texto, fonte: "gemini" };
-  const reserva = await peloWorkersAi(prompt, a.maxTokens);
+  const reserva = await peloWorkersAi(a.imagem ? (a.promptSemImagem ?? prompt) : prompt, a.maxTokens);
   if ("texto" in reserva) return { texto: reserva.texto, fonte: "workers-ai" };
   throw new SemCota(`gemini: ${gemini.motivo}; workers-ai: ${reserva.motivo}`);
 }

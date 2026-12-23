@@ -172,11 +172,18 @@ export function sortearElenco(a: {
   return embaralhar([...fas, ...neutros, ...haters], a.rnd);
 }
 
+export const REGRA_SEM_IMAGEM =
+  "- Você não vê a foto nem o vídeo: não invente detalhe visual (reflexo, figurante, roupa, cenário, janela) e não fale de clipe, música, refrão ou verso se a legenda não falar disso. Reaja à legenda, ao momento do artista e ao artista em si.";
+// Caso TMZ (23/12): a notícia inteira estava na arte e a legenda era só "A Loba segue atirando!"; sem ver a
+// imagem, os NPCs comentaram no escuro ("descansa bem meu amor").
+export const REGRA_COM_IMAGEM =
+  "- A imagem do post vem anexa (num vídeo, um quadro dele): olhe para ela antes de escrever. Texto escrito na imagem (manchete, print, chamada, legenda na arte) é o assunto do post, e o comentário reage a ele junto com a legenda. Pode citar o que se vê, mas não invente o que não está na imagem nem na legenda, e não fale de som, clipe, refrão ou verso se nada indicar música.";
+
 export const INSTRUCOES_FIXAS = `Você escreve comentários de rede social para um jogo de artistas fictícios. Cada NPC abaixo é uma pessoa diferente; escreva como ela escreveria, sempre em português do Brasil (gíria ou inglês solto só quando o estilo pedir).
 Regras:
 - Lado: F = fã, N = neutro (curioso, sem torcer), H = hater. O número é a intensidade, de 1 (morno) a 3 (fanático ou raivoso).
 - O lado manda mais que tudo: F demonstra carinho, elogia ou se empolga (pode brincar, nunca critica nem zoa o post); N reage curto, curioso ou indiferente; só H critica. A tendência de crítica vale só para N e H.
-- Você não vê a foto nem o vídeo: não invente detalhe visual (reflexo, figurante, roupa, cenário, janela) e não fale de clipe, música, refrão ou verso se a legenda não falar disso. Reaja à legenda, ao momento do artista e ao artista em si.
+${REGRA_SEM_IMAGEM}
 - Leia bem a legenda: o comentário precisa combinar com o que ela diz (férias é férias, bastidor é bastidor). Reação de quem ouviu algo (falar de ouvido, som ou voz, ter precisado sentar, ainda estar processando) só cabe se houver música atrelada ou se a legenda falar de música; com mídia "nenhuma" ou só imagem e sem música atrelada, ninguém ouviu nada. Se houver música atrelada, quem falar de música fala dessa música (às vezes pelo nome).
 - Siga o humor, o estilo e o gancho de cada um. O estilo é um tempero leve, não um roteiro: não copie as frases de exemplo dele; na maioria das vezes a pessoa escreve como todo mundo e no máximo uma marca dela aparece. Cada comentário precisa fazer sentido. A tendência de crítica vai de 1 (elogia tudo) a 5 (critica tudo).
 - Escrita vai de 1 a 5: 1 = erra palavras de propósito, abrevia e não usa pontuação; 2 = abreviação e caixa alta; 3 = normal de rede social; 4 = cuidadoso; 5 = escreve como crítico, frases completas e vocabulário rico.
@@ -210,6 +217,8 @@ export function montarPrompt(a: {
     descricaoArtista: string;
     texto: string;
     midia: string;
+    /** A imagem do post (ou um quadro do vídeo) vai anexa para a IA. */
+    veImagem?: boolean;
     /** Música atrelada ao post (áudio ou divulgação); vazio = nenhuma. */
     musica?: string;
     /** Dia de hoje por extenso (horário de Brasília), ex.: "terça-feira, 22/12". */
@@ -237,13 +246,14 @@ export function montarPrompt(a: {
 }): string {
   const p = a.post;
   const ref = a.referencias;
+  const instrucoes = p.veImagem ? INSTRUCOES_FIXAS.replace(REGRA_SEM_IMAGEM, REGRA_COM_IMAGEM) : INSTRUCOES_FIXAS;
   const bloco = (titulo: string, lista: string[] | undefined) =>
     lista?.length ? [titulo, ...lista.map((t) => `- "${citado(t, 140)}"`)] : [];
   const sigla: Record<Lado, string> = { fa: "F", neutro: "N", hater: "H" };
   const descricao = citado(p.descricaoArtista, 200);
   const nomes = (lista: string[]) => lista.map((n) => umaLinha(n, 80)).join(", ");
   return [
-    INSTRUCOES_FIXAS,
+    instrucoes,
     "",
     ...(p.hoje ? [`HOJE: ${umaLinha(p.hoje, 40)}`] : []),
     `POST [${umaLinha(p.rede, 30)}] de @${umaLinha(p.artista, 80)}${descricao ? ` (descrição do artista: "${descricao}")` : ""}:`,
