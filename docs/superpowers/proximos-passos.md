@@ -2721,3 +2721,8 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
     continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).
 
+12. **Número de linha que vem da tela não é identidade** (caso "Troublemaker", 22/12). A conferência de álbuns não
+    acusou nada porque comparava só títulos, e o título errado tinha sido gravado nas DUAS abas. Checagem entre
+    cópias do mesmo dado precisa cruzar também um campo que o defeito não toca (aqui, ACT PRINCIPAL e a letra), e
+    rodar contra o catálogo real antes de publicar, para medir alarme falso. Ver CLAUDE.md, "Número de linha não é
+    identidade".

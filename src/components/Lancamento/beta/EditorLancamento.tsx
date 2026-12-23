@@ -31,6 +31,7 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
   const abrirSyncDaMusica = () =>
     setSync({
       musicaRowIndex: e.item.rowIndex,
+      codigoUnico: e.item.codigoUnico,
       titulo: e.item.titulo,
       artista: e.item.artista,
       audioUrl: e.item.fields!.audioUrl,
@@ -39,7 +40,7 @@ export default function EditorLancamento({ item, categoria, artista, aoFechar }:
       capaUrl: e.capaPrevia || e.item.capaUrl,
     });
   const abrirSyncDaFaixa = (f: FaixaDoAlbum) =>
-    setSync({ musicaRowIndex: f.musicaRowIndex, titulo: f.titulo, artista: e.item.artista || artista, audioUrl: f.audioUrl, letra: f.letra || "", letraSincronizada: f.letraSincronizada || null });
+    setSync({ musicaRowIndex: f.musicaRowIndex, codigoUnico: f.codigoUnico, titulo: f.titulo, artista: e.item.artista || artista, audioUrl: f.audioUrl, letra: f.letra || "", letraSincronizada: f.letraSincronizada || null });
   const aoSincronizar = (lrc: string) => {
     const linha = sync?.musicaRowIndex;
     fecharSync();

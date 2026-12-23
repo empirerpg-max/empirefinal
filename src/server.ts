@@ -493,6 +493,23 @@ export default {
           }
         })().catch((err) => console.error("[scheduled] Erro na conferência de clipes:", err)),
       );
+    // Música gravada por cima de outra (caso "Troublemaker"), 1x por dia: conserta o que tem prova nas duas abas
+    // (antes que mais uma semana de chart entre com o nome errado) e avisa em LOGS o que não tem. Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirMusicasTrocadas, alertarMusicasTrocadas, repararMusicasTrocadas } = await import(
+            "../backend/src/controllers/adminConferirMusicasTrocadasController"
+          );
+          const casos = await conferirMusicasTrocadas();
+          if (!casos.length) return;
+          await alertarMusicasTrocadas(casos);
+          const reparos = await repararMusicasTrocadas(casos);
+          console.log(
+            `[scheduled] Músicas trocadas: ${casos.length} caso(s), ${reparos.filter((r) => r.ok).length} consertado(s).`,
+          );
+        })().catch((err) => console.error("[scheduled] Erro na conferência de músicas trocadas:", err)),
+      );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.
     ctx.waitUntil(

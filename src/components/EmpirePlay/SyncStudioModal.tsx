@@ -9,6 +9,7 @@ import { extractDriveFileId, extractYouTubeId, loadYouTubeIframeApi } from "./Mu
 
 export interface SyncStudioTrack {
   musicaRowIndex: number;
+  codigoUnico?: string;
   titulo: string;
   artista: string;
   audioUrl: string;
@@ -275,7 +276,7 @@ export function SyncStudioModal({ track, onClose, onSaved }: SyncStudioModalProp
     setSaving(true);
     try {
       const lrc = formatLrc(previewLines);
-      const res = await api.salvarLetraSincronizada(null, user.id, lrc, track.musicaRowIndex);
+      const res = await api.salvarLetraSincronizada(null, user.id, lrc, track);
       if (res.success) {
         haptic.success();
         toast.success("Letra sincronizada!", { description: "Já aparece pra quem ouvir essa faixa." });

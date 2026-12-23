@@ -415,7 +415,7 @@ export const EditModal: React.FC<EditModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           topicId,
-          ordens: reindexed.map((f) => ({ musicaRowIndex: f.musicaRowIndex, ordem: f.ordem })),
+          ordens: reindexed.map((f) => ({ musicaRowIndex: f.musicaRowIndex, ordem: f.ordem, titulo: f.titulo })),
         }),
       });
       const json = await res.json().catch(() => null);
@@ -480,7 +480,12 @@ export const EditModal: React.FC<EditModalProps> = ({
       const res = await fetch("/api/gestao/faixa-letra", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ musicaRowIndex: faixa.musicaRowIndex, letra: faixaLetraText }),
+        body: JSON.stringify({
+          musicaRowIndex: faixa.musicaRowIndex,
+          titulo: faixa.titulo,
+          codigoUnico: faixa.codigoUnico,
+          letra: faixaLetraText,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar letra.");
@@ -598,6 +603,8 @@ export const EditModal: React.FC<EditModalProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           musicaRowIndex: faixa.musicaRowIndex,
+          titulo: faixa.titulo,
+          codigoUnico: faixa.codigoUnico,
           nomeJogador: selectedArtist || "Jogador",
           tipoSingle: tipoEscolhido,
         }),
@@ -791,6 +798,7 @@ export const EditModal: React.FC<EditModalProps> = ({
         // nunca muda e já existe desde a criação (ver bug real documentado
         // em updateReleaseController, editController.ts).
         ...(editingItem.codigoUnico ? { codigoUnico: editingItem.codigoUnico } : {}),
+        ...(editingItem.fields?.topicId ? { topicId: editingItem.fields.topicId } : {}),
         ...(encarteFinal ? { encarte: encarteFinal } : {}),
         capaBase64,
         capaMimeType,
@@ -1213,6 +1221,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                                 onClick={() =>
                                   setSyncStudioTrack({
                                     musicaRowIndex: faixa.musicaRowIndex,
+                                    codigoUnico: faixa.codigoUnico,
                                     titulo: faixa.titulo,
                                     artista: editingItem?.artista || selectedArtist,
                                     audioUrl: faixa.audioUrl,
@@ -1582,6 +1591,7 @@ export const EditModal: React.FC<EditModalProps> = ({
                       onClick={() =>
                         setSyncStudioTrack({
                           musicaRowIndex: editingItem.rowIndex,
+                          codigoUnico: editingItem.codigoUnico,
                           titulo: editingItem.titulo,
                           artista: editingItem.artista,
                           audioUrl: editingItem.fields!.audioUrl,

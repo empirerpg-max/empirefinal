@@ -171,6 +171,24 @@ Por isso, sem o dono precisar pedir de novo:
    ninguém mais descobre isso semanas depois. Teste que trava as duas pontas:
    `bun test scripts/video-artista-sem-prefixo.test.ts`.
 
+## Número de linha não é identidade (regra permanente, caso "Troublemaker" 22/12)
+
+A edição de "Amanda Brokne - Troublemaker" foi gravada na linha de cima, a de
+"Cowboy Fresh - Pero Tú" (álbum DERBY): sumiram o título e a letra dele, e os
+charts passaram a creditar a música da Amanda ao Cowboy Fresh por 4 semanas.
+O servidor confiava no `rowIndex` que a tela mandou.
+
+1. **Toda rota que recebe número de linha confere de quem é a linha antes de
+   gravar ou subir arquivo**, com `erroDeLinha` (`backend/src/services/linhaCerta.ts`):
+   Código único, tópico e título mostrados na tela. Falha fechada: não leu a
+   linha, ou a tela não disse qual é o lançamento = 409, sem gravar nada.
+2. **Toda tela que manda `rowIndex`/`musicaRowIndex` manda junto título e
+   `codigoUnico`** (e `topicId`, se tiver) do item mostrado.
+3. **Conserto e catraca**: `/api/gestao/admin/conferir-musicas-trocadas`
+   (`?reparar=1`, só admin). O cron diário (06h de Brasília) confere, conserta
+   só o caso com prova nas duas abas e avisa em LOGS o resto. Testes:
+   `bun test scripts/linha-certa.test.ts` e `scripts/musicas-trocadas.test.ts`.
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,

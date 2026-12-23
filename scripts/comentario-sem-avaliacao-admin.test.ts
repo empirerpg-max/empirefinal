@@ -10,10 +10,12 @@ const prest = await import(R + "services/prestigioService.ts");
 const TOPICO = "album_1792551638543_utb9mi";
 let abas: Record<string, string[][]>;
 let falhar: (aba: string, range: string) => boolean;
+let cotaEstourada = false;
 let admin = true;
 let prestigio: unknown[] = [];
 const col = (l: string) => [...l].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 const ler = async (aba: string, range = "A:ZZ") => {
+  if (cotaEstourada && aba === "REGISTRO" && /^B\d/.test(range)) throw new Error("Quota exceeded");
   const m = range.match(/^([A-Z]+)(\d*):([A-Z]+)(\d*)$/)!;
   return (abas[aba] || [])
     .slice(m[2] ? +m[2] - 1 : 0, m[4] ? +m[4] : undefined)
@@ -52,6 +54,7 @@ const registro = () => abas.REGISTRO.slice(1).map((l) => l.slice(1));
 
 beforeEach(() => {
   admin = true;
+  cotaEstourada = false;
   prestigio = [];
   falhar = () => false;
   const chart = Array(18).fill("");
@@ -105,6 +108,20 @@ test("REGISTRO falhou: a marca volta e nada mais é gravado", async () => {
   expect(abas.Comentarios_Albuns[1][7]).toBe("Sim");
   expect(abas.Albuns[1][7]).not.toContain("Junior");
   expect(prestigio).toHaveLength(0);
+});
+
+test("cota de leitura estourada na conferência: a linha gravada vale, sem desfazer", async () => {
+  cotaEstourada = true;
+  expect((await postar()).status).toBe(200);
+  expect(registro().filter((l) => l[1])).toHaveLength(1);
+  expect(abas.Comentarios_Albuns[1][7]).toBe("");
+});
+
+test("linha que sobrou em REGISTRO de uma tentativa interrompida é reaproveitada", async () => {
+  abas.REGISTRO.push(["", "Junior", "(ALBUM) - Max Gorghan - FOLLIA", "COMENTÁRIOS (TODOS OS TIPOS DE ÁLBUM)"]);
+  expect((await postar()).status).toBe(200);
+  expect(registro().filter((l) => l[1])).toHaveLength(1);
+  expect(abas.Albuns[1][7]).toEndWith("Junior: 90");
 });
 
 test("recusa sem admin, nota inválida, linha trocada e jogador que já tem nota", async () => {

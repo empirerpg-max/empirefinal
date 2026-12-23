@@ -186,7 +186,7 @@ export function useEditorLancamento({ item: inicial, categoria, artista, aoSalvo
   }
   async function salvarLetraDaFaixa(faixa: FaixaDoAlbum, texto: string): Promise<boolean> {
     try {
-      const res = await fetch("/api/gestao/faixa-letra", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoFaixaLetra(faixa.musicaRowIndex, texto)) });
+      const res = await fetch("/api/gestao/faixa-letra", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpoFaixaLetra(faixa, texto)) });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar letra.");
       setFaixas((prev) => prev.map((f) => (f.musicaRowIndex === faixa.musicaRowIndex ? { ...f, letra: texto } : f)));
