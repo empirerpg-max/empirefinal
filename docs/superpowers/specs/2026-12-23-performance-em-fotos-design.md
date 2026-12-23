@@ -222,15 +222,16 @@ passam a **excluir** `Tipo de vídeo = Performance em fotos`, a não ser que o p
 `incluirFotos=1`. A versão anterior não manda nada e, por isso, não muda uma linha. A rota do
 tópico em si não filtra (quem tem o link abre; a versão anterior nunca lista).
 
-**Quem manda `incluirFotos=1` depende da pergunta 2 em aberto abaixo.** O Fórum › Vídeos
-(`useListasForum`) e "Meus Lançamentos" mandam de qualquer jeito — sem o segundo, não há como
-editar. As listas do **Catálogo do Beta** (`src/lib/catalogo/leituras.ts` → `InicioCatalogo`,
-`ListasBuscar`, `BibliotecaCatalogo`, `PaginaGenero`) e a página do artista abrem vídeo com
-`playVideo`, ou seja, com a galeria elas cairiam num player de mídia vazia — a mesma anti-meta,
-só que dentro do Beta. Incluí-las exige, em cada uma, cartão próprio que leva ao tópico em vez do
-player, chave de cache própria no React Query (hoje `["catalogo","videos"]` e
-`["forum","lista","videos"]` serviriam a dois comportamentos diferentes), roteiro de navegador e
-cena de tema.
+**Quem manda `incluirFotos=1`** **(dono, 23/12: só no Fórum)**: o Fórum › Vídeos
+(`useListasForum`) e **"Meus Lançamentos"** — sem o segundo não há como editar o que se publicou.
+Só esses dois.
+
+As listas do **Catálogo do Beta** (`src/lib/catalogo/leituras.ts` → `InicioCatalogo`,
+`ListasBuscar`, `BibliotecaCatalogo`, `PaginaGenero`) e a página do artista **não** mandam, de
+propósito: elas abrem vídeo com `playVideo`, então a galeria cairia num player de mídia vazia — a
+mesma anti-meta, só que dentro do Beta. Como as duas pontas pedem coisas diferentes da mesma rota,
+**a chave do React Query precisa carregar o parâmetro** (`["forum","lista","videos",{fotos:true}]`
+ao lado de `["catalogo","videos"]`), senão uma tela serve a lista da outra a partir do cache.
 
 ### 6. Edição
 
@@ -262,6 +263,7 @@ Sem ela, toda linha desse tipo sai sem valor. A coluna `REGISTRO!D` tem validaç
 8. Quem publica pela **versão anterior também registra**.
 9. A caixinha **não vai ao ar** antes de a linha existir em `DADOS`.
 10. Peça nova `GaleriaFotos` em vez de editar `MidiaSocial.tsx` (compartilhado com a versão anterior).
+11. A chave do React Query carrega o `incluirFotos`, pra uma tela não servir a lista da outra.
 
 ## A virada do registro de vídeo
 
@@ -279,11 +281,11 @@ O que isso quer dizer na prática, e que precisa ser avisado ao Admin no dia:
   conserto é apagar a linha sobrando na planilha (REGISTRO não é aba D1-primeiro, então mexer ali
   à mão é legítimo, ao contrário do catálogo).
 
-## Em aberto com o dono (antes de planejar)
+## Nada em aberto
 
-1. **A performance em fotos aparece no Catálogo do Beta (Empire Play, busca, biblioteca, gênero,
-   página do artista) ou fica só no Fórum › Vídeos + "Meus Lançamentos"?** Ver a seção 5: no
-   catálogo, o toque abre o player; com galeria, ele abriria vazio.
+As seis decisões da conversa, mais "só daqui pra frente" e "só no Fórum", estão todas acima.
+A única coisa que falta de fora do app é **o valor** da linha nova em `DADOS!V`, que trava a
+entrega mas não a construção.
 
 ## Testes e conferência (entram no mesmo commit da tela)
 
