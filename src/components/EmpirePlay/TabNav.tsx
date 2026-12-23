@@ -9,6 +9,7 @@ import {
   ListMusic,
   Mic2,
   Rocket,
+  Sparkles,
 } from "lucide-react";
 import { haptic } from "@/lib/telegram";
 import { useDragScroll } from "@/hooks/useDragScroll";
@@ -21,6 +22,7 @@ const TABS = [
   { to: "/empire-play/videos", label: "Vídeos", icon: Tv },
   { to: "/empire-play/albuns", label: "Álbuns", icon: Disc3 },
   { to: "/empire-play/playlists", label: "Playlists", icon: ListMusic },
+  { to: "/empire-play/wrapped", label: "Wrapped", icon: Sparkles },
   { to: "/empire-play/forum", label: "Fórum", icon: MessageSquare },
   { to: "/empire-play/gestao", label: "Gestão", icon: Upload },
   { to: "/empire-play/gestao-presave", label: "Gestão Pre save", icon: Rocket },

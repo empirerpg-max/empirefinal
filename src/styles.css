@@ -160,6 +160,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-veu-midia: var(--veu-midia);
   --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-texto-sobre-destaque: var(--texto-sobre-destaque);
   --color-sobre-ambar: var(--sobre-ambar);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
   --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
@@ -619,6 +620,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      do trilho para o texto branco passar AA em qualquer imagem (conferido com foto branca no roteiro). */
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
+  /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
+     é a mesma nos dois temas, então este token também é. */
+  --texto-sobre-destaque: #000000;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
      temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
@@ -1063,6 +1067,9 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --veu-midia: rgba(2, 6, 23, 0.92);
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
+  /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
+     é a mesma nos dois temas, então este token também é. */
+  --texto-sobre-destaque: #000000;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
      temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
