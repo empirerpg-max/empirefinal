@@ -129,13 +129,13 @@ Profundidade: **top 100** em música, vídeo e álbum; **top 50** em artista.
 Decidido depois de três tentativas que falharam. Fica registrado o que não
 funciona, para ninguém tentar de novo:
 
-1. **Arquivo de datas de lançamento** (o CSV do dono, 1.087 títulos): falha nas
-   duas direções. Treze músicas têm data posterior à entrada no chart (a data
-   foi atualizada quando a faixa virou single), e outras continuam com a data
-   antiga do álbum mesmo depois do single — caso da *EVA - Hot Lens 70mm*
-   (arquivo diz 27/10/2025; o single oficial saiu 03/02/2026). O segundo caso é
-   **indetectável** pelo arquivo. Além disso 23 músicas dos charts não estão
-   nele.
+1. **Arquivo de datas de lançamento** (o CSV do dono, 1.087 títulos): não dá
+   para usar sozinho, porque parte das músicas está com a data antiga do álbum
+   mesmo depois de virar single — caso da *EVA - Hot Lens 70mm* (arquivo diz
+   27/10/2025; o single oficial saiu 03/02/2026). Esse caso é **indetectável**
+   pelo arquivo. Além disso 23 músicas dos charts não estão nele. (As treze com
+   data posterior à entrada no chart **não são erro**: são faixas de álbum que
+   viraram single, e a data do single é a certa.)
 2. **"Entrou no chart depois da 1ª semana do ano"**: devolve 326 suspeitas de
    713 — não separa nada.
 3. **Janela de 42 dias** para "primeiras seis semanas": dá 4, 5 ou 6 semanas
@@ -195,20 +195,30 @@ Das 653 músicas que passaram pelo Hot 100 em 2026:
 | 200 a 700 milhões | 59 |
 | mais de 700 milhões | 130 |
 
-As três primeiras do Spotify em 2026 **já vinham de 2025**: *Hot Lens 70mm*
-(430 mi antes), *Marilyn Monroe* (637 mi) e *Prize of the Year* (230 mi). As
-três aparecem no Hot 100 de 02/12/2025 — a *Hot Lens* em 10º lugar.
+As três primeiras do Spotify em 2026 já tinham vida no chart antes de 2026:
+*Hot Lens 70mm* (430 mi), *Marilyn Monroe* (637 mi) e *Prize of the Year*
+(230 mi) — as três aparecem no Hot 100 de 02/12/2025, a *Hot Lens* em 10º.
+
+**Isso não quer dizer que não sejam músicas de 2026.** No Empire, faixa de
+álbum já pontua nos charts desde o álbum; quando ela é lançada como single
+oficial, o lançamento é novo, e é esse que vale. As três são exatamente esse
+caso (singles de 12/01, 03/02 e 09/03/2026). Por isso **vida anterior no chart
+nunca é prova de que a música não é do ano** — ela mede só o que a faixa fez
+antes, e serve para separar estreia de catálogo, não para desclassificar
+ninguém.
 
 ### A regra adotada
 
 **As categorias principais medem o ano, não o lançamento.** Quem performou em
 2026 concorre, tenha saído quando tiver saído — é como o Billboard Year-End e o
-Spotify Wrapped funcionam. Filtrar por lançamento tiraria o pódio inteiro do
-Spotify e faria a Música do Ano ser a quarta colocada.
+Spotify Wrapped funcionam. E, no Empire, é a única regra que se sustenta: como
+a faixa de álbum vira single depois, não existe fonte única e confiável da data
+do single, então qualquer filtro por lançamento erraria caso a caso.
 
 A estreia tem categorias próprias, que já existem acima (Maior Estreia, Estreia
 Mais Dominante, Estreou Direto em Nº 1), e ganha mais uma subcategoria:
-**Revelação do Ano**, disputada só pelas 135 músicas de estreia pura.
+**Revelação do Ano**, disputada só pelas 135 músicas de estreia pura — música
+que nasceu no chart em 2026, sem faixa de álbum antes.
 
 ## As 12 famílias
 
