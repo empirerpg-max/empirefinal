@@ -1,52 +1,104 @@
 import { expect, test } from "bun:test";
-import { comRota, LIMIAR_LINHAS, resumoDaConsulta, vigiarD1 } from "../backend/src/services/sentinelaD1";
+import {
+  comRota,
+  LIMIAR_PEDIDO,
+  PISO_CONSULTA,
+  resumoDaConsulta,
+  rotaNormalizada,
+  TOTAL_DO_PEDIDO,
+  vigiarD1,
+} from "../backend/src/services/sentinelaD1";
 
-function bancoFalso(linhas: number) {
-  const gravados: { sql: string; args: unknown[] }[] = [];
+function bancoFalso(linhasPor: (sql: string) => number, falharGravacao = false) {
+  const lotes: { sql: string; args: unknown[] }[][] = [];
   const stmt = (sql: string, args: unknown[] = []) => ({
     sql,
     args,
     bind: (...a: unknown[]) => stmt(sql, a),
-    all: async () => ({ results: [{ ok: 1 }], meta: { rows_read: linhas } }),
-    run: async () => ({ meta: { rows_read: linhas } }),
+    all: async () => ({ results: [{ ok: 1 }], meta: { rows_read: linhasPor(sql) } }),
+    run: async () => ({ meta: { rows_read: linhasPor(sql) } }),
     first: async () => ({ ok: 1 }),
   });
   const db = {
     prepare: (sql: string) => stmt(sql),
     batch: async (l: ReturnType<typeof stmt>[]) => {
-      l.forEach((s) => gravados.push({ sql: s.sql, args: s.args }));
+      if (falharGravacao && l.some((s) => s.sql.includes("d1_leitura_pesada"))) throw new Error("caiu");
+      lotes.push(l.map((s) => ({ sql: s.sql, args: s.args })));
       return l.map(() => ({ meta: { rows_read: 1 } }));
     },
   };
-  return { db, gravados };
+  return { db, lotes };
 }
+const registros = (lotes: { sql: string; args: unknown[] }[][]) =>
+  lotes.flat().filter((g) => g.sql.includes("INSERT INTO d1_leitura_pesada"));
 
-test("consulta pesada fica registrada com a rota e o começo do SQL; leve não", async () => {
-  const pesado = bancoFalso(LIMIAR_LINHAS + 10);
-  const v = vigiarD1(pesado.db);
-  const r = await comRota("GET /api/charts", () => v.prepare("SELECT *\n  FROM chart_semana WHERE x = ?").bind(1).all());
-  expect(r).toEqual({ results: [{ ok: 1 }], meta: { rows_read: LIMIAR_LINHAS + 10 } });
-  await new Promise((ok) => setTimeout(ok, 0));
-  const insert = pesado.gravados.find((g) => g.sql.includes("INSERT INTO d1_leitura_pesada"));
-  expect(insert?.args.slice(1, 4)).toEqual(["GET /api/charts", "SELECT * FROM chart_semana WHERE x = ?", LIMIAR_LINHAS + 10]);
+test("pedido pesado por MUITAS consultas médias vira UMA gravação: total + as consultas que mais leram, pelo waitUntil", async () => {
+  const b = bancoFalso((sql) => (sql.includes("chart") ? 5_000 : 100));
+  const v = vigiarD1(b.db);
+  const fila: Promise<unknown>[] = [];
+  await comRota(
+    "GET /api/charts",
+    async () => {
+      for (let i = 0; i < 6; i++) await v.prepare("SELECT * FROM chart_semana WHERE x = ?").bind(i).all();
+      await v.prepare("SELECT 1").all();
+    },
+    (p) => fila.push(p),
+  );
+  expect(fila).toHaveLength(1);
+  await Promise.all(fila);
+  expect(b.lotes).toHaveLength(1); // uma gravação só, em lote
+  const r = registros(b.lotes);
+  expect(r.map((x) => x.args.slice(1, 5))).toEqual([
+    ["GET /api/charts", TOTAL_DO_PEDIDO, 1, 30_100],
+    ["GET /api/charts", "SELECT * FROM chart_semana WHERE x = ?", 6, 30_000],
+  ]);
+});
 
-  const leve = bancoFalso(100);
-  await vigiarD1(leve.db).prepare("SELECT 1").all();
-  await new Promise((ok) => setTimeout(ok, 0));
-  expect(leve.gravados).toEqual([]);
+test("pedido leve não grava nada; consulta abaixo do piso só entra no total", async () => {
+  const b = bancoFalso(() => PISO_CONSULTA - 1);
+  const v = vigiarD1(b.db);
+  await comRota("GET /api/x", async () => {
+    await v.prepare("SELECT 1").all();
+  });
+  expect(b.lotes).toEqual([]);
+  expect(LIMIAR_PEDIDO).toBeGreaterThan(PISO_CONSULTA);
+});
+
+test("gravação que falha e erro dentro do pedido não derrubam nada; o erro do pedido sobe igual", async () => {
+  const b = bancoFalso(() => LIMIAR_PEDIDO, true);
+  const v = vigiarD1(b.db);
+  const aviso = console.warn;
+  console.warn = () => {};
+  try {
+    const fila: Promise<unknown>[] = [];
+    const r = await comRota("GET /api/y", async () => (await v.prepare("SELECT 2").all()) as unknown, (p) => fila.push(p));
+    expect(r).toMatchObject({ meta: { rows_read: LIMIAR_PEDIDO } });
+    await Promise.all(fila);
+    await expect(
+      comRota("GET /api/z", async () => {
+        await v.prepare("SELECT 3").all();
+        throw new Error("do pedido");
+      }),
+    ).rejects.toThrow("do pedido");
+  } finally {
+    console.warn = aviso;
+  }
 });
 
 test("first e batch continuam funcionando pelo envelope; o batch recebe as declarações cruas", async () => {
-  const b = bancoFalso(5);
+  const b = bancoFalso(() => 5);
   const v = vigiarD1(b.db);
   expect(await v.prepare("SELECT 1").first()).toEqual({ ok: 1 });
   const r = await v.batch([v.prepare("UPDATE t SET a = ?").bind(2)]);
   expect(r).toEqual([{ meta: { rows_read: 1 } }]);
-  expect(b.gravados[0]).toEqual({ sql: "UPDATE t SET a = ?", args: [2] });
+  expect(b.lotes[0]![0]).toEqual({ sql: "UPDATE t SET a = ?", args: [2] });
   expect(vigiarD1(b.db)).toBe(v);
 });
 
-test("resumo tira espaços repetidos e corta em 160", () => {
+test("rota sem pedaço variável; resumo sem espaços repetidos e cortado em 160", () => {
+  expect(rotaNormalizada("GET", "/api/playlists/abc123")).toBe("GET /api/playlists/:id");
+  expect(rotaNormalizada("POST", "/api/editar/musica/POST-c6aa94fb")).toBe("POST /api/editar/musica/:id");
+  expect(rotaNormalizada("GET", "/api/social/posts")).toBe("GET /api/social/posts");
   expect(resumoDaConsulta("SELECT  a\n\n FROM b")).toBe("SELECT a FROM b");
   expect(resumoDaConsulta("x".repeat(300))).toHaveLength(160);
 });

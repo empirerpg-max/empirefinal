@@ -1,5 +1,5 @@
 import "./lib/error-capture";
-import { vigiarD1 } from "../backend/src/services/sentinelaD1";
+import { comRota, vigiarD1 } from "../backend/src/services/sentinelaD1";
 
 import { handleEmpireApiRoutes } from "../backend/src";
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -367,11 +367,22 @@ async function logServerError(env: { FLAGS?: FlagsKv }, error: unknown, path?: s
   }
 }
 
-export default {
+const worker = {
   // Roda a cada 10 min (ver wrangler.jsonc, "triggers.crons") — processa
   // transmissões da Empire TV recém-encerradas e grava a participação dos
   // jogadores (presença + chat) em REGISTRO.
-  async scheduled(event: { cron?: string } | undefined, env: unknown, ctx: { waitUntil: (p: Promise<unknown>) => void }) {
+  async scheduled(event: { cron?: string } | undefined, env: unknown, ctxReal: { waitUntil: (p: Promise<unknown>) => void }) {
+    // Rodada do cron com nome para a sentinela de leitura do D1 (sentinelaD1.ts): os jobs entram no
+    // `waitUntil`, então a rodada só fecha quando todos terminam.
+    const pendentes: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => void pendentes.push(p) };
+    await comRota(`cron ${event?.cron ?? "?"}`, async () => {
+      await worker.rodarCron(event, env, ctx);
+      await Promise.allSettled(pendentes);
+    }, (p) => ctxReal.waitUntil(p)).catch((err) => console.error("[scheduled] Erro na rodada:", err));
+  },
+
+  async rodarCron(event: { cron?: string } | undefined, env: unknown, ctx: { waitUntil: (p: Promise<unknown>) => void }) {
     injectRuntimeEnv(env);
     // Cron próprio do pre-save (ver src/cronJobs.ts): roda SÓ o lançamento
     // em passos, com o limite de chamadas da execução inteiro para ele.
@@ -821,3 +832,5 @@ export default {
     }
   },
 };
+
+export default worker;
