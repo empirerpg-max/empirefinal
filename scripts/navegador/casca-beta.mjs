@@ -108,6 +108,8 @@ async function novaPagina({ width = 390, height = 800, versao = 'beta', admin = 
     // O painel de entrada e as telas de música/vídeo leem o perfil para saber os artistas do jogador.
     '/api/user/me': { success: true, data: { artistName: 'Artista Teste', associatedArtists: ['Artista Teste'] } },
     '/api/gestao/meus-albuns': { success: true, data: [] },
+    // A tela nova da faixa de álbum lê as pendentes do artista ao abrir.
+    '/api/gestao/faixas-pendentes': { success: true, data: [] },
     '/api/empire-play/forum/musicas/abc': TOPICO_ABC,
     ...(perfis ? { '/api/social/perfis': [{ telegramId: 'Todos', artista: 'Perfil Teste', rede: 'Instagram', handle: 'teste', foto: '' }] } : {}),
   });
@@ -369,10 +371,11 @@ const ITENS_CRIAR = [
   { id: 'presave-nova', via: 'presave', url: '/empire-play/gestao-presave?aba=nova', ok: async (p) => p.locator('h2', { hasText: 'Nova campanha de pre-save' }).isVisible(), voltas: 2 },
   { id: 'presave-minhas', via: 'presave', url: '/empire-play/gestao-presave?aba=minhas', ok: async (p) => (await p.locator('#minhas-campanhas').count()) === 1 },
   { id: 'post', url: '/social?novo=1', ok: temTexto(/Lançar Hype/i), perfis: true, voltas: 2 },
-  { id: 'faixa-album', url: `${G}?acao=faixa-album`, ok: async (p) => p.locator('h2', { hasText: 'Lançar Faixa de Álbum' }).isVisible() },
+  // Tela nova do Beta (entrega 4a): a decisão sai da URL, então o `?acao=` FICA (`mantemAcao`).
+  { id: 'faixa-album', url: `${G}?acao=faixa-album`, ok: telaBeta('faixa-album'), mantemAcao: true },
   { id: 'editar', url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
   { id: 'antigo', mais: true, url: `${G}/album-antigo`, ok: async (p) => (await telaOk(p)).tam > 20 },
-  { id: 'letra', mais: true, url: `${G}?acao=editar`, ok: temTexto(/EDITAR LANÇAMENTOS/), voltas: 2 },
+  { id: 'letra', mais: true, url: '/meus-lancamentos', ok: temTexto(/MEUS LANÇAMENTOS/i), voltas: 1 },
   { id: 'performance', mais: true, url: `${G}?acao=performance`, ok: async (p) => p.locator('h3', { hasText: 'Performance Award' }).isVisible() },
   // O item aponta para /social?aba=News e o Social manda para a Imprensa (a News mudou de casa).
   { id: 'noticia', mais: true, url: '/acervo?aba=News', ok: async (p) => p.locator('h2', { hasText: /Empire\s*News/ }).first().isVisible() },
@@ -403,7 +406,8 @@ if (quer('criar')) {
       const okTela = await it.ok(p);
       const h = await estadoHist(p);
       const semFolhaCriar = (await p.locator('[role=dialog][aria-label="Criar"]').count()) === 0;
-      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === semAcao(it.url) && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
+      const urlEsperada = it.mantemAcao ? it.url : semAcao(it.url);
+      await rec(p, `${w}px ${it.via ? it.via + ' › ' : it.mais ? 'Mais › ' : ''}${it.id}: URL ${it.url}, tela certa, folha fechada`, h.url === urlEsperada && !!okTela && semFolhaCriar && !(await telaOk(p)).erro, { url: h.url, okTela, semFolhaCriar });
       if (!it.semRota) {
         const nVoltas = it.voltas || 1;
         for (let i = 0; i < nVoltas; i++) {

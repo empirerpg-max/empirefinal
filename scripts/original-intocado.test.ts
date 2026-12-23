@@ -102,6 +102,7 @@ const EXCECOES: Record<string, string> = {
   // então (197 pass / 1 fail no main, antes de qualquer coisa da entrega 3a). O motivo, agora
   // onde a catraca o lê:
   // Clipe "Obsession" (21/12), pedido do dono: "preciso que isso não ocorra mais". A falha era das duas versões.
+  "src/lib/casca/criar.ts": "menu Criar da casca do Beta, duas mudanças. HERDADA do main (22/12, d7703f74): o item \"Revista\" passou a levar `?aba=revistas`, porque sem isso a Imprensa do Beta abria em News. DESTA entrega (fase 8, 4a): o item \"Sincronizar letra\" deixou de abrir `/empire-play/gestao?acao=editar` (a lista antiga) e passou a abrir `/meus-lancamentos`, a tela que a substituiu. Só a casca do Beta lê este menu; a versão anterior não muda",
   "src/components/EmpirePlay/Gestao.tsx": "caso Obsession (21/12): SÓ o seletor de música do Novo Vídeo passou a ler `?pendentes=1` (lista própria, `mySongsParaVideo`), porque Material Antigo nasce pendente e não aparecia para vincular. Nenhuma classe, texto ou outro seletor mudou",
   "src/components/EmpirePlay/GestaoEmpireTv.tsx": "caso Obsession (21/12): a busca de música do Admin da Empire TV ganhou `pendentes=1`, pelo mesmo motivo. Só o endereço da busca mudou",
   "src/lib/uploadVideoDireto.ts": "caso Obsession (21/12): formato que o player não toca (AVI, WMV...) é recusado antes de subir, com a mensagem do que fazer. MP4, WebM e MOV seguem o caminho de sempre",

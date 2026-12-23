@@ -115,6 +115,9 @@ describe("casca: Criar", () => {
     for (const i of acervo) expect([i.id, (i.destino as { search?: Record<string, unknown> }).search?.aba]).toEqual([i.id, expect.any(String)]);
     expect(acervo.find((i) => i.id === "revista")?.destino).toEqual({ tipo: "rota", to: "/acervo", search: { aba: "revistas" } });
   });
+  test("Sincronizar letra abre a tela nova de lançamentos", () => {
+    expect(CRIAR_MAIS.find((i) => i.id === "letra")?.destino).toEqual({ tipo: "rota", to: "/meus-lancamentos" });
+  });
   test("buscaSemAcao", () => {
     expect(buscaSemAcao({ tab: "album", acao: "retroativo" })).toEqual({ tab: "album" });
     expect(buscaSemAcao({ acao: "editar" })).toEqual({});
