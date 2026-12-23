@@ -907,7 +907,7 @@ regra do voltar (a volta já faz um passo visível só) e não foi tocado.
 
 ---
 
-## Entrega 4a, construída em 22–23/12: "Lançar Faixa de Álbum" (ainda fora do main)
+## Entrega 4a, construída em 22–23/12: "Lançar Faixa de Álbum" (✅ no main em 23/12, com o OK do dono: "Juntar no main", merge `b4edf5e3`, publicada pelo Deploy Empire Hub)
 
 No Beta, `/empire-play/gestao?acao=faixa-album` abre uma tela nova
 (`src/components/Gestao/beta/TelaFaixaAlbum.tsx` + `useFaixaAlbum.ts` +
