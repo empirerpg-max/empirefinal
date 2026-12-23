@@ -5,6 +5,7 @@
 import { formatarDataBR } from "@/lib/api";
 import { fatia } from "@/lib/envioComProgresso";
 import { ERRO_ENVIO_PADRAO, type Enviador, type ExistingTrack } from "./novaMusica";
+import { CATEGORIA_WRAPPED_2026, janelaWrapped2026Aberta } from "./wrapped2026";
 
 // Mesmas tags da coluna "Tipo de vídeo" da planilha.
 export const CATEGORIAS_VIDEO = [
@@ -49,9 +50,34 @@ export type FormularioVideo = {
   /** Interruptor "Lançar em um programa dessa semana?". */
   programa: boolean;
   dataPrograma: string;
+  /** Interruptor "Guardar para o Wrapped 2026" (janela temporária de 23/12 a 28/12). */
+  wrapped: boolean;
 };
 
-type EstadoCategoria = Pick<FormularioVideo, "musicas" | "programa" | "dataPrograma">;
+type EstadoCategoria = Pick<FormularioVideo, "musicas" | "programa" | "dataPrograma"> & { wrapped?: boolean };
+
+/**
+ * O bloco "Guardar para o Wrapped 2026" aparece? Só na categoria Performance e só
+ * enquanto a janela estiver aberta (ver `wrapped2026.ts`). Mesma função que o
+ * servidor usa pra aceitar o envio, pra tela e servidor não discordarem.
+ */
+export function mostrarWrapped2026(categoria: string, agoraMs?: number): boolean {
+  return categoria === CATEGORIA_WRAPPED_2026 && janelaWrapped2026Aberta(agoraMs);
+}
+
+/**
+ * Ligar o Wrapped desliga o programa da Empire TV (e limpa a data dele): um vídeo
+ * nunca pode ficar em duas filas, senão o Admin o vê em duas telas e pode publicar
+ * duas vezes.
+ */
+export function ligarWrapped2026(atual: EstadoCategoria): EstadoCategoria {
+  return { ...atual, wrapped: true, programa: false, dataPrograma: "" };
+}
+
+/** O contrário: ligar o programa da Empire TV desliga o Wrapped. */
+export function ligarPrograma(atual: EstadoCategoria): EstadoCategoria {
+  return { ...atual, programa: true, wrapped: false };
+}
 
 /**
  * Os dois efeitos colaterais do `onChange` da categoria (Gestao.tsx ~2461): indo para Music
@@ -59,14 +85,17 @@ type EstadoCategoria = Pick<FormularioVideo, "musicas" | "programa" | "dataProgr
  * interruptor e limpa a data. Sem isso o jogador publicaria por um endpoint que a tela não
  * mostra mais.
  */
-export function aoTrocarCategoria(nova: string, atual: EstadoCategoria): EstadoCategoria {
+export function aoTrocarCategoria(nova: string, atual: EstadoCategoria): EstadoCategoria & { wrapped: boolean } {
   let { musicas, programa, dataPrograma } = atual;
+  let wrapped = atual.wrapped ?? false;
   if (nova === "Music Video") musicas = musicas.slice(0, 1);
   if (!(CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(nova)) {
     programa = false;
     dataPrograma = "";
   }
-  return { musicas, programa, dataPrograma };
+  // Sair da Performance desliga o Wrapped: ele só existe nessa categoria.
+  if (nova !== CATEGORIA_WRAPPED_2026) wrapped = false;
+  return { musicas, programa, dataPrograma, wrapped };
 }
 
 /**
@@ -77,7 +106,9 @@ export function aoTrocarCategoria(nova: string, atual: EstadoCategoria): EstadoC
 export function validarNovoVideo(f: FormularioVideo): string | null {
   if (!f.artista.trim()) return "Selecione ou informe o Artista Responsável.";
   if (!f.titulo.trim()) return "Informe o Título do Vídeo.";
-  if (!f.programa) {
+  // O Wrapped entra no MESMO ramo do programa da TV: com um dos dois marcado, a
+  // música vinculada é opcional (o Admin preenche antes de publicar, se faltar).
+  if (!f.programa && !f.wrapped) {
     if (f.musicas.length === 0) return "Selecione pelo menos uma Música Vinculada.";
     if (f.categoria === "Music Video" && f.musicas.length > 1) {
       return "Music Video só pode ter uma única Música Vinculada.";
@@ -118,8 +149,11 @@ export function montarResumo(f: FormularioVideo): {
       ...(f.programa
         ? [{ label: "Programa Empire TV", valor: formatarDataBR(f.dataPrograma) || f.dataPrograma }]
         : []),
+      ...(f.wrapped ? [{ label: "Wrapped 2026", valor: "Sim — fica guardado até o Admin publicar" }] : []),
     ],
-    aviso: f.programa
+    aviso: f.wrapped
+      ? "Esse vídeo NÃO será publicado agora — fica guardado até o Admin publicar no Wrapped 2026, mantendo sua autoria."
+      : f.programa
       ? "Esse vídeo NÃO será publicado agora — fica pendente de aprovação até o Admin da Empire TV liberar o tópico, mantendo sua autoria."
       : f.categoria !== "Music Video"
         ? `Categoria "${f.categoria}" NÃO conta pontos no chart do YouTube — só a categoria "Music Video" dá esse impulso. Se a intenção é pontuar no YouTube, volte e troque a categoria.`
@@ -151,13 +185,21 @@ export function montarPayload(
   };
 }
 
-export function escolherEndpoint(programa: boolean): string {
+export function escolherEndpoint(programa: boolean, wrapped = false): string {
+  if (wrapped) return "/api/gestao/video-wrapped-2026-pendente";
   return programa ? "/api/gestao/video-empire-tv-pendente" : "/api/gestao/video";
 }
 
 /** As três mensagens de sucesso de hoje; o `warning` do servidor vem junto, não no lugar. */
-export function mensagemSucesso(programa: boolean, categoria: string, warning?: string | null): string {
-  const base = programa
+export function mensagemSucesso(
+  programa: boolean,
+  categoria: string,
+  warning?: string | null,
+  wrapped = false,
+): string {
+  const base = wrapped
+    ? "Vídeo guardado! Fica pendente até o Admin publicar no Wrapped 2026."
+    : programa
     ? "Vídeo enviado! Fica pendente até o Admin da Empire TV liberar o tópico."
     : categoria === "Music Video"
       ? "Music Video publicado com sucesso!"
