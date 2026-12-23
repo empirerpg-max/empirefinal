@@ -1,0 +1,42 @@
+// As telas do Wrapped 2026 (pedido do dono, 23/12/2026): a gestão do Admin e o
+// interruptor nas DUAS versões do formulário de vídeo (a de hoje e a do Beta) —
+// como não dá pra saber quem está em qual versão, ninguém pode perder a janela
+// por estar na versão anterior.
+//
+// Teste de fonte (sem navegador): o que ele trava é a LIGAÇÃO entre tela e
+// regra — que a tela use `mostrarWrapped2026` em vez de reescrever a condição,
+// que fale com as rotas certas, e que nasça nos dois temas (sem cor crua).
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { itensMais } from "../src/lib/casca/criar";
+
+const ler = (p: string) => readFileSync(p, "utf8");
+
+test("a gestão Wrapped 2026 fala com as rotas certas e tem descartar com confirmação", () => {
+  const f = ler("src/components/EmpirePlay/GestaoWrapped2026.tsx");
+  expect(f).toContain("/api/gestao/admin/wrapped-2026-pendentes");
+  expect(f).toContain("/api/gestao/admin/wrapped-2026-publicar");
+  expect(f).toContain("/api/gestao/admin/wrapped-2026-descartar");
+  expect(f).not.toMatch(/window\.confirm/);
+  expect(f).toMatch(/confirmando/i);
+});
+
+test("a tela do admin não tem cor crua (nasce nos dois temas)", () => {
+  const f = ler("src/components/EmpirePlay/GestaoWrapped2026.tsx");
+  expect(f).not.toMatch(/\b(text|bg|border)-(white|black|zinc|neutral|slate)(-\d+)?\b/);
+  expect(f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+});
+
+test("a aba e o atalho do admin existem, e o item do Criar é só admin", () => {
+  const g = ler("src/components/EmpirePlay/Gestao.tsx");
+  expect(g).toContain('"wrapped2026"');
+  expect(g).toContain("<GestaoWrapped2026 />");
+  const item = itensMais(true).find((i) => i.id === "wrapped2026");
+  expect(item?.soAdmin).toBe(true);
+  expect(item?.destino).toEqual({
+    tipo: "rota",
+    to: "/empire-play/gestao",
+    search: { acao: "wrapped2026" },
+  });
+  expect(itensMais(false).some((i) => i.id === "wrapped2026")).toBe(false);
+});

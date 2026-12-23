@@ -32,6 +32,7 @@ import { LancarFaixaAlbumModal } from "./LancarFaixaAlbumModal";
 import { PerformanceAwardModal } from "./PerformanceAwardModal";
 import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
+import { GestaoWrapped2026 } from "./GestaoWrapped2026";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
 import { PainelSocialD1 } from "./PainelSocialD1";
 import { AvisoPerfilArtistas } from "./AvisoPerfilArtistas";
@@ -49,7 +50,7 @@ import { ArtistaParticipanteInput } from "./ArtistaParticipanteInput";
 import { salvarFoco, rotuloFoco } from "@/lib/focoMusica";
 import type { AcaoGestao } from "@/lib/casca/criar";
 
-export type TabType = "musica" | "video" | "album" | "banners" | "empiretv";
+export type TabType = "musica" | "video" | "album" | "banners" | "empiretv" | "wrapped2026";
 
 export interface UserProfile {
   artistName: string;
@@ -486,7 +487,9 @@ export const Gestao: React.FC<{
   const abaDaAcao: TabType | undefined =
     initialAcao === "substituir" || initialAcao === "retroativo"
       ? "album"
-      : (initialAcao === "banners" || initialAcao === "empiretv") && isAdminUser && !initialTab
+      : (initialAcao === "banners" || initialAcao === "empiretv" || initialAcao === "wrapped2026") &&
+          isAdminUser &&
+          !initialTab
         ? initialAcao
         : undefined;
   const [activeTab, setActiveTab] = useState<TabType>(abaDaAcao || initialTab || "musica");
@@ -1846,6 +1849,23 @@ export const Gestao: React.FC<{
                 </span>
               </button>
             )}
+            {isAdminUser && (
+              <button
+                onClick={() => {
+                  setActiveTab("wrapped2026");
+                  resetFormState();
+                  setShowLanding(false);
+                }}
+                className="flex flex-col items-center gap-2 text-center group"
+              >
+                <div className="w-full aspect-square rounded-2xl bg-fundo-neutro-900 border border-linha text-texto-neutro-200 grid place-items-center group-hover:border-linha-4 transition">
+                  <Mic2 className="size-5" />
+                </div>
+                <span className="text-[10px] font-bold text-texto-secundario-4 group-hover:text-texto-neutro-200 leading-tight">
+                  Wrapped 2026
+                </span>
+              </button>
+            )}
           </div>
 
           <p className="text-[11px] text-texto-secundario-2 leading-relaxed">
@@ -1868,7 +1888,7 @@ export const Gestao: React.FC<{
             </button>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tight text-texto-principal truncate">
-                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" ? "Material Antigo — " : ""}
+                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" ? "Material Antigo — " : ""}
                 {activeTab === "musica"
                   ? "Nova Música"
                   : activeTab === "video"
@@ -1877,7 +1897,9 @@ export const Gestao: React.FC<{
                       ? "Banners do Catálogo"
                       : activeTab === "empiretv"
                         ? "Gestão Empire TV"
-                        : "Novo Álbum"}
+                        : activeTab === "wrapped2026"
+                          ? "Wrapped 2026"
+                          : "Novo Álbum"}
               </h2>
             </div>
             <button
@@ -1890,7 +1912,7 @@ export const Gestao: React.FC<{
           </div>
 
           {/* TABS DE SELEÇÃO (banners tem tela própria, sem essas 3 abas) */}
-          {activeTab !== "banners" && activeTab !== "empiretv" && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && (
             <div className="grid grid-cols-3 gap-1.5 bg-fundo-neutro-950-60 p-1.5 rounded-2xl border border-linha-2">
               <button
                 onClick={() => {
@@ -1950,16 +1972,19 @@ export const Gestao: React.FC<{
               <GestaoEmpireTv />
             </>
           )}
+          {/* WRAPPED 2026 (23/12/2026) — fila das Performances guardadas, tela
+          própria e só admin; o backend também recusa sem token de admin. */}
+          {activeTab === "wrapped2026" && isAdminUser && <GestaoWrapped2026 />}
 
           {/* MENSAGENS DE SUCESSO E ERRO (músicas/vídeos/álbuns) */}
-          {activeTab !== "banners" && activeTab !== "empiretv" && successMsg && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && successMsg && (
             <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-texto-esmeralda-400 text-xs font-bold flex items-center gap-3">
               <CheckCircle2 className="size-5 shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
 
-          {activeTab !== "banners" && activeTab !== "empiretv" && errorMsg && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && errorMsg && (
             <div className="p-4 rounded-2xl bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 text-texto-vermelho-400 text-xs font-bold flex items-center gap-3">
               <AlertCircle className="size-5 shrink-0" />
               <span>{errorMsg}</span>

@@ -63,12 +63,14 @@ describe("casca: Criar", () => {
       ["list", "Notícia (News)"], ["image", "Revista"], ["mic", "Entrevista"], ["ticket", "Nova turnê"],
       ["list", "Nova playlist"], ["users", "Novo artista"], ["tv", "Cinema (em breve)"],
       ["image", "Banners"], ["tv", "Grade da TV"], ["list", "Painel do catálogo"],
+      // Wrapped 2026 (23/12/2026): fila das Performances guardadas, só admin.
+      ["mic", "Wrapped 2026"],
     ]);
     expect(CRIAR_EDITAR.icone).toBe("pen");
   });
-  test("Mais opções: 10 para jogador, 13 para admin, Cinema em breve", () => {
+  test("Mais opções: 10 para jogador, 14 para admin, Cinema em breve", () => {
     expect(itensMais(false)).toHaveLength(10);
-    expect(itensMais(true)).toHaveLength(13);
+    expect(itensMais(true)).toHaveLength(14);
     expect(itensMais(false).some((i) => i.soAdmin)).toBe(false);
     expect(itensMais(false).find((i) => i.id === "cinema")?.emBreve).toBe(true);
   });
