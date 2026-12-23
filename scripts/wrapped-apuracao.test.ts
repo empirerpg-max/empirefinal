@@ -35,6 +35,7 @@ const CADASTRADOS = new Set(
     "AMANDA BROKNE",
     "TOONYA PARKER",
     "MOON GIRLS",
+    "JESSICA JOHNSON",
     "SABINE",
     "RAVEN",
     "SOLAR",
@@ -110,10 +111,27 @@ describe("o que é excluído", () => {
     expect(ok[0]?.titulo).toBe("TED - Prize of the Year");
   });
 
-  test("artista banido não concorre", () => {
-    const linhas = hot("Jessica Johnson - REIGN", [["07/01/2026", 1]]);
+  test("artista banido não concorre, nem estando no cadastro", () => {
+    // O bug: o atalho de "crédito inteiro é artista cadastrado" devolvia antes
+    // de conferir os banidos, e a Jessica Johnson ganhava o Álbum do Ano com
+    // 3.342.913 unidades de "Bad Behavior".
+    expect(CADASTRADOS.has("JESSICA JOHNSON")).toBe(true);
+    expect(principais("Jessica Johnson - Bad Behavior", CADASTRADOS)).toEqual([]);
+    const linhas = [
+      ...hot("Jessica Johnson - REIGN", [["07/01/2026", 1]]),
+      ...vol("Jessica Johnson - Bad Behavior", [["07/01/2026", 1, 3_342_913]]),
+    ];
     expect(linhasValidas(linhas, CADASTRADOS)).toHaveLength(0);
     expect(rankingDeObras(linhas, CHART_DO_ANO, CADASTRADOS, info)).toHaveLength(0);
+    expect(rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info)).toHaveLength(0);
+    expect(rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info)).toHaveLength(0);
+  });
+
+  test("Various Artists conta como obra, mas não dá ponto a artista nenhum", () => {
+    const linhas = vol("Various Artists - Empire Hits", [["07/01/2026", 1, 1_000]]);
+    expect(principais("Various Artists - Empire Hits", CADASTRADOS)).toEqual([]);
+    expect(rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info)).toHaveLength(1);
+    expect(rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info)).toHaveLength(0);
   });
 });
 

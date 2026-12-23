@@ -134,11 +134,13 @@ export function principais(titulo: string, cadastrados: ReadonlySet<string>): st
   const t = (titulo ?? "").trim();
   if (!t) return [];
   const bruto = creditosDoTitulo(t);
-  const inteiro = t.split(/\s[-–—]\s/)[0]?.trim() ?? "";
-  // O crédito inteiro bate com um artista cadastrado: fica inteiro.
-  if (inteiro && cadastrados.has(semAcentoMaiusculo(unificarGrafia(inteiro)))) {
-    return [unificarGrafia(inteiro)];
-  }
+  const inteiro = unificarGrafia(t.split(/\s[-–—]\s/)[0]?.trim() ?? "");
+  const chaveInteiro = semAcentoMaiusculo(inteiro);
+  // O crédito inteiro bate com um artista cadastrado: fica inteiro. O banido
+  // tem de ser conferido aqui também — estar no cadastro não o faz concorrer,
+  // e sem esta linha a Jessica Johnson ganhava o Álbum do Ano.
+  if (BANIDOS.has(chaveInteiro) || SEM_DONO.has(chaveInteiro)) return [];
+  if (inteiro && cadastrados.has(chaveInteiro)) return [inteiro];
   const vistos = new Set<string>();
   const saida: string[] = [];
   for (const nome of bruto.principais) {
