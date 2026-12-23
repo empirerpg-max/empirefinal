@@ -319,8 +319,10 @@ export function lerSaida(
     // A IA às vezes repete o "-" do campo de resposta ("3|-|-|texto"): campo vazio ou "-" antes do texto sai.
     while (resto.length > 1 && /^-?$/.test(resto[0]!.trim())) resto = resto.slice(1);
     // Último campo "L:<lembrança>" (a memória do NPC); o marcador evita confundir com um | dentro do texto.
+    // Sem o "L:" a IA às vezes fecha a linha só com "|-" ou "|" ("registro curioso|-", 22/12): esse campo
+    // vazio também é o da lembrança e nunca entra no texto.
     let lembranca: string | undefined;
-    if (resto.length > 1 && /^L\s*:/i.test(resto[resto.length - 1]!.trim())) {
+    if (resto.length > 1 && /^(L\s*:.*|-?)$/is.test(resto[resto.length - 1]!.trim())) {
       const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
       if (l && l !== "-") lembranca = l;
     }
@@ -507,7 +509,8 @@ export function filtrarLinhas(
   const novaPosicao = new Map<number, number>();
   const vistas = new Set<string>();
   linhas.forEach((linha, i) => {
-    const texto = linha.texto.trim();
+    // Última defesa: "|" ou "|-" sobrando nas pontas do texto nunca vai para o comentário.
+    const texto = linha.texto.trim().replace(/^(?:-?\s*\|\s*)+/, "").replace(/(?:\s*\|\s*-?)+$/, "").trim();
     const tamanho = [...texto].length;
     if (tamanho < 1 || tamanho > MAX_CARACTERES) return;
     // Só traço ou pontuação ("-", "...") não é comentário: precisa de letra, número ou emoji.
