@@ -1,0 +1,290 @@
+// Edição anual do Wrapped: lê o ano inteiro de charts, apura todas as
+// categorias e grava o resultado congelado em `wrapped_resultado`.
+//
+// Por que congelar: a apuração varre dezenas de milhares de linhas e cruza o
+// cadastro de artistas. Rodar isso a cada abertura de tela seria caro e, pior,
+// faria o resultado mudar sozinho se alguém corrigisse uma linha de chart em
+// janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
+import type { D1DatabaseLike } from "../chartsD1/repo";
+import { consultar } from "../chartsD1/repo";
+import { semAcentoMaiusculo } from "../chartsD1/artistas";
+import {
+  CHART_DO_ANO,
+  normalizarSexo,
+  rankingDeArtistas,
+  rankingDeObras,
+  rankingDePresenca,
+  type ChartWrapped,
+  type Colocado,
+  type Filtro,
+  type InfoArtista,
+  type LinhaAno,
+} from "./apuracao";
+import { CATEGORIAS, GENEROS, SEXOS, recortesDe, type Categoria } from "./categorias";
+
+/** Os cinco charts de música vivem no D1; o Billboard 200 vive na planilha. */
+const CHARTS_NO_D1: readonly ChartWrapped[] = [
+  CHART_DO_ANO,
+  "SPOTIFY",
+  "APPLE MUSIC",
+  "YOUTUBE",
+  "DIGITAL SALES",
+];
+
+export interface LinhaGravada {
+  categoria: string;
+  recorte: string;
+  pos: number;
+  tipo: string;
+  chave: string;
+  rotulo: string;
+  valor: number;
+  detalhe: string | null;
+}
+
+export interface Edicao {
+  ano: number;
+  estado: "rascunho" | "pronto" | "liberado";
+  apurado_em: string | null;
+  liberado_em: string | null;
+  liberado_por: string | null;
+}
+
+/** Linhas de chart do ano, dos cinco charts de música que estão no D1. */
+export async function carregarLinhasDoAno(
+  db: D1DatabaseLike,
+  ano: number,
+): Promise<LinhaAno[]> {
+  const marcas = CHARTS_NO_D1.map(() => "?").join(",");
+  const linhas = await consultar<{
+    chart: string;
+    data: string;
+    pos: number;
+    titulo: string;
+    valor: number | null;
+    genero: string | null;
+  }>(
+    db,
+    `SELECT chart, data, pos, titulo, valor, genero
+       FROM chart_semana
+      WHERE chart IN (${marcas}) AND data LIKE ?
+      ORDER BY chart, data, pos`,
+    ...CHARTS_NO_D1,
+    `%/${ano}`,
+  );
+  return linhas.map((l) => ({
+    chart: l.chart as ChartWrapped,
+    data: l.data,
+    pos: l.pos,
+    titulo: l.titulo,
+    valor: l.valor,
+    genero: l.genero,
+  }));
+}
+
+/**
+ * "1.234.567" é ponto de milhar; "45654,76292" é decimal — unidade equivalente
+ * de álbum tem fração. Devolve null para o que não for número.
+ */
+export function numeroDaPlanilha(valor: unknown): number | null {
+  const t = String(valor ?? "").trim().replace(/\./g, "").replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}
+
+/**
+ * Converte as linhas cruas da aba DADOS ÁLBUNS em linhas de chart.
+ * Colunas: 0 CHART · 1 DATA · 2 POSIÇÃO · 3 ÁLBUM · 4 VENDAS SEMANA.
+ */
+export function linhasDeAlbuns(linhas: readonly unknown[][], ano: number): LinhaAno[] {
+  const saida: LinhaAno[] = [];
+  for (const l of linhas) {
+    const data = String(l[1] ?? "").trim();
+    if (!data.endsWith(`/${ano}`)) continue;
+    const pos = numeroDaPlanilha(l[2]);
+    const titulo = String(l[3] ?? "").trim();
+    if (pos === null || !titulo) continue;
+    saida.push({ chart: "BILLBOARD 200", data, pos, titulo, valor: numeroDaPlanilha(l[4]) });
+  }
+  return saida;
+}
+
+/** Cadastro de artistas do espelho D1: quem concorre, com sexo e gênero. */
+export async function carregarCadastro(
+  db: D1DatabaseLike,
+): Promise<{ cadastrados: Set<string>; info: Map<string, InfoArtista> }> {
+  const linhas = await consultar<{ nome: string; sexo: string | null; genero: string | null }>(
+    db,
+    "SELECT nome, sexo, genero FROM artista_info",
+  );
+  const cadastrados = new Set<string>();
+  const info = new Map<string, InfoArtista>();
+  for (const l of linhas) {
+    const chave = semAcentoMaiusculo(l.nome ?? "");
+    if (!chave) continue;
+    cadastrados.add(chave);
+    info.set(chave, {
+      sexo: normalizarSexo(l.sexo),
+      genero: l.genero && l.genero !== "?" ? l.genero.toUpperCase() : undefined,
+    });
+  }
+  return { cadastrados, info };
+}
+
+/** O filtro de uma categoria num recorte. */
+export function filtroDoRecorte(recorte: string): Filtro {
+  if (recorte === "geral") return {};
+  const s = SEXOS.find((x) => x.recorte === recorte);
+  if (s) return { sexo: s.sexo };
+  if (recorte.startsWith("genero:")) return { genero: recorte.slice(7) };
+  return {};
+}
+
+function colocados(
+  cat: Categoria,
+  linhas: readonly LinhaAno[],
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  recorte: string,
+): Colocado[] {
+  const filtro = filtroDoRecorte(recorte);
+  if (cat.medida === "presenca") {
+    return rankingDePresenca(linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
+  }
+  const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
+  return fn(linhas, cat.chart, cadastrados, info, filtro);
+}
+
+/** Apura todas as categorias em todos os recortes. Puro: não toca no banco. */
+export function apurarTudo(
+  linhas: readonly LinhaAno[],
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+): LinhaGravada[] {
+  const saida: LinhaGravada[] = [];
+  for (const cat of CATEGORIAS) {
+    for (const recorte of recortesDe(cat)) {
+      for (const c of colocados(cat, linhas, cadastrados, info, recorte).slice(0, cat.topo)) {
+        saida.push({
+          categoria: cat.id,
+          recorte,
+          pos: c.pos,
+          tipo: cat.tipo,
+          chave: c.chave,
+          rotulo: c.rotulo,
+          valor: c.valor,
+          detalhe: c.detalhe ? JSON.stringify({ nota: c.detalhe }) : null,
+        });
+      }
+    }
+  }
+  return saida;
+}
+
+/** Lotes de statements: o D1 recusa batch grande demais num pedido só. */
+const LOTE = 50;
+
+/**
+ * Grava a edição inteira: apaga o que havia daquele ano e escreve o novo.
+ * Deixa o estado em `pronto` — quem libera é o dono, por outra rota.
+ */
+export async function gravarEdicao(
+  db: D1DatabaseLike,
+  ano: number,
+  resultado: readonly LinhaGravada[],
+  criterio: unknown,
+): Promise<{ gravadas: number }> {
+  const agora = new Date().toISOString();
+  await db.prepare("DELETE FROM wrapped_resultado WHERE ano = ?").bind(ano).run();
+  const inserir = db.prepare(
+    `INSERT INTO wrapped_resultado (ano, categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (let i = 0; i < resultado.length; i += LOTE) {
+    await db.batch(
+      resultado
+        .slice(i, i + LOTE)
+        .map((r) =>
+          inserir.bind(ano, r.categoria, r.recorte, r.pos, r.tipo, r.chave, r.rotulo, r.valor, r.detalhe),
+        ),
+    );
+  }
+  // Reapurar não desfaz uma liberação: o estado só sobe de rascunho para pronto.
+  await db
+    .prepare(
+      `INSERT INTO wrapped_edicao (ano, estado, criterio, apurado_em)
+       VALUES (?, 'pronto', ?, ?)
+       ON CONFLICT(ano) DO UPDATE SET
+         criterio = excluded.criterio,
+         apurado_em = excluded.apurado_em,
+         estado = CASE WHEN wrapped_edicao.estado = 'liberado' THEN 'liberado' ELSE 'pronto' END`,
+    )
+    .bind(ano, JSON.stringify(criterio), agora)
+    .run();
+  return { gravadas: resultado.length };
+}
+
+export async function lerEdicao(db: D1DatabaseLike, ano: number): Promise<Edicao | null> {
+  const r = await consultar<Edicao>(
+    db,
+    "SELECT ano, estado, apurado_em, liberado_em, liberado_por FROM wrapped_edicao WHERE ano = ?",
+    ano,
+  );
+  return r[0] ?? null;
+}
+
+/** Uma categoria num recorte, já ordenada. */
+export async function lerCategoria(
+  db: D1DatabaseLike,
+  ano: number,
+  categoria: string,
+  recorte: string,
+  limite = 100,
+): Promise<LinhaGravada[]> {
+  return consultar<LinhaGravada>(
+    db,
+    `SELECT categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe
+       FROM wrapped_resultado
+      WHERE ano = ? AND categoria = ? AND recorte = ?
+      ORDER BY pos
+      LIMIT ?`,
+    ano,
+    categoria,
+    recorte,
+    Math.max(1, Math.min(100, limite)),
+  );
+}
+
+/** Só os primeiros lugares, que é o que a capa da aba mostra. */
+export async function lerPodios(db: D1DatabaseLike, ano: number): Promise<LinhaGravada[]> {
+  return consultar<LinhaGravada>(
+    db,
+    `SELECT categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe
+       FROM wrapped_resultado
+      WHERE ano = ? AND recorte = 'geral' AND pos <= 3
+      ORDER BY categoria, pos`,
+    ano,
+  );
+}
+
+export async function liberarEdicao(
+  db: D1DatabaseLike,
+  ano: number,
+  quem: string,
+  liberar: boolean,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE wrapped_edicao
+          SET estado = ?, liberado_em = ?, liberado_por = ?
+        WHERE ano = ?`,
+    )
+    .bind(
+      liberar ? "liberado" : "pronto",
+      liberar ? new Date().toISOString() : null,
+      liberar ? quem : null,
+      ano,
+    )
+    .run();
+}
+
+export { GENEROS };

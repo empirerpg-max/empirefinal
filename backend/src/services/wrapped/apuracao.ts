@@ -164,7 +164,46 @@ export function ordemDaData(data: string): string {
  * vale uma vez só, a primeira. A semana de 18/03 do Hot 100 veio duas vezes, e
  * a que foi ao ar é a primeira.
  */
-export function linhasValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): LinhaAno[] {
+/**
+ * Memória das duas etapas caras, por identidade do array de entrada.
+ *
+ * `apurarTudo` pede 88 rankings (16 categorias × recortes) sobre o MESMO array
+ * de linhas. Sem isto, cada pedido reexecuta `principais()` — que normaliza e
+ * fatia o título com regex — nas 28 mil linhas do ano: 8,3 s de CPU, mais do
+ * que um Worker aguenta num pedido só. Com isto cada etapa roda uma vez por
+ * (array, cadastro) e os recortes apenas filtram o que já está pronto.
+ *
+ * WeakMap para não segurar o array depois que o pedido termina.
+ */
+const memoValidas = new WeakMap<object, WeakMap<object, LinhaAno[]>>();
+const memoObras = new WeakMap<object, WeakMap<object, Map<string, Map<string, Obra>>>>();
+
+function memo<T>(
+  caixa: WeakMap<object, WeakMap<object, T>>,
+  arr: object,
+  cad: object,
+  calcular: () => T,
+): T {
+  let porCadastro = caixa.get(arr);
+  if (!porCadastro) {
+    porCadastro = new WeakMap<object, T>();
+    caixa.set(arr, porCadastro);
+  }
+  const pronto = porCadastro.get(cad);
+  if (pronto !== undefined) return pronto;
+  const feito = calcular();
+  porCadastro.set(cad, feito);
+  return feito;
+}
+
+export function linhasValidas(
+  linhas: readonly LinhaAno[],
+  cadastrados: ReadonlySet<string>,
+): LinhaAno[] {
+  return memo(memoValidas, linhas, cadastrados, () => calcularValidas(linhas, cadastrados));
+}
+
+function calcularValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): LinhaAno[] {
   const vistas = new Set<string>();
   const saida: LinhaAno[] = [];
   for (const l of linhas) {
@@ -191,6 +230,31 @@ interface Obra {
   semanas: number;
   genero: string;
   donos: string[];
+}
+
+/** Obras de um chart, agrupadas uma vez só e reusadas por todos os recortes. */
+function obrasDoChart(
+  linhas: readonly LinhaAno[],
+  chart: ChartWrapped,
+  cadastrados: ReadonlySet<string>,
+): Map<string, Obra> {
+  const porChart = memo(
+    memoObras,
+    linhas,
+    cadastrados,
+    () => new Map<string, Map<string, Obra>>(),
+  );
+  let obras = porChart.get(chart);
+  if (!obras) {
+    // Filtra aqui dentro, e não só em quem chama: esquecer o filtro colocaria
+    // linha de teste e artista banido no prêmio. linhasValidas é idempotente.
+    obras = juntarObras(
+      linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart),
+      cadastrados,
+    );
+    porChart.set(chart, obras);
+  }
+  return obras;
 }
 
 function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): Map<string, Obra> {
@@ -254,10 +318,7 @@ export function rankingDeObras(
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
 ): Colocado[] {
-  // Filtra aqui dentro, e não só em quem chama: esquecer o filtro colocaria
-  // linha de teste e artista banido no prêmio. linhasValidas é idempotente.
-  const doChart = linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart);
-  const obras = juntarObras(doChart, cadastrados);
+  const obras = obrasDoChart(linhas, chart, cadastrados);
   const itens: Array<Omit<Colocado, "pos">> = [];
   for (const o of obras.values()) {
     const r = recorteDaObra(o, info, cadastrados);
@@ -290,10 +351,7 @@ export function rankingDeArtistas(
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
 ): Colocado[] {
-  const obras = juntarObras(
-    linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart),
-    cadastrados,
-  );
+  const obras = obrasDoChart(linhas, chart, cadastrados);
   const porArtista = new Map<string, { rotulo: string; valores: number[]; obras: number }>();
   for (const o of obras.values()) {
     const valor =
@@ -356,10 +414,7 @@ export function rankingDePresenca(
   modo: Presenca,
   filtro: Filtro = {},
 ): Colocado[] {
-  const obras = juntarObras(
-    linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart),
-    cadastrados,
-  );
+  const obras = obrasDoChart(linhas, chart, cadastrados);
   // Semanas da obra: o Hot 100 guarda a corrida; os demais, uma linha por semana.
   const semanasDe = (o: Obra): number => (o.corrida.length ? o.corrida.length : o.semanas);
   const porArtista = new Map<string, { rotulo: string; obras: number; semanas: number }>();
