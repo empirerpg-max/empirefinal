@@ -141,9 +141,61 @@ Profundidade: **top 100** em música, vídeo e álbum; **top 50** em artista.
 | Álbum com mais venda | BILLBOARD 200 | **Álbum do Ano** |
 | Música do Ano | BILLBOARD HOT 100 | **Música do Ano** |
 
-Subcategorias extras (fora da cerimônia): Participação do Ano, Gravadora do Ano
-(normalizando `King&Queen` e `King & Queen`), Estreia do Ano, Maior Salto,
-Primeiro nº 1 do ano, Semana Mais Disputada.
+## As categorias de estreia
+
+Pedido do dono em 23/12. São **extras, fora da cerimônia oficial**, e nascem de
+duas medidas diferentes da mesma primeira semana — de propósito, para que o
+tamanho e a dominância não disputem o mesmo troféu.
+
+### Maior Estreia — por valor cru
+
+O maior valor que a obra fez na primeira semana dela naquele chart. No Hot 100
+é a maior pontuação, como o dono pediu. Uma família por chart (6 categorias).
+
+Campeões de 2026: *Rose Thompson — Marilyn Monroe* em Hot 100 (2.070 pts, o
+dobro da segunda), Spotify, YouTube e Digital Sales; *Brida — Al-la-al-larme*
+no Apple Music; *TED — end of route* em Álbuns.
+
+### Estreia Mais Dominante — por fatia da semana
+
+Valor da estreia dividido pelo total daquele chart naquela semana. Uma família
+por chart (6 categorias).
+
+Campeã de 2026 em 4 dos 6 charts: *Alexxa Hills — deal with it*, com **15,1% da
+semana em média** contra 10,0% da Marilyn Monroe.
+
+**Por que as duas medidas existem, e por que esta NÃO pode se chamar "maior
+estreia".** A fatia da semana premia quem estreou num chart vazio — é o mesmo
+vício que a janela de impulso corrige na Música do Ano. Testada como substituta
+do valor cru, ela trocou o campeão em 6 de 6 charts, sempre a favor de quem
+estreou em 14/07, a semana mais morta do ano, e no Billboard 200 deu um
+campeão com 84,2% da semana. Como categoria própria, com o nome dizendo o que
+mede, ela é legítima: é o troféu de dominar a própria semana. Com o nome
+errado, seria mentira.
+
+### Reinado Mais Longo
+
+Mais semanas **seguidas** em nº 1 no Hot 100. Em 2026: *Marilyn Monroe* com 5,
+a única a passar de 4; depois *Hot Lens 70mm*, *deal with it* e *Home* com 4.
+
+### Estreou Direto em Nº 1
+
+Selo, não ranking: a obra cuja primeira semana no Hot 100 já foi em nº 1. Em
+2026 aconteceu **duas vezes em 655 músicas** — *Marilyn Monroe* (18/03) e
+*deal with it* (14/07).
+
+### Observação sobre a escala dos charts
+
+Chegou-se a suspeitar de deriva de escala no Apple Music (o pódio de estreia
+é todo de novembro e dezembro). **Não existe deriva**: o total semanal do Apple
+variou 1,1× entre o começo e o fim do ano, e o nº 1 de 07/01 fez 23,3 milhões
+contra 34,4 milhões da maior estreia do ano — grandezas da mesma família.
+Aquelas estreias foram maiores mesmo. O que todos os charts mostram é a
+recessão do meio do ano, já tratada pela janela de impulso.
+
+Outras subcategorias extras: Participação do Ano, Gravadora do Ano
+(normalizando `King&Queen` e `King & Queen`), Maior Salto, Primeiro nº 1 do ano,
+Semana Mais Disputada.
 
 ## Onde o resultado mora
 
