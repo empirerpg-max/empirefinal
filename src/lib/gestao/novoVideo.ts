@@ -66,6 +66,23 @@ export function mostrarWrapped2026(categoria: string, agoraMs?: number): boolean
 }
 
 /**
+ * O bloco continua na tela enquanto o interruptor estiver ligado, MESMO depois
+ * das 21:00. Sem isso, quem marcou às 20:58 e só enviou às 21:02 ficava preso:
+ * o servidor recusa (certo, o prazo acabou) e o bloco já tinha sumido da tela,
+ * então não havia como desmarcar — reenviar dava o mesmo erro, pra sempre, e
+ * só recarregar a página resolvia.
+ */
+export function blocoWrapped2026Visivel(categoria: string, wrapped: boolean, agoraMs?: number): boolean {
+  if (categoria !== CATEGORIA_WRAPPED_2026) return false;
+  return janelaWrapped2026Aberta(agoraMs) || wrapped;
+}
+
+/** Marcado, mas o prazo já passou: o bloco aparece pedindo pra desmarcar. */
+export function wrapped2026Expirado(categoria: string, wrapped: boolean, agoraMs?: number): boolean {
+  return blocoWrapped2026Visivel(categoria, wrapped, agoraMs) && !janelaWrapped2026Aberta(agoraMs);
+}
+
+/**
  * Ligar o Wrapped desliga o programa da Empire TV (e limpa a data dele): um vídeo
  * nunca pode ficar em duas filas, senão o Admin o vê em duas telas e pode publicar
  * duas vezes.

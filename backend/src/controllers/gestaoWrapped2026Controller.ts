@@ -39,7 +39,7 @@ import { googleSheetsService, normalizeText, normalizeComparison, ensureSheetTab
 import { requestProvesAdmin } from "../services/sessionService";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { criarVideoNoCatalogo, type CreateVideoPayload } from "./gestaoController";
-import { withWriteLock } from "../services/writeLockService";
+import { withWriteLock, jaFoiLancadaDeVerdade, marcarLancadaDeVerdade } from "../services/writeLockService";
 import {
   CATEGORIA_WRAPPED_2026,
   ERRO_JANELA_WRAPPED_2026,
@@ -135,7 +135,11 @@ export async function criarVideoPendenteWrapped2026Controller(
     // Trava: sem ela, dois envios simultâneos leem a mesma "próxima linha" e um
     // sobrescreve o outro (o "bug da Rayna", revisão I7).
     await withWriteLock(`linha-livre:${SHEET}`, async () => {
-      const rows = await googleSheetsService.principal.readValues(SHEET, "A2:A20000");
+      // `readValuesFresh`, não `readValues`: o segundo responde do cache de 15s
+      // por isolate, e um envio feito em OUTRO isolate do Worker não apareceria
+      // — os dois calculariam a MESMA linha livre e um sobrescreveria o outro
+      // (o "bug da Rayna"). A trava serializa a execução, não limpa cache alheio.
+      const rows = await googleSheetsService.principal.readValuesFresh(SHEET, "A2:A20000");
       const linha = rows.length + 2;
       const gravou = await googleSheetsService.principal.updateValues(SHEET, `A${linha}:H${linha}`, [
         [
@@ -174,7 +178,8 @@ export async function criarVideoPendenteWrapped2026Controller(
 
 /** Linha da fila por id, já com o payload lido. */
 async function acharPendente(id: string): Promise<{ rowIndex: number; payload: CreateVideoPayload; row: string[] } | null> {
-  const rows = await googleSheetsService.principal.readValues(SHEET, "A2:H20000");
+  // Sem cache: o resultado decide SE publica e em QUAL linha grava.
+  const rows = await googleSheetsService.principal.readValuesFresh(SHEET, "A2:H20000");
   const idx = rows.findIndex((row) => normalizeText(row[0]) === id);
   if (idx === -1) return null;
   return {
@@ -235,37 +240,79 @@ export async function publicarVideoWrapped2026Controller(request: Request): Prom
     if (!id) return jsonResponse({ success: false, error: "Informe o id do pendente." }, 400);
 
     await ensureHeader();
-    const achado = await acharPendente(id);
-    // Já publicado ou descartado (clique duplo, duas abas): não cadastra de novo.
-    if (!achado) return jsonResponse({ success: false, error: "Pendente não encontrado." }, 404);
 
-    const { rowIndex, payload } = achado;
+    // DUAS proteções, porque uma só não basta (lição do DERBY: 64 cópias do
+    // mesmo álbum em 10h):
+    //  1. a trava por id serializa cliques simultâneos — duas abas, ou um
+    //     clique repetido porque o primeiro pareceu travado, não passam juntos
+    //     pela checagem "ainda está na fila?";
+    //  2. o marcador no D1 sobrevive à falha de escrita no Sheets. `updateValues`
+    //     tenta 3x e devolve `false` SEM lançar: se a fila não limpar, o card
+    //     continua na tela e o dono clica de novo — e é aí que o vídeo nasceria
+    //     duas vezes. Com o marcador, a segunda tentativa só tenta limpar a fila.
+    return await withWriteLock(`publicar-wrapped:${id}`, async () => {
+      if (await jaFoiLancadaDeVerdade(`wrapped2026:${id}`)) {
+        const preso = await acharPendente(id);
+        if (preso) {
+          const limpou = await googleSheetsService.principal.updateValues(SHEET, `A${preso.rowIndex}:H${preso.rowIndex}`, [VAZIA]);
+          if (limpou) {
+            return jsonResponse({
+              success: true,
+              data: { titulo: normalizeText(preso.row[5]), mensagem: "Esse vídeo já foi publicado antes; só faltava limpar a fila. Agora saiu." },
+            });
+          }
+        }
+        return jsonResponse(
+          { success: false, error: "Esse vídeo já foi publicado — não foi cadastrado de novo. A fila não limpou: tente outra vez ou use Descartar." },
+          409,
+        );
+      }
 
-    // O Admin só preenche a música quando o jogador não escolheu nenhuma —
-    // nunca sobrescreve uma escolha que o jogador já tinha feito.
-    const musicasDoAdmin = (body.musicasVinculadas || []).map((m) => m.trim()).filter(Boolean);
-    const jaTinhaMusica = (payload.musicasVinculadas && payload.musicasVinculadas.length > 0) || !!payload.musicaVinculada;
-    if (!jaTinhaMusica && musicasDoAdmin.length > 0) {
-      payload.musicasVinculadas = musicasDoAdmin;
-    }
+      const achado = await acharPendente(id);
+      // Já publicado ou descartado (clique duplo, duas abas): não cadastra de novo.
+      if (!achado) return jsonResponse({ success: false, error: "Pendente não encontrado." }, 404);
 
-    // Aqui, e só aqui, o vídeo passa a existir: catálogo, prestígio, pontos e
-    // bônus nascem deste clique. Sempre em nome do jogador/artista guardado no
-    // payload, nunca do Admin.
-    const resultado = await criarVideoNoCatalogo(payload);
-    if (!resultado.success) {
-      return jsonResponse({ success: false, error: resultado.error }, 400);
-    }
+      const { rowIndex, payload } = achado;
 
-    await googleSheetsService.principal.updateValues(SHEET, `A${rowIndex}:H${rowIndex}`, [VAZIA]);
+      // O Admin só preenche a música quando o jogador não escolheu nenhuma —
+      // nunca sobrescreve uma escolha que o jogador já tinha feito.
+      const musicasDoAdmin = (body.musicasVinculadas || []).map((m) => m.trim()).filter(Boolean);
+      const jaTinhaMusica = (payload.musicasVinculadas && payload.musicasVinculadas.length > 0) || !!payload.musicaVinculada;
+      if (!jaTinhaMusica && musicasDoAdmin.length > 0) {
+        payload.musicasVinculadas = musicasDoAdmin;
+      }
 
-    registrarLogSistema({
-      categoria: "Ação concluída",
-      oQueAconteceu: `[admin] Vídeo "${resultado.data.titulo}" (${resultado.data.artistaResponsavel}) publicado pela fila do Wrapped 2026.`,
-      onde: "publicarVideoWrapped2026Controller",
-    }).catch(() => {});
+      // Aqui, e só aqui, o vídeo passa a existir: catálogo, prestígio, pontos e
+      // bônus nascem deste clique. Sempre em nome do jogador/artista guardado no
+      // payload, nunca do Admin.
+      const resultado = await criarVideoNoCatalogo(payload);
+      if (!resultado.success) {
+        return jsonResponse({ success: false, error: resultado.error }, 400);
+      }
+      // Antes de qualquer escrita no Sheets: a partir daqui o vídeo EXISTE, e
+      // nenhuma falha de planilha pode fazer com que ele seja criado de novo.
+      await marcarLancadaDeVerdade(`wrapped2026:${id}`);
 
-    return jsonResponse({ success: true, data: resultado.data });
+      const limpou = await googleSheetsService.principal.updateValues(SHEET, `A${rowIndex}:H${rowIndex}`, [VAZIA]);
+
+      registrarLogSistema({
+        categoria: limpou ? "Ação concluída" : "Falha de escrita",
+        oQueAconteceu: limpou
+          ? `[admin] Vídeo "${resultado.data.titulo}" (${resultado.data.artistaResponsavel}) publicado pela fila do Wrapped 2026.`
+          : `[admin] Vídeo "${resultado.data.titulo}" publicado pela fila do Wrapped 2026, mas a linha ${rowIndex} NÃO limpou (updateValues devolveu false). O card segue na fila; publicar de novo não cadastra outra vez.`,
+        onde: "publicarVideoWrapped2026Controller",
+      }).catch(() => {});
+
+      return jsonResponse({
+        success: true,
+        data: {
+          ...resultado.data,
+          mensagem: limpou
+            ? resultado.data.mensagem
+            : `${resultado.data.mensagem} ATENÇÃO: o vídeo foi publicado, mas não consegui limpar a fila — o card continua aí. Pode clicar em Publicar de novo (não cadastra duas vezes) ou em Descartar.`,
+        },
+      });
+    });
   } catch (error: any) {
     console.error("[publicarVideoWrapped2026Controller] Erro:", error);
     return jsonResponse({ success: false, error: error.message || "Erro ao publicar vídeo." }, 500);
@@ -288,7 +335,16 @@ export async function descartarVideoWrapped2026Controller(request: Request): Pro
     // Só tira da fila: nada foi cadastrado, então não há nada a desfazer. O
     // arquivo enviado continua onde está (o jogador pode reenviar) — um clique
     // de admin não destrói arquivo de ninguém.
-    await googleSheetsService.principal.updateValues(SHEET, `A${achado.rowIndex}:H${achado.rowIndex}`, [VAZIA]);
+    // `updateValues` devolve `false` depois de 3 tentativas, sem lançar. Dizer
+    // "saiu da fila" sem conferir é pior que o erro: o dono segue em frente e o
+    // vídeo que ele queria jogar fora reaparece — e pode ser publicado sem querer.
+    const limpou = await googleSheetsService.principal.updateValues(SHEET, `A${achado.rowIndex}:H${achado.rowIndex}`, [VAZIA]);
+    if (!limpou) {
+      return jsonResponse(
+        { success: false, error: "Não consegui tirar da fila agora (a planilha recusou a escrita). Nada foi cadastrado; tente de novo." },
+        502,
+      );
+    }
 
     registrarLogSistema({
       categoria: "Ação concluída",

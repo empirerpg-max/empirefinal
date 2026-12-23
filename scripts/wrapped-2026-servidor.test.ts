@@ -29,6 +29,8 @@ let planilha: string[][] = [];
 let admin = true;
 let agora = Date.parse("2026-12-24T10:00:00-03:00");
 let chamadas: any[] = [];
+let escritaFalha: RegExp | null = null;
+let demoraDoCatalogo = 0;
 
 function faixaParaIndices(faixa: string): number | null {
   const m = /^A(\d+):H\d+$/.exec(faixa);
@@ -47,8 +49,17 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
         if (/^A1:H1$/.test(faixa)) return planilha[0] ? [planilha[0]] : [];
         return planilha.slice(1);
       },
+      readValuesFresh: async (aba: string, faixa: string) => {
+        if (aba !== ABA) return [];
+        if (/^A2:A/.test(faixa)) return planilha.slice(1).map((l) => [l[0]]);
+        if (/^A1:H1$/.test(faixa)) return planilha[0] ? [planilha[0]] : [];
+        return planilha.slice(1);
+      },
       updateValues: async (aba: string, faixa: string, valores: string[][]) => {
         if (aba !== ABA) return true;
+        // `updateValues` do projeto tenta 3x e devolve `false` SEM lançar (causa
+        // raiz do DERBY). `escritaFalha` liga esse caso pra uma faixa.
+        if (escritaFalha && escritaFalha.test(faixa)) return false;
         if (faixa === "A1:H1") {
           planilha[0] = valores[0];
           return true;
@@ -64,8 +75,21 @@ mock.module(R + "services/googleSheetsService.ts", () => ({
   },
   ensureSheetTab: async () => {},
 }));
+// A trava fingida SERIALIZA por chave, como a de verdade (que é um lock no D1).
+// Uma que só chama a função não prova nada sobre clique duplo.
+const filaDaTrava = new Map<string, Promise<unknown>>();
+let lancados = new Set<string>();
 mock.module(R + "services/writeLockService.ts", () => ({
-  withWriteLock: async (_k: string, fn: () => Promise<unknown>) => fn(),
+  withWriteLock: async (chave: string, fn: () => Promise<unknown>) => {
+    const anterior = filaDaTrava.get(chave) ?? Promise.resolve();
+    const minha = anterior.catch(() => {}).then(fn);
+    filaDaTrava.set(chave, minha.catch(() => {}));
+    return minha;
+  },
+  jaFoiLancadaDeVerdade: async (id: string) => lancados.has(id),
+  marcarLancadaDeVerdade: async (id: string) => {
+    lancados.add(id);
+  },
 }));
 mock.module(R + "services/sessionService.ts", () => ({
   requestProvesAdmin: async () => admin,
@@ -76,6 +100,7 @@ mock.module(R + "services/sessionService.ts", () => ({
 mock.module(R + "controllers/gestaoController.ts", () => ({
   criarVideoNoCatalogo: async (payload: any) => {
     chamadas.push(payload);
+    if (demoraDoCatalogo) await new Promise((r) => setTimeout(r, demoraDoCatalogo));
     return {
       success: true,
       data: { titulo: payload.tituloVideo, artistaResponsavel: payload.artistaResponsavel, mensagem: "ok" },
@@ -135,6 +160,10 @@ beforeEach(() => {
   admin = true;
   agora = Date.parse("2026-12-24T10:00:00-03:00");
   chamadas = [];
+  escritaFalha = null;
+  demoraDoCatalogo = 0;
+  lancados = new Set<string>();
+  filaDaTrava.clear();
 });
 
 test("fora da janela o envio é recusado e nada é gravado", async () => {
@@ -227,7 +256,8 @@ test("publicar o mesmo id duas vezes não cadastra de novo", async () => {
   await criarPendente();
   const id = planilha[1][0];
   await publicar(id);
-  expect((await publicar(id)).status).toBe(404);
+  // 404 ("não encontrado") ou 409 ("já foi publicado"): o que não pode é cadastrar de novo.
+  expect([404, 409]).toContain((await publicar(id)).status);
   expect(chamadas).toHaveLength(1);
 });
 
@@ -281,4 +311,72 @@ test("as quatro rotas estão registradas na api", () => {
     expect(reconhecidas, `${rota} fora de supportedPaths`).toContain(`"${rota}"`);
     expect(ramos, `${rota} sem ramo que a atenda`).toContain(`url.pathname === "${rota}"`);
   }
+});
+
+// --- Revisão de 23/12: os dois buracos que o revisor provou ---
+
+test("dois cliques ao MESMO tempo no publicar cadastram uma vez só", async () => {
+  // O caso real: o dono com duas abas abertas, ou um clique repetido porque o
+  // primeiro pareceu travado. Sem trava, os dois passam pelo 404 e o vídeo entra
+  // duas vezes no catálogo — com prestígio dobrado pro jogador.
+  await criarPendente();
+  const id = (await (await listar()).json()).data[0].id;
+  demoraDoCatalogo = 50; // o de verdade leva segundos (várias chamadas ao Sheets)
+
+  const [a, b] = await Promise.all([publicar(id), publicar(id)]);
+
+  expect(chamadas).toHaveLength(1);
+  // Um publica; o outro é recusado (não encontrado, ou já publicado).
+  const [ok, recusado] = [a.status, b.status].sort();
+  expect(ok).toBe(200);
+  expect([404, 409]).toContain(recusado);
+});
+
+test("se a fila não limpar, o vídeo NÃO é cadastrado de novo numa segunda tentativa", async () => {
+  // `updateValues` tenta 3x e devolve `false` sem lançar (causa raiz do DERBY:
+  // 64 cópias do mesmo álbum). Se o resultado é ignorado, o card continua na
+  // fila, o dono clica de novo e o vídeo nasce duas vezes.
+  await criarPendente();
+  const id = (await (await listar()).json()).data[0].id;
+  escritaFalha = /^A2:H2$/;
+
+  const primeira = await publicar(id);
+  const corpo1 = await primeira.json();
+  expect(chamadas).toHaveLength(1);
+  // A primeira não pode dizer "publicado com sucesso" e calar que a fila não limpou.
+  expect(JSON.stringify(corpo1)).toMatch(/fila|continua|limp/i);
+
+  const segunda = await publicar(id);
+  expect(chamadas).toHaveLength(1); // o ponto todo: nunca uma segunda vez
+  expect(JSON.stringify(await segunda.json())).toMatch(/já foi publicado|ja foi publicado/i);
+});
+
+test("descartar que não limpou a linha não diz que saiu da fila", async () => {
+  await criarPendente();
+  const id = (await (await listar()).json()).data[0].id;
+  escritaFalha = /^A2:H2$/;
+
+  const r = await C.descartarVideoWrapped2026Controller(pedido({ id }));
+  const corpo = await r.json();
+  expect(corpo.success).toBe(false);
+  expect(planilha[1][0]).toBe(id); // continua lá, e a resposta diz isso
+});
+
+test("a linha livre é lida sem cache (o cache de 15s manda dois envios pra mesma linha)", () => {
+  // `readValues` responde do cache de 15s por isolate; um envio feito em OUTRO
+  // isolate não aparece, e o segundo envio sobrescreve o primeiro — o "bug da
+  // Rayna". A trava serializa, mas não limpa o cache alheio.
+  const inicio = fonte.indexOf("withWriteLock(`linha-livre");
+  const trecho = fonte.slice(inicio, fonte.indexOf("registrarLogSistema", inicio));
+  expect(trecho).toContain("readValuesFresh");
+});
+
+test("o arquivo de um vídeo que está na fila do Wrapped nunca vai pro lixo do Drive", () => {
+  // `descartarUploadVideoController` joga fora o arquivo recém-enviado quando
+  // ele não aparece em nenhuma aba — e a fila do Wrapped precisa estar nessa
+  // lista, senão a limpeza do envio interrompido apaga o arquivo de um vídeo
+  // que está parado esperando o clique do dono.
+  const f = readFileSync("backend/src/controllers/videoUploadSessaoController.ts", "utf8");
+  const emUso = f.slice(f.indexOf('for (const aba of ['), f.indexOf('motivo: "em-uso"'));
+  expect(emUso).toContain("VIDEOS_PENDENTES_WRAPPED_2026");
 });

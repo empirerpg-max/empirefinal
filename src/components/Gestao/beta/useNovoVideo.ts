@@ -263,6 +263,9 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
       setDataAntiga("");
       setPrograma(false);
       setDataPrograma("");
+      // A tela de hoje também desliga (Gestao.tsx ~1359): sem isto o interruptor
+      // continua ligado pro PRÓXIMO vídeo, sem ninguém perceber.
+      setWrapped(false);
     } catch (err: any) {
       console.error(err);
       if (videoEnviadoAgora) await descartarVideoEnviado(videoEnviadoAgora);

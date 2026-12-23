@@ -33,7 +33,7 @@ import { PerformanceAwardModal } from "./PerformanceAwardModal";
 import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
 import { GestaoWrapped2026 } from "./GestaoWrapped2026";
-import { mostrarWrapped2026 } from "@/lib/gestao/novoVideo";
+import { blocoWrapped2026Visivel, mostrarWrapped2026, wrapped2026Expirado } from "@/lib/gestao/novoVideo";
 import { rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
 import { PainelSocialD1 } from "./PainelSocialD1";
@@ -1261,8 +1261,15 @@ export const Gestao: React.FC<{
         ...(lancarNoProgramaEmpireTv
           ? [{ label: "Programa Empire TV", valor: formatarDataBR(dataProgramaEmpireTv) || dataProgramaEmpireTv }]
           : []),
+        // Sem este item e o aviso abaixo, o jogador confirmava uma tela que dizia
+        // "Confirmar Lançamento de Vídeo" e depois não achava o vídeo em lugar nenhum.
+        ...(guardarNoWrapped2026
+          ? [{ label: "Wrapped 2026", valor: "Sim — fica guardado até o Admin publicar" }]
+          : []),
       ],
-      aviso: lancarNoProgramaEmpireTv
+      aviso: guardarNoWrapped2026
+        ? "Esse vídeo NÃO será publicado agora — fica guardado até o Admin publicar no Wrapped 2026, mantendo sua autoria."
+        : lancarNoProgramaEmpireTv
         ? "Esse vídeo NÃO será publicado agora — fica pendente de aprovação até o Admin da Empire TV liberar o tópico, mantendo sua autoria."
         : categoriaVideo !== "Music Video"
           ? `Categoria "${categoriaVideo}" NÃO conta pontos no chart do YouTube — só a categoria "Music Video" dá esse impulso. Se a intenção é pontuar no YouTube, volte e troque a categoria.`
@@ -2540,7 +2547,9 @@ export const Gestao: React.FC<{
                 </select>
               </div>
 
-              {mostrarWrapped2026(categoriaVideo) && (
+              {/* Enquanto marcado o bloco fica, mesmo passadas as 21:00: quem marcou
+                  antes do prazo e enviou depois precisa poder desmarcar. */}
+              {blocoWrapped2026Visivel(categoriaVideo, guardarNoWrapped2026) && (
                 <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
                   <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
                     <input
@@ -2558,8 +2567,12 @@ export const Gestao: React.FC<{
                     />
                     Guardar para o Wrapped 2026
                   </label>
-                  <p className="text-[11px] text-texto-secundario-4">{rotuloPrazoWrapped2026()}</p>
-                  {guardarNoWrapped2026 && (
+                  <p className="text-[11px] text-texto-secundario-4">
+                    {wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026)
+                      ? "O prazo fechou às 21:00. Desmarque aqui pra publicar o vídeo agora."
+                      : rotuloPrazoWrapped2026()}
+                  </p>
+                  {guardarNoWrapped2026 && !wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026) && (
                     <p className="text-[11px] text-texto-secundario-4">
                       O vídeo não é publicado agora — fica guardado até o Admin publicar no Wrapped
                       2026, mantendo seus dados e sua autoria.

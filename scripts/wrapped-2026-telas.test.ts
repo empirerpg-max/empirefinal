@@ -4,7 +4,7 @@
 // por estar na versão anterior.
 //
 // Teste de fonte (sem navegador): o que ele trava é a LIGAÇÃO entre tela e
-// regra — que a tela use `mostrarWrapped2026` em vez de reescrever a condição,
+// regra — que a tela use a regra de `novoVideo.ts` em vez de reescrever a condição,
 // que fale com as rotas certas, e que nasça nos dois temas (sem cor crua).
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -41,9 +41,9 @@ test("a aba e o atalho do admin existem, e o item do Criar é só admin", () => 
   expect(itensMais(false).some((i) => i.id === "wrapped2026")).toBe(false);
 });
 
-test("a tela do Beta mostra o bloco do Wrapped por mostrarWrapped2026 e manda o endpoint do Wrapped", () => {
+test("a tela do Beta mostra o bloco do Wrapped pela regra compartilhada e manda o endpoint do Wrapped", () => {
   const t = ler("src/components/Gestao/beta/TelaNovoVideo.tsx");
-  expect(t).toContain("mostrarWrapped2026");
+  expect(t).toContain("blocoWrapped2026Visivel");
   expect(t).toContain('data-bloco="wrapped-2026"');
   expect(t).toContain('data-chave="wrapped-2026"');
   expect(t).toContain("Guardar para o Wrapped 2026");
@@ -55,7 +55,9 @@ test("a tela do Beta mostra o bloco do Wrapped por mostrarWrapped2026 e manda o 
 
 test("a tela de hoje tem o mesmo interruptor, pela mesma regra", () => {
   const g = ler("src/components/EmpirePlay/Gestao.tsx");
-  expect(g).toContain("mostrarWrapped2026(categoriaVideo)");
+  // A regra de quando mostrar mora em novoVideo.ts e vale para as DUAS telas —
+  // aqui só se usa o resultado, nunca uma cópia da condição.
+  expect(g).toContain("blocoWrapped2026Visivel(categoriaVideo");
   expect(g).toContain("Guardar para o Wrapped 2026");
   expect(g).toContain("/api/gestao/video-wrapped-2026-pendente");
   // a música vinculada é opcional também aqui
@@ -77,4 +79,29 @@ test("o campo de busca da tela do admin não usa véu preto (ilegível no claro)
   const campo = (f.match(/<input[\s\S]*?\/>/g) ?? []).join("\n");
   expect(campo).not.toMatch(/bg-veu-/);
   expect(campo).toMatch(/bg-folha-2/);
+});
+
+test("a confirmação da versão anterior avisa que o vídeo NÃO sai agora", () => {
+  // O jogador da versão anterior via "Confirmar Lançamento de Vídeo" e um aviso
+  // sobre chart do YouTube — nada dizia que o vídeo ficaria guardado. Ele
+  // confirmava achando que estava publicando, e depois não achava o vídeo.
+  const f = ler("src/components/EmpirePlay/Gestao.tsx");
+  const conf = f.slice(f.indexOf('titulo: "Confirmar Lançamento de Vídeo"'), f.indexOf("onConfirm: () => publicarVideo()"));
+  expect(conf).toContain("guardarNoWrapped2026");
+  expect(conf).toMatch(/Wrapped 2026/);
+});
+
+test("as duas telas mantêm o bloco enquanto o interruptor estiver ligado", () => {
+  // Passado o prazo, quem já marcou precisa continuar vendo o bloco pra desmarcar.
+  for (const arq of ["src/components/EmpirePlay/Gestao.tsx", "src/components/Gestao/beta/TelaNovoVideo.tsx"]) {
+    expect(ler(arq), arq).toContain("blocoWrapped2026Visivel");
+  }
+});
+
+test("a tela do Beta desliga o Wrapped depois de enviar, como a de hoje", () => {
+  // Senão o interruptor fica ligado pro PRÓXIMO vídeo sem ninguém ver.
+  const f = ler("src/components/Gestao/beta/useNovoVideo.ts");
+  // O trecho de limpeza DEPOIS do envio, não o `setPrograma` lá de cima.
+  const reset = f.slice(f.indexOf('setParticipantes([""]);'), f.indexOf("} catch (err: any)"));
+  expect(reset).toContain("setWrapped(false)");
 });
