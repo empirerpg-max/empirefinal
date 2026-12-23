@@ -904,3 +904,136 @@ mais que antes).
 Quando a camada fecha, o `?novo=1` e o `?aba=nova` **continuam na URL** — quem
 recarregar ou compartilhar esse endereço vê a camada abrir de novo. Não fere a
 regra do voltar (a volta já faz um passo visível só) e não foi tocado.
+
+---
+
+## Entrega 4a, construída em 22–23/12: "Lançar Faixa de Álbum" (ainda fora do main)
+
+No Beta, `/empire-play/gestao?acao=faixa-album` abre uma tela nova
+(`src/components/Gestao/beta/TelaFaixaAlbum.tsx` + `useFaixaAlbum.ts` +
+`src/lib/gestao/faixaAlbum.ts`), com os mesmos campos, opções e POST do modal de
+hoje. A versão anterior continua abrindo o modal. O item "Sincronizar letra" do
+Criar passou a abrir `/meus-lancamentos`. O backend não mudou.
+
+### ⚠️ Antes de juntar ao main: a tela nova para de publicar
+
+O main andou durante a construção. O commit `2e615dc2` (22/12, "trava de linha
+errada") fez o modal mandar também `titulo` e `codigoUnico`, e o servidor passou
+a **recusar (409) quem não diz qual é a faixa**. A tela nova não manda os dois.
+Juntando sem consertar, todo "Lançar faixa" do Beta responde "Seu app está
+desatualizado e não disse qual é o lançamento". O git junta sem conflito.
+
+Medido numa junção de ensaio com o `origin/main` `3b092616`:
+
+- o `erroDeLinha` do servidor, com o que a tela nova manda, devolve essa recusa;
+- `faixaAlbum.test.ts`, "todo campo que o modal de hoje manda no POST", reprova:
+  faltam `titulo` e `codigoUnico` (22 passam, 1 falha).
+
+Conserto: juntar o main ao ramo, pôr os dois campos em `montarPayload` (os mesmos
+valores que o modal usa, `selecionada.titulo` e `selecionada.codigoUnico`) e
+rodar de novo `faixaAlbum.test.ts` e `gestao-faixa-album.mjs`.
+
+### O que a entrega prova, e onde
+
+| O quê | Onde |
+|---|---|
+| regras puras e corpo do POST | `src/lib/gestao/faixaAlbum.test.ts` |
+| lista, passo 2, envio, confirmação e POST hoje × nova, nos dois temas | `scripts/navegador/gestao-faixa-album.mjs` (528 OK, 0 falha), na esteira |
+| texto e alvo de toque das 4 cenas | `tv-beta-auditoria.mjs`: 81/81 no escuro e 81/81 no claro |
+| borda e ícone das 4 cenas | `contraste-nao-texto.mjs`: 0 controle e 0 ícone nos dois temas (15 bordas de contêiner, isentas); 39/39 provas da sonda |
+| itens do Criar | `casca-beta.mjs SO=criar`: 239/239 |
+| versão anterior idêntica | `anterior-igual` em `/empire-play/gestao` e `?acao=faixa-album`, 390 e 1300 px, jogador e admin: 0 diferenças em 8, contra o merge-base `637ba754` e contra o main `3b092616` |
+| catracas | `catracas.sh` saída 0 no ramo; `cor-sem-token` 428 |
+
+As 4 cenas são `gestao-faixa-album`, `gestao-faixa-album-escolhida`,
+`gestao-faixa-album-tipo` e `gestao-faixa-album-confirmar`. `TELAS=` compara o
+nome exato: só `gestao-faixa-album` mede apenas a lista.
+
+`Gestao.tsx`, `LancarFaixaAlbumModal.tsx` e `FolhaPublicarFaixa.tsx` não foram
+tocados pelo ramo (`git diff origin/main...HEAD` vazio). O `git diff origin/main`
+direto mostra 2 linhas no modal: são as do `2e615dc2`, que o ramo ainda não tem.
+
+### Divergências de hoje, aprovadas no desenho
+
+| # | A tela nova faz diferente |
+|---|---|
+| D1 | folha de confirmação antes de publicar, dizendo também que capa e que áudio vão |
+| D2 | falha de leitura vira erro visível com "tentar de novo", nunca "nenhuma faixa" |
+| D3 | alvos de 44 px no ✕, no tirar participante e nos botões |
+| D4 | recarregar reabre a tela (a URL mantém o `?acao=faixa-album`) |
+| D5 | do passo 2, o voltar leva à lista |
+| D6 | avisa quando os botões do tópico não salvam (só nesta tela) |
+
+### Acessibilidade (unslop)
+
+O modal antigo tem 3 campos sem rótulo e 1 botão só-ícone sem nome. Os arquivos
+novos entram com **0 e 0**, e o total do app não muda (108 e 51), porque o modal
+fica para a versão anterior. Os 3 + 1 **saem do caminho Criar › Faixa de álbum,
+mas não saem do alcance do Beta**: fechando o editor (`?acao=editar`) ou o
+Performance Award (`?acao=performance`), o Beta mostra a Gestão antiga, com o
+botão "Lançar Faixa de Álbum" que abre o modal (conferido no navegador, 390 px).
+
+A regra 6 do detector (só relatório) aponta `TelaFaixaAlbum.tsx:206`,
+`` `${e.artista} ${e.faixa?.titulo || ""}`.trim() ``; o título já tem o `|| ""`.
+
+### Decisões do dono
+
+1. **A barra lateral e o tutorial ainda abrem a lista antiga.**
+   `src/components/Beta/NavBeta.tsx:420` e `src/lib/tutorial/atalhos.ts:24`
+   apontam para `?acao=editar`; o "Sincronizar letra" do Criar abre
+   `/meus-lancamentos`. O desenho só falava do item do Criar.
+2. **O modal da versão anterior aberto por `?acao=faixa-album` fica carregando
+   para sempre** (fixa o artista antes de o perfil chegar). Pelo botão da Gestão
+   funciona. Vem do main.
+3. **Voltar à lista durante o envio limpa a faixa escolhida**: se o envio falhar,
+   arquivos e letra precisam ser refeitos. O passo 2 fica travado durante o
+   envio, mas o voltar do celular ainda mostra a lista.
+4. **`backend/src/controllers/userController.ts`** responde `success: true` com
+   "Artista Independente" quando a leitura da planilha falha: falha silenciosa do
+   perfil, que a tela não tem como distinguir.
+5. **Uma cena "fim do passo 2" na sonda de borda/ícone reprovaria pelo defeito
+   herdado** do `ImageUploadSlot` (`src/components/EmpirePlay/ExtraMaterial.tsx`,
+   1,3:1 claro / 1,32:1 escuro), arquivo da versão anterior. Por isso não existe
+   cena medindo aquela parte.
+
+### Falhas herdadas (nenhuma em código novo da 4a)
+
+- Sugestões do `ArtistaParticipanteInput`: 40–41 px de altura, nos dois temas.
+- Ajuda do `FocoSelect` ("País onde você quer focar este…"): 3,77:1 no escuro.
+- `ExtraMaterialEditor`: bolinha branca crua sobre trilho verde, ≈2,5:1 nos dois
+  temas (calculado, não medido: as sondas não medem `span` sem texto); 4 setas sem
+  `aria-label`, uma acusada com caixa efetiva 43×44.
+- Rótulo "Bloco N · Texto" (10 px): 3,84:1 no escuro.
+- Borda do `ImageUploadSlot`: 1,3:1 claro / 1,32:1 escuro.
+- `casca-1c SO=pendencias` já falhava antes da entrega: 9 FAIL pelo item "editar"
+  com destino velho, e o roteiro morre por exceção no "Meus lançamentos" da barra
+  (numa rodada completa nada depois roda). Numa cópia que contorna a morte
+  aparecem mais: "Retroativo" procura texto do formulário antigo, falta o simulado
+  do chart, e há outra exceção no "Post no Social estando em News".
+- `bun test`: 2263 pass / 396 fail / 12 errors no ramo. Na linha de base
+  (`637ba75`) eram 398 falhas e 12 erros, de ambiente.
+- `catracas.sh` saía 1 no main de onde a entrega partiu, pelo `original-intocado`
+  (`criar.ts` sem motivo escrito), e passa no ramo com a exceção. **O main de hoje
+  (`3b092616`) tem 13 falhas nessa catraca** (233 passam); na junção de ensaio
+  sobram 7: `CommentModal`, `EditModal`, `LancarFaixaAlbumModal`,
+  `SyncStudioModal`, `MeuImperio`, `MidiaSocial` e `registro-album-pendente`.
+
+### Dívida deixada de propósito
+
+- `TelaNovaMusica.tsx` não foi migrado para `ListaOpcoes` nem para
+  `CamposParticipantes.tsx` (só a tela nova usa o bloco extraído).
+- `useNovaMusica.ts` (~linha 290) tem a mesma falha de "carregando" corrigida em
+  `useFaixaAlbum.ts` (fica `false` enquanto o perfil carrega).
+- A regra do `?acao=` vive em dois lugares (`src/lib/casca/telaGestao.ts` e a
+  guarda da rota).
+- A rota não espera `versaoConhecida`.
+- Não há cena para a folha do foco nem para a de tipo de música.
+- Nome de arquivo de áudio longo apareceria com "…" (a cena usa nome curto).
+- Sonda `contraste-nao-texto.mjs`: elemento com `pointer-events:none` por cima do
+  véu sai da conta sem aviso (o único caso visto no `src` é o véu de carregamento
+  de `src/routes/__root.tsx`, que só tem a logo).
+- `casca-1c`: o bloco novo da faixa de álbum abre a tela a partir de `/`; o antigo
+  abria de dentro da Gestão.
+- `casca-beta`: o item "editar" do Criar ainda confere a tela pelo texto "MEUS
+  LANÇAMENTOS", que no computador também está na barra lateral (só a URL o
+  protege). O "Sincronizar letra" já usa a marca da tela.
