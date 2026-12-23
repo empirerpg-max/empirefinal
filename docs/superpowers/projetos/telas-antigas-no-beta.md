@@ -935,15 +935,25 @@ sem conflito no código, e quem acusou foi o teste de paridade com o modal.
 |---|---|
 | regras puras e corpo do POST | `src/lib/gestao/faixaAlbum.test.ts` |
 | lista, passo 2, envio, confirmação e POST hoje × nova, nos dois temas | `scripts/navegador/gestao-faixa-album.mjs` (528 OK, 0 falha), na esteira |
-| texto e alvo de toque das 4 cenas | `tv-beta-auditoria.mjs`: 81/81 no escuro e 81/81 no claro |
-| borda e ícone das 4 cenas | `contraste-nao-texto.mjs`: 0 controle e 0 ícone nos dois temas (15 bordas de contêiner, isentas); 39/39 provas da sonda |
+| texto e alvo de toque das 5 cenas | `tv-beta-auditoria.mjs`: 101/101 no escuro e 101/101 no claro |
+| borda e ícone das 5 cenas | `contraste-nao-texto.mjs`: 0 controle e 0 ícone nos dois temas (22 bordas de contêiner, isentas), nenhuma cena sem medir; 39/39 provas da sonda |
 | itens do Criar | `casca-beta.mjs SO=criar`: 239/239 |
 | versão anterior idêntica | `anterior-igual` em `/empire-play/gestao` e `?acao=faixa-album`, 390 e 1300 px, jogador e admin: 0 diferenças em 8, contra o main `3b092616` |
 | catracas | todas passam menos a `original-intocado`, com 12 falhas herdadas do main (abaixo); `cor-sem-token` 428 |
 
-As 4 cenas são `gestao-faixa-album`, `gestao-faixa-album-escolhida`,
-`gestao-faixa-album-tipo` e `gestao-faixa-album-confirmar`. `TELAS=` compara o
-nome exato: só `gestao-faixa-album` mede apenas a lista.
+As 5 cenas são `gestao-faixa-album`, `gestao-faixa-album-escolhida`,
+`gestao-faixa-album-tipo`, `gestao-faixa-album-confirmar` e
+`gestao-faixa-album-fim`. `TELAS=` compara o nome exato: só `gestao-faixa-album`
+mede apenas a lista.
+
+`gestao-faixa-album-fim` (acrescentada depois da revisão final) mede o fim do
+passo 2: o rótulo "Letra" e o campo preenchido, os "Botões do tópico" e o botão
+"Lançar faixa", com o editor de extras **recolhido** (a cena desliga Shop e
+Info). Deitado (844×390 e 667×375) o conjunto não cabe: mede de "Info" até o
+botão, **sem a letra**. O editor aberto (Shop, Info e Visual por dentro) continua
+sem cena. Posta a rolagem no topo, a cena falha nas 5 vistas ("o fim do passo 2
+… não está na janela"). O `contraste-nao-texto.mjs` só imprime "CENA NÃO MEDIDA"
+e não reprova: conferir o `semMedir` do resumo.
 
 `Gestao.tsx`, `LancarFaixaAlbumModal.tsx` e `FolhaPublicarFaixa.tsx` não foram
 tocados pelo ramo (`git diff origin/main...HEAD` vazio nos três).
@@ -986,10 +996,6 @@ A regra 6 do detector (só relatório) aponta `TelaFaixaAlbum.tsx:206`,
 4. **`backend/src/controllers/userController.ts`** responde `success: true` com
    "Artista Independente" quando a leitura da planilha falha: falha silenciosa do
    perfil, que a tela não tem como distinguir.
-5. **Uma cena "fim do passo 2" na sonda de borda/ícone reprovaria pelo defeito
-   herdado** do `ImageUploadSlot` (`src/components/EmpirePlay/ExtraMaterial.tsx`,
-   1,3:1 claro / 1,32:1 escuro), arquivo da versão anterior. Por isso não existe
-   cena medindo aquela parte.
 
 ### Falhas herdadas (nenhuma em código novo da 4a)
 
@@ -1000,6 +1006,9 @@ A regra 6 do detector (só relatório) aponta `TelaFaixaAlbum.tsx:206`,
   `aria-label`, uma acusada com caixa efetiva 43×44.
 - Rótulo "Bloco N · Texto" (10 px): 3,84:1 no escuro.
 - Borda do `ImageUploadSlot`: 1,3:1 claro / 1,32:1 escuro.
+- Chave desligada do `ExtraMaterialEditor` (Shop, Info, Visual): a bolinha fica à
+  **direita**, com cara de ligada (a 390 px, trilho de x=45 a 85 e bolinha de 67 a
+  87). Nenhuma sonda acusa. Arquivo da versão anterior.
 - `casca-1c SO=pendencias` já falhava antes da entrega: 9 FAIL pelo item "editar"
   com destino velho, e o roteiro morre por exceção no "Meus lançamentos" da barra
   (numa rodada completa nada depois roda). Numa cópia que contorna a morte

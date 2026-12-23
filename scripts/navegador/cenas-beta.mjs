@@ -563,6 +563,45 @@ export const TELAS_NOVAS = [
     await folha.getByRole('button', { name: 'Publicar agora' }).waitFor({ timeout: 6000 });
     await page.waitForTimeout(1200);
   } },
+  // O fim do passo 2: letra, "Botões do tópico" e "Lançar faixa", com o editor de extras RECOLHIDO (os dados
+  // simulados trazem Shop e Info ligados; os dois se desligam como o jogador faria). Não se rola até o fim da
+  // página (a folga de baixo tira a letra da janela): a letra vai para o alto. Deitado, o conjunto não cabe na
+  // janela: ali o botão vai para o pé (acima da barra de baixo) e a cena mede de "Info" para baixo, sem a letra.
+  // Quem rola na casca é uma caixa de dentro, não a janela: a rolagem é posta direto nela.
+  { nome: 'gestao-faixa-album-fim', url: URL_FAIXA_ALBUM, dados: 'faixa-album', abrirFolha: async (page) => {
+    const bloco = await escolherFaixaPendente(page);
+    await bloco.getByRole('button', { name: 'Shop', exact: true }).click();
+    await bloco.getByPlaceholder('Título do produto').first().waitFor({ state: 'detached', timeout: 6000 });
+    await bloco.getByRole('button', { name: 'Info', exact: true }).click();
+    await bloco.getByPlaceholder('Descreva o material', { exact: false }).waitFor({ state: 'detached', timeout: 6000 });
+    const deitado = page.viewportSize().height < 500;
+    const ancora = deitado ? bloco.getByRole('button', { name: 'Lançar faixa', exact: true }) : bloco.locator('label[for="faixa-album-letra"]');
+    await ancora.evaluate((el, deitado) => {
+      let rolo = el.parentElement;
+      while (rolo && !(/auto|scroll/.test(getComputedStyle(rolo).overflowY) && rolo.scrollHeight > rolo.clientHeight + 2)) rolo = rolo.parentElement;
+      rolo ??= document.scrollingElement;
+      document.scrollingElement.scrollTop = 0;
+      // Em pé: o rótulo "Letra" logo abaixo do topo. Deitado: o botão logo acima do pé.
+      const r = el.getBoundingClientRect();
+      rolo.scrollTo({ top: rolo.scrollTop + (deitado ? r.bottom - (innerHeight - 64) : r.top - 90), behavior: 'instant' });
+    }, deitado);
+    await page.waitForFunction((deitado) => {
+      const bloco = document.querySelector('[data-bloco="faixa-selecionada"]');
+      if (!bloco) return false;
+      const naJanela = (el) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!h && el.contains(h);
+      };
+      const botao = (nome) => [...bloco.querySelectorAll('button')].find((b) => b.textContent.trim() === nome);
+      const letra = bloco.querySelector('#faixa-album-letra');
+      const lancar = botao('Lançar faixa');
+      return !!letra && letra.value.includes('Segunda linha') && (deitado || (naJanela(bloco.querySelector('label[for="faixa-album-letra"]')) && naJanela(letra) && naJanela(botao('Shop'))))
+        && ['Info', 'Visual'].every((n) => naJanela(botao(n))) && naJanela(lancar) && !lancar.disabled;
+    }, deitado, { timeout: 6000 }).catch(() => { throw new Error('o fim do passo 2 (letra, botões do tópico e "Lançar faixa") não está na janela'); });
+    await page.waitForTimeout(1200);
+  } },
   { nome: 'folha-aparencia', url: '/empire-play', abrirFolha: async (page) => {
     await page.getByRole('button', { name: 'Beta test: abrir opções' }).first().click();
     await page.getByRole('button', { name: /^Aparência/ }).click();
