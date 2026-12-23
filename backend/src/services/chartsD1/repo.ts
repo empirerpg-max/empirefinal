@@ -89,6 +89,30 @@ export const CHARTS_D1_SCHEMA: string[] = [
   // Regras das paradas por país congeladas na ingestão de cada semana (1 escrita/semana).
   // Semana sem linha usa REGRAS_PADRAO (versão 1, fixa no código).
   "CREATE TABLE IF NOT EXISTS chart_regras_semana (data TEXT PRIMARY KEY, versao INTEGER NOT NULL, regras TEXT NOT NULL)",
+  // Wrapped Empire: o resultado de cada edição é apurado UMA vez e congelado.
+  // A apuração lê 27 mil linhas; a tela não pode pagar isso, e o número de um
+  // ano fechado não pode mudar porque um chart foi corrigido depois
+  // (spec 2026-12-23-wrapped-empire-2026-design).
+  `CREATE TABLE IF NOT EXISTS wrapped_edicao (
+    ano INTEGER PRIMARY KEY,
+    estado TEXT NOT NULL DEFAULT 'rascunho', -- rascunho | pronto | liberado
+    criterio TEXT NOT NULL,                  -- json: faixas, impulso, teto, exclusões, banidos
+    apurado_em TEXT,
+    liberado_em TEXT,
+    liberado_por TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS wrapped_resultado (
+    ano INTEGER NOT NULL,
+    categoria TEXT NOT NULL, -- 'musica-do-ano', 'spotify-artista', 'estreia-hot', ...
+    recorte TEXT NOT NULL,   -- 'geral' | 'masculino' | 'feminino' | 'banda' | 'genero:POP'
+    pos INTEGER NOT NULL,
+    tipo TEXT NOT NULL,      -- 'musica' | 'album' | 'artista'
+    chave TEXT NOT NULL,     -- titulo_norm da obra ou nome do artista
+    rotulo TEXT NOT NULL,    -- como aparece na tela
+    valor REAL NOT NULL,
+    detalhe TEXT,            -- json: semanas, nº1 válidos, codigoUnico, capa
+    PRIMARY KEY (ano, categoria, recorte, pos)
+  ) WITHOUT ROWID`,
   ...FOCO_SCHEMA,
 ];
 
