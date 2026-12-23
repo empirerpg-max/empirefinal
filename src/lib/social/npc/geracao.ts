@@ -265,6 +265,10 @@ export function montarPrompt(a: {
     "Responda só nas linhas abaixo, sem mais nada:",
     "NOTA <1-10> POLEMICO <s|n>",
     "<n>|<resp_a ou ->|<texto>|L:<o que esse NPC guarda deste post, ou ->",
+    // Exemplo de forma (não de conteúdo): sem ele a IA às vezes repete o "-" no lugar do texto ("1|-|-|L:…").
+    "Forma das linhas (exemplo só do formato; o texto é sempre o comentário, nunca \"-\"):",
+    "1|-|<comentário do NPC 1>|L:<lembrança ou ->",
+    "2|1|<resposta do NPC 2 ao comentário da linha 1>|L:-",
   ].join("\n");
 }
 
@@ -506,6 +510,8 @@ export function filtrarLinhas(
     const texto = linha.texto.trim();
     const tamanho = [...texto].length;
     if (tamanho < 1 || tamanho > MAX_CARACTERES) return;
+    // Só traço ou pontuação ("-", "...") não é comentário: precisa de letra, número ou emoji.
+    if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(texto)) return;
     const n = norm(texto);
     if (termosProibidos?.test(n) || termosNomes?.test(n)) return;
     const mencoes = [...n.matchAll(/@([\p{L}\p{N}_.]+)/gu)].map((m) => m[1]!.replace(/\.+$/, ""));
