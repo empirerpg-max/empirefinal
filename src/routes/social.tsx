@@ -810,6 +810,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
         atualizarPostEmTodos((p) =>
           p.id === selectedPost.id ? { ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } } : p,
         );
+      } else {
+        // Ex.: post trancado (403, "Comentários desativados neste post.").
+        toast.error(res?.error || "Não deu pra enviar o comentário. Tenta de novo.");
       }
     } finally {
       setSubmitting(false);
@@ -971,6 +974,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
         material: result.payload.material as PostMaterial | undefined,
         extra_media: result.payload.extra_media as string[] | undefined,
         audio: result.payload.audio as PostAudio | undefined,
+        // Já nasce sem contador e com o aviso, antes do feed confirmar a trava.
+        trancado: result.payload.npc_modo === "trancado" || undefined,
       },
       ...prev,
     ]);
@@ -1634,7 +1639,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                           }}
                           className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1"
                         >
-                          <MessageCircle className="size-4" /> {post.analytics.comments}
+                          <MessageCircle className="size-4" /> {post.trancado ? null : post.analytics.comments}
                         </button>
                         <button className="flex items-center gap-1.5 font-black text-xs text-muted-foreground min-h-9 px-2.5 rounded-full active:scale-90 transition-transform hover:bg-superficie-1">
                           <Share2 className="size-4" />
@@ -1932,7 +1937,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                 );
                 const handle = perfil?.handle || "@" + selectedIndustryArtist.nome.toLowerCase().replace(/\s+/g, "");
                 const cleanHandle = handle.replace(/^@/, "");
-                const bio = perfil?.bio || selectedIndustryArtist.descricao || "";
+                const bio = perfil?.bio || ""; // só a bio do perfil na rede (a biografia do artista é da página do artista)
                 const followers = perfil?.seguidores || 0;
                 const following = perfil?.seguindo || 0;
                 const totalLikes = artistPosts.reduce((s, p) => s + (p.analytics?.likes || 0), 0);
@@ -2285,7 +2290,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                                 )}
                                 <div className="flex justify-between mt-3 max-w-xs text-texto-zinco-500 text-[12px]">
                                   <span className="flex items-center gap-1.5 hover:text-[#1d9bf0]">
-                                    <MessageCircle className="size-4" /> {p.analytics.comments}
+                                    <MessageCircle className="size-4" /> {p.trancado ? null : p.analytics.comments}
                                   </span>
                                   <span className="flex items-center gap-1.5 hover:text-[#00ba7c]">
                                     <Repeat2 className="size-4" /> 0
@@ -2969,7 +2974,7 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
                       </div>
                     </div>
                   ))}
-                  {comments.length === 0 && (
+                  {comments.length === 0 && !selectedPost.trancado && (
                     <p className="text-center font-medium text-muted-foreground py-10 text-sm">
                       Nenhum comentário por aqui ainda.
                     </p>
@@ -2978,23 +2983,27 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
               </div>
 
               <div className="pt-4 border-t border-linha-2">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    placeholder={activeArtist ? `Comentar como ${activeArtist.nome}...` : "Selecione um artista..."}
-                    className={inputCls + " flex-1"}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddComment()}
-                  />
-                  <button
-                    onClick={handleAddComment}
-                    disabled={submitting || !newComment.trim() || !activeArtist}
-                    className="size-11 shrink-0 bg-primary text-primary-foreground rounded-xl grid place-items-center active:scale-90 transition-transform disabled:opacity-50"
-                  >
-                    <Send className="size-4.5" />
-                  </button>
-                </div>
+                {selectedPost.trancado ? (
+                  <p className="px-1 py-2 text-center text-sm font-medium text-texto-secundario">Comentários desativados</p>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      placeholder={activeArtist ? `Comentar como ${activeArtist.nome}...` : "Selecione um artista..."}
+                      className={inputCls + " flex-1"}
+                      onKeyDown={(e) => e.key === "Enter" && handleAddComment()}
+                    />
+                    <button
+                      onClick={handleAddComment}
+                      disabled={submitting || !newComment.trim() || !activeArtist}
+                      className="size-11 shrink-0 bg-primary text-primary-foreground rounded-xl grid place-items-center active:scale-90 transition-transform disabled:opacity-50"
+                    >
+                      <Send className="size-4.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.div>
           </div>

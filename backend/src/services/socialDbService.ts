@@ -73,6 +73,54 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     impacto INTEGER NOT NULL DEFAULT 5,
     gerado_em_ms INTEGER NOT NULL DEFAULT 0
   ) WITHOUT ROWID`,
+  // Post "Trancado para comentários": a linha existir é a trava (o servidor recusa o comentário).
+  `CREATE TABLE IF NOT EXISTS social_post_trava (
+    post_id TEXT PRIMARY KEY,
+    criado_em_ms INTEGER NOT NULL
+  ) WITHOUT ROWID`,
+  // Impulso de curtidas de NPC: um por jogador por post (a primeira curtida dele no post dá o impulso;
+  // descurtir e curtir de novo não dá outro).
+  `CREATE TABLE IF NOT EXISTS social_npc_impulso (
+    post_id TEXT NOT NULL,
+    jogador_id TEXT NOT NULL,
+    PRIMARY KEY (post_id, jogador_id)
+  ) WITHOUT ROWID`,
+  // Resposta de jogador a outro comentário (de jogador ou de NPC): a lista mostra a resposta dentro do
+  // comentário respondido. Tabela à parte porque social_comentario espelha a planilha (A:E).
+  // Histórico dos comentários de NPC para a revisão semanal (aba Histórico do admin): cópia que sobrevive
+  // ao post apagado. Preenchida por \`copiarParaHistoricoNpc\` (no download e antes de apagar um post).
+  `CREATE TABLE IF NOT EXISTS npc_historico (
+    id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    data_ms INTEGER NOT NULL,
+    npc_id TEXT NOT NULL,
+    npc_nome TEXT NOT NULL DEFAULT '',
+    npc_handle TEXT NOT NULL DEFAULT '',
+    lado TEXT NOT NULL DEFAULT '',
+    intensidade INTEGER NOT NULL DEFAULT 0,
+    artista TEXT NOT NULL DEFAULT '',
+    rede TEXT NOT NULL DEFAULT '',
+    modo TEXT NOT NULL DEFAULT '',
+    legenda TEXT NOT NULL DEFAULT '',
+    texto TEXT NOT NULL DEFAULT '',
+    resp_texto TEXT NOT NULL DEFAULT '',
+    oculto INTEGER NOT NULL DEFAULT 0,
+    denuncias INTEGER NOT NULL DEFAULT 0,
+    curtidas INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_npc_historico_data ON npc_historico(data_ms)`,
+  // Lições da revisão semanal: comentário que não funcionou + por quê. As mais novas entram no prompt.
+  `CREATE TABLE IF NOT EXISTS npc_licao (
+    id TEXT PRIMARY KEY,
+    ruim TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    criado_em_ms INTEGER NOT NULL
+  ) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS social_comentario_resp (
+    comentario_id TEXT PRIMARY KEY,
+    post_id TEXT NOT NULL,
+    resp_a TEXT NOT NULL
+  ) WITHOUT ROWID`,
   // Instantes (ms) dos comentários de NPC visíveis do post, em JSON: o card conta os que já passaram sem
   // consulta a mais (vem junto de `social_npc_post` no feed). Sempre regravada por `gravarAgendaNpc`.
   `CREATE TABLE IF NOT EXISTS social_npc_agenda (
@@ -104,6 +152,16 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
     PRIMARY KEY (npc_id, artista)
   ) WITHOUT ROWID`,
   `CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista)`,
+  // Memória do NPC sobre o artista (até 3 lembranças, JSON, a mais nova primeiro): conexões do fã, argumentos do
+  // hater. Aprendida a cada post comentado (campo L: da resposta da IA) e lida junto com as relações.
+  `CREATE TABLE IF NOT EXISTS npc_memoria (
+    npc_id TEXT NOT NULL,
+    artista TEXT NOT NULL,
+    memoria TEXT NOT NULL DEFAULT '[]',
+    atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (npc_id, artista)
+  ) WITHOUT ROWID`,
+  `CREATE INDEX IF NOT EXISTS idx_npc_memoria_atualizado ON npc_memoria(atualizado_em_ms)`,
   `CREATE TABLE IF NOT EXISTS ia_fila (
     id TEXT PRIMARY KEY,
     tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),
@@ -1096,8 +1154,9 @@ export interface ComentarioSocialApi {
   telegram_id: string | undefined;
   /** Linha da aba (só comentário de jogador; é por ela que se edita). */
   rowIndex?: number;
-  // Só nos comentários de NPC (perfis inventados):
+  /** Id do comentário (jogador "c-N", NPC "<post>:npc:..."); `respA` aponta para o comentário respondido. */
   id?: string;
+  // Só nos comentários de NPC (perfis inventados):
   avatar?: string;
   npc?: { id: string; handle: string; foto: string; bio: string };
   respA?: string;
@@ -1153,6 +1212,7 @@ interface LinhaPostD1 {
   material_json: string; extra_media_json: string; audio_json: string; ultima_atividade_ms: number; data_ms: number; linha: number;
   reposts_json?: string | null;
   npc_json?: string | null;
+  trancado?: number | null;
 }
 
 const COLUNAS_POST =
@@ -1166,11 +1226,21 @@ const REPOSTS_DO_POST =
 const NPC_DO_POST =
   "(SELECT json_object('modo', n.modo, 'curtidasTotal', n.curtidas_total, 'comentariosTotal', n.comentarios_total, 'geradoEmMs', n.gerado_em_ms, 'artista', n.artista, 'liberacoes', json((SELECT a.liberacoes FROM social_npc_agenda a WHERE a.post_id = n.post_id))) FROM social_npc_post n WHERE n.post_id = social_post.id) AS npc_json";
 
+/** 0/1: o post está trancado para comentários (chave primária, como as subconsultas acima). */
+const TRANCADO_DO_POST = "EXISTS(SELECT 1 FROM social_post_trava t WHERE t.post_id = social_post.id) AS trancado";
+
+/** Uma consulta pela chave primária, para recusar o comentário antes de gravar. */
+export async function postEstaTrancado(postId: string): Promise<boolean> {
+  await garantirTabelasSocial();
+  const r = await db().prepare("SELECT 1 AS tem FROM social_post_trava WHERE post_id = ?").bind(postId).all<{ tem: number }>();
+  return !!r.results?.length;
+}
+
 function parseNpc(raw: string | null | undefined): PostSocialApi["npc"] {
   if (!raw) return undefined;
   try {
     const v = JSON.parse(raw);
-    if (!v || (v.modo !== "fa" && v.modo !== "fa_hater" && v.modo !== "nenhum")) return undefined;
+    if (!v || !["fa", "fa_hater", "nenhum", "trancado"].includes(v.modo)) return undefined;
     return {
       modo: v.modo,
       curtidasTotal: Number(v.curtidasTotal) || 0,
@@ -1293,12 +1363,12 @@ export function montarSqlPosts(opts: OpcoesLerPosts = {}): { sql: string; args: 
   const ordem = ` ORDER BY ${colunaOrdem} DESC, linha ASC` + (limite ? ` LIMIT ${limite + 1}` : "");
   if (!ramos) {
     const sql =
-      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post` +
+      `SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST}, ${TRANCADO_DO_POST} FROM social_post` +
       (onde.length ? ` WHERE ${onde.join(" AND ")}` : "") +
       ordem;
     return { sql, args };
   }
-  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
+  const ramo = `SELECT * FROM (SELECT ${COLUNAS_POST}, ${REPOSTS_DO_POST}, ${NPC_DO_POST}, ${TRANCADO_DO_POST} FROM social_post WHERE lower(tipo) = lower(?)${onde.map((c) => ` AND ${c}`).join("")}${ordem})`;
   const argsRamos: (string | number)[] = [];
   for (const r of redes) argsRamos.push(r, ...args);
   return { sql: redes.map(() => ramo).join(" UNION ALL ") + ordem, args: argsRamos };
@@ -1358,6 +1428,7 @@ export async function lerPostsDoD1(
       audio: parseAudio(r.audio_json),
       ...(parseReposts(r.reposts_json) ? { reposts: parseReposts(r.reposts_json) } : {}),
       ...(parseNpc(r.npc_json) ? { npc: parseNpc(r.npc_json) } : {}),
+      ...(r.trancado ? { trancado: true } : {}),
     };
   });
   return { itens, proximoCursor };
@@ -1376,6 +1447,33 @@ export function gravarAgendaNpc(d: D1DatabaseLike, onde: string, ...args: (strin
                            WHERE c.post_id = n.post_id AND c.oculto = 0)
          FROM social_npc_post n WHERE ${onde}
        ON CONFLICT(post_id) DO UPDATE SET liberacoes = excluded.liberacoes`,
+    )
+    .bind(...args);
+}
+
+/**
+ * Copia (ou atualiza) comentários de NPC em \`npc_historico\`, com o contexto do post e da relação do NPC
+ * com o artista. \`onde\` é uma condição sobre \`social_comentario_npc c\`. Um comando só.
+ */
+export function copiarParaHistoricoNpc(d: D1DatabaseLike, onde: string, ...args: (string | number)[]): D1PreparedStatement {
+  return d
+    .prepare(
+      `INSERT INTO npc_historico (id, post_id, data_ms, npc_id, npc_nome, npc_handle, lado, intensidade, artista, rede, modo,
+                                  legenda, texto, resp_texto, oculto, denuncias, curtidas)
+       SELECT c.id, c.post_id, c.libera_em_ms, c.npc_id, COALESCE(p.nome, ''), COALESCE(p.handle, ''), COALESCE(r.lado, ''),
+              COALESCE(r.intensidade, 0), COALESCE(n.artista, ''), COALESCE(n.rede, ''), COALESCE(n.modo, ''),
+              substr(COALESCE(sp.texto, ''), 1, 600), c.texto,
+              COALESCE((SELECT o.texto FROM social_comentario_npc o WHERE o.id = c.resp_a),
+                       (SELECT j.autor || ': ' || j.texto FROM social_comentario j WHERE j.id = c.resp_a), ''),
+              c.oculto, c.denuncias, c.curtidas_npc_total
+         FROM social_comentario_npc c
+         LEFT JOIN npc_perfil p ON p.id = c.npc_id
+         LEFT JOIN social_npc_post n ON n.post_id = c.post_id
+         LEFT JOIN social_post sp ON sp.id = c.post_id
+         LEFT JOIN npc_relacao r ON r.npc_id = c.npc_id AND r.artista = n.artista
+        WHERE ${onde}
+       ON CONFLICT(id) DO UPDATE SET texto = excluded.texto, oculto = excluded.oculto, denuncias = excluded.denuncias,
+         curtidas = excluded.curtidas, legenda = CASE WHEN excluded.legenda = '' THEN npc_historico.legenda ELSE excluded.legenda END`,
     )
     .bind(...args);
 }
@@ -1420,15 +1518,21 @@ async function lerComentariosNpc(postId: string, agoraMs: number): Promise<Comen
 export async function lerComentariosDoD1(postId: string, agoraMs?: number): Promise<ComentarioSocialApi[]> {
   await garantirTabelasSocial();
   const r = await db()
-    .prepare("SELECT autor, texto, data, telegram_id, linha FROM social_comentario WHERE post_id = ? ORDER BY linha")
+    .prepare(
+      `SELECT c.id, c.autor, c.texto, c.data, c.telegram_id, c.linha, r.resp_a
+         FROM social_comentario c LEFT JOIN social_comentario_resp r ON r.comentario_id = c.id
+        WHERE c.post_id = ? ORDER BY c.linha`,
+    )
     .bind(postId)
-    .all<{ autor: string; texto: string; data: string; telegram_id: string; linha: number }>();
+    .all<{ id: string; autor: string; texto: string; data: string; telegram_id: string; linha: number; resp_a: string | null }>();
   const reais: ComentarioSocialApi[] = (r.results ?? []).map((c) => ({
     autor: c.autor,
     texto: c.texto,
     data: c.data,
     telegram_id: c.telegram_id || undefined,
     rowIndex: c.linha,
+    ...(c.id ? { id: c.id } : {}),
+    ...(c.resp_a ? { respA: c.resp_a } : {}),
   }));
   const npc = agoraMs === undefined ? [] : await lerComentariosNpc(postId, agoraMs);
   if (!npc.length) return reais;
@@ -1763,9 +1867,10 @@ export async function lerPostCruDoD1(postId: string): Promise<PostSocialD1 | nul
 /**
  * Publica um post novo: grava no D1 e enfileira `update A{linha}:M{linha}` no mesmo batch. `p.linha`
  * é a escolhida por quem chama (`proximaLinhaSocial`); se outra gravação tomou a linha no meio-tempo,
- * escolhe de novo e ATUALIZA `p.linha`.
+ * escolhe de novo e ATUALIZA `p.linha`. `trancado` grava a trava de comentários no MESMO batch: o post
+ * nunca fica publicado destrancado por falha numa segunda escrita.
  */
-export async function gravarPostNoD1(p: PostSocialD1): Promise<void> {
+export async function gravarPostNoD1(p: PostSocialD1, opcoes: { trancado?: boolean } = {}): Promise<void> {
   await garantirTabelasSocial();
   await garantirTabelas();
   const d = db();
@@ -1776,6 +1881,9 @@ export async function gravarPostNoD1(p: PostSocialD1): Promise<void> {
         statementGravarPost(d, p),
         itemFila(PLANILHA_USUARIOS, "SOCIAL_POSTS", "update", `A${p.linha}:M${p.linha}`, [celulasDoPost(p)]),
         ...subirContador(d, "posts", { autor: p.autor, tipo: p.tipo }),
+        ...(opcoes.trancado
+          ? [d.prepare("INSERT OR IGNORE INTO social_post_trava (post_id, criado_em_ms) VALUES (?, ?)").bind(p.id, Date.now())]
+          : []),
       ]);
       return;
     } catch (err) {
@@ -1822,9 +1930,14 @@ export async function excluirPostNoD1(postId: string, linhaConhecida?: number): 
   const linha = linhaConhecida ?? (await lerPostCruDoD1(postId))?.linha;
   if (!linha) return;
   await executarLote(d, [
+    // o histórico da revisão semanal guarda os comentários de NPC antes de o post sumir
+    copiarParaHistoricoNpc(d, "c.post_id = ?", postId),
     d.prepare("DELETE FROM social_post WHERE id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_post WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_agenda WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_post_trava WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_npc_impulso WHERE post_id = ?").bind(postId),
+    d.prepare("DELETE FROM social_comentario_resp WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM social_npc_curtida WHERE comentario_id IN (SELECT id FROM social_comentario_npc WHERE post_id = ?)").bind(postId),
     d.prepare("DELETE FROM social_comentario_npc WHERE post_id = ?").bind(postId),
     d.prepare("DELETE FROM ia_fila WHERE ref = ?").bind(postId),
@@ -1911,6 +2024,20 @@ export async function curtirNoD1(args: { postId: string; jogadorId: string; auto
       .bind(PLANILHA_USUARIOS, `G${post.linha}`, args.postId, ...naoCurtiu[1]),
     // o contador sobe para o DONO do post (autor + rede dele), não para quem curtiu
     ...subirContador(d, "curtidas", { autor: post.autor, tipo: post.tipo }, naoCurtiu[0], naoCurtiu[1]),
+    // Curtida de jogador espalha o post: as curtidas de NPC ganham 2% do total no 1º jogador e cada
+    // seguinte um pouco menos (2/(100+40n): 2%, 1,4%, 1,1%...). Uma vez por jogador por post; entra na
+    // mesma curva de tempo das outras. Sem linha em social_npc_post (post sem NPC), nada muda.
+    d
+      .prepare(
+        `UPDATE social_npc_post SET curtidas_total = curtidas_total
+           + (curtidas_total * 2) / (100 + 40 * (SELECT COUNT(*) FROM social_npc_impulso WHERE post_id = ?))
+         WHERE post_id = ? AND ${naoCurtiu[0]}
+           AND NOT EXISTS (SELECT 1 FROM social_npc_impulso WHERE post_id = ? AND jogador_id = ?)`,
+      )
+      .bind(args.postId, args.postId, ...naoCurtiu[1], args.postId, args.jogadorId),
+    d
+      .prepare(`INSERT INTO social_npc_impulso (post_id, jogador_id) VALUES (?, ?) ON CONFLICT DO NOTHING`)
+      .bind(args.postId, args.jogadorId),
     d
       .prepare(
         `INSERT INTO social_curtida (post_id, jogador_id, artista, rede, data_ms) VALUES (?, ?, ?, ?, ?)
@@ -1932,6 +2059,8 @@ export async function comentarNoD1(args: {
   autor: string;
   texto: string;
   jogadorId: string;
+  /** Id do comentário respondido (de jogador "c-N" ou de NPC); a resposta aparece dentro dele. */
+  respA?: string;
 }): Promise<{ id: string; linha: number; comments: number; post: PostParaAcao | null }> {
   await garantirTabelasSocial();
   await garantirTabelas();
@@ -1951,6 +2080,9 @@ export async function comentarNoD1(args: {
         d
           .prepare("INSERT INTO social_comentario (id, post_id, autor, texto, data, data_ms, telegram_id, linha) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
           .bind(id, args.postId, args.autor, args.texto, data, Date.parse(data), args.jogadorId, linha),
+        ...(args.respA
+          ? [d.prepare("INSERT INTO social_comentario_resp (comentario_id, post_id, resp_a) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(id, args.postId, args.respA)]
+          : []),
         itemFila(PLANILHA_USUARIOS, "SOCIAL_COMMENTS", "append", `A${linha}:E${linha}`, [
           [args.postId, args.autor, args.texto, data, args.jogadorId],
         ]),

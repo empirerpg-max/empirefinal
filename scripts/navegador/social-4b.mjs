@@ -396,6 +396,15 @@ try {
       // carrossel: contagem 1/N
       const conta = await page.evaluate(() => [...document.querySelectorAll('[data-post-id="b6"] span')].map((e) => e.textContent.trim()).find((t) => /^\d+\/\d+$/.test(t)));
       confere(conta === '1/7', `${onde}: o carrossel mostra "1/7"`, conta);
+      // a seta "próxima" fica à esquerda do trilho de ações (antes ficava embaixo dele, invisível)
+      const seta = await page.evaluate(() => {
+        const c = document.querySelector('[data-post-id="b6"]');
+        const s = c.querySelector('[data-seta-proxima]'), t = c.querySelector('[data-trilho]');
+        if (!s || !t) return null;
+        const a = s.getBoundingClientRect(), b = t.getBoundingClientRect();
+        return { livre: a.right <= b.left, noTopo: document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)?.closest('[data-seta-proxima]') === s };
+      });
+      confere(!!seta && seta.livre && seta.noTopo, `${onde}: a seta do carrossel aparece fora do trilho e responde ao toque`, seta);
 
       // 7. anexo em chão sólido, fora da mídia, e abre o destino de hoje (Fórum)
       await rolarPara('b3');
@@ -1026,6 +1035,27 @@ try {
       await page.locator(`article[data-post-id="${id}"] [data-acao="comentar"]`).click();
       await page.waitForTimeout(1100);
     };
+
+    // resposta fica dentro do comentário respondido (recuada, logo depois dele), não solta no fim da lista
+    {
+      const comFio = [
+        { id: 'c-2', autor: 'kaimoreau', texto: 'Comentário de cima', data: hAtras(50), telegram_id: 'outro', rowIndex: 2 },
+        { id: 'c-3', autor: 'Outro Artista', texto: 'Outro comentário solto', data: hAtras(40), telegram_id: 'x', rowIndex: 3 },
+        { id: 'c-4', autor: 'Artista Teste', texto: '@kaimoreau resposta aninhada', data: hAtras(5), telegram_id: 'jogador-teste', rowIndex: 4, respA: 'c-2' },
+      ];
+      const { page, ctx } = await abrir(390, { dados: { ...dadosCom, '/api/social/comentarios': () => comFio } });
+      try {
+        await abrirFolha(page, 'b2');
+        const fio = await page.evaluate(() => {
+          const d = document.querySelector('[role="dialog"]');
+          const itens = [...d.querySelectorAll('[data-comentario]')];
+          const pos = itens.map((c) => ({ txt: c.querySelector('[data-comentario-texto]')?.innerText.trim(), resp: c.hasAttribute('data-resposta'), x: c.getBoundingClientRect().x }));
+          return pos;
+        });
+        confere(fio.length === 3 && fio[1].txt === '@kaimoreau resposta aninhada' && fio[1].resp && fio[1].x > fio[0].x + 30 && !fio[2].resp,
+          'comentarios 390: a resposta aparece logo abaixo do comentário respondido, recuada', fio);
+      } finally { await ctx.close(); }
+    }
 
     for (const largura of LARGURAS) {
       const { page, ctx, erros } = await abrir(largura, { dados: dadosCom });

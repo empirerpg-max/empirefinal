@@ -239,6 +239,46 @@ CREATE TABLE IF NOT EXISTS social_npc_post (
   impacto INTEGER NOT NULL DEFAULT 5,
   gerado_em_ms INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_post_trava (
+  post_id TEXT PRIMARY KEY,
+  criado_em_ms INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_npc_impulso (
+  post_id TEXT NOT NULL,
+  jogador_id TEXT NOT NULL,
+  PRIMARY KEY (post_id, jogador_id)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS npc_historico (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  data_ms INTEGER NOT NULL,
+  npc_id TEXT NOT NULL,
+  npc_nome TEXT NOT NULL DEFAULT '',
+  npc_handle TEXT NOT NULL DEFAULT '',
+  lado TEXT NOT NULL DEFAULT '',
+  intensidade INTEGER NOT NULL DEFAULT 0,
+  artista TEXT NOT NULL DEFAULT '',
+  rede TEXT NOT NULL DEFAULT '',
+  modo TEXT NOT NULL DEFAULT '',
+  legenda TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  resp_texto TEXT NOT NULL DEFAULT '',
+  oculto INTEGER NOT NULL DEFAULT 0,
+  denuncias INTEGER NOT NULL DEFAULT 0,
+  curtidas INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_npc_historico_data ON npc_historico(data_ms);
+CREATE TABLE IF NOT EXISTS npc_licao (
+  id TEXT PRIMARY KEY,
+  ruim TEXT NOT NULL,
+  motivo TEXT NOT NULL,
+  criado_em_ms INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS social_comentario_resp (
+  comentario_id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  resp_a TEXT NOT NULL
+) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS social_npc_agenda (
   post_id TEXT PRIMARY KEY,
   liberacoes TEXT NOT NULL
@@ -267,6 +307,14 @@ CREATE TABLE IF NOT EXISTS npc_relacao (
   PRIMARY KEY (npc_id, artista)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_npc_relacao_artista ON npc_relacao(artista);
+CREATE TABLE IF NOT EXISTS npc_memoria (
+  npc_id TEXT NOT NULL,
+  artista TEXT NOT NULL,
+  memoria TEXT NOT NULL DEFAULT '[]',
+  atualizado_em_ms INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (npc_id, artista)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_npc_memoria_atualizado ON npc_memoria(atualizado_em_ms);
 CREATE TABLE IF NOT EXISTS ia_fila (
   id TEXT PRIMARY KEY,
   tipo TEXT NOT NULL CHECK(tipo IN ('post','treplica')),

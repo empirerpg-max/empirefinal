@@ -122,6 +122,73 @@ commit — é o que impede a próxima feature de nascer só no escuro. Mapa dos
 arquivos e a regra "um token por valor escuro": `docs/beta-fundacoes.md`,
 seção "Modo claro".
 
+## O nome do artista mora no título (regra permanente, caso "thorns" 22/12)
+
+Música (`Musicas`!H), álbum (`Albuns`!G) e clipe (`Music Videos`!B) **não têm
+coluna de artista**: o nome do artista é o prefixo do título,
+`"Artista - Título"`. Quem apaga esse prefixo apaga o artista. É o bug que já
+voltou cinco vezes com nomes diferentes — "Max Gorghan" em *Fuori Rotta*,
+"Lucas B." no álbum da Rayna, "Max" truncado no FOLLIA, os 16 clipes legados da
+Jessica como "Artista Independente", e o clipe *thorns* da Clara Kant (publicado
+certo pelo Junior em 17/12 e quebrado por uma edição em 18/12, porque o
+`editController` regravava o título sem recolocar o prefixo).
+
+Por isso, sem o dono precisar pedir de novo:
+
+1. **Quem grava nunca grava título pelado.** Todo caminho que escreve título
+   (criar, editar, renomear, migrar, consertar) recoloca o `"Artista - "`.
+   `dedupeArtistPrefix` só existe pra evitar prefixo duplicado — **tirar** o
+   prefixo sem recolocar é sempre bug. O artista vem, nesta ordem: do título já
+   gravado na linha, do que o front mandou, e da música vinculada
+   (`Music Videos`!P). Nunca confiar cegamente no `artista` do corpo do pedido
+   (ele já chegou truncado em produção).
+2. **Quem lê nunca tem fonte única.** Antes de cair em `"Artista Independente"`
+   (ou em "Nome do criador", que é o JOGADOR, não o artista), tenta a segunda
+   fonte da própria linha. Pra clipe, a resolução mora em
+   `backend/src/controllers/videosArtistaIntegridade.ts` (`artistaDoClipe`) — é
+   essa função que leitor, conferência e reparo usam; não reescrever a regex em
+   outro lugar. São TRÊS fontes na própria linha, nesta ordem: prefixo do título
+   (B), música vinculada (P) e Código único (U, resolvido no catálogo). Existe
+   clipe com U e sem P (os antigos da Rayna, EMP544/EMP650) — por isso U conta.
+3. **Conserto é rota, não controller novo — e NUNCA editando a planilha à mão.**
+   Caso novo se repara com
+   `/api/gestao/admin/conferir-videos-artista?reparar=1` (devolve o prefixo pela
+   música vinculada da coluna P ou pelo Código único da coluna U, só na coluna
+   B). Nunca mais um `adminFixAlgumaCoisaController` por clipe.
+
+   **Erro cometido em 22/12, não repetir:** "Music Videos" (e Musicas, Albuns,
+   Comentarios_*, Extra_*, Social — ver `catalogo_estado_aba`, estado `on`) é
+   **D1-primeiro**. A fonte de verdade é a tabela `planilha_virtual` no D1; a
+   planilha do Google virou **backup**. Editar a planilha direto (pela API, pelo
+   navegador, por MCP) não conserta nada: o app continua lendo o D1 e o modelo
+   derivado (`videos`) é regerado de `planilha_virtual`, desfazendo a "correção"
+   sozinho em minutos. Quem decide o destino é `googleSheetsService`
+   (`updateValues` → `gravarD1` quando o estado não é `off`), então **todo
+   conserto passa por uma rota do app**. Antes de mexer em dado de catálogo,
+   conferir o estado da aba.
+4. **A catraca roda sozinha.** O cron diário (06h de Brasília, junto da
+   conferência de álbuns) grava em LOGS todo clipe sem artista resolvível —
+   ninguém mais descobre isso semanas depois. Teste que trava as duas pontas:
+   `bun test scripts/video-artista-sem-prefixo.test.ts`.
+
+## Número de linha não é identidade (regra permanente, caso "Troublemaker" 22/12)
+
+A edição de "Amanda Brokne - Troublemaker" foi gravada na linha de cima, a de
+"Cowboy Fresh - Pero Tú" (álbum DERBY): sumiram o título e a letra dele, e os
+charts passaram a creditar a música da Amanda ao Cowboy Fresh por 4 semanas.
+O servidor confiava no `rowIndex` que a tela mandou.
+
+1. **Toda rota que recebe número de linha confere de quem é a linha antes de
+   gravar ou subir arquivo**, com `erroDeLinha` (`backend/src/services/linhaCerta.ts`):
+   Código único, tópico e título mostrados na tela. Falha fechada: não leu a
+   linha, ou a tela não disse qual é o lançamento = 409, sem gravar nada.
+2. **Toda tela que manda `rowIndex`/`musicaRowIndex` manda junto título e
+   `codigoUnico`** (e `topicId`, se tiver) do item mostrado.
+3. **Conserto e catraca**: `/api/gestao/admin/conferir-musicas-trocadas`
+   (`?reparar=1`, só admin). O cron diário (06h de Brasília) confere, conserta
+   só o caso com prova nas duas abas e avisa em LOGS o resto. Testes:
+   `bun test scripts/linha-certa.test.ts` e `scripts/musicas-trocadas.test.ts`.
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,

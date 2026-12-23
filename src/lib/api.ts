@@ -543,9 +543,14 @@ export const api = {
   npcAtivar: (id: string, ativo: boolean) => npcChamar<{ ok: true }>("elenco", { acao: "ativar", id, ativo }),
   npcAtivarTodos: () => npcChamar<{ ok: true; ativados: number }>("elenco", { acao: "ativar-todos" }),
   npcGerarLote: () => npcChamar<{ ok: true; criados: number; rejeitados: number }>("elenco", { acao: "gerar" }),
+  npcCarregarElenco: () => npcChamar<{ ok: true; npcs: number; relacoes: number }>("elenco", { acao: "carregar-elenco" }),
+  npcMemorias: (id: string) =>
+    npcChamar<{ ok: true; memorias: { artista: string; lembrancas: string[]; atualizadoEmMs: number }[] }>("elenco", { acao: "memorias", id }),
+  npcApagarMemoria: (id: string, artista: string) => npcChamar<{ ok: true }>("elenco", { acao: "apagar-memoria", id, artista }),
   npcFila: () => npcChamar<{ ok: true } & FilaNpc>("fila"),
   npcReprocessar: (id: string) => npcChamar<{ ok: true }>("fila/reprocessar", { id }),
   npcDenuncias: () => npcChamar<{ ok: true; denuncias: DenunciaNpc[] }>("denuncias"),
+  npcHistorico: (de?: string) => npcChamar<{ ok: true; nome: string; arquivo: string; total: number }>("historico", de ? { de } : {}),
   npcConfig: () => npcChamar<{ ok: true; config: ConfigNpc }>("config"),
   npcSalvarConfig: (mudanca: Partial<ConfigNpc>) => npcChamar<{ ok: true; config: ConfigNpc }>("config", mudanca),
   async buscar(
@@ -2483,12 +2488,18 @@ export const api = {
     topicId: string | null | undefined,
     telegramId: string,
     lrc: string,
-    musicaRowIndex?: number,
+    // Sem tópico: a linha + de que música ela é (o servidor confere antes de gravar).
+    faixa?: { musicaRowIndex: number; titulo: string; codigoUnico?: string },
   ): Promise<{ success: boolean; error?: string }> {
     const res = await fetch("/api/gestao/faixa-letra-sincronizada", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topicId, telegramId, lrc, musicaRowIndex }),
+      body: JSON.stringify({
+        topicId,
+        telegramId,
+        lrc,
+        ...(faixa ? { musicaRowIndex: faixa.musicaRowIndex, titulo: faixa.titulo, codigoUnico: faixa.codigoUnico } : {}),
+      }),
     });
     return res.json();
   },

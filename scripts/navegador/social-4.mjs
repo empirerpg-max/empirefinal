@@ -496,6 +496,18 @@ try {
       confere((await page.evaluate(() => location.pathname)) === '/social', 'perfil: um voltar leva à tela anterior (o Feed), mesmo depois de trocar de rede');
       await ctx.close();
     }
+    // Interagindo como um perfil de mídia (caso da Vicky, 22/12): o Seguir não some sem aviso, explica o porquê
+    {
+      const { page, ctx } = await abrir(390, { dados, rota: '/social/perfil/Kai%20Moreau?rede=Instagram', antes: async (pg) => { await pg.addInitScript(() => localStorage.setItem('empire_social_interagir_como', 'Pitchfork')); } });
+      await page.waitForTimeout(1200);
+      confere((await page.locator('main[data-tela="social-perfil"] [data-seguir]').count()) === 0, 'perfil (como mídia): sem o Seguir que age');
+      const ind = page.locator('[data-seguir-indisponivel]');
+      confere(await visivel(ind), 'perfil (como mídia): Seguir apagado aparece');
+      const caixa = await ind.boundingBox();
+      confere(!!caixa && caixa.height >= 43.5, 'perfil (como mídia): o Seguir apagado tem 44 px', caixa);
+      confere(/interagindo como Pitchfork.*Interagindo como/.test(await page.locator('[data-motivo-sem-seguir]').innerText().catch(() => '')), 'perfil (como mídia): o porquê aparece por inteiro');
+      await ctx.close();
+    }
     // artista sem nenhuma rede configurada não quebra
     {
       const r = await abrir(390, { dados, rota: '/social/perfil/Ninguem%20Sem%20Rede' });
@@ -503,7 +515,7 @@ try {
       confere(r.erros.length === 0, 'perfil (sem rede): sem erro no console', r.erros.slice(0, 3));
       await r.ctx.close();
     }
-    // sem bio no perfil, cai na descrição do artista do catálogo (como a tela antiga); com bio, vale a do perfil; sem nenhuma, nada
+    // a bio é só a do perfil na rede: sem bio no perfil, nada (a biografia do artista é da página do artista, pedido do dono 22/12)
     {
       const semBio = perfis.map((p) => (p.artista === 'Kai Moreau' ? { ...p, bio: '' } : p));
       const d2 = { ...dados, '/api/social/perfis': semBio, '/api/artistas/listar-todos': { success: true, data: [{ nome: 'Kai Moreau', descricao: 'Rapper do catálogo' }, { nome: 'Oruã', descricao: 'Descrição do Oruã' }] } };
@@ -511,7 +523,7 @@ try {
       const r1 = await abrir(390, { dados: d2, rota: '/social/perfil/Kai%20Moreau?rede=Instagram' });
       await visivel(tela(r1.page));
       await r1.page.waitForTimeout(1200);
-      confere((await bioDe(r1.page)) === 'Rapper do catálogo', 'perfil: sem bio no perfil, mostra a descrição do artista no catálogo', await bioDe(r1.page));
+      confere((await r1.page.locator('[data-bio-perfil]').count()) === 0, 'perfil: sem bio no perfil, não mostra a biografia do artista', await bioDe(r1.page));
       await r1.ctx.close();
       const r2 = await abrir(390, { dados, rota: '/social/perfil/Kai%20Moreau?rede=Instagram' });
       await visivel(tela(r2.page));
@@ -783,7 +795,8 @@ try {
     const dados = {
       ...DADOS_SOCIAL,
       '/api/social/curtir': () => ({ ok: false, error: 'x' }),
-      '/api/social/comentar': () => ({ ok: false, error: 'x' }),
+      // sem mensagem do servidor: aviso genérico (com mensagem, a folha mostra a do servidor, ex.: comentários desativados)
+      '/api/social/comentar': () => ({ ok: false }),
       '/api/social/comentarios': [],
     };
     const { page, ctx } = await abrir(390, { dados });

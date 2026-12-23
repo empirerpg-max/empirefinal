@@ -87,6 +87,6 @@ export function erroAoPublicar(tipoSingle: string, foco: string, focoTravado: st
 }
 
 /** Corpo do `POST /api/gestao/faixa/publicar` (o mesmo que o `EditModal` manda). */
-export function corpoPublicar(faixa: Pick<FaixaPendente, "musicaRowIndex">, nomeJogador: string, tipoSingle: string) {
-  return { musicaRowIndex: faixa.musicaRowIndex, nomeJogador: nomeJogador || "Jogador", tipoSingle: tipoSingle || TIPO_SINGLE_PADRAO };
+export function corpoPublicar(faixa: Pick<FaixaPendente, "musicaRowIndex" | "titulo" | "codigoUnico">, nomeJogador: string, tipoSingle: string) {
+  return { musicaRowIndex: faixa.musicaRowIndex, titulo: faixa.titulo, codigoUnico: faixa.codigoUnico, nomeJogador: nomeJogador || "Jogador", tipoSingle: tipoSingle || TIPO_SINGLE_PADRAO };
 }

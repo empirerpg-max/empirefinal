@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { X, Send, Sparkles, Star, ThumbsUp, User } from "lucide-react";
+import { X, Send, Sparkles, Star, ThumbsUp, User, TriangleAlert } from "lucide-react";
 import { useTelegramUser } from "@/lib/telegram";
 import { getStoredLogin } from "@/components/LoginScreen";
 import { RichTextToolbar } from "./RichTextToolbar";
@@ -247,11 +247,22 @@ export const CommentModal: React.FC<CommentModalProps> = ({
                   </button>
                 );
               })}
-              <p className="col-span-2 text-[11px] text-texto-secundario-4">
-                {comAvaliacao
-                  ? "Sua nota conta para o tópico e marca que você já comentou."
-                  : "Só o comentário aparece no tópico: sem nota, e o tópico continua como não comentado por você."}
-              </p>
+              {/* Aviso pedido pelo dono (22/12): jogador escolheu "Sem avaliação" sem saber que não conta ponto. */}
+              <div role="status" className="col-span-2">
+                {comAvaliacao ? (
+                  <p className="text-[11px] text-texto-secundario-4">
+                    Vale pontos: vai para o registro, sua nota conta para o tópico e marca que você já comentou.
+                  </p>
+                ) : (
+                  <p className="flex items-start gap-2 rounded-2xl border border-linha-ambar-500-40 bg-fundo-ambar-500-10 px-3 py-2.5 text-xs font-semibold text-texto-ambar-400">
+                    <TriangleAlert className="size-4 shrink-0 mt-px" aria-hidden />
+                    <span className="min-w-0">
+                      Sem avaliação não vale pontos: não há registro nem nota, e o tópico continua como não comentado
+                      por você. Quer pontuar? Escolha “Com avaliação”.
+                    </span>
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

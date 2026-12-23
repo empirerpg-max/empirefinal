@@ -1,3 +1,4 @@
+import { comRota, rotaNormalizada } from "../services/sentinelaD1";
 import { requestProvesAdmin } from "../services/sessionService";
 import {
   getCatalogKindController,
@@ -182,6 +183,7 @@ import {
   adminNpcReprocessarController,
   adminNpcDenunciasController,
   adminNpcConfigController,
+  adminNpcHistoricoController,
 } from "../controllers/adminNpcController";
 import { registrarUsoController, resumoUsoController } from "../controllers/usoController";
 import { registroAlbumFaixasAdminController } from "../controllers/registroAlbumFaixasAdminController";
@@ -497,9 +499,12 @@ export async function handleEmpireApiRoutes(
   ctx?: { waitUntil: (promise: Promise<unknown>) => void },
 ): Promise<Response | null> {
   talvezAtualizarMedicaoCusto();
-  if (!medicaoCustoLigada()) return despacharApi(request, ctx);
+  // Nome da rota para a sentinela de leitura do D1 (sentinelaD1.ts): só o caminho, nunca a busca.
+  const rota = rotaNormalizada(request.method, new URL(request.url).pathname);
+  const fim = ctx ? (p: Promise<unknown>) => ctx.waitUntil(p) : undefined;
+  if (!medicaoCustoLigada()) return comRota(rota, () => despacharApi(request, ctx), fim);
   return comMedidor(async (custo) => {
-    const resposta = await despacharApi(request, ctx);
+    const resposta = await comRota(rota, () => despacharApi(request, ctx), fim);
     return resposta ? comCabecalhoCusto(resposta, custo) : null;
   });
 }
@@ -601,6 +606,7 @@ async function despacharApi(
     "/api/uso",
     "/api/uso/resumo",
     "/api/admin/registro-album-faixas",
+    "/api/admin/comentario-sem-avaliacao",
     "/api/beta/estado",
     "/api/beta/escolha",
     "/api/beta/boas-vindas",
@@ -784,6 +790,8 @@ async function despacharApi(
     "/api/gestao/admin/dump-linhas-musicas",
     "/api/gestao/admin/reparar-musicas-sem-codigo",
     "/api/gestao/admin/conferir-albuns",
+    "/api/gestao/admin/conferir-videos-artista",
+    "/api/gestao/admin/conferir-musicas-trocadas",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
@@ -1974,6 +1982,11 @@ async function despacharApi(
     response = await registrarUsoController(request);
   } else if (url.pathname === "/api/admin/registro-album-faixas") {
     response = await registroAlbumFaixasAdminController(request);
+  } else if (url.pathname === "/api/admin/comentario-sem-avaliacao") {
+    const { comentarioSemAvaliacaoAdminController } = await import(
+      "../controllers/comentarioSemAvaliacaoAdminController"
+    );
+    response = await comentarioSemAvaliacaoAdminController(request);
   } else if (url.pathname === "/api/uso/resumo") {
     if (request.method !== "GET") {
       return new Response(JSON.stringify({ ok: false, erro: "Use GET para /api/uso/resumo." }), {
@@ -2048,6 +2061,8 @@ async function despacharApi(
     response = await adminNpcReprocessarController(request);
   } else if (url.pathname === "/api/admin/npc/denuncias") {
     response = await adminNpcDenunciasController(request);
+  } else if (url.pathname === "/api/admin/npc/historico") {
+    response = await adminNpcHistoricoController(request);
   } else if (url.pathname === "/api/admin/npc/config") {
     response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
@@ -2631,6 +2646,16 @@ async function despacharApi(
       "../controllers/adminConferirAlbunsController"
     );
     response = await adminConferirAlbunsController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-musicas-trocadas") {
+    const { adminConferirMusicasTrocadasController } = await import(
+      "../controllers/adminConferirMusicasTrocadasController"
+    );
+    response = await adminConferirMusicasTrocadasController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-videos-artista") {
+    const { adminConferirVideosArtistaController } = await import(
+      "../controllers/adminConferirVideosArtistaController"
+    );
+    response = await adminConferirVideosArtistaController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"

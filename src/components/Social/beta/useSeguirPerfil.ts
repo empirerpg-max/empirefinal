@@ -40,6 +40,20 @@ export function useSeguirPerfil(ctx: ContextoSocial) {
   function oferece(alvo: string, telegramIdDoAlvo?: string): boolean {
     return ehMeu && consulta.isSuccess && norm(alvo) !== norm(artista) && !ctx.meusNomes.has(alvo) && !ehPerfilDeMidia({ telegramId: telegramIdDoAlvo }) && !!redeDeSeguir("Instagram");
   }
+  /**
+   * Quando o botão Seguir não pode agir, o porquê em uma frase (para mostrar em vez de sumir com o botão).
+   * \`null\` = não há botão nenhum a explicar (perfil de mídia, o próprio artista do jogador) ou o botão funciona.
+   * Caso da Vicky (22/12): no computador o "Interagindo como" estava em outro perfil e o botão sumia sem aviso.
+   */
+  function motivoSemSeguir(alvo: string, telegramIdDoAlvo?: string): { texto: string; tentarDeNovo?: () => void } | null {
+    if (ehPerfilDeMidia({ telegramId: telegramIdDoAlvo }) || ctx.meusNomes.has(alvo)) return null;
+    if (!ctx.ativo) return { texto: "Para seguir, escolha um artista seu em Interagindo como, na tela do Social." };
+    if (norm(alvo) === norm(artista)) return null;
+    if (!ehMeu) return { texto: `Você está interagindo como ${ctx.ativo.nome}, que não segue artistas. Troque para um artista seu em Interagindo como, na tela do Social.` };
+    if (!redeDeSeguir("Instagram")) return { texto: `${artista} ainda não tem perfil nas redes. Configure um perfil para poder seguir.` };
+    if (consulta.isError) return { texto: "Não deu para carregar quem você segue. Toque em Seguir para tentar de novo.", tentarDeNovo: () => void consulta.refetch() };
+    return null;
+  }
   function segue(alvo: string, rede: string): boolean {
     const r = redeDeSeguir(rede);
     return !!r && !!consulta.data?.some((p) => p.rede === norm(r) && p.seguido === norm(alvo));
@@ -69,5 +83,5 @@ export function useSeguirPerfil(ctx: ContextoSocial) {
       setEmAndamento(null);
     }
   }
-  return { oferece, segue, alternar, emAndamento };
+  return { oferece, segue, alternar, emAndamento, motivoSemSeguir };
 }

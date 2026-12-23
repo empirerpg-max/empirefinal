@@ -42,7 +42,7 @@ describe("meus lançamentos", () => {
     expect(erroAoPublicar("TRACKLIST ALBUM", "", null)).toBeNull();
   });
   test("corpo do publicar", () => {
-    expect(corpoPublicar({ musicaRowIndex: 7 }, "", "")).toEqual({ musicaRowIndex: 7, nomeJogador: "Jogador", tipoSingle: "LEAD SINGLE" });
-    expect(corpoPublicar({ musicaRowIndex: 7 }, "João", "REMIX")).toEqual({ musicaRowIndex: 7, nomeJogador: "João", tipoSingle: "REMIX" });
+    expect(corpoPublicar({ musicaRowIndex: 7, titulo: "Ana - X", codigoUnico: "EMP1" }, "", "")).toEqual({ musicaRowIndex: 7, titulo: "Ana - X", codigoUnico: "EMP1", nomeJogador: "Jogador", tipoSingle: "LEAD SINGLE" });
+    expect(corpoPublicar({ musicaRowIndex: 7, titulo: "Ana - X" }, "João", "REMIX")).toEqual({ musicaRowIndex: 7, titulo: "Ana - X", codigoUnico: undefined, nomeJogador: "João", tipoSingle: "REMIX" });
   });
 });

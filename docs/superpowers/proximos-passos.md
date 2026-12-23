@@ -47,7 +47,7 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
-<!-- 71 a 75: entrega 4a da fase 8. O 70 já existe no main. -->
+<!-- 71 a 75: entrega 4a da fase 8. -->
 75. **"Corpo igual ao de hoje" se confere contra o main de HOJE, antes de fechar.** Na 4a o main
     ganhou dois campos obrigatórios no POST do modal (`2e615dc2`) enquanto a tela nova era
     construída. O ramo passava em tudo, o git juntava sem conflito, e a tela nova não publicaria
@@ -63,6 +63,10 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
     sem medir nada: a cena que não abria a folha (contraprova: 17/17 OK sem a espera), a prova
     da capa numa faixa que não tinha capa, e a "tela certa" que casava com texto da barra
     lateral. Toda asserção nova vem com mutação, e a mutação é o entregável, não um extra.
+70. **Conteúdo escrito em volume se revisa por lote, e a revisão vira guia do lote seguinte.** Nos 500
+    NPCs (22/12), a revisão a cada 2 lotes pegou traço copiado, bio em molde e nota de escritor no texto, o
+    que o teste de formato não vê; o guia do escritor acumulou cada lição antes do lote seguinte. Bio de NPC
+    é escrita na voz da própria pessoa, no nível de escrita dela, nunca como ficha de personagem.
 69. **Lista para ESCOLHER não é lista para MOSTRAR, e o que o jogador publica tem de tocar e
     ter conserto.** Caso do clipe "Obsession" (Ashley Spring, 21/12), três falhas numa queixa só:
     (a) o seletor de música do vídeo usava a lista do Fórum, que esconde as pendentes; "Material
@@ -1639,6 +1643,10 @@ Os três foram testados, conferidos e juntados ao main com o OK do dono. Não s�
   avaliação: não grava no REGISTRO, sem nota, sem média, sem prestígio; o dono do artista ainda é avisado; a linha em
   Comentarios_Musicas/MV/Albuns ganha "Sim" na coluna H; o tópico continua "não comentado" para quem comentou.
   Respostas também deixaram de contar como "comentado" (decisão do dono). Roteiro: `scripts/navegador/forum-sem-avaliacao.mjs`.
+  **22/12:** ao escolher "Sem avaliação" o quadro avisa que não vale pontos. Se o jogador escolheu errado, a administração
+  converte em Meu Império → "Registro de álbuns pendente" → "Comentários sem avaliação" (nota + Converter): REGISTRO, linha extra
+  do álbum, nota/média e prestígio. Rota `/api/admin/comentario-sem-avaliacao`; teste `scripts/comentario-sem-avaliacao-admin.test.ts`.
+  Pendência: `/api/registro/reconciliar-aditivo` ainda ignora a marca "Sem avaliação" (não usar `confirmar=1`).
 - Achado no caminho: no Beta o quadro do comentário aparecia cortado à esquerda (o brilho de fundo passava da borda e o
   conteúdo rolava para o lado); `overflow-clip` resolve sem mudar a aparência. O roteiro novo confere que nada rola de lado.
 
@@ -2729,3 +2737,8 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     uma evidência objetiva** do ambiente — e provado por mutação que o defeito de verdade
     continua reprovando sem repetição. Vale para qualquer tolerância nova (ver também o 8).
 
+12. **Número de linha que vem da tela não é identidade** (caso "Troublemaker", 22/12). A conferência de álbuns não
+    acusou nada porque comparava só títulos, e o título errado tinha sido gravado nas DUAS abas. Checagem entre
+    cópias do mesmo dado precisa cruzar também um campo que o defeito não toca (aqui, ACT PRINCIPAL e a letra), e
+    rodar contra o catálogo real antes de publicar, para medir alarme falso. Ver CLAUDE.md, "Número de linha não é
+    identidade".

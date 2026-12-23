@@ -21,6 +21,7 @@ import {
   SheetRecord,
 } from "../services/googleSheetsService";
 import { getUserProfile } from "./userController";
+import { artistaDoPrefixo } from "./videosArtistaIntegridade";
 import { getCatalogoDb } from "../services/musicasDbService";
 import {
   comentariosPorTopicoD1Ativo,
@@ -963,6 +964,22 @@ export function buildCleanItem(
     } else if (!title && topicTitle) {
       title = topicTitle;
     }
+  }
+
+  // SEGUNDA FONTE DE ARTISTA (bug real, clipe "thorns" da Clara Kant publicado pelo
+  // Junior em 17/12/2026): "Music Videos" não tem coluna de artista — o nome mora no
+  // prefixo do título (coluna B). Quando esse prefixo some, o artista sumia junto e a
+  // linha virava "Artista Independente" no catálogo inteiro, mesmo com a coluna P ("Nome
+  // original nos charts") da MESMA linha dizendo "Clara Kant - thorns". Era o que
+  // acontecia com ~10 linhas da aba (os 16 clipes legados da Jessica, "Fuori Rotta
+  // (Acustico)", "CURSED BLESSED"...), cada uma consertada à mão num controller próprio.
+  // getReleasesForEditController já usava essa mesma segunda fonte ("senão o clipe sumia
+  // da lista de edição do próprio dono"); aqui o leitor que o catálogo/Fórum/playlists
+  // usam continuava com fonte única. NÃO mexe no título: P serve só pra achar o artista
+  // (o título em B pode ter sufixo que P não tem, ex: "(Acustico)", "@VMAs").
+  if (!artist) {
+    const artistaDosCharts = artistaDoPrefixo(getValue(record, ["nome_original_nos_charts"]));
+    if (artistaDosCharts) artist = artistaDosCharts;
   }
 
   title = title || `Item ${index + 1}`;

@@ -1,3 +1,4 @@
+import { erroDeLinha, identidadeDaMusica, respostaLinhaErrada } from "../services/linhaCerta";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -2462,7 +2463,12 @@ export async function getAlbumFaixasController(request: Request): Promise<Respon
 // coluna, só muda de onde a tela chama).
 export async function updateFaixaLetraController(request: Request): Promise<Response> {
   try {
-    const body = (await request.json()) as { musicaRowIndex?: number; letra?: string };
+    const body = (await request.json()) as {
+      musicaRowIndex?: number;
+      letra?: string;
+      codigoUnico?: string;
+      titulo?: string;
+    };
     const musicaRowIndex = Number(body.musicaRowIndex);
     if (!musicaRowIndex || musicaRowIndex < 2) {
       return new Response(
@@ -2470,6 +2476,14 @@ export async function updateFaixaLetraController(request: Request): Promise<Resp
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
+    // A linha tem de ser a da faixa que a tela mostrou (caso "Troublemaker", ver linhaCerta.ts).
+    const linha = (
+      await googleSheetsService.principal
+        .readValues("Musicas", `A${musicaRowIndex}:AE${musicaRowIndex}`)
+        .catch(() => [])
+    )[0];
+    const erroLinha = erroDeLinha(body, identidadeDaMusica(linha));
+    if (erroLinha) return respostaLinhaErrada(erroLinha);
     await googleSheetsService.principal.updateValues("Musicas", `E${musicaRowIndex}`, [
       [body.letra || ""],
     ]);
@@ -2499,6 +2513,8 @@ export async function updateFaixaLetraSincronizadaController(request: Request): 
       musicaRowIndex?: number;
       telegramId?: string;
       lrc?: string;
+      codigoUnico?: string;
+      titulo?: string;
     };
     const topicId = normalizeText(body.topicId);
     const telegramId = normalizeText(body.telegramId);
@@ -2526,6 +2542,15 @@ export async function updateFaixaLetraSincronizadaController(request: Request): 
         status: 404,
         headers: { "Content-Type": "application/json" },
       });
+    }
+
+    // Pelo tópico a linha já é a certa; pelo número, confere de quem ela é.
+    if (rowIndexFromBody >= 2) {
+      const erroLinha = erroDeLinha(
+        { titulo: body.titulo, codigoUnico: body.codigoUnico, topicId },
+        identidadeDaMusica(rows[rowIndex - 1]),
+      );
+      if (erroLinha) return respostaLinhaErrada(erroLinha);
     }
 
     // Coluna N (index 13) = ACT PRINCIPAL — mesmo mapeamento usado no resto
@@ -2656,6 +2681,9 @@ export async function publicarFaixaPendenteController(request: Request): Promise
   try {
     const body = (await request.json()) as {
       musicaRowIndex?: number;
+      // Identidade da faixa que a tela mostrou (ver linhaCerta.ts).
+      codigoUnico?: string;
+      titulo?: string;
       nomeJogador?: string;
       jogadorId?: string;
       tipoSingle?: string;
@@ -2733,6 +2761,11 @@ export async function publicarFaixaPendenteController(request: Request): Promise
         { status: 500, headers: { "Content-Type": "application/json" } },
       );
     }
+    const erroLinha = erroDeLinha(
+      { titulo: body.titulo, codigoUnico: body.codigoUnico },
+      identidadeDaMusica(row),
+    );
+    if (erroLinha) return respostaLinhaErrada(erroLinha);
     // "Já publicada" precisa ser decidido pela coluna X ("Pendente?"), não
     // pela B ("ID do tópico") — desde que createCommentController passou a
     // gerar um ID provisório pra permitir comentar numa faixa ainda
@@ -2971,7 +3004,9 @@ export interface ReordenarFaixasPayload {
   // tracklist do álbum (Albuns!M), que é de onde a tela de edição e a
   // página pública leem a ordem. Sem ele (chamador antigo) só Musicas!U.
   topicId?: string;
-  ordens: { musicaRowIndex: number; ordem: number }[];
+  // `titulo` = o que a tela mostrou naquela linha: a tracklist é regravada com o título da LINHA, então linha
+  // trocada poria a música de outro artista no álbum (ver linhaCerta.ts).
+  ordens: { musicaRowIndex: number; ordem: number; titulo?: string }[];
 }
 
 // Grava a nova ordem da tracklist de um álbum, vinda da tela de edição.
@@ -3030,6 +3065,13 @@ export async function reordenarAlbumFaixasController(request: Request): Promise<
         "Musicas",
         `H1:U${maiorLinha}`,
       );
+      for (const o of ordens) {
+        const erroLinha = erroDeLinha(
+          { titulo: o.titulo },
+          { titulo: linhasMusicas[o.musicaRowIndex - 1]?.[0] },
+        );
+        if (erroLinha) return respostaLinhaErrada(erroLinha);
+      }
       const plano = planejarReordenacao(ordens, linhasMusicas, tracklistAtual);
 
       if (plano.escritasU.length > 0) {

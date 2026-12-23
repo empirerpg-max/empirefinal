@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles } from "lucide-react";
+import { AlertTriangle, EyeOff, Loader2, MoreHorizontal, Pencil, Plus, Power, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
@@ -26,6 +26,7 @@ const ABAS = [
   { id: "elenco", rotulo: "Elenco" },
   { id: "fila", rotulo: "Fila da IA" },
   { id: "denuncias", rotulo: "Denúncias" },
+  { id: "historico", rotulo: "Histórico" },
   { id: "config", rotulo: "Configuração" },
 ] as const;
 const FILTROS = [
@@ -85,6 +86,8 @@ function AdminNpcsPage() {
         <AbaFila />
       ) : aba === "denuncias" ? (
         <AbaDenuncias aoEditar={setEditando} />
+      ) : aba === "historico" ? (
+        <AbaHistorico />
       ) : (
         <AbaConfig />
       )}
@@ -163,6 +166,7 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   const [menuDe, setMenuDe] = useState<NpcPerfil | null>(null);
   const [confirmaLote, setConfirmaLote] = useState(false);
   const [confirmaAtivar, setConfirmaAtivar] = useState(false);
+  const [confirmaCarga, setConfirmaCarga] = useState(false);
   const recarregar = () => qc.invalidateQueries({ queryKey: ["admin-npc", "elenco"] });
   const erro = (e: Error) => toast.error(e.message);
 
@@ -171,6 +175,14 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
     mutationFn: () => api.npcAtivarTodos(),
     onSuccess: (r) => {
       toast.success(`${r.ativados} NPCs ativados.`);
+      void recarregar();
+    },
+    onError: erro,
+  });
+  const carregar = useMutation({
+    mutationFn: () => api.npcCarregarElenco(),
+    onSuccess: (r) => {
+      toast.success(`${r.npcs} NPCs carregados, ${r.relacoes} torcidas no mapa.`);
       void recarregar();
     },
     onError: erro,
@@ -200,6 +212,10 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   return (
     <section className="mt-3">
       <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={carregar.isPending} onClick={() => setConfirmaCarga(true)} className={cn(BOTAO, "bg-superficie-2")}>
+          {carregar.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Upload className="size-4 shrink-0" />}
+          <span className="truncate">Carregar elenco do projeto</span>
+        </button>
         <button type="button" disabled={gerar.isPending} onClick={() => setConfirmaLote(true)} className={cn(BOTAO, "bg-destaque text-background")}>
           {gerar.isPending ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Sparkles className="size-4 shrink-0" />}
           <span className="truncate">Gerar lote de 25</span>
@@ -262,6 +278,12 @@ function AbaElenco({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
       </Estado>
       <ActionSheet aberto={!!menuDe} titulo={menuDe?.nome} acoes={acoes} aoFechar={() => setMenuDe(null)} />
       <ActionSheet
+        aberto={confirmaCarga}
+        titulo="Carregar os 500 NPCs do projeto e o mapa de torcidas? Só entra o que falta: quem já está no banco fica como está (edições e torcidas) e os novos chegam inativos."
+        acoes={[{ id: "carregar-elenco", rotulo: "Carregar", icone: Upload, aoEscolher: () => carregar.mutate() }]}
+        aoFechar={() => setConfirmaCarga(false)}
+      />
+      <ActionSheet
         aberto={confirmaLote}
         titulo="Gerar 25 inativos? Usa 3 chamadas."
         acoes={[{ id: "gerar", rotulo: "Gerar", icone: Sparkles, aoEscolher: () => gerar.mutate() }]}
@@ -284,8 +306,63 @@ function FolhaNpc({ npc: aberto, aoFechar }: { npc: NpcParaSalvar | null; aoFech
   const npc = aberto ?? ultimo.current;
   return (
     <Folha aberto={!!aberto} titulo={npc?.id ? "Editar NPC" : "Novo NPC"} aoFechar={aoFechar} movimento="beta">
-      {(fechar) => npc && <FormNpc key={npc.id ?? "novo"} inicial={npc} aoSalvar={() => fechar()} />}
+      {(fechar) =>
+        npc && (
+          <>
+            <FormNpc key={npc.id ?? "novo"} inicial={npc} aoSalvar={() => fechar()} />
+            {npc.id && <MemoriaDoNpc id={npc.id} />}
+          </>
+        )
+      }
     </Folha>
+  );
+}
+
+// O que o NPC aprendeu de cada artista nos posts que comentou (fã: conexões; hater: argumentos). Entra no prompt
+// dos próximos comentários; o admin apaga o que não fizer sentido.
+function MemoriaDoNpc({ id }: { id: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin-npc", "memoria", id], queryFn: async () => (await api.npcMemorias(id)).memorias, ...opcoesConsulta("aoVivo") });
+  const apagar = useMutation({
+    mutationFn: (artista: string) => api.npcApagarMemoria(id, artista),
+    onSuccess: () => {
+      toast.success("Memória apagada.");
+      void qc.invalidateQueries({ queryKey: ["admin-npc", "memoria", id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  return (
+    <section data-memoria-npc="" className="mt-5 border-t border-linha pt-4">
+      <h3 className="text-sm font-black">Memória</h3>
+      <p className="mt-1 break-words text-xs text-texto-secundario">O que este NPC guardou de cada artista. Entra nos próximos comentários.</p>
+      <Estado q={q}>
+        {q.data?.length === 0 && <p className="mt-2 text-xs text-texto-secundario">Ainda não guardou nada.</p>}
+        <ul className="mt-2 space-y-2">
+          {q.data?.map((m) => (
+            <li key={m.artista} className="min-w-0 rounded-2xl bg-superficie-1 p-3">
+              <div className="flex min-w-0 items-start gap-2">
+                <p className="min-w-0 flex-1 break-words text-sm font-bold">{m.artista}</p>
+                <button
+                  type="button"
+                  disabled={apagar.isPending}
+                  onClick={() => apagar.mutate(m.artista)}
+                  className={cn(BOTAO, "min-w-0 shrink-0 bg-superficie-2 px-3 text-xs text-foreground")}
+                >
+                  <span className="truncate">Apagar</span>
+                </button>
+              </div>
+              <ul className="mt-1 space-y-1">
+                {m.lembrancas.map((l, i) => (
+                  <li key={i} className="break-words text-xs text-texto-secundario">
+                    {l}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </Estado>
+    </section>
   );
 }
 
@@ -421,6 +498,62 @@ function AbaFila() {
   );
 }
 
+/** Início da semana (segunda) de uma data, em AAAA-MM-DD. */
+function segundaDe(ms: number): string {
+  const d = new Date(ms);
+  const dia = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dia)).toISOString().slice(0, 10);
+}
+
+// Arquivo da revisão semanal (pedido do dono, 22/12): baixa um .md com os comentários de NPC da semana
+// para trazer ao Claude e pedir uma revisão. O servidor guarda o histórico mesmo quando o post é apagado.
+function AbaHistorico() {
+  const [de, setDe] = useState(() => segundaDe(Date.now() - 7 * 86_400_000));
+  const baixar = useMutation({
+    mutationFn: async () => {
+      const r = await api.npcHistorico(de);
+      const url = URL.createObjectURL(new Blob([r.arquivo], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = r.nome;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return r.total;
+    },
+    onSuccess: (total) => toast.success(total === 1 ? "Arquivo baixado com 1 comentário." : `Arquivo baixado com ${total} comentários.`),
+    onError: (e: Error) => toast.error(e.message || "Não deu para gerar o arquivo. Tente de novo."),
+  });
+  return (
+    <section className="mt-3 space-y-3">
+      <p className="break-words text-sm text-texto-secundario">
+        Baixe o arquivo da semana e traga para o Claude pedir uma revisão: o que soa real, o que soa robô, o que repetiu. A semana vai de segunda a domingo.
+      </p>
+      <div className="flex min-w-0 flex-wrap items-end gap-2">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texto-secundario">
+          Início da semana
+          <input type="date" value={de} onChange={(e) => e.target.value && setDe(e.target.value)} className="min-h-11 rounded-xl bg-superficie-1 px-3 text-base text-foreground" />
+        </label>
+        <div className="flex min-w-0 gap-2">
+          <button type="button" onClick={() => setDe(segundaDe(Date.now()))} className="min-h-11 min-w-0 shrink-0 rounded-full bg-superficie-1 px-4 text-sm font-bold text-foreground">
+            <span className="truncate">Esta semana</span>
+          </button>
+          <button type="button" onClick={() => setDe(segundaDe(Date.now() - 7 * 86_400_000))} className="min-h-11 min-w-0 shrink-0 rounded-full bg-superficie-1 px-4 text-sm font-bold text-foreground">
+            <span className="truncate">Semana passada</span>
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={baixar.isPending}
+        onClick={() => baixar.mutate()}
+        className="flex min-h-12 w-full min-w-0 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-black text-background disabled:opacity-60"
+      >
+        <span className="truncate">{baixar.isPending ? "Gerando…" : "Baixar arquivo da semana"}</span>
+      </button>
+    </section>
+  );
+}
+
 function AbaDenuncias({ aoEditar }: { aoEditar: (n: NpcParaSalvar) => void }) {
   const q = useQuery({ queryKey: ["admin-npc", "denuncias"], queryFn: async () => (await api.npcDenuncias()).denuncias, ...opcoesConsulta("aoVivo") });
   const elenco = useElenco();
@@ -511,6 +644,10 @@ function FormConfig({ config }: { config: ConfigNpc }) {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const interruptores = [
+    ["ligado", "Comentários automáticos", "Vale para posts novos. A chave da IA é configurada fora do app."],
+    ["curtidasLigado", "Curtidas automáticas", "Vale para todo post novo de artista, qualquer que seja a opção de comentários. Ao ligar, também preenche uma vez os posts antigos que ainda não têm curtidas."],
+  ] as const;
   const numeros: [string, string, (v: string) => void][] = [
     ["Chamadas de IA por dia (máximo)", chamadas, setChamadas],
     ["Posts gerados a cada 10 minutos (o cron faz no máximo 2)", porRodada, setPorRodada],
@@ -519,20 +656,27 @@ function FormConfig({ config }: { config: ConfigNpc }) {
 
   return (
     <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={config.ligado}
-        disabled={salvar.isPending}
-        onClick={() => salvar.mutate({ ligado: !config.ligado })}
-        className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold">{config.ligado ? "Ligado" : "Desligado"}</span>
-          <span className="block break-words text-xs text-texto-secundario">Vale para posts novos. A chave da IA é configurada fora do app.</span>
-        </span>
-        <Power className={cn("size-6 shrink-0", config.ligado ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
-      </button>
+      <div className="space-y-2">
+        {interruptores.map(([campo, titulo, ajuda]) => (
+          <button
+            key={campo}
+            type="button"
+            role="switch"
+            aria-checked={config[campo]}
+            disabled={salvar.isPending}
+            onClick={() => salvar.mutate({ [campo]: !config[campo] })}
+            className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-linha-controle bg-superficie-1 px-4 py-3 text-left disabled:opacity-50"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-sm font-bold">
+                {titulo}: {config[campo] ? "Ligado" : "Desligado"}
+              </span>
+              <span className="block break-words text-xs text-texto-secundario">{ajuda}</span>
+            </span>
+            <Power className={cn("size-6 shrink-0", config[campo] ? "text-alta" : "text-texto-secundario")} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
       <form
         className="mt-4 space-y-3"
         onSubmit={(e) => {

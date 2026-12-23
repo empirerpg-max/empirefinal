@@ -1,3 +1,4 @@
+import type { ModoNpc } from "../../../src/lib/social/npc/engajamento";
 import { postTemConteudo } from "../services/socialValidacao";
 import {
   googleSheetsService,
@@ -36,6 +37,7 @@ import {
   excluirPostNoD1,
   gravarNewsNoD1,
   gravarPostNoD1,
+  postEstaTrancado,
   lerComentarioPorLinhaDoD1,
   lerNewsCruaDoD1,
   lerPostCruDoD1,
@@ -439,25 +441,25 @@ export async function getNpcConfigPublicaController(): Promise<Response> {
 
 /**
  * Decide o artista do NPC e grava a meta. Perfil de mídia (telegram_id "Todos") só participa com `npc_artista`
- * (o artista de quem a imprensa fala); sem ele vira "nenhum".
+ * (o artista de quem a imprensa fala), e as curtidas saem dos seguidores do próprio perfil de mídia.
  */
 async function registrarNpcDaCriacao(a: { postId: string; tipo: string; autor: string; npcModo?: string; npcArtista?: string }): Promise<void> {
-  if (a.npcModo !== "fa" && a.npcModo !== "fa_hater") return;
+  const modo: ModoNpc = a.npcModo === "fa" || a.npcModo === "fa_hater" || a.npcModo === "trancado" ? a.npcModo : "nenhum";
   const cfg = await lerConfigNpc(); // lida uma vez por post e repassada
-  if (!cfg.ligado) return; // desligado: nenhuma leitura de perfil
+  const querComentarios = cfg.ligado && (modo === "fa" || modo === "fa_hater");
+  if (!querComentarios && !cfg.curtidasLigado) return; // nada a gravar: nenhuma leitura de perfil
   const perfil = await lerPerfilDoD1(a.autor, a.tipo);
   const midia = (perfil?.perfil.telegramId || "").trim().toLowerCase() === "todos";
   const artista = midia ? normalizeText(a.npcArtista).slice(0, 100) : a.autor;
   if (!artista) return;
-  // Perfil de artista: já temos os seguidores; mídia: os do artista marcado (o registro lê).
   await registrarNpcDoPost({
     postId: a.postId,
-    modo: a.npcModo,
+    modo,
     artista,
     rede: a.tipo,
     agoraMs: Date.now(),
     cfg,
-    ...(midia ? {} : { seguidores: perfil?.contagens.seguidores ?? 0 }),
+    seguidores: perfil?.contagens.seguidores ?? 0,
   });
 }
 
@@ -492,6 +494,7 @@ export async function createSocialPostController(
     audio?: PostAudio;
     npc_modo?: string;
     npc_artista?: string;
+    npc_blackout?: boolean;
   };
 
   // Post de Twitter compartilhando material do catálogo não precisa de
@@ -548,15 +551,17 @@ export async function createSocialPostController(
     // Com a leitura no D1: o post entra no D1 e na fila de cópia num batch só (sem ler a aba).
     try {
       const post = daLinhaDoPost(valores, await proximaLinhaSocial("SOCIAL_POSTS"));
-      await gravarPostNoD1(post);
+      await gravarPostNoD1(post, { trancado: payload.npc_modo === "trancado" });
     } catch (err) {
       console.error("[createSocialPostController] Falha ao gravar no D1:", err);
       return jsonResponse({ ok: false, error: "Não foi possível salvar o post. Tenta de novo." }, 500);
     }
     // Curtidas/comentários de NPC (perfis inventados): falha aqui nunca derruba o post.
-    await registrarNpcDaCriacao({ postId: id, tipo: payload.tipo, autor: payload.autor, npcModo: payload.npc_modo, npcArtista: payload.npc_artista }).catch((err) =>
-      console.error("[createSocialPostController] NPC não registrado:", err),
-    );
+    // Story e Blackout ficam de fora: nenhuma curtida, comentário ou linha de NPC.
+    if (payload.subtipo !== "Story" && !payload.npc_blackout)
+      await registrarNpcDaCriacao({ postId: id, tipo: payload.tipo, autor: payload.autor, npcModo: payload.npc_modo, npcArtista: payload.npc_artista }).catch((err) =>
+        console.error("[createSocialPostController] NPC não registrado:", err),
+      );
     await somarPrestigio({ telegramId: tgId, usuario: payload.autor }, "post_social").catch(() => {});
     return jsonResponse({ ok: true, id });
   }
@@ -1089,6 +1094,14 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
   const destino = await destinoDaEscrita();
   if (destino.recusa) return destino.recusa;
 
+  // Post trancado: 1 consulta antes de qualquer gravação. No caminho antigo (planilha) a consulta é só
+  // um reforço: se o D1 não responder lá, o comentário segue como antes.
+  const trancado = await postEstaTrancado(payload.postId).catch((err) => {
+    if (destino.noD1) throw err;
+    return false;
+  });
+  if (trancado) return jsonResponse({ ok: false, error: "Comentários desativados neste post." }, 403);
+
   if (destino.noD1) {
     // Comentário + analytics.comments + as duas cópias da fila, num batch só (sem ler aba).
     const r = await comentarNoD1({
@@ -1096,6 +1109,7 @@ export async function comentarSocialPostController(request: Request, ctx?: WaitU
       autor: payload.autor,
       texto: payload.texto,
       jogadorId: tgId,
+      respA: typeof payload.respondeA === "string" && payload.respondeA.length <= 200 ? payload.respondeA : undefined,
     });
     // Resposta a um NPC: pode render uma tréplica. Falha aqui não derruba o comentário, que já foi gravado.
     if (typeof payload.respondeA === "string") {

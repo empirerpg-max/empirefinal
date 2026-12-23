@@ -20,7 +20,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 import { paginasEmLista } from "@/lib/social/feed";
 import { gradienteDoArtista } from "@/lib/social/artistaCor";
 import { formatarSeguidores } from "@/lib/social/seguidores";
-import { abasDaRede, bioDoPerfil, precisaDescricaoDoCatalogo, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
+import { abasDaRede, bioDoPerfil, ehPerfilDeMidia, postsDaAba, redeInicial, REDES_PERFIL, type AbaPerfil, type PerfilSocialApi, type RedeSocial } from "@/lib/social/perfil";
 import type { Post } from "@/lib/social/tipos";
 import { AvatarSocial } from "./AvatarSocial";
 import { AbasDoPerfil, type RespostaPerfil } from "./AbasDoPerfil";
@@ -52,15 +52,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const meuArtista = meusNomes.has(nomeCanonico);
   const midia = !!perfil && ehPerfilDeMidia(perfil);
 
-  // Sem bio no perfil, cai na descrição do artista no catálogo (como a tela antiga). Mesma consulta da aba Perfis: um pedido só.
-  const catalogo = useQuery({
-    queryKey: ["social", "artistas-todos"],
-    enabled: precisaDescricaoDoCatalogo(perfil),
-    queryFn: () => api.listarTodos() as Promise<{ nome: string; descricao?: string }[]>,
-    ...opcoesConsulta("social"),
-  });
-  const descricaoDoArtista = (catalogo.data ?? []).find((a) => norm(a.nome) === norm(nomeCanonico))?.descricao;
-  const bio = bioDoPerfil(perfil?.bio, descricaoDoArtista);
+  // A bio é a que o jogador configurou no perfil da rede; a biografia do artista é só da página do artista (pedido do dono 22/12).
+  const bio = bioDoPerfil(perfil?.bio);
 
   const [comentarios, setComentarios] = useState<Post | null>(null);
   const [telaPost, setTelaPost] = useState<Post | null>(null);
@@ -189,6 +182,8 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
   const sugestoes = rede ? sugestoesSigaTambem(profiles as PerfilSocialApi[], rede, nomeCanonico) : [];
   const abrirConfigurar = () => void navigate({ to: "/social/perfis", search: { artista: nomeCanonico, rede: rede ?? undefined } } as never);
   const ofereceSeguir = !!perfil && seguir.oferece(nomeCanonico, perfil.telegramId);
+  // só depois de o contexto e a escolha salva estarem lidos, para o aviso não piscar no carregamento
+  const semSeguir = perfil && !ofereceSeguir && social.contexto.isSuccess && social.salvoComo !== null ? seguir.motivoSemSeguir(nomeCanonico, perfil.telegramId) : null;
 
   return (
     <main data-tela="social-perfil" data-conteudo-beta="" className="mx-auto w-full min-w-0 max-w-[1100px] pb-32">
@@ -266,12 +261,30 @@ export function PaginaPerfil({ artista, redeDaUrl }: { artista: string; redeDaUr
                   {seguir.segue(nomeCanonico, rede) ? "Seguindo" : "Seguir"}
                 </button>
               )}
+              {semSeguir && (
+                <button
+                  type="button"
+                  data-seguir-indisponivel=""
+                  aria-disabled="true"
+                  aria-describedby="motivo-sem-seguir"
+                  onClick={() => (semSeguir.tentarDeNovo ? semSeguir.tentarDeNovo() : toast(semSeguir.texto))}
+                  className={`min-h-11 rounded-full border border-linha bg-superficie-1 px-6 text-[14px] font-bold text-texto-secundario ${CLASSE_TOQUE}`}
+                >
+                  Seguir
+                </button>
+              )}
               <Link to="/artistas/$nome" params={{ nome: nomeCanonico }} className={`grid min-h-11 place-items-center rounded-full bg-superficie-2 px-6 text-[14px] font-bold text-foreground ${CLASSE_TOQUE}`}>
                 Ver artista
               </Link>
             </>
           )}
         </div>
+
+        {semSeguir && !meuArtista && !midia && (
+          <p id="motivo-sem-seguir" data-motivo-sem-seguir="" className="mx-4 mt-1 break-words text-center text-[12px] text-texto-secundario">
+            {semSeguir.texto}
+          </p>
+        )}
 
         <div className="mt-4">
           {perfisDoArtista.length > 0 && (

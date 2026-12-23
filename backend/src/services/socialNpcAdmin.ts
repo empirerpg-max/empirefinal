@@ -4,11 +4,23 @@
 import { getCatalogoDb } from "./catalogoDbService";
 import { normalizeComparison } from "./googleSheetsService";
 import { chamadasDoDia, gerarTexto, reservarChamada } from "./iaTexto";
-import { executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
-import { CHAVE_CONFIG, curvaValida, generos, invalidarElenco, lerConfigNpc } from "./socialNpcDb";
+import { copiarParaHistoricoNpc, executarLote, garantirTabelasSocial, gravarAgendaNpc } from "./socialDbService";
+import { montarRelatorioNpc, type LinhaHistoricoNpc } from "../../../src/lib/social/npc/historico";
+import {
+  aplicarCurtidasRetroativas,
+  CHAVE_CONFIG,
+  curvaValida,
+  generos,
+  inserirRelacoes,
+  invalidarElenco,
+  lerConfigNpc,
+} from "./socialNpcDb";
 import { lerNomesDoSocial } from "./socialNpcJob";
 import type { ConfigNpc } from "../../../src/lib/social/npc/engajamento";
 import { temPalavraProibida, type NpcPerfil } from "../../../src/lib/social/npc/geracao";
+import { ELENCO } from "../../../src/lib/social/npc/elenco";
+import { MAPA_TORCIDAS } from "../../../src/lib/social/npc/elenco/mapa";
+import { humorDoNpc } from "../../../src/lib/social/npc/torcidas";
 
 export const NPCS_POR_LOTE = 25;
 // O lote sai em pedaços que cabem no maxTokens de uma resposta; cada pedaço é uma chamada do orçamento.
@@ -163,6 +175,49 @@ export async function ativarTodosNpcs(): Promise<{ ativados: number }> {
   const [r] = await executarLote(d, [d.prepare("UPDATE npc_perfil SET ativo = 1 WHERE ativo = 0"), gravarAgendaNpc(d, "1")]);
   await invalidarElenco();
   return { ativados: (r as { meta?: { changes?: number } }).meta?.changes ?? 0 };
+}
+
+// ------------------------------------------------------------ carga do elenco do projeto (spec de 22/12)
+
+/**
+ * Grava o elenco fixo (`ELENCO`) em `npc_perfil` e o mapa de torcidas em `npc_relacao`. O mapa vem pronto de
+ * `mapa-torcidas.json` (gerado por scripts/npc-mapa-torcidas.ts): montá-lo aqui passaria do limite de CPU.
+ * Pode rodar de novo e só acrescenta o que falta: NPC que já existe fica como está (edições do admin e o
+ * `ativo`), o novo nasce inativo; par NPC-artista que já existe fica como está e nada é apagado. Artista fora
+ * do arquivo ganha torcida no job, no primeiro post. Duas consultas.
+ */
+export async function carregarElenco(agoraMs: number): Promise<{ npcs: number; relacoes: number }> {
+  const d = await banco();
+  const relacoes = MAPA_TORCIDAS;
+  const npcs = ELENCO.map((p) => [
+    p.id,
+    p.nome,
+    arroba(p.handle),
+    p.foto,
+    p.estilo,
+    p.escrita,
+    humorDoNpc(p),
+    p.verbosidade,
+    p.atividade,
+    JSON.stringify(p.gosto_generos),
+    p.bio,
+  ]);
+  await executarLote(d, [
+    // `WHERE true`: o SQLite exige um WHERE para aceitar ON CONFLICT depois de um SELECT.
+    d
+      .prepare(
+        `INSERT INTO npc_perfil (${COLUNAS})
+         SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'), json_extract(value, '$[3]'),
+                json_extract(value, '$[4]'), json_extract(value, '$[5]'), json_extract(value, '$[6]'), json_extract(value, '$[7]'),
+                json_extract(value, '$[8]'), json_extract(value, '$[9]'), 0, json_extract(value, '$[10]')
+           FROM json_each(?) WHERE true
+         ON CONFLICT(id) DO NOTHING`,
+      )
+      .bind(JSON.stringify(npcs)),
+    inserirRelacoes(d, relacoes, agoraMs, false),
+  ]);
+  await invalidarElenco();
+  return { npcs: ELENCO.length, relacoes: relacoes.length };
 }
 
 // ------------------------------------------------------------ lote pela IA (spec §5.1)
@@ -324,6 +379,66 @@ export async function reprocessarItem(id: unknown, agoraMs = Date.now()): Promis
   if (!(r as { meta?: { changes?: number } }).meta?.changes) throw new ErroAdminNpc("Item não encontrado.", 404);
 }
 
+const DIA_MS = 86_400_000;
+
+export type MemoriaNpc = { artista: string; lembrancas: string[]; atualizadoEmMs: number };
+
+const lerLembrancas = (cru: string): string[] => {
+  try {
+    const v: unknown = JSON.parse(cru);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** O que o NPC guarda de cada artista (folha do NPC no admin), o mais recente primeiro. */
+export async function memoriasDoNpc(id: unknown): Promise<MemoriaNpc[]> {
+  if (typeof id !== "string" || !id) throw new ErroAdminNpc("NPC inválido.", 400);
+  const d = await banco();
+  const r = await d
+    .prepare("SELECT artista, memoria, atualizado_em_ms FROM npc_memoria WHERE npc_id = ? ORDER BY atualizado_em_ms DESC LIMIT 100")
+    .bind(id)
+    .all<{ artista: string; memoria: string; atualizado_em_ms: number }>();
+  return (r.results ?? []).map((m) => ({ artista: m.artista, lembrancas: lerLembrancas(m.memoria), atualizadoEmMs: m.atualizado_em_ms }));
+}
+
+/** Apaga a memória do NPC sobre um artista (o admin achou que não faz sentido). */
+export async function apagarMemoriaNpc(id: unknown, artista: unknown): Promise<void> {
+  if (typeof id !== "string" || !id || typeof artista !== "string" || !artista) throw new ErroAdminNpc("Pedido inválido.", 400);
+  const d = await banco();
+  await d.prepare("DELETE FROM npc_memoria WHERE npc_id = ? AND artista = ?").bind(id, artista).run();
+}
+
+/**
+ * Arquivo .md da revisão semanal: atualiza o histórico com o que já foi liberado (1 comando) e lê o período.
+ * \`de\` é "AAAA-MM-DD" (início, 00h UTC); sem ele, os últimos 7 dias. O período vai até 7 dias depois do início.
+ */
+export async function historicoNpcDaSemana(de: unknown, agoraMs = Date.now()): Promise<{ nome: string; arquivo: string; total: number }> {
+  if (de !== undefined && (typeof de !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(de) || Number.isNaN(Date.parse(de)))) {
+    throw new ErroAdminNpc("Data inválida. Use AAAA-MM-DD.", 400);
+  }
+  const deMs = typeof de === "string" ? Date.parse(de) : agoraMs - 7 * DIA_MS;
+  const ateMs = Math.min(deMs + 7 * DIA_MS, agoraMs);
+  const d = await banco();
+  await copiarParaHistoricoNpc(d, "c.libera_em_ms <= ?", agoraMs).run();
+  const r = await d
+    .prepare("SELECT * FROM npc_historico WHERE data_ms >= ? AND data_ms < ? ORDER BY data_ms")
+    .bind(deMs, ateMs)
+    .all<LinhaHistoricoNpc>();
+  const linhas = r.results ?? [];
+  const mem = await d
+    .prepare(
+      `SELECT p.nome AS npc_nome, m.artista, m.memoria FROM npc_memoria m LEFT JOIN npc_perfil p ON p.id = m.npc_id
+        WHERE m.atualizado_em_ms >= ? AND m.atualizado_em_ms < ? ORDER BY m.artista, p.nome LIMIT 300`,
+    )
+    .bind(deMs, ateMs)
+    .all<{ npc_nome: string | null; artista: string; memoria: string }>();
+  const memorias = (mem.results ?? []).map((m) => ({ npc: m.npc_nome ?? "?", artista: m.artista, lembrancas: lerLembrancas(m.memoria) }));
+  const nome = `comentarios-npc-${new Date(deMs).toISOString().slice(0, 10)}.md`;
+  return { nome, arquivo: montarRelatorioNpc(linhas, { deMs, ateMs }, memorias), total: linhas.length };
+}
+
 export async function listarDenuncias() {
   const r = await (await banco())
     .prepare(
@@ -340,6 +455,7 @@ export async function listarDenuncias() {
 const inteiro = (min: number, max: number) => (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const VALIDOS: Record<keyof ConfigNpc, (v: unknown) => boolean> = {
   ligado: (v) => typeof v === "boolean",
+  curtidasLigado: (v) => typeof v === "boolean",
   chamadasDiaMax: inteiro(0, 10_000),
   postsPorRodada: inteiro(0, 20),
   probTreplica: (v) => typeof v === "number" && v >= 0 && v <= 1,
@@ -363,6 +479,10 @@ export async function gravarConfigNpc(patch: unknown): Promise<ConfigNpc> {
   } catch {
     // gravado ilegível: recomeça só com o que veio agora
   }
-  await kv.put(CHAVE_CONFIG, JSON.stringify({ ...atual, ...Object.fromEntries(entradas) }));
+  const novo: Record<string, unknown> = { ...atual, ...Object.fromEntries(entradas) };
+  await kv.put(CHAVE_CONFIG, JSON.stringify(novo));
+  // Curtidas automáticas acabaram de ser ligadas: os posts antigos ganham as deles. A config já está salva.
+  if (atual.curtidasLigado !== true && novo.curtidasLigado === true)
+    await aplicarCurtidasRetroativas(Date.now()).catch((err) => console.warn("[gravarConfigNpc] Curtidas retroativas falharam:", err));
   return lerConfigNpc();
 }

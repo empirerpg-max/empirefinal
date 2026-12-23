@@ -9,7 +9,7 @@ type Escrita = { planilha: "principal" | "edicaoCharts" | "registrosCharts"; met
 const escritas: Escrita[] = [];
 // EDIÇÃO CHARTS: cabeçalho + uma linha da música (B = título com artista, BD = coluna 56 = Código único, fórmula).
 const edicao: string[][] = [Array(60).fill(""), (() => { const l = Array(60).fill(""); l[1] = "Ana - Vidro"; l[55] = "EMP001"; return l; })()];
-const musicas: string[][] = [Array(31).fill(""), (() => { const l = Array(31).fill(""); l[7] = "Ana - Vidro"; l[13] = "Ana"; l[25] = "EMP001"; return l; })()];
+const musicas: string[][] = [Array(31).fill(""), (() => { const l = Array(31).fill(""); l[7] = "Ana - Vidro"; l[13] = "Ana"; l[25] = "EMP001"; /* a mesma linha falsa serve de clipe (B) e de álbum (G, L) */ l[1] = l[6] = "Ana - Vidro"; l[11] = "EMP001"; return l; })()];
 const principal = (planilha: Escrita["planilha"], dados: string[][]) => ({
   // Intervalo que começa na linha 1 ("A1:BD20000", "H1:H20000") = a tabela inteira, com cabeçalho, como na API de verdade.
   readValues: async (_aba: string, intervalo?: string) => (intervalo && /^A2:/.test(intervalo) ? [dados[1]] : intervalo && !/^[A-Z]+1:/.test(intervalo) ? [[...dados[1]]] : dados),

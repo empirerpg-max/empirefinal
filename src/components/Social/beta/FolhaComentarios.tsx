@@ -19,6 +19,7 @@ import { AvatarSocial } from "./AvatarSocial";
 import { FolhaPerfilNpc, type PerfilNpc } from "./FolhaPerfilNpc";
 import { atualizarPostNoCache, perfilNaRede, type ContextoSocial } from "./contexto";
 import { invalidarPerfis, type PerfilSocialApi } from "@/lib/social/perfil";
+import { montarFios } from "@/lib/social/fios";
 
 /** O @ para o chip Responder: o autor do comentário já é um @ (quem comenta com o perfil do artista) ou um nome; nome
  *  com espaço procura o perfil do artista e usa o @ dele (nunca "@Kai Moreau "). */
@@ -36,8 +37,10 @@ type Comentario = {
   telegram_id?: string;
   rowIndex?: number;
   avatar?: string;
-  // Só nos de NPC:
   id?: string;
+  /** Id do comentário respondido: a lista mostra este dentro dele (`montarFios`). */
+  respA?: string;
+  // Só nos de NPC:
   npc?: { id: string; handle: string; foto: string; bio: string };
   curtidasNpc?: number;
   curtido?: boolean;
@@ -59,7 +62,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
   const idDoPost = postAberto?.id;
   const [menu, setMenu] = useState<Comentario | null>(null);
   const [perfilNpc, setPerfilNpc] = useState<PerfilNpc | null>(null);
-  // Resposta a um comentário de NPC: só vale enquanto o @ dele continuar no começo do texto.
+  // Resposta a um comentário (de jogador ou de NPC): só vale enquanto o @ dele continuar no começo do texto.
   const respondendo = useRef<{ id: string; arroba: string } | null>(null);
   const souDonoDoPost = !!post?.telegram_id && String(post.telegram_id) === ctx.userId;
   const curtoNpc = !!post && podeCurtirNpc(post, ctx.userId, ctx.profiles);
@@ -100,8 +103,9 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
         invalidarPerfis(qc); // a resposta e o contador do perfil aparecem na hora
         atualizarPostNoCache(qc, post.id, (p) => ({ ...p, analytics: { ...p.analytics, comments: p.analytics.comments + 1 } }));
       } else {
-        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo.
-        toast.error("Não deu para enviar o comentário. Tente de novo.");
+        // O texto fica na caixa: nada se perde e a pessoa pode tentar de novo. A mensagem do servidor
+        // (ex.: "Comentários desativados neste post.") diz o motivo quando houver.
+        toast.error(res?.error || "Não deu para enviar o comentário. Tente de novo.");
       }
     } catch {
       toast.error("Não deu para enviar o comentário. Confira a conexão e tente de novo.");
@@ -173,7 +177,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
 
   return (
     <>
-    <Folha aberto={!!postAberto} titulo={`Comentários · ${nComentarios}`} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
+    <Folha aberto={!!postAberto} titulo={post?.trancado ? "Comentários" : `Comentários · ${nComentarios}`} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[78dvh]">
       {(fechar) =>
         post && (
           <div className="flex min-h-0 flex-col">
@@ -198,23 +202,28 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                 </div>
               ) : erro ? (
                 <p className="py-6 text-center text-[14px] text-texto-secundario">Não deu para carregar os comentários. Feche e abra de novo.</p>
-              ) : comentarios.length === 0 ? (
+              ) : comentarios.length === 0 && !post.trancado ? (
                 <p className="py-6 text-center text-[14px] text-texto-secundario">Ninguém comentou ainda. Seja o primeiro.</p>
               ) : (
-                comentarios.map((c, i) => {
+                montarFios(comentarios).flatMap(({ c: raiz, respostas }) => [raiz, ...respostas].map((c, j) => ({ c, resposta: j > 0 }))).map(({ c, resposta }, i) => {
                   const ms = c.data ? new Date(c.data).getTime() : NaN;
                   const npc = c.npc;
                   const abrirNpc = npc ? () => setPerfilNpc({ nome: c.autor, handle: npc.handle, foto: npc.foto, bio: npc.bio }) : undefined;
                   const curtidas = (c.curtidasNpc ?? 0) + (c.curtido ? 1 : 0);
                   return (
-                    <div key={c.id ?? c.rowIndex ?? i} data-comentario="" className="flex min-w-0 gap-3 border-t border-linha py-3 first:border-t-0">
+                    <div
+                      key={c.id ?? c.rowIndex ?? i}
+                      data-comentario=""
+                      data-resposta={resposta ? "" : undefined}
+                      className={resposta ? "ml-[54px] flex min-w-0 gap-2.5 pb-3" : "flex min-w-0 gap-3 border-t border-linha py-3 first:border-t-0"}
+                    >
                       {abrirNpc ? (
                         <button type="button" data-comentario-avatar="" aria-label={`Ver quem é ${c.autor}`} onClick={abrirNpc} className={`-my-px -mr-0.5 grid size-11 shrink-0 place-items-center self-start ${CLASSE_TOQUE}`}>
-                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
+                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className={resposta ? "size-8" : "size-[42px]"} />
                         </button>
                       ) : (
                         <span data-comentario-avatar="" className="shrink-0">
-                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className="size-[42px]" />
+                          <AvatarSocial nome={c.autor} foto={c.avatar} canto className={resposta ? "size-8" : "size-[42px]"} />
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
@@ -265,7 +274,7 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                                 onClick={() => {
                                   haptic.selection();
                                   const arroba = npc ? `@${npc.handle.replace(/^@/, "")}` : arrobaDoComentario(c.autor, ctx.profiles as PerfilSocialApi[]);
-                                  respondendo.current = npc && c.id ? { id: c.id, arroba } : null;
+                                  respondendo.current = c.id ? { id: c.id, arroba } : null;
                                   setNovo(`${arroba} `);
                                   campoRef.current?.focus();
                                 }}
@@ -315,29 +324,35 @@ export function FolhaComentarios({ post: postAberto, ctx, aoFechar }: { post: Po
                 })
               )}
             </div>
-            <div className="flex items-center gap-2 border-t border-linha pt-3">
-              {ctx.ativo && <AvatarSocial nome={ctx.ativo.nome} foto={ctx.ativo.foto} className="size-[34px]" />}
-              <input
-                ref={campoRef}
-                type="text"
-                value={novo}
-                onChange={(e) => setNovo(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void enviar()}
-                aria-label="Escrever comentário"
-                placeholder={ctx.ativo ? `Comentar como ${ctx.ativo.nome}…` : "Escolha um perfil para comentar"}
-                disabled={!ctx.ativo}
-                className="h-11 min-w-0 flex-1 rounded-full border border-linha-controle bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
-              />
-              <button
-                type="button"
-                onClick={() => void enviar()}
-                disabled={enviando || !novo.trim() || !ctx.ativo}
-                aria-label="Enviar comentário"
-                className={`grid size-11 shrink-0 place-items-center rounded-full bg-destaque text-background disabled:opacity-40 ${CLASSE_TOQUE}`}
-              >
-                <Send aria-hidden="true" className="size-[18px]" />
-              </button>
-            </div>
+            {post.trancado ? (
+              <p data-comentarios-trancados="" className="border-t border-linha px-1 py-4 text-center text-[14px] text-texto-secundario">
+                Comentários desativados
+              </p>
+            ) : (
+              <div className="flex items-center gap-2 border-t border-linha pt-3">
+                {ctx.ativo && <AvatarSocial nome={ctx.ativo.nome} foto={ctx.ativo.foto} className="size-[34px]" />}
+                <input
+                  ref={campoRef}
+                  type="text"
+                  value={novo}
+                  onChange={(e) => setNovo(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && void enviar()}
+                  aria-label="Escrever comentário"
+                  placeholder={ctx.ativo ? `Comentar como ${ctx.ativo.nome}…` : "Escolha um perfil para comentar"}
+                  disabled={!ctx.ativo}
+                  className="h-11 min-w-0 flex-1 rounded-full border border-linha-controle bg-background px-4 text-base text-foreground outline-none placeholder:text-texto-secundario focus:ring-2 focus:ring-destaque/60"
+                />
+                <button
+                  type="button"
+                  onClick={() => void enviar()}
+                  disabled={enviando || !novo.trim() || !ctx.ativo}
+                  aria-label="Enviar comentário"
+                  className={`grid size-11 shrink-0 place-items-center rounded-full bg-destaque text-background disabled:opacity-40 ${CLASSE_TOQUE}`}
+                >
+                  <Send aria-hidden="true" className="size-[18px]" />
+                </button>
+              </div>
+            )}
           </div>
         )
       }

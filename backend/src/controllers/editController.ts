@@ -9,6 +9,7 @@ import {
 } from "../services/googleDriveService";
 import { getCatalogoDb, buildMusicaUpsertStatement } from "../services/musicasDbService";
 import { parsearTracklist, renomearNaTracklist } from "./albumTracklist";
+import { artistaDoPrefixo, PREFIXO_ARTISTA } from "./videosArtistaIntegridade";
 import {
   albumEhDaFaixa,
   albunsDaFaixa,
@@ -20,6 +21,13 @@ import {
   tituloAntigoCompartilhado,
   titulosAntigosDistintos,
 } from "../services/renomearMusica";
+import {
+  erroDeLinha,
+  identidadeDaMusica,
+  identidadeDoAlbum,
+  identidadeDoClipe,
+  respostaLinhaErrada,
+} from "../services/linhaCerta";
 import { podeTrocarTitulo, textoPrazoTituloEncerrado } from "../../../src/lib/lancamento/prazoTitulo";
 
 export type EditCategory = "musicas" | "videos" | "music-videos" | "albuns";
@@ -55,7 +63,7 @@ const INFOS_MUSICAS_SHEET = "INFOS MÚSICAS";
 // união com as colunas ALBUM/ALBUM 2-5 da faixa, ver montarAlbumDoCatalogo),
 // então uma falha aqui não some com a faixa de novo — mas sem isto a ORDEM
 // dela no álbum se perderia. Só grava álbum que realmente tem a faixa.
-async function propagarTituloParaTracklists(
+export async function propagarTituloParaTracklists(
   antigos: string[],
   tituloNovoComArtista: string,
   // Álbuns da própria faixa (Musicas!K + ALBUM 2-5). Com "Track 1" em dois
@@ -156,12 +164,26 @@ function dedupeArtistPrefix(titulo: string, artista: string): string {
 }
 
 /** Título de vídeo a gravar: sempre com "Artista - ", sem repetir nem trocar o que a pessoa digitou completo. */
-export function tituloDeVideoComArtista(digitado: string, gravado: string, artistaDoBody: string): string {
-  const temPrefixo = /^(.+?)\s[-–—]\s(.+)$/;
-  const artista = (gravado.match(temPrefixo)?.[1] || artistaDoBody).trim();
+export function tituloDeVideoComArtista(
+  digitado: string,
+  gravado: string,
+  artistaDoBody: string,
+  nomeNosCharts = "",
+): string {
+  // Três fontes, nesta ordem: o título JÁ gravado na linha (verdade da própria linha), o
+  // artista que o front mandou, e a coluna P ("Nome original nos charts") — a mesma
+  // segunda fonte que buildCleanItem e getReleasesForEditController usam. Sem a terceira,
+  // bastava a linha já estar sem prefixo (ou a leitura de B falhar, ela tem
+  // `.catch(() => [])`) e o corpo vir sem artista pra regravar o título pelado de novo.
+  const artista = (
+    artistaDoPrefixo(gravado) ||
+    artistaDoBody ||
+    artistaDoPrefixo(nomeNosCharts) ||
+    ""
+  ).trim();
   const limpo = digitado.trim();
   const base = dedupeArtistPrefix(limpo, artista);
-  if (!artista || (base === limpo && temPrefixo.test(limpo))) return limpo;
+  if (!artista || (base === limpo && PREFIXO_ARTISTA.test(limpo))) return limpo;
   return `${artista} - ${base}`;
 }
 
@@ -373,6 +395,7 @@ export async function updateReleaseController(request: Request): Promise<Respons
       audioUrl,
       encarte,
       codigoUnico,
+      topicId,
     } = body;
 
     const tipoClean = (tipo || "musicas").toLowerCase() as EditCategory;
@@ -390,6 +413,26 @@ export async function updateReleaseController(request: Request): Promise<Respons
 
     const titulo = dedupeArtistPrefix(String(tituloRaw), String(artista || ""));
     const oldTitulo = oldTituloRaw ? dedupeArtistPrefix(String(oldTituloRaw), String(artista || "")) : oldTituloRaw;
+
+    // Trava de linha errada, ANTES de subir capa ou gravar qualquer coisa: a linha `rowIndex` tem de ser a do
+    // lançamento que a tela mostrou (código, tópico e título). Ver o caso "Troublemaker" em linhaCerta.ts.
+    const linhaNum = Number(rowIndex);
+    const ultimaColuna = tipoClean === "musicas" ? "AE" : tipoClean === "albuns" ? "L" : "U";
+    const linhaGravada =
+      Number.isInteger(linhaNum) && linhaNum >= 2
+        ? ((
+            await googleSheetsService.principal
+              .readValues(sheetName, `A${linhaNum}:${ultimaColuna}${linhaNum}`)
+              .catch(() => [])
+          )[0] as string[] | undefined)
+        : undefined;
+    const identidade =
+      tipoClean === "musicas" ? identidadeDaMusica : tipoClean === "albuns" ? identidadeDoAlbum : identidadeDoClipe;
+    const erroLinha = erroDeLinha(
+      { titulo: oldTituloRaw, codigoUnico: tipoClean.includes("videos") ? "" : codigoUnico, topicId },
+      identidade(linhaGravada),
+    );
+    if (erroLinha) return respostaLinhaErrada(erroLinha);
 
     let finalCapaUrl = oldCapaUrl || "";
 
@@ -445,31 +488,12 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // do body se N estiver vazia (linha nova ainda sem esse campo).
       // Linha inteira até AE (uma leitura só): N = artista, H = título
       // gravado, B = tópico, Z = código, K/AA-AD = álbuns da faixa.
-      const linhaAtualRow = (
-        await googleSheetsService.principal.readValues("Musicas", `A${rowIndex}:AE${rowIndex}`).catch(() => [])
-      )[0] as string[] | undefined;
+      const linhaAtualRow = linhaGravada;
       const artistaReal = (linhaAtualRow?.[13] || "").trim() || String(artista || "").trim();
       const tituloMusicaComArtista = artistaReal ? `${artistaReal} - ${titulo.trim()}` : titulo.trim();
       const codigoDaFaixa = String(codigoUnico || "").trim() || normalizeText(linhaAtualRow?.[25]);
 
-      // Trava de linha errada: a tela manda o título que ela mostrou
-      // (`oldTitulo`); se a linha `rowIndex` hoje tem outro título, a lista
-      // do jogador está velha — renomear aqui trocaria o nome de OUTRA música.
       const tituloGravado = normalizeText(linhaAtualRow?.[7]);
-      if (
-        oldTitulo &&
-        tituloGravado &&
-        normalizeComparison(dedupeArtistPrefix(tituloGravado, artistaReal)) !==
-          normalizeComparison(dedupeArtistPrefix(String(oldTitulo), artistaReal))
-      ) {
-        return new Response(
-          JSON.stringify({
-            success: false,
-            error: "Essa música mudou desde que a lista foi aberta. Feche e abra de novo para editar.",
-          }),
-          { status: 409, headers: { "Content-Type": "application/json" } },
-        );
-      }
 
       // Títulos antigos COM prefixo de artista, como estão gravados por trás
       // (tracklist, EDIÇÃO CHARTS, INFOS MÚSICAS, clipes, charts): o que está
@@ -673,11 +697,21 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // (o dedupe lá em cima tira) e nunca recolocava — depois de uma edição o
       // clipe virava "sem artista" e sumia da lista de edição. Mesma correção
       // já feita em música e álbum: o artista vem do que está gravado.
-      const atual = (
-        await googleSheetsService.principal.readValues(sheetName, `B${rowIndex}:B${rowIndex}`).catch(() => [])
-      )[0]?.[0] as string | undefined;
+      // Foi essa gravação que quebrou o clipe "thorns" (Clara Kant, editado em
+      // 18/12/2026, três dias antes desta correção existir): por isso lê junto a coluna
+      // P ("Nome original nos charts") e passa como terceira fonte de artista — assim
+      // nem linha já quebrada nem falha de leitura de B regravam o título pelado.
+      const atual = linhaGravada?.[1];
+      const nomeNosCharts = linhaGravada?.[15]; // P
       await googleSheetsService.principal.updateValues(sheetName, `B${rowIndex}`, [
-        [tituloDeVideoComArtista(String(tituloRaw), atual || "", String(artista || ""))],
+        [
+          tituloDeVideoComArtista(
+            String(tituloRaw),
+            atual || "",
+            String(artista || ""),
+            nomeNosCharts || "",
+          ),
+        ],
       ]);
       if (descricao !== undefined) {
         await googleSheetsService.principal.updateValues(sheetName, `I${rowIndex}`, [
@@ -719,9 +753,7 @@ export async function updateReleaseController(request: Request): Promise<Respons
       // (G{rowIndex}, antes dessa edição) — extrai o artista de lá; só cai
       // pro `artista` do body se essa linha ainda não tiver um "Artista -
       // Título" reconhecível (álbum novo, nunca editado antes).
-      const tituloAtualRow = (
-        await googleSheetsService.principal.readValues(sheetName, `G${rowIndex}:G${rowIndex}`).catch(() => [])
-      )[0]?.[0] as string | undefined;
+      const tituloAtualRow = linhaGravada?.[6];
       const dashMatchAtual = (tituloAtualRow || "").match(/^(.+?)\s[-–—]\s(.+)$/);
       const artistaReal = dashMatchAtual ? dashMatchAtual[1].trim() : String(artista || "").trim();
       const tituloAlbumComArtista = artistaReal ? `${artistaReal} - ${titulo.trim()}` : titulo.trim();

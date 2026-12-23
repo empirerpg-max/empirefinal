@@ -56,9 +56,10 @@ export function TrilhoAcoes({
           : "mt-2 flex min-w-0 flex-wrap items-center gap-0.5"
       }
     >
-      <button type="button" data-acao="curtir" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={clique(aoCurtir)} className={cls(euCurti && dest)}>
+      <button type="button" data-acao="curtir" aria-label={euCurti ? "Descurtir" : "Curtir"} aria-pressed={euCurti} onClick={clique(aoCurtir)} className={cls(false)}>
         <motion.span animate={pulso ? { scale: [1, 1.4, 1] } : { scale: 1 }} transition={{ duration: 0.35 }} className="grid">
-          <Heart aria-hidden="true" className={`size-[21px] ${euCurti ? destFill : ""}`} />
+          {/* Só o coração ganha cor; o número fica na cor dos outros (contraste sobre a foto, pedido do dono 22/12). */}
+          <Heart aria-hidden="true" className={`size-[21px] ${euCurti ? `${dest} ${destFill}` : ""}`} />
         </motion.span>
         <span>{formatarSeguidores(curtidasExibidas(post, Date.now()))}</span>
         {reais > 0 && (
@@ -69,18 +70,18 @@ export function TrilhoAcoes({
             data-selo-real=""
             className={
               alta
-                ? `mt-1 grid justify-items-center gap-px text-[10px] font-extrabold leading-none ${dest}`
-                : `flex items-center gap-[3px] text-[10px] font-extrabold ${dest}`
+                ? "mt-1 grid justify-items-center gap-px text-[10px] font-extrabold leading-none"
+                : "flex items-center gap-[3px] text-[10px] font-extrabold"
             }
           >
-            <Heart aria-hidden="true" className={`size-3 ${destFill} stroke-[2.2]`} />
+            <Heart aria-hidden="true" className={`size-3 ${dest} ${destFill} stroke-[2.2]`} />
             {reais}
           </span>
         )}
       </button>
       <button type="button" data-acao="comentar" aria-label="Comentários" onClick={clique(aoComentar)} className={cls(false)}>
         <MessageCircle aria-hidden="true" className="size-[21px]" />
-        <span>{comentariosExibidos(post, Date.now())}</span>
+        {!post.trancado && <span>{comentariosExibidos(post, Date.now())}</span>}
       </button>
       <button
         type="button"
@@ -89,9 +90,9 @@ export function TrilhoAcoes({
         aria-pressed={!!repostou}
         disabled={repostando || !aoRepostar}
         onClick={clique(aoRepostar)}
-        className={cls(!!repostou && (alta ? "text-alta-sobre-midia" : "text-alta"))}
+        className={cls(false)}
       >
-        <Repeat2 aria-hidden="true" className="size-[21px]" />
+        <Repeat2 aria-hidden="true" className={`size-[21px] ${repostou ? (alta ? "text-alta-sobre-midia" : "text-alta") : ""}`} />
         <span>{nReposts}</span>
       </button>
     </div>

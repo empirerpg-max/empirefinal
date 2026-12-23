@@ -7,9 +7,13 @@ import {
   ErroAdminNpc,
   ativarNpc,
   ativarTodosNpcs,
+  carregarElenco,
   gerarLoteNpcs,
   gravarConfigNpc,
   listarDenuncias,
+  historicoNpcDaSemana,
+  memoriasDoNpc,
+  apagarMemoriaNpc,
   listarNpcs,
   reprocessarItem,
   resumoDaFila,
@@ -54,6 +58,12 @@ export const adminNpcElencoController = rota({
     }
     if (c.acao === "ativar-todos") return ativarTodosNpcs();
     if (c.acao === "gerar") return gerarLoteNpcs();
+    if (c.acao === "carregar-elenco") return carregarElenco(Date.now());
+    if (c.acao === "memorias") return { memorias: await memoriasDoNpc(c.id) };
+    if (c.acao === "apagar-memoria") {
+      await apagarMemoriaNpc(c.id, c.artista);
+      return {};
+    }
     throw new ErroAdminNpc("Ação desconhecida.");
   },
 });
@@ -68,6 +78,8 @@ export const adminNpcReprocessarController = rota({
 });
 
 export const adminNpcDenunciasController = rota({ get: async () => ({ denuncias: await listarDenuncias() }) });
+
+export const adminNpcHistoricoController = rota({ post: async (c) => historicoNpcDaSemana(c.de) });
 
 export const adminNpcConfigController = rota({
   get: async () => ({ config: await lerConfigNpc() }),

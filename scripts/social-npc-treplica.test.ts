@@ -270,3 +270,47 @@ test("tréplica entra na agenda do card e sobe 1 quando liberada", async () => {
     expect(await lista(quando)).toBe(npcs);
   }
 });
+
+test("resposta do jogador e tréplica do NPC ficam dentro do comentário respondido", async () => {
+  const { montarFios } = await import("../src/lib/social/fios");
+  criarNpc(1);
+  await responder("p-1:npc:1");
+  await rodar();
+  const t = treplicas()[0]!;
+  const lista = await S.lerComentariosDoD1("p-1", t.libera_em_ms);
+  const minha = lista.find((c) => !c.npc)!;
+  expect(minha.respA).toBe("p-1:npc:1");
+  expect(minha.id).toMatch(/^c-\d+$/);
+  const fios = montarFios(lista);
+  expect(fios.length).toBe(1);
+  expect(fios[0]!.c.id).toBe("p-1:npc:1");
+  expect(fios[0]!.respostas.map((c) => c.id)).toEqual([minha.id, t.id]);
+  // apagar o post leva a ligação junto
+  await S.excluirPostNoD1("p-1");
+  expect(todos("SELECT * FROM social_comentario_resp")).toEqual([]);
+});
+
+test("histórico da revisão semanal guarda o comentário de NPC com o contexto, mesmo depois de o post ser apagado", async () => {
+  const { historicoNpcDaSemana } = await import(R + "services/socialNpcAdmin.ts");
+  criarNpc(1);
+  sqlite.query("INSERT OR REPLACE INTO social_npc_post (post_id, modo, artista, rede) VALUES ('p-1', 'fa_hater', 'Nova Valente', 'Twitter')").run();
+  const r = await historicoNpcDaSemana(undefined);
+  expect(r.total).toBe(1);
+  expect(r.arquivo).toContain("- [F2] Nome 1 (@n1): original 1");
+  expect(r.arquivo).toContain("### Nova Valente · Twitter");
+  await S.excluirPostNoD1("p-1");
+  expect(todos("SELECT id FROM social_comentario_npc")).toEqual([]);
+  expect(todos("SELECT id, legenda FROM npc_historico")).toEqual([{ id: "p-1:npc:1", legenda: "oi" }]);
+  expect((await historicoNpcDaSemana(undefined)).total).toBe(1);
+  await expect(historicoNpcDaSemana("ontem")).rejects.toThrow("Data inválida");
+});
+
+test("admin vê e apaga a memória do NPC", async () => {
+  const { memoriasDoNpc, apagarMemoriaNpc } = await import(R + "services/socialNpcAdmin.ts");
+  await S.garantirTabelasSocial();
+  sqlite.query("INSERT INTO npc_memoria (npc_id, artista, memoria, atualizado_em_ms) VALUES ('npc-1', 'Lisa', '[\"ama Alma\"]', 5)").run();
+  expect(await memoriasDoNpc("npc-1")).toEqual([{ artista: "Lisa", lembrancas: ["ama Alma"], atualizadoEmMs: 5 }]);
+  await apagarMemoriaNpc("npc-1", "Lisa");
+  expect(await memoriasDoNpc("npc-1")).toEqual([]);
+  await expect(memoriasDoNpc("")).rejects.toThrow("NPC inválido");
+});
