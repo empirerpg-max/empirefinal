@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const FREIO = Number(process.env.FREIO || 6);
-const SEG = Number(process.env.SEG || 10);
+const SEG = Number(process.env.SEG || 14);
 
 async function medir(q, rotulo) {
   const nav = await chromium.launch({ args: ["--no-sandbox"] });
@@ -30,16 +30,10 @@ async function medir(q, rotulo) {
 const casos = [
   ["?modo=parado", "nada animando"],
   ["?modo=spinner", "spinner CSS (app hoje)"],
-  ["?modo=a-transform", "a) só transform nas peças"],
-  ["?modo=b-lua", "b) só o traço da lua"],
-  ["?modo=c-tudo", "c) os dois (como está)"],
-  ["?modo=d-sem-mascara", "d) sem máscara SVG"],
-  ["?modo=e-camada", "e) com contain+will-change"],
-  ["?modo=f-css", "f) CSS puro, sem JS"],
-  ["?modo=g-so-html", "g) transform só no HTML"],
-  ["?modo=h-opacity", "h) opacity numa peça SVG"],
-  ["?modo=i-dois-svg", "i) 2 SVG + transform no DIV"],
-  ["?modo=j-dois-svg-piscar", "j) idem + piscar por opacity"],
+  ["?modo=plantao", "topo de plantão (22px)"],
+  ["?modo=carregando", "carregando em laço (54px)"],
+  ["?modo=dormir", "dormindo (respirando)"],
+  ["?modo=reacao", "rir sem parar (pior caso)"],
 ];
 const linhas = [];
 for (const [q, r] of casos) linhas.push(await medir(q, r));

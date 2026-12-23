@@ -43,3 +43,57 @@ de script e ainda 23% de CPU). **Não é o JS, é o layout do SVG.**
 fundo (em vez de furo por máscara) só funciona sobre fundo chapado. Sobre foto,
 a máscara continua necessária — e aí a camada é estática, o que também é de
 graça, desde que nada dentro dela anime.
+
+---
+
+# O rig refeito (mesmo dia)
+
+O rig foi reconstruído em camadas compostas. Mesmas 8 ações, mesma aparência,
+mesma API. Medido de novo, com o código real das cenas:
+
+| Cena | antes | depois |
+|---|---|---|
+| topo de plantão (22 px) | 11,6% · 60 layouts/s | **1,6%** · 2 layouts/s |
+| carregando em laço (54 px) | ~15% · 50 recálculos/s | **0,10%** · 0 |
+| dormindo (respirando) | 14,6% · 60 recálculos/s | **0,10%** · 0 |
+| rir sem parar (pior caso) | 20,4% | 14,3% |
+| *(referência)* spinner de hoje | 0,16% | 0,16% |
+
+Os dois laços que ficam ligados sozinhos — o carregando e o dormir — passaram
+a custar o mesmo que uma tela parada.
+
+## A terceira descoberta, que faltava
+
+Pôr o movimento num `<div>` tirou o layout, mas não bastou: o `animate()` do
+Motion roda o laço em JS e escreve `style.transform` a cada quadro — 50
+recálculos de estilo por segundo, 12% de CPU. Passar `transform` como texto
+num keyframe só não muda (10,6%).
+
+| | CPU | recálculos/s |
+|---|---|---|
+| Motion, `y` + `rotate` separados | 12,2% | 50 |
+| Motion, `transform` em texto | 10,6% | 50 |
+| **`element.animate()` (WAAPI)** | **0,15%** | **0** |
+| **CSS `@keyframes`** | **0,17%** | **0** |
+
+`element.animate()` é a mesma API que o Motion embrulha, mas entregue ao
+compositor. Então: **movimento em WAAPI; o Motion fica para as molas do corpo
+líquido**, que não dá pra compor de jeito nenhum (mexe em `d`).
+
+## O que sobrou de custo, e por quê
+
+- **1,6% do plantão** é o piscar: fechar o olho é `stroke-width`, que custa
+  layout. Anda em 8 passos por piscada em vez de 37 quadros — 2 layouts/s em
+  média. É o preço de ele piscar mesmo; dá pra zerar tirando a piscada.
+- **14,3% do rir** é a boca (`d`) andando a 20 passos/s. Só aparece durante os
+  2 s da comemoração, uma vez por conquista. Medido no pior caso: rindo sem
+  parar.
+
+## Defeito achado e consertado no caminho
+
+Na variante leve, fechar o olho pinta um traço de até 258 unidades de largura
+sobre a lua — e ele vazava pra fora do corpo, virando uma barra roxa solta ao
+lado do Fama (visível em "Rir" e "Triste"). Na variante com máscara não
+aparecia, porque a máscara já recorta. Conserto: o olho e a boca vão dentro de
+um `clipPath` da própria silhueta. Recorte estático, não tira nada da GPU
+(remedido depois: carregando e dormir seguem em 0,10%).

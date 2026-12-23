@@ -171,7 +171,6 @@ const PECAS = /*__PECAS__*/;
 const { animate } = Motion;
 const W = PECAS.viewBox[2], H = PECAS.viewBox[3];
 let reduzir = false;
-let seq = 0;
 
 /* ------------------------------------------------------------------ boca
    A fenda é um path com 3 números (rig_acoes.json):
@@ -193,220 +192,7 @@ function caminhoBoca(curva = 0, mandibula = 0, inicioX = 64.3) {
 }
 
 /* ------------------------------------------------------------------ rig */
-function criarFama(hospedeiro, alturaPx) {
-  const id = ++seq;
-  hospedeiro.innerHTML = `
-<svg class="fama" viewBox="0 0 ${W} ${H}" style="height:${alturaPx}px;width:${(alturaPx * W / H).toFixed(2)}px" aria-hidden="true" focusable="false">
- <defs>
-  <mask id="mk${id}" maskUnits="userSpaceOnUse" x="${-W}" y="${-H}" width="${3 * W}" height="${3 * H}">
-   <rect x="${-W}" y="${-H}" width="${3 * W}" height="${3 * H}" fill="#fff"/>
-   <path class="lua" d="${PECAS.lua}" fill="#000" stroke="#000" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
-   <path class="boca" d="${caminhoBoca()}" fill="#000"/>
-  </mask>
-  <clipPath id="cc${id}"><rect x="${-W}" y="${-H}" width="${3 * W}" height="${H + PECAS.corte_coroa}"/></clipPath>
-  <clipPath id="cb${id}"><rect x="${-W}" y="${PECAS.corte_coroa}" width="${3 * W}" height="${3 * H}"/></clipPath>
- </defs>
- <g class="corpo" clip-path="url(#cb${id})">
-  <path class="silhueta" d="${PECAS.silhueta}" fill="currentColor" fill-rule="evenodd" mask="url(#mk${id})"/>
- </g>
- <g class="coroa" clip-path="url(#cc${id})">
-  <path d="${PECAS.silhueta}" fill="currentColor" fill-rule="evenodd"/>
- </g>
-</svg>`;
-  const svg = hospedeiro.querySelector("svg");
-  const peca = {
-    svg,
-    coroa: svg.querySelector(".coroa"),
-    corpo: svg.querySelector(".corpo"),
-    lua: svg.querySelector(".lua"),
-    boca: svg.querySelector(".boca"),
-  };
-  peca.silhueta = svg.querySelector(".silhueta");
-  return new Fama(peca);
-}
-
-const pct = (v) => (v / 100) * H;          /* % da altura -> unidades do viewBox */
-const SUAVE = { duration: 0.42, ease: [0.22, 1, 0.36, 1] };
-
-class Fama {
-  constructor(p) {
-    this.p = p;
-    this.rodando = null;
-    this.emLaco = null;
-  }
-
-  /* lua: 0 = aberta (logo), 1 = fechada de todo | alarga: 0..1 */
-  luaPara(fecha = 0, alarga = 0) {
-    const l = this.p.lua;
-    if (alarga > 0) {
-      l.setAttribute("stroke", "#000");
-      return { strokeWidth: alarga * PECAS.lua_traco_arregala };
-    }
-    l.setAttribute("stroke", "#fff");
-    return { strokeWidth: fecha * PECAS.lua_traco_fecha };
-  }
-
-  repouso(t = SUAVE) {
-    this.parar();
-    animate(this.p.coroa, { rotate: 0, y: 0, x: 0, scale: 1 }, t);
-    animate(this.p.corpo, { rotate: 0, y: 0, scaleX: 1, scaleY: 1 }, t);
-    this.p.lua.setAttribute("stroke", "#fff");
-    animate(this.p.lua, { strokeWidth: 0 }, t);
-    animate(this.p.boca, { d: caminhoBoca() }, t);
-  }
-
-  parar() {
-    if (this.emLaco) { this.emLaco.forEach((a) => a.stop && a.stop()); this.emLaco = null; }
-  }
-
-  /* Com "reduzir movimento": nada de pulo, giro ou respiração — só o quadro de
-     pico, trocado com opacidade em 0,15 s (regra de src/lib/movimento.ts). */
-  _pico(alvos) {
-    const t = { duration: 0.15, ease: "linear" };
-    if (alvos.coroa) animate(this.p.coroa, alvos.coroa, t);
-    if (alvos.corpo) animate(this.p.corpo, alvos.corpo, t);
-    if (alvos.lua) animate(this.p.lua, alvos.lua, t);
-    if (alvos.boca) animate(this.p.boca, alvos.boca, t);
-  }
-
-  piscar() {
-    if (reduzir) return;
-    this.p.lua.setAttribute("stroke", "#fff");
-    const f = PECAS.lua_traco_fecha;
-    return animate(this.p.lua,
-      { strokeWidth: [0, f, 0, f, 0] },
-      { duration: 0.62, times: [0, 0.18, 0.38, 0.56, 0.78], ease: "easeInOut" });
-  }
-
-  /* o rig manda o corpo virar de um lado pro outro; `vertical` é a variação
-     "olhando pra cima e pra baixo" que o dono pediu pro logo do topo */
-  olhar({ vertical = false, laco = false } = {}) {
-    if (reduzir) return this._pico({ lua: this.luaPara(0.5) });
-    this.p.lua.setAttribute("stroke", "#fff");
-    const f = PECAS.lua_traco_fecha * 0.5;
-    const op = { duration: 1.8, ease: "easeInOut", repeat: laco ? Infinity : 0, repeatDelay: laco ? 0.5 : 0 };
-    const a = [animate(this.p.lua, { strokeWidth: [0, f, f, 0] }, { ...op, duration: 1.8 })];
-    if (vertical) {
-      a.push(animate(this.p.corpo, { y: [0, pct(-1.1), pct(1.3), 0], rotate: [0, -0.6, 0.8, 0] }, op));
-      a.push(animate(this.p.coroa, { y: [0, pct(-1.8), pct(1.1), 0], rotate: [0, 1.4, -1.2, 0] }, op));
-    } else {
-      a.push(animate(this.p.corpo, { rotate: [0, -3.5, 3.5, 0] }, op));
-      a.push(animate(this.p.coroa, { rotate: [0, 3, -3, 0] }, op));
-    }
-    if (laco) this.emLaco = a;
-    return a[0];
-  }
-
-  sorrir() {
-    const boca = caminhoBoca(3.2, 0, 64.3);
-    if (reduzir) return this._pico({ boca: { d: boca }, lua: this.luaPara(0.48), corpo: { scaleY: 1.02 } });
-    this.p.lua.setAttribute("stroke", "#fff");
-    const t = { duration: 1.6, ease: [0.22, 1, 0.36, 1] };
-    animate(this.p.boca, { d: [caminhoBoca(), boca, boca, caminhoBoca()] }, { ...t, times: [0, 0.22, 0.7, 1] });
-    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha * 0.48, PECAS.lua_traco_fecha * 0.48, 0] }, { ...t, times: [0, 0.22, 0.7, 1] });
-    animate(this.p.corpo, { scaleY: [1, 1.02, 1.02, 1] }, { ...t, times: [0, 0.22, 0.7, 1] });
-    return animate(this.p.coroa, { rotate: [0, -4, -4, 0] }, { ...t, times: [0, 0.22, 0.7, 1] });
-  }
-
-  rir() {
-    const abre = (g) => caminhoBoca(2.5, g, 64.3);
-    if (reduzir) return this._pico({ boca: { d: abre(16) }, lua: this.luaPara(1), coroa: { y: pct(-2.5) } });
-    this.p.lua.setAttribute("stroke", "#fff");
-    const t = { duration: 2.0, ease: "easeInOut" };
-    const tempos = [0, 0.12, 0.3, 0.45, 0.6, 0.75, 0.88, 1];
-    animate(this.p.boca, { d: [caminhoBoca(), abre(7), abre(16), abre(9), abre(16), abre(9), abre(14), caminhoBoca()] }, { ...t, times: tempos });
-    animate(this.p.corpo, { y: [0, pct(-2.2), 0, pct(-2.2), 0, pct(-2.2), 0, 0], scaleY: [1, 1.03, .98, 1.03, .98, 1.03, 1, 1] }, { ...t, times: tempos });
-    animate(this.p.coroa, { y: [0, pct(-2.5), pct(0.3), pct(-2.5), pct(0.3), pct(-2.5), 0, 0], rotate: [0, 5, -5, 5, -5, 5, -2, 0] }, { ...t, times: tempos });
-    return animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha * .5, 0] }, { ...t, times: tempos });
-  }
-
-  /* entrada seca de 0,14 s: o susto tem que chegar antes da leitura */
-  susto() {
-    const curta = caminhoBoca(0, 9, 86.3);
-    if (reduzir) return this._pico({ boca: { d: curta }, lua: this.luaPara(0, 1), coroa: { y: pct(-5) } });
-    this.p.lua.setAttribute("stroke", "#000");
-    const t = { duration: 1.7, ease: "easeOut" };
-    const tempos = [0, 0.082, 0.3, 0.72, 1];
-    animate(this.p.boca, { d: [caminhoBoca(), curta, curta, curta, caminhoBoca()] }, { ...t, times: tempos });
-    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_arregala, PECAS.lua_traco_arregala, PECAS.lua_traco_arregala * .8, 0] }, { ...t, times: tempos });
-    animate(this.p.coroa, { y: [0, pct(-5), pct(-1.2), pct(-0.4), 0], rotate: [0, -1.5, 1.2, -0.6, 0] }, { ...t, times: tempos });
-    return animate(this.p.corpo,
-      { y: [0, pct(-1.5), 0, 0, 0], scaleY: [1, 1.03, 1.01, 1, 1], rotate: [0, 0.6, -0.6, 0.3, 0] },
-      { ...t, times: tempos });
-  }
-
-  triste({ ficar = false } = {}) {
-    const boca = caminhoBoca(-2.6, 0, 64.3);
-    const alvoCoroa = { rotate: 8, y: pct(0.6) };
-    const alvoCorpo = { scaleY: 0.96, scaleX: 1.02, rotate: 1.5 };
-    if (reduzir) return this._pico({ boca: { d: boca }, lua: this.luaPara(0.43), coroa: alvoCoroa, corpo: alvoCorpo });
-    this.p.lua.setAttribute("stroke", "#fff");
-    const t = { duration: ficar ? 0.8 : 1.8, ease: [0.22, 1, 0.36, 1] };
-    if (ficar) {
-      animate(this.p.boca, { d: boca }, t);
-      animate(this.p.lua, { strokeWidth: PECAS.lua_traco_fecha * 0.43 }, t);
-      animate(this.p.coroa, alvoCoroa, t);
-      return animate(this.p.corpo, alvoCorpo, t);
-    }
-    const tempos = [0, 0.3, 0.72, 1];
-    animate(this.p.boca, { d: [caminhoBoca(), boca, boca, caminhoBoca()] }, { ...t, times: tempos });
-    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha * .43, PECAS.lua_traco_fecha * .43, 0] }, { ...t, times: tempos });
-    animate(this.p.coroa, { rotate: [0, 8, 8, 0], y: [0, pct(.6), pct(.6), 0] }, { ...t, times: tempos });
-    return animate(this.p.corpo, { scaleY: [1, .96, .96, 1], scaleX: [1, 1.02, 1.02, 1], rotate: [0, 1.5, 1.5, 0] }, { ...t, times: tempos });
-  }
-
-  dormir() {
-    this.parar();
-    if (reduzir) return this._pico({ boca: { d: caminhoBoca(-0.6) }, lua: this.luaPara(1), coroa: { rotate: 13, y: pct(1.2) }, corpo: { rotate: 2.5 } });
-    this.p.lua.setAttribute("stroke", "#fff");
-    animate(this.p.boca, { d: caminhoBoca(-0.6) }, SUAVE);
-    animate(this.p.lua, { strokeWidth: PECAS.lua_traco_fecha }, SUAVE);
-    animate(this.p.coroa, { rotate: 13, y: pct(1.2) }, SUAVE);
-    const a = [animate(this.p.corpo,
-      { rotate: 2.5, scaleY: [1, 1.025, 1, 0.975, 1] },
-      { duration: 2.4, repeat: Infinity, ease: "easeInOut" })];
-    this.emLaco = a;
-    return a[0];
-  }
-}
-
-/* ------------------------------------------------- corpo líquido (puxar)
-   Deforma a própria silhueta: o topo da coroa fica parado e o deslocamento
-   cresce para baixo com peso w = (y / y_pega)^2.6, com queda lateral em volta
-   do ponto de pega (liquido/parametros_movimento.json). */
-const PEGA = { x: 0.58 * W, y: 0.89 * H };
-const ESCALA_REF = H / 257;        /* a referência foi feita com o símbolo a 257 px */
-
-function amostrarCaminho(d) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  const p = document.createElementNS(ns, "path");
-  p.setAttribute("d", d); svg.appendChild(p);
-  svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
-  document.body.appendChild(svg);
-  const total = p.getTotalLength();
-  const n = 460, pts = [];
-  for (let i = 0; i < n; i++) { const q = p.getPointAtLength((i / n) * total); pts.push([q.x, q.y]); }
-  svg.remove();
-  return pts;
-}
-
-function esticar(pts, puxada) {
-  /* puxada em unidades do viewBox */
-  const Lw = 75 * ESCALA_REF * (1 + 0.6 * Math.min(1, puxada / (430 * ESCALA_REF)));
-  const afina = 1 - 0.42 * Math.min(1, puxada / (430 * ESCALA_REF));
-  let d = "";
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, y0] = pts[i];
-    const w = Math.pow(Math.max(0, Math.min(1.25, y0 / PEGA.y)), 2.6);
-    const g = 0.3 + 0.7 * Math.exp(-Math.pow((x0 - PEGA.x) / Lw, 2));
-    const puxa = w * g;
-    const x = PEGA.x + (x0 - PEGA.x) * (1 - (1 - afina) * puxa);
-    const y = y0 + puxada * puxa;
-    d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
-  }
-  return d + "Z";
-}
+/*__RIG__*/
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -444,16 +230,16 @@ const MAX_ESTICAR = 430 * ESCALA_REF;   /* referência: estica 430 px antes de p
 
 function prepararLiquido(fama) {
   const partes = [
-    { el: fama.p.silhueta, subs: PECAS.silhueta.split(/(?=M)/).filter(Boolean).map(amostrarCaminho) },
-    { el: fama.p.lua, subs: [amostrarCaminho(PECAS.lua)] },
-    { el: fama.p.boca, subs: [amostrarCaminho(caminhoBoca())] },
+    { el: fama.d.silhueta, subs: PECAS.silhueta.split(/(?=M)/).filter(Boolean).map(amostrarCaminho) },
+    { el: fama.d.lua, subs: [amostrarCaminho(PECAS.lua)] },
+    { el: fama.d.boca, subs: [amostrarCaminho(caminhoBoca())] },
   ];
   const ns = "http://www.w3.org/2000/svg";
   const gota = document.createElementNS(ns, "ellipse");
   gota.setAttribute("fill", "currentColor");
   gota.setAttribute("cx", PEGA.x);
   gota.style.opacity = "0";
-  fama.p.svg.appendChild(gota);
+  fama.d.svg.appendChild(gota);
   const R = 56 * ESCALA_REF;
   const porGota = (cy, ex = 1) => {
     gota.setAttribute("cy", cy); gota.setAttribute("ry", R * ex); gota.setAttribute("rx", R / Math.sqrt(ex));
