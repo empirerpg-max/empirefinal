@@ -124,6 +124,92 @@ Sexo e gênero de uma obra vêm do **primeiro crédito principal** dela.
 
 Profundidade: **top 100** em música, vídeo e álbum; **top 50** em artista.
 
+## Elegibilidade: o que conta como "música de 2026"
+
+Decidido depois de três tentativas que falharam. Fica registrado o que não
+funciona, para ninguém tentar de novo:
+
+1. **Arquivo de datas de lançamento** (o CSV do dono, 1.087 títulos): falha nas
+   duas direções. Treze músicas têm data posterior à entrada no chart (a data
+   foi atualizada quando a faixa virou single), e outras continuam com a data
+   antiga do álbum mesmo depois do single — caso da *EVA - Hot Lens 70mm*
+   (arquivo diz 27/10/2025; o single oficial saiu 03/02/2026). O segundo caso é
+   **indetectável** pelo arquivo. Além disso 23 músicas dos charts não estão
+   nele.
+2. **"Entrou no chart depois da 1ª semana do ano"**: devolve 326 suspeitas de
+   713 — não separa nada.
+3. **Janela de 42 dias** para "primeiras seis semanas": dá 4, 5 ou 6 semanas
+   conforme o alinhamento do calendário (43 / 57 / 30 músicas). Se a janela de
+   seis semanas for usada em alguma categoria, conta-se **as seis primeiras
+   aparições no chart**, nunca 42 dias.
+
+### O que funciona: a coluna VENDAS GERAIS
+
+A coluna de acumulado (índice 5 do CSV) é o total de vida da música até aquela
+semana, **incluindo a semana corrente**. Logo, na primeira aparição dela em
+2026:
+
+```
+vida_antes = acumulado_na_1a_aparicao_de_2026 − pontos_dessa_mesma_semana
+```
+
+Isso é exatamente o acumulado de fechamento do ano anterior, e não depende de
+arquivo nenhum. Duas regras de uso:
+
+- **Por chart, pegando o MAIOR valor entre os quatro** (Spotify, Apple Music,
+  YouTube, Digital Sales). Cada chart tem acumulado próprio: uma música pode ser
+  veterana no Spotify e estreante no YouTube porque o clipe saiu depois. Pegar o
+  menor faz veterana passar por estreia.
+- O Hot 100 não tem acumulado (só pontos), então não entra nessa conta.
+
+Estreia pura dá `vida_antes` de 0 a ~10.200 (há um piso técnico pequeno e
+constante por chart, provavelmente pré-save/pré-venda).
+
+### Validação (charts de dezembro de 2025, trazidos pelo dono em 23/12)
+
+O dono trouxe as cinco últimas semanas de 2025 (02/12 a 31/12/2025), que ficam
+imediatamente antes da série de 2026 (07/01 a 23/12/2026), sem buraco. O
+acumulado gravado em 31/12/2025 bate com a conta acima:
+
+| Música (Spotify) | calculado pela 1ª aparição | gravado em 31/12/2025 |
+|---|---|---|
+| Angela - Hot Girls Can Cry | 1.842.981.144 | 1.842.981.144 |
+| Luke - tous les garçons | 689.443.990 | 689.443.990 |
+| TED - The Protagonist | 1.564.972.370 | 1.564.972.370 |
+| TED - Prize of the Year | 230.239.528 | 230.239.529 |
+
+*Marilyn Monroe* dá 637.409.811 contra 617.870.796 em 31/12/2025: a diferença
+são as semanas de janeiro a março de 2026 em que ficou fora do top 100 (só
+reentrou em 18/03/2026). A conta mede "vida antes de entrar no chart", não
+"vida antes de 2026" — para quem estreia no meio do ano as duas coisas diferem.
+
+### O retrato de 2026
+
+Das 653 músicas que passaram pelo Hot 100 em 2026:
+
+| vida antes da 1ª aparição | músicas |
+|---|---|
+| estreia pura (até ~10 mil) | 135 |
+| menos de 50 milhões | 282 |
+| 50 a 200 milhões | 47 |
+| 200 a 700 milhões | 59 |
+| mais de 700 milhões | 130 |
+
+As três primeiras do Spotify em 2026 **já vinham de 2025**: *Hot Lens 70mm*
+(430 mi antes), *Marilyn Monroe* (637 mi) e *Prize of the Year* (230 mi). As
+três aparecem no Hot 100 de 02/12/2025 — a *Hot Lens* em 10º lugar.
+
+### A regra adotada
+
+**As categorias principais medem o ano, não o lançamento.** Quem performou em
+2026 concorre, tenha saído quando tiver saído — é como o Billboard Year-End e o
+Spotify Wrapped funcionam. Filtrar por lançamento tiraria o pódio inteiro do
+Spotify e faria a Música do Ano ser a quarta colocada.
+
+A estreia tem categorias próprias, que já existem acima (Maior Estreia, Estreia
+Mais Dominante, Estreou Direto em Nº 1), e ganha mais uma subcategoria:
+**Revelação do Ano**, disputada só pelas 135 músicas de estreia pura.
+
 ## As 12 famílias
 
 | Família | Chart | Nome comercial |
