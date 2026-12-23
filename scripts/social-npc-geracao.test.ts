@@ -129,6 +129,26 @@ test("sortear fa_hater respeita 70/10/20 com tolerância de ±1 em 50", () => {
   expect(polemico.filter((id) => id.startsWith("hater")).length).toBe(20);
 });
 
+test("sortear fa_hater: faltando fã ou hater, o público indiferente cobre as vagas (caso Loreena, 22/12)", () => {
+  // Como a Loreena: 13 fãs, 5 haters e o resto do elenco sem linha no mapa (neutro).
+  const { elenco, relacoes } = elencoCom({ fa: 13, neutro: 200, hater: 5 });
+  const ids = sortearElenco({
+    modo: "fa_hater",
+    polemicoEsperado: true,
+    quantos: 100,
+    elenco,
+    relacoes,
+    recentes: new Set(),
+    rnd: semente(5),
+  });
+  expect(ids.length).toBe(100);
+  const conta = (l: Lado) => ids.filter((id) => relacoes.get(id)!.lado === l).length;
+  expect(conta("fa")).toBe(26); // todos os fãs, 2 linhas cada
+  expect(conta("hater")).toBe(10);
+  expect(conta("neutro")).toBe(64);
+  expect(Math.max(...vezes(ids).values())).toBe(2);
+});
+
 test("sortear pondera por atividade, evita recentes quando há alternativa e ignora inativos", () => {
   const { elenco, relacoes } = elencoCom({ fa: 20, neutro: 0, hater: 0 });
   elenco[0]!.ativo = false;

@@ -164,14 +164,12 @@ export function sortearElenco(a: {
 
   const hater = Math.round(quantos * (a.polemicoEsperado ? 0.4 : 0.2));
   const neutro = Math.round(quantos * 0.1);
-  return embaralhar(
-    [
-      ...escolher(doLado(["fa"]), Math.max(0, quantos - hater - neutro)),
-      ...escolher(doLado(["neutro"]), neutro),
-      ...escolher(doLado(["hater"]), hater),
-    ],
-    a.rnd,
-  );
+  const fas = escolher(doLado(["fa"]), Math.max(0, quantos - hater - neutro));
+  const haters = escolher(doLado(["hater"]), hater);
+  // Faltando fã ou hater (artista com torcida pequena no mapa), o público indiferente cobre as vagas:
+  // post de artista grande não pode sair com 12 comentários (caso Loreena, 22/12).
+  const neutros = escolher(doLado(["neutro"]), Math.max(neutro, quantos - fas.length - haters.length));
+  return embaralhar([...fas, ...neutros, ...haters], a.rnd);
 }
 
 export const INSTRUCOES_FIXAS = `Você escreve comentários de rede social para um jogo de artistas fictícios. Cada NPC abaixo é uma pessoa diferente; escreva como ela escreveria, sempre em português do Brasil (gíria ou inglês solto só quando o estilo pedir).
