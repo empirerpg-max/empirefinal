@@ -1,0 +1,39 @@
+{
+  "_sobre": "Parâmetros usados nas animações de referência do Fama (renderizadas em 720x1280, 60 fps). Distâncias em px de tela nessa escala; o símbolo tem ~257 px de altura nela. Para outra escala, multiplicar distâncias por (altura_do_simbolo / 257).",
+  "cor": { "simbolo": "#957AF8", "fundo_app_escuro": "oklch(0.12 0 0)" },
+  "ponto_de_pega": { "x_pct_do_logo": 58, "y_pct_do_logo": 89, "obs": "centro da base; é dali que o dedo puxa e a gota sai" },
+  "esticar": {
+    "ancora": "topo da coroa fica parado; o deslocamento cresce para baixo com peso w = (y / y_pega) ^ 2.6",
+    "falloff_horizontal": "g(x) = 0.3 + 0.7 * exp(-((x - x_pega) / L)^2), L = 75 px * (1 + 0.6 * esticamento)",
+    "afinamento": "a largura no meio do corpo diminui com o esticamento (conserva volume); nunca abaixo de 25% da largura original antes da quebra",
+    "puxada_maxima_sem_quebrar_px": 430,
+    "tremor_de_tensao": { "amplitude_px": 3, "frequencia_hz": 11 }
+  },
+  "quebrar": {
+    "limite_px": 600,
+    "zona_de_tensao_px": [430, 600],
+    "pescoco": "afina até 4% da largura na zona em que w ≈ 0.5; o corpo 'derrete' (desfoque + limiar crescente, recortes da lua e do E se fecham), a coroa continua nítida",
+    "gota": { "raio_px": 56, "assenta_em_s": 0.4, "comeca_alongada": "2.4x a altura, 1.25x a largura" },
+    "rabichos": "fio de cima recolhe para o símbolo e fio da gota recolhe para ela em 0.35 s"
+  },
+  "molas": {
+    "volta_sem_quebrar": { "amortecimento": 4.2, "frequencia_rad_s": 11, "rebote_para_cima": "35% da amplitude" },
+    "volta_depois_de_quebrar": { "amplitude_px": 260, "amortecimento": 5.0, "frequencia_rad_s": 13, "rebote_para_cima": "35%" },
+    "impacto_da_gota_voltando": { "amplitude_px": -70, "amortecimento": 4.2, "frequencia_rad_s": 17 },
+    "formula": "desloc(t) = A * exp(-amortecimento * t) * cos(frequencia * t)"
+  },
+  "gota_voltando": { "duracao_s": 0.55, "curva": "ease-in cúbica", "alongamento_por_velocidade": "altura x(1 + 0.4v), largura /(1 + 0.22v)", "base_estica_para_pegar": "começa aos 35% do trajeto" },
+  "efeito_gosma": {
+    "tecnica": "metaballs: desenhar formas cheias, desfocar (gaussiano) e cortar no limiar 0.5",
+    "desfoque_px": 8,
+    "na_web": "SVG <filter>: feGaussianBlur stdDeviation≈8 + feColorMatrix no alfa (ex.: 0 0 0 20 -9) aplicado SÓ à camada da gota/fios, nunca à coroa"
+  },
+  "app_atual": {
+    "arquivo": "src/lib/casca/puxar.ts",
+    "LIMIAR_PUXAR": 70,
+    "MAXIMO_PUXAR": 110,
+    "RESISTENCIA": 0.5,
+    "obs": "hoje o indicador para em 110 px; para o Fama esticar e partir, o MAXIMO precisa subir ou o desenho precisa mapear 0–110 px para 0–100% do esticamento"
+  },
+  "reduzir_movimento": "com prefers-reduced-motion: sem esticar/mola; trocar de expressão só com opacidade em 0,15 s (regra já usada em src/lib/movimento.ts)"
+}

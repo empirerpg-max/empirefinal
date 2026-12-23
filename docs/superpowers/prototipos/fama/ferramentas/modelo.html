@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fama no app — protótipo</title>
+<script>/*__MOTION__*/</script>
+<style>
+:root{
+  --background:oklch(0.12 0 0); --foreground:oklch(0.98 0 0);
+  --superficie-1:rgba(255,255,255,.05); --superficie-2:rgba(255,255,255,.10);
+  --texto-secundario:oklch(0.704 0.04 256.788); --linha:rgba(255,255,255,.10);
+  --folha:#0f172a; --destaque:#957af8; --texto-destaque:#957af8;
+  --primary:oklch(0.78 0.22 145); --texto-perigo:#f87171;
+  --pagina:#09080d; --cartao:rgba(255,255,255,.04); --cartao-linha:rgba(255,255,255,.08);
+}
+.tema-claro{
+  --background:#f6f5fc; --foreground:#16131f;
+  --superficie-1:#f1eff9; --superficie-2:#e7e3f3;
+  --texto-secundario:#565068; --linha:rgba(36,22,78,.13);
+  --folha:#ffffff; --destaque:#6c4ce8; --texto-destaque:#5b3cc4;
+  --texto-perigo:#b91c1c;
+  --pagina:#edeaf7; --cartao:#ffffff; --cartao-linha:rgba(36,22,78,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--pagina);color:var(--foreground);
+  font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding:28px 20px 72px;transition:background .25s,color .25s;
+}
+.topo{max-width:1180px;margin:0 auto 26px}
+h1{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-bottom:6px}
+.sub{color:var(--texto-secundario);font-size:14px;max-width:62ch}
+.controles{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{
+  background:var(--cartao);border:1px solid var(--cartao-linha);color:var(--foreground);
+  border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;
+}
+.btn[aria-pressed="true"]{background:var(--destaque);border-color:var(--destaque);color:#fff}
+.grade{
+  max-width:1180px;margin:0 auto;display:grid;gap:22px;
+  grid-template-columns:repeat(auto-fill,minmax(286px,1fr));
+}
+.cena{
+  background:var(--cartao);border:1px solid var(--cartao-linha);border-radius:20px;
+  padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px;
+}
+.cena h2{font-size:14px;font-weight:700;letter-spacing:-.01em}
+.cena .nota{font-size:12.5px;color:var(--texto-secundario);line-height:1.45}
+.cena .nota b{color:var(--foreground);font-weight:600}
+.selo{
+  display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.06em;color:var(--destaque);background:color-mix(in oklab,var(--destaque) 15%,transparent);
+  border-radius:999px;padding:3px 8px;
+}
+
+/* ---- moldura de celular ---- */
+.fone{
+  width:100%;aspect-ratio:9/15;background:var(--background);color:var(--foreground);
+  border:1px solid var(--linha);border-radius:22px;overflow:hidden;position:relative;
+  display:flex;flex-direction:column;font-size:12px;user-select:none;
+  transition:background .25s,color .25s;
+}
+.barra{
+  height:40px;flex:0 0 40px;display:flex;align-items:center;gap:7px;padding:0 11px;
+  border-bottom:1px solid var(--linha);position:relative;z-index:3;background:var(--background);
+}
+.marca{font-size:11.5px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:-.03em}
+.marca i{color:var(--destaque);font-style:inherit}
+.barra .vaga{flex:1}
+.pastilha{width:22px;height:22px;border-radius:999px;background:var(--superficie-2)}
+.corpo-tela{flex:1;position:relative;overflow:hidden;padding:11px}
+.linha-falsa{height:9px;border-radius:5px;background:var(--superficie-1)}
+.cartao-falso{border:1px solid var(--linha);border-radius:12px;padding:9px;display:grid;gap:7px}
+.capa{width:34px;height:34px;border-radius:8px;background:var(--superficie-2);flex:0 0 34px}
+.faixa{display:flex;gap:9px;align-items:center;padding:7px 0}
+.faixa .txt{flex:1;display:grid;gap:5px}
+.centro{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:9px;text-align:center;padding:18px;
+}
+.centro p{font-size:12px;color:var(--texto-secundario);max-width:22ch;line-height:1.45}
+.centro .acao{
+  margin-top:3px;font-size:11.5px;font-weight:700;color:var(--destaque);
+  background:color-mix(in oklab,var(--destaque) 14%,transparent);
+  border:0;border-radius:999px;padding:7px 15px;cursor:pointer;font-family:inherit;
+}
+.abas{
+  height:42px;flex:0 0 42px;border-top:1px solid var(--linha);display:flex;
+  align-items:center;justify-content:space-around;padding:0 8px;background:var(--background);
+}
+.aba{width:17px;height:17px;border-radius:5px;background:var(--superficie-2)}
+.aba.on{background:var(--destaque)}
+
+/* ---- Fama ---- */
+.fama{overflow:visible;display:block;color:var(--destaque)}
+.fama .coroa{transform-box:view-box;transform-origin:707.9px 322.5px}
+.fama .corpo{transform-box:view-box;transform-origin:643.5px 1880px}
+
+/* ---- torrada ---- */
+.torrada{
+  position:absolute;left:11px;right:11px;top:9px;z-index:5;
+  display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:13px;
+  background:var(--folha);border:1px solid var(--linha);
+  box-shadow:0 8px 26px rgba(0,0,0,.34);font-size:11.5px;font-weight:600;
+}
+.tema-claro .torrada{box-shadow:0 8px 26px rgba(36,22,78,.14)}
+
+/* ---- puxar ---- */
+.puxador{
+  position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;
+  align-items:center;z-index:4;pointer-events:none;
+}
+.dica{position:absolute;left:0;right:0;top:0;text-align:center;font-size:10.5px;color:var(--texto-secundario);font-weight:600;z-index:4;pointer-events:none;opacity:0}
+.pista{
+  position:absolute;inset:0;z-index:4;cursor:grab;touch-action:none;
+}
+.pista:active{cursor:grabbing}
+
+/* ---- comemoração ---- */
+.festa{
+  position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  background:color-mix(in oklab,var(--background) 86%,transparent);
+  backdrop-filter:blur(6px);opacity:0;pointer-events:none;
+}
+.festa .n1{font-size:38px;font-weight:900;letter-spacing:-.04em;color:var(--destaque);line-height:1}
+.festa .q{font-size:12px;font-weight:700}
+.confete{position:absolute;width:6px;height:9px;border-radius:1px;opacity:0}
+
+/* ---- login ---- */
+.campo{
+  border:1px solid var(--linha);border-radius:11px;padding:9px 11px;font-size:11.5px;
+  color:var(--texto-secundario);background:var(--superficie-1);
+}
+.campo.erro{border-color:var(--texto-perigo);color:var(--texto-perigo)}
+.botao-cheio{
+  background:var(--destaque);color:#fff;border:0;border-radius:11px;padding:10px;
+  font-size:12px;font-weight:700;width:100%;cursor:pointer;font-family:inherit;
+}
+.larga{grid-column:1/-1}
+.prancha{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;
+  background:var(--background);border:1px solid var(--linha);border-radius:18px;padding:16px 10px;transition:background .25s}
+.pose{display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 2px;border-radius:12px;cursor:pointer;border:0;background:transparent;font-family:inherit}
+.pose:hover{background:var(--superficie-1)}
+.pose .nome{font-size:11.5px;font-weight:700;color:var(--foreground)}
+.pose .dur{font-size:10px;color:var(--texto-secundario)}
+.pose .palco{height:74px;display:flex;align-items:flex-end;justify-content:center}
+.rodape{max-width:1180px;margin:34px auto 0;color:var(--texto-secundario);font-size:12.5px;line-height:1.6}
+.rodape b{color:var(--foreground)}
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <h1>Fama no app — protótipo</h1>
+  <p class="sub">O logo vetorizado do Empire, cortado em coroa, corpo, lua e boca, animado com o <b>Motion</b> que o app já usa. Cada quadro abaixo é um momento real do app. O Fama só aparece onde ele é o responsável pelo que está acontecendo ali.</p>
+  <div class="controles">
+    <button class="btn" id="b-tema" aria-pressed="false">Modo claro</button>
+    <button class="btn" id="b-reduzir" aria-pressed="false">Reduzir movimento</button>
+    <button class="btn" id="b-repetir">Repetir tudo</button>
+  </div>
+</div>
+
+<div class="grade" id="grade"></div>
+
+<div class="rodape" id="rodape"></div>
+
+<script>
+const PECAS = /*__PECAS__*/;
+const { animate } = Motion;
+const W = PECAS.viewBox[2], H = PECAS.viewBox[3];
+let reduzir = false;
+let seq = 0;
+
+/* ------------------------------------------------------------------ boca
+   A fenda é um path com 3 números (rig_acoes.json):
+   curva       — quanto o canto esquerdo sobe (+) ou desce (−), em % da altura
+   mandibula   — graus que a borda de baixo abre a partir do canto
+   inicioX     — onde a fenda começa, em % da largura (maior = boca mais curta) */
+function caminhoBoca(curva = 0, mandibula = 0, inicioX = 64.3) {
+  const b = PECAS.boca;
+  const x0 = (inicioX / 100) * W, x1 = b.x1;
+  const tg = Math.tan((mandibula * Math.PI) / 180);
+  const off = (t) => -(curva / 100) * H * (1 - t) * (1 - t);
+  const N = 18, cima = [], baixo = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, x = x0 + t * (x1 - x0), o = off(t);
+    cima.push(`${x.toFixed(1)} ${(b.topo + o).toFixed(1)}`);
+    baixo.push(`${x.toFixed(1)} ${(b.base + o + tg * (x - x0)).toFixed(1)}`);
+  }
+  return `M${cima.join("L")}L${baixo.reverse().join("L")}Z`;
+}
+
+/* ------------------------------------------------------------------ rig */
+function criarFama(hospedeiro, alturaPx) {
+  const id = ++seq;
+  hospedeiro.innerHTML = `
+<svg class="fama" viewBox="0 0 ${W} ${H}" style="height:${alturaPx}px;width:${(alturaPx * W / H).toFixed(2)}px" aria-hidden="true" focusable="false">
+ <defs>
+  <mask id="mk${id}" maskUnits="userSpaceOnUse" x="${-W}" y="${-H}" width="${3 * W}" height="${3 * H}">
+   <rect x="${-W}" y="${-H}" width="${3 * W}" height="${3 * H}" fill="#fff"/>
+   <path class="lua" d="${PECAS.lua}" fill="#000" stroke="#000" stroke-width="0" stroke-linejoin="round" stroke-linecap="round"/>
+   <path class="boca" d="${caminhoBoca()}" fill="#000"/>
+  </mask>
+  <clipPath id="cc${id}"><rect x="${-W}" y="${-H}" width="${3 * W}" height="${H + PECAS.corte_coroa}"/></clipPath>
+  <clipPath id="cb${id}"><rect x="${-W}" y="${PECAS.corte_coroa}" width="${3 * W}" height="${3 * H}"/></clipPath>
+ </defs>
+ <g class="corpo" clip-path="url(#cb${id})">
+  <path class="silhueta" d="${PECAS.silhueta}" fill="currentColor" fill-rule="evenodd" mask="url(#mk${id})"/>
+ </g>
+ <g class="coroa" clip-path="url(#cc${id})">
+  <path d="${PECAS.silhueta}" fill="currentColor" fill-rule="evenodd"/>
+ </g>
+</svg>`;
+  const svg = hospedeiro.querySelector("svg");
+  const peca = {
+    svg,
+    coroa: svg.querySelector(".coroa"),
+    corpo: svg.querySelector(".corpo"),
+    lua: svg.querySelector(".lua"),
+    boca: svg.querySelector(".boca"),
+  };
+  peca.silhueta = svg.querySelector(".silhueta");
+  return new Fama(peca);
+}
+
+const pct = (v) => (v / 100) * H;          /* % da altura -> unidades do viewBox */
+const SUAVE = { duration: 0.42, ease: [0.22, 1, 0.36, 1] };
+
+class Fama {
+  constructor(p) {
+    this.p = p;
+    this.rodando = null;
+    this.emLaco = null;
+  }
+
+  /* lua: 0 = aberta (logo), 1 = fechada de todo | alarga: 0..1 */
+  luaPara(fecha = 0, alarga = 0) {
+    const l = this.p.lua;
+    if (alarga > 0) {
+      l.setAttribute("stroke", "#000");
+      return { strokeWidth: alarga * PECAS.lua_traco_arregala };
+    }
+    l.setAttribute("stroke", "#fff");
+    return { strokeWidth: fecha * PECAS.lua_traco_fecha };
+  }
+
+  repouso(t = SUAVE) {
+    this.parar();
+    animate(this.p.coroa, { rotate: 0, y: 0, x: 0, scale: 1 }, t);
+    animate(this.p.corpo, { rotate: 0, y: 0, scaleX: 1, scaleY: 1 }, t);
+    this.p.lua.setAttribute("stroke", "#fff");
+    animate(this.p.lua, { strokeWidth: 0 }, t);
+    animate(this.p.boca, { d: caminhoBoca() }, t);
+  }
+
+  parar() {
+    if (this.emLaco) { this.emLaco.forEach((a) => a.stop && a.stop()); this.emLaco = null; }
+  }
+
+  /* Com "reduzir movimento": nada de pulo, giro ou respiração — só o quadro de
+     pico, trocado com opacidade em 0,15 s (regra de src/lib/movimento.ts). */
+  _pico(alvos) {
+    const t = { duration: 0.15, ease: "linear" };
+    if (alvos.coroa) animate(this.p.coroa, alvos.coroa, t);
+    if (alvos.corpo) animate(this.p.corpo, alvos.corpo, t);
+    if (alvos.lua) animate(this.p.lua, alvos.lua, t);
+    if (alvos.boca) animate(this.p.boca, alvos.boca, t);
+  }
+
+  piscar() {
+    if (reduzir) return;
+    this.p.lua.setAttribute("stroke", "#fff");
+    const f = PECAS.lua_traco_fecha;
+    return animate(this.p.lua,
+      { strokeWidth: [0, f, 0, f, 0] },
+      { duration: 0.62, times: [0, 0.18, 0.38, 0.56, 0.78], ease: "easeInOut" });
+  }
+
+  /* o rig manda o corpo virar de um lado pro outro; `vertical` é a variação
+     "olhando pra cima e pra baixo" que o dono pediu pro logo do topo */
+  olhar({ vertical = false, laco = false } = {}) {
+    if (reduzir) return this._pico({ lua: this.luaPara(0.5) });
+    this.p.lua.setAttribute("stroke", "#fff");
+    const f = PECAS.lua_traco_fecha * 0.5;
+    const op = { duration: 1.8, ease: "easeInOut", repeat: laco ? Infinity : 0, repeatDelay: laco ? 0.5 : 0 };
+    const a = [animate(this.p.lua, { strokeWidth: [0, f, f, 0] }, { ...op, duration: 1.8 })];
+    if (vertical) {
+      a.push(animate(this.p.corpo, { y: [0, pct(-1.1), pct(1.3), 0], rotate: [0, -0.6, 0.8, 0] }, op));
+      a.push(animate(this.p.coroa, { y: [0, pct(-1.8), pct(1.1), 0], rotate: [0, 1.4, -1.2, 0] }, op));
+    } else {
+      a.push(animate(this.p.corpo, { rotate: [0, -3.5, 3.5, 0] }, op));
+      a.push(animate(this.p.coroa, { rotate: [0, 3, -3, 0] }, op));
+    }
+    if (laco) this.emLaco = a;
+    return a[0];
+  }
+
+  sorrir() {
+    const boca = caminhoBoca(3.2, 0, 64.3);
+    if (reduzir) return this._pico({ boca: { d: boca }, lua: this.luaPara(0.48), corpo: { scaleY: 1.02 } });
+    this.p.lua.setAttribute("stroke", "#fff");
+    const t = { duration: 1.6, ease: [0.22, 1, 0.36, 1] };
+    animate(this.p.boca, { d: [caminhoBoca(), boca, boca, caminhoBoca()] }, { ...t, times: [0, 0.22, 0.7, 1] });
+    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha * 0.48, PECAS.lua_traco_fecha * 0.48, 0] }, { ...t, times: [0, 0.22, 0.7, 1] });
+    animate(this.p.corpo, { scaleY: [1, 1.02, 1.02, 1] }, { ...t, times: [0, 0.22, 0.7, 1] });
+    return animate(this.p.coroa, { rotate: [0, -4, -4, 0] }, { ...t, times: [0, 0.22, 0.7, 1] });
+  }
+
+  rir() {
+    const abre = (g) => caminhoBoca(2.5, g, 64.3);
+    if (reduzir) return this._pico({ boca: { d: abre(16) }, lua: this.luaPara(1), coroa: { y: pct(-2.5) } });
+    this.p.lua.setAttribute("stroke", "#fff");
+    const t = { duration: 2.0, ease: "easeInOut" };
+    const tempos = [0, 0.12, 0.3, 0.45, 0.6, 0.75, 0.88, 1];
+    animate(this.p.boca, { d: [caminhoBoca(), abre(7), abre(16), abre(9), abre(16), abre(9), abre(14), caminhoBoca()] }, { ...t, times: tempos });
+    animate(this.p.corpo, { y: [0, pct(-2.2), 0, pct(-2.2), 0, pct(-2.2), 0, 0], scaleY: [1, 1.03, .98, 1.03, .98, 1.03, 1, 1] }, { ...t, times: tempos });
+    animate(this.p.coroa, { y: [0, pct(-2.5), pct(0.3), pct(-2.5), pct(0.3), pct(-2.5), 0, 0], rotate: [0, 5, -5, 5, -5, 5, -2, 0] }, { ...t, times: tempos });
+    return animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha, PECAS.lua_traco_fecha * .5, 0] }, { ...t, times: tempos });
+  }
+
+  /* entrada seca de 0,14 s: o susto tem que chegar antes da leitura */
+  susto() {
+    const curta = caminhoBoca(0, 9, 86.3);
+    if (reduzir) return this._pico({ boca: { d: curta }, lua: this.luaPara(0, 1), coroa: { y: pct(-5) } });
+    this.p.lua.setAttribute("stroke", "#000");
+    const t = { duration: 1.7, ease: "easeOut" };
+    const tempos = [0, 0.082, 0.3, 0.72, 1];
+    animate(this.p.boca, { d: [caminhoBoca(), curta, curta, curta, caminhoBoca()] }, { ...t, times: tempos });
+    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_arregala, PECAS.lua_traco_arregala, PECAS.lua_traco_arregala * .8, 0] }, { ...t, times: tempos });
+    animate(this.p.coroa, { y: [0, pct(-5), pct(-1.2), pct(-0.4), 0], rotate: [0, -1.5, 1.2, -0.6, 0] }, { ...t, times: tempos });
+    return animate(this.p.corpo,
+      { y: [0, pct(-1.5), 0, 0, 0], scaleY: [1, 1.03, 1.01, 1, 1], rotate: [0, 0.6, -0.6, 0.3, 0] },
+      { ...t, times: tempos });
+  }
+
+  triste({ ficar = false } = {}) {
+    const boca = caminhoBoca(-2.6, 0, 64.3);
+    const alvoCoroa = { rotate: 8, y: pct(0.6) };
+    const alvoCorpo = { scaleY: 0.96, scaleX: 1.02, rotate: 1.5 };
+    if (reduzir) return this._pico({ boca: { d: boca }, lua: this.luaPara(0.43), coroa: alvoCoroa, corpo: alvoCorpo });
+    this.p.lua.setAttribute("stroke", "#fff");
+    const t = { duration: ficar ? 0.8 : 1.8, ease: [0.22, 1, 0.36, 1] };
+    if (ficar) {
+      animate(this.p.boca, { d: boca }, t);
+      animate(this.p.lua, { strokeWidth: PECAS.lua_traco_fecha * 0.43 }, t);
+      animate(this.p.coroa, alvoCoroa, t);
+      return animate(this.p.corpo, alvoCorpo, t);
+    }
+    const tempos = [0, 0.3, 0.72, 1];
+    animate(this.p.boca, { d: [caminhoBoca(), boca, boca, caminhoBoca()] }, { ...t, times: tempos });
+    animate(this.p.lua, { strokeWidth: [0, PECAS.lua_traco_fecha * .43, PECAS.lua_traco_fecha * .43, 0] }, { ...t, times: tempos });
+    animate(this.p.coroa, { rotate: [0, 8, 8, 0], y: [0, pct(.6), pct(.6), 0] }, { ...t, times: tempos });
+    return animate(this.p.corpo, { scaleY: [1, .96, .96, 1], scaleX: [1, 1.02, 1.02, 1], rotate: [0, 1.5, 1.5, 0] }, { ...t, times: tempos });
+  }
+
+  dormir() {
+    this.parar();
+    if (reduzir) return this._pico({ boca: { d: caminhoBoca(-0.6) }, lua: this.luaPara(1), coroa: { rotate: 13, y: pct(1.2) }, corpo: { rotate: 2.5 } });
+    this.p.lua.setAttribute("stroke", "#fff");
+    animate(this.p.boca, { d: caminhoBoca(-0.6) }, SUAVE);
+    animate(this.p.lua, { strokeWidth: PECAS.lua_traco_fecha }, SUAVE);
+    animate(this.p.coroa, { rotate: 13, y: pct(1.2) }, SUAVE);
+    const a = [animate(this.p.corpo,
+      { rotate: 2.5, scaleY: [1, 1.025, 1, 0.975, 1] },
+      { duration: 2.4, repeat: Infinity, ease: "easeInOut" })];
+    this.emLaco = a;
+    return a[0];
+  }
+}
+
+/* ------------------------------------------------- corpo líquido (puxar)
+   Deforma a própria silhueta: o topo da coroa fica parado e o deslocamento
+   cresce para baixo com peso w = (y / y_pega)^2.6, com queda lateral em volta
+   do ponto de pega (liquido/parametros_movimento.json). */
+const PEGA = { x: 0.58 * W, y: 0.89 * H };
+const ESCALA_REF = H / 257;        /* a referência foi feita com o símbolo a 257 px */
+
+function amostrarCaminho(d) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const p = document.createElementNS(ns, "path");
+  p.setAttribute("d", d); svg.appendChild(p);
+  svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+  document.body.appendChild(svg);
+  const total = p.getTotalLength();
+  const n = 460, pts = [];
+  for (let i = 0; i < n; i++) { const q = p.getPointAtLength((i / n) * total); pts.push([q.x, q.y]); }
+  svg.remove();
+  return pts;
+}
+
+function esticar(pts, puxada) {
+  /* puxada em unidades do viewBox */
+  const Lw = 75 * ESCALA_REF * (1 + 0.6 * Math.min(1, puxada / (430 * ESCALA_REF)));
+  const afina = 1 - 0.42 * Math.min(1, puxada / (430 * ESCALA_REF));
+  let d = "";
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const w = Math.pow(Math.max(0, Math.min(1.25, y0 / PEGA.y)), 2.6);
+    const g = 0.3 + 0.7 * Math.exp(-Math.pow((x0 - PEGA.x) / Lw, 2));
+    const puxa = w * g;
+    const x = PEGA.x + (x0 - PEGA.x) * (1 - (1 - afina) * puxa);
+    const y = y0 + puxada * puxa;
+    d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  return d + "Z";
+}
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* molas exatamente como em parametros_movimento.json:
+   desloc(t) = A * exp(-amortecimento * t) * cos(frequencia * t) */
+function mola(de, para, { amortecimento, frequencia }, aoAtualizar) {
+  return new Promise((pronto) => {
+    const A = de - para, t0 = performance.now();
+    const passo = (t) => {
+      const s = (t - t0) / 1000;
+      const v = para + A * Math.exp(-amortecimento * s) * Math.cos(frequencia * s);
+      aoAtualizar(v);
+      if (s > 0.25 && Math.abs(v - para) < Math.max(1, Math.abs(A) * 0.004)) { aoAtualizar(para); pronto(); }
+      else requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+}
+
+function trecho(de, para, dur, curva, aoAtualizar) {
+  return new Promise((pronto) => {
+    const t0 = performance.now();
+    const passo = (t) => {
+      const s = Math.min(1, (t - t0) / (dur * 1000));
+      aoAtualizar(de + (para - de) * curva(s));
+      if (s >= 1) pronto(); else requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+}
+const entraCubica = (s) => s * s * s;
+const saiCubica = (s) => 1 - Math.pow(1 - s, 3);
+
+const MAX_ESTICAR = 430 * ESCALA_REF;   /* referência: estica 430 px antes de partir */
+
+function prepararLiquido(fama) {
+  const partes = [
+    { el: fama.p.silhueta, subs: PECAS.silhueta.split(/(?=M)/).filter(Boolean).map(amostrarCaminho) },
+    { el: fama.p.lua, subs: [amostrarCaminho(PECAS.lua)] },
+    { el: fama.p.boca, subs: [amostrarCaminho(caminhoBoca())] },
+  ];
+  const ns = "http://www.w3.org/2000/svg";
+  const gota = document.createElementNS(ns, "ellipse");
+  gota.setAttribute("fill", "currentColor");
+  gota.setAttribute("cx", PEGA.x);
+  gota.style.opacity = "0";
+  fama.p.svg.appendChild(gota);
+  const R = 56 * ESCALA_REF;
+  const porGota = (cy, ex = 1) => {
+    gota.setAttribute("cy", cy); gota.setAttribute("ry", R * ex); gota.setAttribute("rx", R / Math.sqrt(ex));
+  };
+  porGota(PEGA.y);
+
+  let atual = 0;
+  const desenhar = (p) => {
+    atual = p;
+    partes.forEach((q) => q.el.setAttribute("d", q.subs.map((s) => esticar(s, p)).join("")));
+  };
+
+  return {
+    aplicar(frac) { if (!reduzir) desenhar(Math.min(1, Math.max(0, frac)) * MAX_ESTICAR); },
+    recolher() {
+      if (reduzir) { desenhar(0); return Promise.resolve(); }
+      return mola(atual, 0, { amortecimento: 4.2, frequencia: 11 }, desenhar);
+    },
+    async partir() {
+      if (reduzir) { desenhar(0); return; }
+      await trecho(atual, MAX_ESTICAR * 1.18, 0.16, entraCubica, desenhar);
+      gota.style.opacity = "1";
+      porGota(PEGA.y + MAX_ESTICAR * 1.18, 2.4);
+      trecho(0, 1, 0.4, saiCubica, (s) => porGota(PEGA.y + MAX_ESTICAR * (1.18 + 0.1 * s), 2.4 - 1.4 * s));
+      await mola(MAX_ESTICAR * 1.18, 0, { amortecimento: 5.0, frequencia: 13 }, desenhar);
+    },
+    async voltarGota() {
+      if (reduzir || gota.style.opacity === "0") return;
+      const de = PEGA.y + MAX_ESTICAR * 1.28;
+      await trecho(0, 1, 0.55, entraCubica, (s) => porGota(de + (PEGA.y - de) * s, 1 + 0.5 * s));
+      gota.style.opacity = "0";
+      await mola(-70 * ESCALA_REF, 0, { amortecimento: 4.2, frequencia: 17 }, desenhar);
+    },
+  };
+}
+
+/* -------------------------------------------------------------- cenário */
+function moldura({ barra = true, abas = true } = {}) {
+  const el = document.createElement("div");
+  el.className = "fone";
+  el.innerHTML = `
+    ${barra ? `<div class="barra">
+      <span class="fama-topo"></span>
+      <span class="marca">Empire <i>Hub</i></span>
+      <span class="vaga"></span>
+      <span class="pastilha"></span><span class="pastilha"></span>
+    </div>` : ""}
+    <div class="corpo-tela"></div>
+    ${abas ? `<div class="abas"><span class="aba on"></span><span class="aba"></span><span class="aba"></span><span class="aba"></span></div>` : ""}`;
+  return el;
+}
+
+function listaFalsa(n = 4) {
+  return Array.from({ length: n }, () => `
+    <div class="faixa"><span class="capa"></span><span class="txt">
+      <span class="linha-falsa" style="width:${62 + Math.random() * 28}%"></span>
+      <span class="linha-falsa" style="width:${32 + Math.random() * 22}%;opacity:.6"></span>
+    </span></div>`).join("");
+}
+
+const cenas = [];
+function cena({ titulo, selo, nota, montar }) {
+  const card = document.createElement("div");
+  card.className = "cena";
+  card.innerHTML = `<div><span class="selo">${selo}</span></div><h2>${titulo}</h2>`;
+  const fone = moldura(montar.moldura || {});
+  card.appendChild(fone);
+  const p = document.createElement("p");
+  p.className = "nota"; p.innerHTML = nota;
+  card.appendChild(p);
+  document.getElementById("grade").appendChild(card);
+  const ctx = montar.iniciar(fone, fone.querySelector(".corpo-tela"));
+  cenas.push(ctx || {});
+}
+
+/*__CENAS__*/
+
+/* -------------------------------------------------------------- comandos */
+const bTema = document.getElementById("b-tema");
+bTema.onclick = () => {
+  const claro = document.body.classList.toggle("tema-claro");
+  bTema.setAttribute("aria-pressed", String(claro));
+  bTema.textContent = claro ? "Modo escuro" : "Modo claro";
+};
+const bRed = document.getElementById("b-reduzir");
+bRed.onclick = () => {
+  reduzir = !reduzir;
+  bRed.setAttribute("aria-pressed", String(reduzir));
+  cenas.forEach((c) => c.reiniciar && c.reiniciar());
+};
+document.getElementById("b-repetir").onclick = () => cenas.forEach((c) => c.repetir && c.repetir());
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) bRed.click();
+</script>
+</body>
+</html>

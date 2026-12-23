@@ -1,0 +1,108 @@
+{
+  "_sobre": "Boneco do Fama feito só com as partes do logo (sem pupila e sem boca nova). Coordenadas em % do logo-icon.png (1287x1880). Ângulos em graus (positivo = anti-horário na tela). Escalas relativas a 1. Os valores são o PICO de cada ação; entrada e saída suaves (smoothstep) nos primeiros e últimos ~18% da duração.",
+  "cor": "#957AF8",
+  "pecas": {
+    "coroa": {
+      "arquivo": "pecas/1_coroa.png",
+      "area": "x 6.8–96.2% · y 0–17.2%",
+      "pivo": [
+        55,
+        17.2
+      ],
+      "obs": "sai INTEIRA, inclusive a faixa fina da base que fica sobre o vão (x 21–88.8%, até y 18.2%). Se essa faixa ficar no corpo, aparece uma linha quando a coroa se mexe."
+    },
+    "corpo": {
+      "arquivo": "pecas/3_corpo_sem_fenda.png",
+      "pivo_base": [
+        50,
+        100
+      ],
+      "obs": "Contém o lobo redondo (olho) fixo. A fenda original vem fechada: a boca é recortada por cima a cada quadro."
+    },
+    "boca": {
+      "arquivo": "pecas/4_fenda_boca_mascara.png",
+      "repouso": "retângulo x 64.3–100% · y 82.7–85.3% (espessura 2.6%)",
+      "parametros": {
+        "curva": "quanto o canto esquerdo sobe (+, sorriso) ou desce (−, tristeza), em % da altura; a curva é (1−t)², t de 0 no canto a 1 na borda direita",
+        "mandibula": "graus que a borda de baixo abre a partir do canto (a boca abre para a direita, que é para onde o Fama olha)",
+        "inicio_x": "onde a fenda começa; maior = boca mais curta"
+      }
+    },
+    "braco": {
+      "area": "lobo esquerdo, x 0–31% · y 17–52%",
+      "pivo": [
+        20,
+        28
+      ],
+      "obs": "NÃO usado nesta versão. É a lateral da cabeça; girar a imagem deforma o contorno. Só fazer com o vetor separado em peça própria (Rive/SVG)."
+    },
+    "lua": {
+      "arquivo": "pecas/2_lua_mascara.png",
+      "area": "recorte em lua, x 54–100% · y 37–71%",
+      "pivo": null,
+      "obs": "O OLHO NÃO É UMA PEÇA QUE ESCALA. O lobo fica no corpo e quem se mexe é só o recorte em lua, como uma forma que afina ou alarga. Fechar: a lua afina por igual a partir das bordas (ex.: SVG/Rive interpolando a forma, ou máscara com 'stroke' crescente); as pontas finas somem primeiro e o miolo por último, sem degrau. Arregalar: a lua alarga para dentro do lobo, proporcional à espessura local: no miolo até 4,5% da altura do logo, nas pontas ~0 — a ponta continua fina e afiada. Escalar o lobo inteiro foi o que causava a 'quebrinha' na ponta da lua."
+    }
+  },
+  "acoes": {
+    "piscar": {
+      "duracao_s": 1.3,
+      "obs": "dois pulsos rápidos (≈120 ms cada)",
+      "lua_fecha": 1.0
+    },
+    "olhar": {
+      "duracao_s": 1.8,
+      "corpo_giro": "±3.5",
+      "coroa_giro": "∓3",
+      "obs": "1 ida e volta; a lua estreita pela metade",
+      "lua_fecha": 0.5
+    },
+    "sorrir": {
+      "duracao_s": 1.6,
+      "boca_curva": 3.2,
+      "corpo_sy": 1.02,
+      "coroa_giro": -4,
+      "lua_fecha": 0.48
+    },
+    "rir": {
+      "duracao_s": 2.0,
+      "boca_curva": 2.5,
+      "boca_mandibula": "7 a 16 (3 gargalhadas)",
+      "corpo_pulo": "-2.2% x3",
+      "coroa_pulo": "-2.5% x3",
+      "coroa_giro": "±5",
+      "lua_fecha": 1.0
+    },
+    "susto": {
+      "duracao_s": 1.7,
+      "entrada_s": 0.14,
+      "coroa_pulo": "-5%",
+      "boca_inicio_x": 86.3,
+      "boca_mandibula": 9,
+      "corpo_pulo": "-1.5%",
+      "corpo_sy": 1.03,
+      "tremor_giro": "±0.6 rápido",
+      "lua_alarga": 1.0
+    },
+    "triste": {
+      "duracao_s": 1.8,
+      "coroa_giro": 8,
+      "coroa_desce": "0.6%",
+      "boca_curva": -2.6,
+      "corpo_sy": 0.96,
+      "corpo_sx": 1.02,
+      "corpo_giro": 1.5,
+      "lua_fecha": 0.43
+    },
+    "dormir": {
+      "duracao_s": 2.4,
+      "coroa_giro": 13,
+      "coroa_desce": "1.2%",
+      "corpo_respira": "sy 1 ± 0.025 a 1.5 Hz",
+      "boca_curva": -0.6,
+      "corpo_giro": 2.5,
+      "lua_fecha": 1.0
+    }
+  },
+  "reduzir_movimento": "sem pulo, giro ou respiração: só trocar a pose final com opacidade em 0,15 s",
+  "_lua_parametro": "lua_fecha: 0 = aberta (logo), 1 = fechada por completo. lua_alarga: 0 = normal, 1 = susto máximo."
+}
