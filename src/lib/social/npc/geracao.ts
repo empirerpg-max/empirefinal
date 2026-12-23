@@ -312,6 +312,8 @@ export function lerSaida(
       if (!/^\d+$/.test(alvo) || Number(alvo) < 1 || Number(alvo) >= posicao) continue;
       respA = indiceDaPosicao.get(Number(alvo)) ?? null;
     }
+    // A IA às vezes repete o "-" do campo de resposta ("3|-|-|texto"): campo vazio ou "-" antes do texto sai.
+    while (resto.length > 1 && /^-?$/.test(resto[0]!.trim())) resto = resto.slice(1);
     // Último campo "L:<lembrança>" (a memória do NPC); o marcador evita confundir com um | dentro do texto.
     let lembranca: string | undefined;
     if (resto.length > 1 && /^L\s*:/i.test(resto[resto.length - 1]!.trim())) {

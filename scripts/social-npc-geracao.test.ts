@@ -531,3 +531,12 @@ test("repetição: começo igual e molde com recheio trocado (caso Marco e Puert
   expect(ehRepeticao("meu deus que fofura essa foto", ["meu deus que preguiça de post"])).toBe(false);
   expect(ehRepeticao("que lindo", ["que preguiça"])).toBe(false);
 });
+
+test("saída: \"-\" repetido antes do texto não entra no comentário (caso \"-|Resignemo-nos\", 22/12)", () => {
+  const r = lerSaida(["NOTA 5 POLEMICO n", "1|-|-|Resignemo-nos. Mais um disco.|L:-", "2|1||ok|L:lança disco ao vivo", "3|-|- tá bom"].join("\n"), 3);
+  expect(r.linhas).toEqual([
+    { n: 1, respA: null, texto: "Resignemo-nos. Mais um disco." },
+    { n: 2, respA: 1, texto: "ok", lembranca: "lança disco ao vivo" },
+    { n: 3, respA: null, texto: "- tá bom" },
+  ]);
+});
