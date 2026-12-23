@@ -5,7 +5,7 @@
 // cadastro de artistas. Rodar isso a cada abertura de tela seria caro e, pior,
 // faria o resultado mudar sozinho se alguém corrigisse uma linha de chart em
 // janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
-import type { D1DatabaseLike } from "../chartsD1/repo";
+import type { D1DatabaseLike } from "../catalogoDbService";
 import { consultar } from "../chartsD1/repo";
 import { semAcentoMaiusculo } from "../chartsD1/artistas";
 import {

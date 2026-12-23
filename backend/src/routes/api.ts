@@ -553,6 +553,10 @@ async function despacharApi(
     "/api/musica-foco",
     "/api/musica-foco/paises",
     "/api/charts/admin/debug-realtime-covers",
+    "/api/wrapped",
+    "/api/wrapped/categoria",
+    "/api/wrapped/admin/apurar",
+    "/api/wrapped/admin/liberar",
     "/api/acervo/revistas",
     "/api/acervo/entrevistas",
     "/api/acervo/metacritic",
@@ -2166,6 +2170,25 @@ async function despacharApi(
   } else if (url.pathname === "/api/charts/ingest") {
     // Envio semanal da aba DADOS pelo Google (POST + Bearer CHARTS_INGEST_TOKEN).
     response = await chartsIngestController(request);
+  } else if (url.pathname.startsWith("/api/wrapped")) {
+    // Wrapped Empire: leitura da edição liberada e as duas ações de admin.
+    const { wrappedController, wrappedCategoriaController, wrappedApurarController, wrappedLiberarController } =
+      await import("../controllers/wrappedController");
+    const admin = url.pathname.startsWith("/api/wrapped/admin/");
+    if (admin && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    response =
+      url.pathname === "/api/wrapped/admin/apurar"
+        ? await wrappedApurarController(request)
+        : url.pathname === "/api/wrapped/admin/liberar"
+          ? await wrappedLiberarController(request)
+          : url.pathname === "/api/wrapped/categoria"
+            ? await wrappedCategoriaController(request)
+            : await wrappedController(request);
   } else if (url.pathname === "/api/charts/admin/debug-realtime-covers") {
     response = await debugRealtimeCoversController();
   } else if (url.pathname === "/api/auth/admin/usuarios") {

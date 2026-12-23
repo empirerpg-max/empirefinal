@@ -2743,3 +2743,17 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     cópias do mesmo dado precisa cruzar também um campo que o defeito não toca (aqui, ACT PRINCIPAL e a letra), e
     rodar contra o catálogo real antes de publicar, para medir alarme falso. Ver CLAUDE.md, "Número de linha não é
     identidade".
+
+## Aprendizados de processo
+
+- **`npx tsc --noEmit` mente quando as dependências não estão instaladas**
+  (23/12). Sem `bun install`, o tsc para no primeiro erro
+  (`Cannot find type definition file for 'vite/client'`) e **não checa mais
+  nada** — nem o backend. Passei a sessão lendo "0 erros" de uma checagem que
+  nunca olhou os arquivos. Dar arquivos na linha de comando também não resolve:
+  havendo `tsconfig.json`, o tsc recusa com `TS5112` e **sai com código 0**, o
+  que parece sucesso. Antes de confiar em qualquer checagem de tipos: rodar
+  `bun install`, e provar a checagem com um erro proposital
+  (`const x: number = "texto";`) para ver se ela realmente acusa.
+- **O que vale é `npx vite build`**, que compila o backend junto. Rodar isso
+  antes de dizer que uma rota nova está pronta.
