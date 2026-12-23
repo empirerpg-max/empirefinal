@@ -164,14 +164,12 @@ export function sortearElenco(a: {
 
   const hater = Math.round(quantos * (a.polemicoEsperado ? 0.4 : 0.2));
   const neutro = Math.round(quantos * 0.1);
-  return embaralhar(
-    [
-      ...escolher(doLado(["fa"]), Math.max(0, quantos - hater - neutro)),
-      ...escolher(doLado(["neutro"]), neutro),
-      ...escolher(doLado(["hater"]), hater),
-    ],
-    a.rnd,
-  );
+  const fas = escolher(doLado(["fa"]), Math.max(0, quantos - hater - neutro));
+  const haters = escolher(doLado(["hater"]), hater);
+  // Faltando fã ou hater (artista com torcida pequena no mapa), o público indiferente cobre as vagas:
+  // post de artista grande não pode sair com 12 comentários (caso Loreena, 22/12).
+  const neutros = escolher(doLado(["neutro"]), Math.max(neutro, quantos - fas.length - haters.length));
+  return embaralhar([...fas, ...neutros, ...haters], a.rnd);
 }
 
 export const INSTRUCOES_FIXAS = `Você escreve comentários de rede social para um jogo de artistas fictícios. Cada NPC abaixo é uma pessoa diferente; escreva como ela escreveria, sempre em português do Brasil (gíria ou inglês solto só quando o estilo pedir).
@@ -326,6 +324,8 @@ export function lerSaida(
       const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
       if (l && l !== "-") lembranca = l;
     }
+    // Só sobrou o campo da lembrança ("1|-|-|L:-", sem texto nenhum): a linha não tem comentário.
+    if (resto.length === 1 && /^L\s*:/i.test(resto[0]!.trim())) continue;
     const conteudo = resto.join("|").trim();
     if (!conteudo) continue;
     usos.set(n, (usos.get(n) ?? 0) + 1);

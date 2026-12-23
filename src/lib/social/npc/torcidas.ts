@@ -50,11 +50,23 @@ export function tendenciaDoHumor(humor: string): NpcElenco["tendencia"] {
   return (n >= 1 && n <= 5 ? n : 3) as NpcElenco["tendencia"];
 }
 
-const FRACAO_NEUTROS = 0.15;
-const MIN_FAS = 8;
-const MIN_HATERS = 3;
-const MAX_FAS_POR_NPC = 3;
-const MAX_HATERS_POR_NPC = 2;
+// Ampliação de 23/12 (pedido do dono: "500 personagens, deveriam ser mais fãs e mais haters pra todos"):
+// cada NPC acompanha 3 a 8 artistas (era 1 a 3) e pode ser hater de até 3 (era 2); todo artista tem pelo
+// menos 25 fãs e 8 haters (era 8 e 3). Quem não é fã nem hater de um artista é indiferente a ele.
+const FRACAO_NEUTROS = 0.05;
+const MIN_FAS = 25;
+const MIN_HATERS = 8;
+const MAX_FAS_POR_NPC = 8;
+const MAX_HATERS_POR_NPC = 3;
+/** Quantos artistas cada NPC acompanha: de 3 a 8, a maioria entre 4 e 6. */
+const FAS_POR_NPC: [number, number][] = [
+  [3, 0.15],
+  [4, 0.22],
+  [5, 0.22],
+  [6, 0.18],
+  [7, 0.13],
+  [8, 0.1],
+];
 /** Nenhum artista leva mais que esta fatia do elenco como fã, por maior que seja. */
 const TETO_FAS = 0.35;
 const HATERS_POR_FA = 0.4;
@@ -244,6 +256,11 @@ export function montarMapaTorcidas(a: {
   elenco: NpcElenco[];
   artistas: ArtistaTorcida[];
   semente: number;
+  /**
+   * Mapa que já existe (ampliação): ninguém troca de lado, as regras (rivais, amigos, limites) contam
+   * essas linhas, e só as linhas NOVAS são devolvidas.
+   */
+  existentes?: Relacao[];
 }): Relacao[] {
   const rnd = mulberry32(a.semente);
   const porTexto = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
@@ -252,20 +269,32 @@ export function montarMapaTorcidas(a: {
     .sort(([x], [y]) => porTexto(x, y))
     .map(([chave, x]) => ({ ...x, chave, generos: generosDe([x.genero]) }));
   const todos = [...a.elenco].sort((x, y) => porTexto(x.id, y.id)).map(torcedor);
+  const porId = new Map(todos.map((t) => [t.npc.id, t]));
+  const indiceDe = new Map(artistas.map((x, i) => [x.chave, i]));
+  const jaTinha = new Set<Torcedor>();
+  for (const r of a.existentes ?? []) {
+    const t = porId.get(r.npc_id);
+    if (!t) continue;
+    jaTinha.add(t);
+    (r.lado === "fa" ? t.fas : r.lado === "hater" ? t.haters : new Set<string>()).add(norm(r.artista));
+  }
+  // Neutro de tudo só sai de quem ainda não tem linha nenhuma.
   const neutros = new Set(
-    ordemPonderada(todos, (t) => 1 / (0.2 + t.npc.atividade), rnd).slice(
-      0,
-      Math.round(todos.length * FRACAO_NEUTROS),
-    ),
+    ordemPonderada(
+      todos.filter((t) => !jaTinha.has(t)),
+      (t) => 1 / (0.2 + t.npc.atividade),
+      rnd,
+    ).slice(0, Math.round(todos.length * FRACAO_NEUTROS)),
   );
   const ativos = todos.filter((t) => !neutros.has(t));
   if (!artistas.length || !ativos.length) return [];
 
-  // Quantos artistas cada NPC acompanha: 1 (35%), 2 (40%) ou 3 (25%).
+  // Quantos artistas cada NPC acompanha (ver FAS_POR_NPC); quem já acompanha mais fica como está.
   const meta = new Map(
     ativos.map((t) => {
-      const s = rnd();
-      return [t, s < 0.35 ? 1 : s < 0.75 ? 2 : MAX_FAS_POR_NPC] as const;
+      let s = rnd();
+      const n = FAS_POR_NPC.find(([, p]) => (s -= p) < 0)?.[0] ?? MAX_FAS_POR_NPC;
+      return [t, Math.max(n, t.fas.size)] as const;
     }),
   );
   const cotas = cotasDeFas(
@@ -274,6 +303,11 @@ export function montarMapaTorcidas(a: {
     tetoDeFas(ativos.length),
   );
   const qtdFas = artistas.map(() => 0);
+  const qtdHaters = artistas.map(() => 0);
+  for (const t of todos) {
+    for (const c of t.fas) if (indiceDe.has(c)) qtdFas[indiceDe.get(c)!]!++;
+    for (const c of t.haters) if (indiceDe.has(c)) qtdHaters[indiceDe.get(c)!]!++;
+  }
   const saida: Relacao[] = [];
   const marcarFa = (t: Torcedor, i: number) => {
     t.fas.add(artistas[i]!.chave);
@@ -291,7 +325,7 @@ export function montarMapaTorcidas(a: {
       (t) => t.fas.size < MAX_FAS_POR_NPC && podeSerFa(t, artistas[i]!.chave),
     );
     const peso = (t: Torcedor) => afinidade(t, i) * (t.fas.size ? 1 : 20);
-    for (const t of ordemPonderada(livres, peso, rnd).slice(0, MIN_FAS)) marcarFa(t, i);
+    for (const t of ordemPonderada(livres, peso, rnd).slice(0, Math.max(0, MIN_FAS - qtdFas[i]!))) marcarFa(t, i);
   }
   // 2) todo NPC que não é neutro torce por pelo menos um
   for (const t of ordemPonderada(ativos, () => 1, rnd)) {
@@ -318,11 +352,16 @@ export function montarMapaTorcidas(a: {
     Math.max(0, ...rivaisDe(artistas[i]!.chave).map(([, peso]) => peso));
   const fasDosRivais = (i: number) =>
     ativos.filter((t) => rivaisDe(artistas[i]!.chave).some(([rival]) => t.fas.has(rival))).length;
-  const qtdHaters = artistas.map(() => 0);
   const qtdDoPrincipal = artistas.map(() => 0);
   // Na principal do jogo, o rival dá o tom: o resto é calculado em cima dos fãs dele.
   const principalDe = (i: number) =>
     rivaisDe(artistas[i]!.chave).find(([, peso]) => peso === PRINCIPAL.peso)?.[0];
+  // Ampliação: os haters que já existem e são do fã-clube do rival principal contam para a proporção.
+  for (const i of indices) {
+    const principal = principalDe(i);
+    if (principal)
+      qtdDoPrincipal[i] = todos.filter((t) => t.haters.has(artistas[i]!.chave) && t.fas.has(principal)).length;
+  }
   const critico = (t: Torcedor) => t.npc.tendencia ** 2;
   const livres = (i: number) =>
     ativos.filter((t) => t.haters.size < MAX_HATERS_POR_NPC && podeSerHater(t, artistas[i]!.chave));

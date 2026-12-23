@@ -374,15 +374,18 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
   // A primeira fica parada na IA; a segunda retoma e também para na IA; a velha volta primeiro.
   let soltarNova!: () => void;
   const novaPode = new Promise<void>((r) => (soltarNova = r));
+  let iniciou = false;
   let nova: Promise<unknown> = Promise.resolve();
   await rodar(AGORA, {
     gerarTexto: async () => {
-      nova = rodar(depois, {
+      // Com poucas linhas a velha pede de novo na mesma rodada: a nova só começa na primeira chamada.
+      if (!iniciou) nova = rodar(depois, {
         gerarTexto: async () => {
           await novaPode;
           return { texto: "NOTA 8 POLEMICO n\n1|-|da rodada nova", fonte: "gemini" as const };
         },
       });
+      iniciou = true;
       await new Promise((r) => setTimeout(r, 20));
       return {
         texto: "NOTA 8 POLEMICO n\n1|-|da rodada velha\n2|-|outra velha",
@@ -397,7 +400,8 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
   soltarNova();
   await nova;
   expect(comentarios("p-1").map((x) => x.texto)).toEqual(["da rodada nova"]);
-  expect(fila("p-1")).toMatchObject({ status: "feito" });
+  // a nova veio com pouco (1 de 13): gravou e deixou o complemento na fila
+  expect(fila("p-1")).toMatchObject({ status: "pendente", tentativas: 1 });
 
   // o mesmo quando a velha termina em erro
   await criarPost("p-2");
@@ -583,7 +587,8 @@ test("refação que falha não perde o que passou na primeira", async () => {
     },
   });
   expect(comentarios("p-1").map((x) => x.texto)).toEqual(["bom demais"]);
-  expect(fila("p-1")).toMatchObject({ status: "feito" });
+  // pouco aproveitável: o que passou fica gravado e o item volta como complemento
+  expect(fila("p-1")).toMatchObject({ status: "pendente", tentativas: 1 });
 });
 
 test("resposta sem nenhuma linha aproveitável conta como tentativa", async () => {
@@ -949,4 +954,38 @@ test("memória: o NPC guarda o que aprendeu do post (até 3) e ela volta no prom
   prompts = [];
   expect((await rodar(AGORA + 60_000)).feitos).toBe(1);
   expect(prompts[0]).toContain(JSON.parse(algum.memoria)[0]);
+});
+
+
+test("resposta quebrada com pouco aproveitável grava o que veio e a próxima rodada completa com outros NPCs (caso Louise, 22/12)", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  resposta = () => "NOTA 8 POLEMICO n\n1|-|-|L:-\n2|-|linda dms amiga\n3|-|mt gata";
+  await rodar();
+  expect(prompts).toHaveLength(2); // pediu de novo na mesma rodada
+  const primeira = comentarios("p-1");
+  expect(primeira.map((x) => x.texto).sort()).toEqual(["linda dms amiga", "mt gata"]);
+  expect(fila("p-1")).toMatchObject({ status: "pendente", tentativas: 1 });
+  const curtidas = npcPost("p-1").curtidas_total;
+
+  // próxima rodada: resposta boa, só para quem ainda não comentou, numerando depois dos que já existem
+  resposta = (p) => respostaBoa(p);
+  await rodar(AGORA + 11 * MIN);
+  const todosAgora = comentarios("p-1");
+  expect(todosAgora.length).toBeGreaterThan(primeira.length);
+  const novos = todosAgora.filter((c) => !primeira.some((x) => x.id === c.id));
+  expect(novos.some((c) => primeira.some((x) => x.npc_id === c.npc_id))).toBe(false);
+  expect(new Set(todosAgora.map((c) => c.id)).size).toBe(todosAgora.length);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
+  expect(npcPost("p-1")).toMatchObject({ comentarios_total: todosAgora.length, curtidas_total: curtidas });
+});
+
+test("complemento é limitado: na última tentativa grava o que tiver e termina", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
+  resposta = () => "NOTA 8 POLEMICO n\n1|-|linda dms amiga";
+  await rodar();
+  expect(comentarios("p-1")).toHaveLength(1);
+  expect(fila("p-1")).toMatchObject({ status: "feito" });
 });

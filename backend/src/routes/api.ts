@@ -1,3 +1,4 @@
+import { comRota, rotaNormalizada } from "../services/sentinelaD1";
 import { requestProvesAdmin } from "../services/sessionService";
 import {
   getCatalogKindController,
@@ -498,9 +499,12 @@ export async function handleEmpireApiRoutes(
   ctx?: { waitUntil: (promise: Promise<unknown>) => void },
 ): Promise<Response | null> {
   talvezAtualizarMedicaoCusto();
-  if (!medicaoCustoLigada()) return despacharApi(request, ctx);
+  // Nome da rota para a sentinela de leitura do D1 (sentinelaD1.ts): só o caminho, nunca a busca.
+  const rota = rotaNormalizada(request.method, new URL(request.url).pathname);
+  const fim = ctx ? (p: Promise<unknown>) => ctx.waitUntil(p) : undefined;
+  if (!medicaoCustoLigada()) return comRota(rota, () => despacharApi(request, ctx), fim);
   return comMedidor(async (custo) => {
-    const resposta = await despacharApi(request, ctx);
+    const resposta = await comRota(rota, () => despacharApi(request, ctx), fim);
     return resposta ? comCabecalhoCusto(resposta, custo) : null;
   });
 }

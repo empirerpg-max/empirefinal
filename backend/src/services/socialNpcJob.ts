@@ -91,7 +91,15 @@ interface Item {
   id: string;
   ref: string;
   criado_em_ms: number;
+  /** Rodadas que já falharam neste item (a última aceita o que vier, para o post não ficar sem nada). */
+  tentativas?: number;
 }
+
+/**
+ * Pouco demais para aceitar: com 10+ NPCs pedidos, menos de 40% viraram comentário aproveitável. Caso
+ * Louise (22/12): pediu 100, a resposta veio quebrada e sobraram 3, um deles só "-".
+ */
+export const pouco = (validas: number, pedidos: number) => pedidos >= 10 && validas < Math.ceil(pedidos * 0.4);
 interface PostNpc {
   modo: ModoNpc;
   artista: string;
@@ -130,7 +138,7 @@ function musicaDoPost(post: Pick<PostNpc, "material_json" | "audio_json">): stri
   return "";
 }
 
-type Resultado = "feito" | "removido" | "sem-orcamento" | "outro-ciclo";
+type Resultado = "feito" | "complemento" | "removido" | "sem-orcamento" | "outro-ciclo";
 
 /** O NPC do D1 como o mapa de torcidas o vê: a tendência sai do `humor` ("<tom>; crítica N/5"). */
 const comoTorcedor = (p: NpcPerfil): NpcElenco => ({
@@ -484,24 +492,35 @@ async function processarPost(
         intensidade: 1,
         gancho: "",
       });
-  // Quem comentou o post anterior do artista vai para o fim da fila do sorteio.
+  // Quem comentou o post anterior do artista vai para o fim da fila do sorteio. Na mesma consulta, quem
+  // já comentou ESTE post: é o complemento de uma rodada que veio com pouco (ver `pouco`).
   const recentes = await d
     .prepare(
-      `SELECT npc_id FROM social_comentario_npc WHERE post_id =
-         (SELECT post_id FROM social_npc_post WHERE artista = ? AND post_id <> ? AND modo IN ('fa', 'fa_hater') ORDER BY gerado_em_ms DESC LIMIT 1)`,
+      `SELECT npc_id, 0 AS deste, '' AS id FROM social_comentario_npc WHERE post_id =
+         (SELECT post_id FROM social_npc_post WHERE artista = ? AND post_id <> ? AND modo IN ('fa', 'fa_hater') ORDER BY gerado_em_ms DESC LIMIT 1)
+       UNION ALL SELECT npc_id, 1, id FROM social_comentario_npc WHERE post_id = ?`,
     )
-    .bind(post.artista, item.ref)
-    .all<{ npc_id: string }>();
+    .bind(post.artista, item.ref, item.ref)
+    .all<{ npc_id: string; deste: number; id: string }>();
+  const desteJa = (recentes.results ?? []).filter((r) => r.deste === 1);
+  const jaComentou = new Set(desteJa.map((r) => r.npc_id));
+  // Posição do último comentário gravado (ids `<post>:npc:<n>`): o complemento continua dali.
+  const jaGravados = desteJa.reduce((m, r) => Math.max(m, Number(/:npc:(\d+)$/.exec(r.id)?.[1]) || 0), 0);
+  const complemento = jaGravados > 0;
 
   const ids = sortearElenco({
     modo: post.modo,
     polemicoEsperado: true, // só se sabe depois da resposta: sorteia o máximo de haters e corta se não for
-    quantos: tetoPedido(seguidores, taxa),
-    elenco,
+    quantos: tetoPedido(seguidores, taxa) - desteJa.length,
+    elenco: complemento ? elenco.filter((p) => !jaComentou.has(p.id)) : elenco,
     relacoes,
-    recentes: new Set((recentes.results ?? []).map((r) => r.npc_id)),
+    recentes: new Set((recentes.results ?? []).filter((r) => r.deste === 0).map((r) => r.npc_id)),
     rnd,
   });
+  if (ids.length === 0 && complemento) {
+    await executarLote(d, [d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs)]);
+    return "feito";
+  }
   if (ids.length === 0) {
     // ninguém a pedir (sem seguidores ou sem gente do lado certo): não haverá comentário
     await executarLote(d, [
@@ -586,8 +605,9 @@ async function processarPost(
       nota: saida.nota,
       polemico: saida.polemico,
       linhas: cortarHaters(validas, saida.polemico),
+      validas: validas.length,
       vazia: validas.length === 0,
-      ruim,
+      ruim: ruim || pouco(validas.length, ids.length),
     };
   };
 
@@ -602,7 +622,19 @@ async function processarPost(
     }
   }
   // Só haters num post não polêmico não é falha: o corte zera e o post fica sem comentários.
-  if (melhor.vazia) throw new Error("A IA não devolveu nenhum comentário aproveitável.");
+  if (melhor.vazia) {
+    if (complemento) {
+      // o post já tem os comentários da rodada anterior: complemento vazio não é falha
+      await executarLote(d, [d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs)]);
+      return "feito";
+    }
+    throw new Error("A IA não devolveu nenhum comentário aproveitável.");
+  }
+  // Resposta quebrada nas duas chamadas e pouco aproveitável: grava o que veio (o post nunca fica vazio) e o
+  // item volta para a fila como complemento, que pede só o que falta a quem ainda não comentou.
+  // Conta antes do corte de haters: o corte em post não polêmico não é falha.
+  const pedirComplemento =
+    melhor.ruim && pouco(melhor.validas, ids.length) && (item.tentativas ?? 0) < MAX_TENTATIVAS - 1;
 
   const meta = metaEngajamento({
     seguidores,
@@ -612,10 +644,10 @@ async function processarPost(
     razaoComentarios: 8 + rnd() * 17,
   });
   // O corte na meta muda a proporção: confere os haters de novo.
-  const linhas = cortarHaters(melhor.linhas.slice(0, meta.comentarios), melhor.polemico);
+  const linhas = cortarHaters(melhor.linhas.slice(0, Math.max(0, meta.comentarios - desteJa.length)), melhor.polemico);
   // Conta da hora do post: se o cron atrasou, o que já passou aparece na hora.
   const horarios = agendarLiberacao(linhas.length, post.gerado_em_ms, rnd);
-  const idDe = (posicao: number) => `${item.ref}:npc:${posicao}`;
+  const idDe = (posicao: number) => `${item.ref}:npc:${jaGravados + posicao}`;
   // Tudo condicionado à fila ainda estar com esta rodada: se o post foi apagado durante a chamada
   // (o item sai junto) ou outra rodada retomou o item, nada é gravado.
   const seAindaMeu = `WHERE EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`;
@@ -649,11 +681,13 @@ async function processarPost(
     d
       .prepare(
         // Post de mídia: as curtidas gravadas ao postar são as do perfil de mídia e ficam como estão.
-        `UPDATE social_npc_post SET curtidas_total = COALESCE(?, curtidas_total), comentarios_total = ?, impacto = ?
+        `UPDATE social_npc_post SET curtidas_total = COALESCE(?, curtidas_total), comentarios_total = ? + ?, impacto = ?
          WHERE post_id = ? AND EXISTS (SELECT 1 FROM ia_fila WHERE ${AINDA_MEU})`,
       )
       .bind(
-        imprensa ? null : meta.curtidas,
+        // no complemento as curtidas já foram mostradas: ficam como estão
+        imprensa || complemento ? null : meta.curtidas,
+        desteJa.length,
         linhas.length,
         melhor.nota,
         item.ref,
@@ -680,9 +714,13 @@ async function processarPost(
             .bind(post.artista, agoraMs, JSON.stringify(novasMemorias), item.id, agoraMs),
         ]
       : []),
-    d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
+    pedirComplemento
+      ? d
+          .prepare(`UPDATE ia_fila SET status = 'pendente', tentativas = tentativas + 1 WHERE ${AINDA_MEU}`)
+          .bind(item.id, agoraMs)
+      : d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);
-  return "feito";
+  return pedirComplemento ? "complemento" : "feito";
 }
 
 interface ItemTreplica {
@@ -915,7 +953,7 @@ export async function processarFilaNpc(
     (
       await d
         .prepare(
-          `SELECT id, ref, criado_em_ms FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
+          `SELECT id, ref, criado_em_ms, tentativas FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
            ORDER BY criado_em_ms ${folga ? "DESC" : "ASC"} LIMIT ?`,
         )
         .bind(presoAntesDe, folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, vagas)
