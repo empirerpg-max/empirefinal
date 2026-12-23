@@ -91,7 +91,9 @@ export const CRIAR_EDITAR: ItemCriar = {
 
 export const CRIAR_MAIS: ItemCriar[] = [
   { id: "antigo", rotulo: "Material antigo", icone: "archive", destino: rota(`${GESTAO}/album-antigo`) },
-  { id: "letra", rotulo: "Sincronizar letra", icone: "lyric", destino: rota(GESTAO, { acao: "editar" }) },
+  // A letra se sincroniza no editor de um lançamento, e a lista deles é o /meus-lancamentos (o
+  // `?acao=editar` da Gestão abre a lista antiga, que essa tela substituiu).
+  { id: "letra", rotulo: "Sincronizar letra", icone: "lyric", destino: rota("/meus-lancamentos") },
   { id: "performance", rotulo: "Performance Award", icone: "mic", destino: rota(GESTAO, { acao: "performance" }) },
   { id: "noticia", rotulo: "Notícia (News)", icone: "list", destino: rota("/social", { aba: "News" }) },
   { id: "revista", rotulo: "Revista", icone: "image", destino: rota("/acervo", { aba: "revistas" }) },

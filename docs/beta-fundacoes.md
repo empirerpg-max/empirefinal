@@ -474,12 +474,12 @@ roteiro, parte "Troca de versão": mesmo `<audio>`, `paused === false`,
 
 | Item | Destino |
 |---|---|
-| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, `?tab=musica` abre a tela NOVA** (`src/components/Gestao/beta/TelaNovaMusica.tsx`, fase 8 entrega 1) **e `?tab=video` também** (`TelaNovoVideo.tsx`, fase 8 entrega 2); álbum, o painel de entrada (sem `tab`) e todo `?acao=` continuam na Gestão de hoje |
+| Nova música / Novo vídeo | `/empire-play/gestao?tab=musica` / `?tab=video` — **no Beta, `?tab=musica` abre a tela NOVA** (`src/components/Gestao/beta/TelaNovaMusica.tsx`, fase 8 entrega 1) **e `?tab=video` também** (`TelaNovoVideo.tsx`, fase 8 entrega 2); o `?tab=album` e o painel de entrada (sem `tab`) também são telas novas; dos `?acao=`, só `faixa-album` tem tela nova |
 | Novo álbum › Registrar novo / Substituir nos Charts / Retroativo | `?tab=album` / `?tab=album&acao=substituir` / `?tab=album&acao=retroativo` |
 | Pre-save › Nova campanha / Minhas campanhas | `/empire-play/gestao-presave?aba=nova` / `?aba=minhas` |
 | Post no Social | `/social?novo=1` (abre o "Lançar Hype"; sem perfil, avisa "Crie ou vincule um perfil…") |
-| Faixa de álbum | `/empire-play/gestao?acao=faixa-album` |
-| Editar meus lançamentos · Sincronizar letra | `?acao=editar` (o editor é uma camada: 2 voltar até a origem) |
+| Faixa de álbum | `/empire-play/gestao?acao=faixa-album` — **no Beta abre a tela NOVA** (`TelaFaixaAlbum.tsx`, fase 8 entrega 4a) e o `?acao=` fica na URL (recarregar reabre); na versão anterior, o modal de hoje |
+| Editar meus lançamentos · Sincronizar letra | `/meus-lancamentos` (1 voltar até a origem). ⚠️ A barra lateral (`NavBeta.tsx`) e o tutorial (`atalhos.ts`) ainda usam `?acao=editar` |
 | Material antigo | `/empire-play/gestao/album-antigo` |
 | Performance Award | `?acao=performance` |
 | Notícia (News) · Revista · Entrevista | `/social?aba=News` · `/acervo` · `/acervo?aba=entrevistas` |
@@ -494,6 +494,9 @@ faixa-album, performance, banners, empiretv). O desvio do Beta é um `if` na rot
 (`src/routes/empire-play.gestao.index.tsx`), depois de todos os hooks, e só para
 `(tab === "musica" || tab === "video") && !acao`: mandar o resto para a tela nova quebraria o menu Criar. A versão
 anterior nunca chega nesse `if`. A exceção está escrita na catraca `original-intocado`.
+Hoje a decisão da tela é de `src/lib/casca/telaGestao.ts` (`telaNovaDoCaso` e `ACOES_TELA_PROPRIA`):
+música, vídeo, álbum, painel e faixa de álbum são telas novas; `editar`, `performance`, `banners` e
+`empiretv` continuam na Gestão de hoje.
 
 - Rótulos e ícones são os do protótipo (`openCreate`): foguete no Pre-save,
   caneta no Post e no Editar, disco na Faixa de álbum, ingresso na Nova turnê

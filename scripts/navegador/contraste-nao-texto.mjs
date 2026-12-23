@@ -38,6 +38,15 @@ if (FOTOS) mkdirSync(FOTOS, { recursive: true });
  *           3:1 da borda de um contêiner (prova `folha-tabindex`).
  *   icones: <svg> visível: a cor com que ele pinta (traço/preenchimento dos desenhos; sem desenho, o `color`) x fundo(el)
  * Fora: elemento desabilitado (WCAG isenta), com opacity 0 ou fora da tela.
+ * Com folha modal aberta (`role="dialog"` + `aria-modal="true"` visível), fora também o que ela COBRE: elemento de
+ * fora da camada dela (a folha e o embrulho fixo com o véu) em que o centro da PARTE VISÍVEL (interseção da caixa
+ * com a janela) cai na camada (`elementFromPoint`). O centro da caixa pode estar fora da janela, onde não há o que ler.
+ * `aria-modal` sozinho não basta (23/12): o player expandido é modal e deixa a barra lateral e a do player à vista.
+ * Parte coberta com o centro à vista continua medida; centro coberto com as bordas de fora sai (custo aceito).
+ * O ponto lido é o do TOPO (`elementFromPoint`, nunca a pilha toda): toast ou popover por cima do véu é medido.
+ * LIMITE CONHECIDO: elemento com `pointer-events:none` por cima do véu sai da conta sem aviso, porque
+ * `elementFromPoint` o ignora e devolve o véu. No `src` o único caso visto é o véu de carregamento de
+ * `src/routes/__root.tsx`, que só tem a logo.
  */
 export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPorOpaco, fundoNaoMedivel }) => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -114,8 +123,21 @@ export const SONDA_NAO_TEXTO = comAjudasDeCor((_arg, { lum, pc, fundo, cobertoPo
     }
     return false;
   };
+  // As camadas modais abertas. O embrulho `fixed` da folha é parte da camada (é onde mora o véu); folha sem ele vale sozinha.
+  // Folhas empilhadas: valem todas (errar para o lado de medir mais).
+  const camadas = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
+    .filter((d) => vis(d) && !apagado(d))
+    .map((d) => (d.parentElement !== document.body && getComputedStyle(d.parentElement).position === 'fixed' ? d.parentElement : d));
+  const naCamada = (n) => camadas.some((c) => c.contains(n));
+  const cobertoPorFolha = (el) => {
+    const r = el.getBoundingClientRect();
+    const x0 = Math.max(r.left, 0), x1 = Math.min(r.right, innerWidth), y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, innerHeight);
+    if (x1 <= x0 || y1 <= y0) return false; // inteiro fora da janela: não há ponto para ler (e `vis` já o descarta)
+    return naCamada(document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2));
+  };
   const out = { bordas: [], icones: [], incertos: [] };
   for (const el of document.querySelectorAll('body *')) {
+    if (!naCamada(el) && cobertoPorFolha(el)) continue;
     if (!vis(el) || apagado(el)) continue;
     // Escondido atrás de camada opaca (visualizador, folha de tela cheia): não se mede o que não se vê.
     if (cobertoPorOpaco(el)) continue;
@@ -260,6 +282,68 @@ if (quer('prova')) {
   confere(!achou(r.icones, 'icone-na-pseudo') && !achou(r.incertos, 'icone-na-pseudo'), 'prova: ícone branco sobre ::before escuro do botão é medido contra o ::before: não é acusado nem fica incerto', { icones: r.icones, incertos: r.incertos });
   const b = achou(r.bordas, 'borda-fraca');
   confere(!!b && b.cr < 1.1, 'prova: a razão medida da borda fraca vem junto (≈1,0:1)', b);
+  await page.close();
+}
+
+// Folha modal (23/12): páginas próprias, porque uma folha aberta tiraria da conta provas de cima.
+if (quer('prova')) {
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 600, height: 600 });
+  const borda = 'width:80px;height:40px;background:#fff;border:1px solid rgba(36,22,78,.13)';
+  const botao = (id, onde = '') => `<button id="${id}" style="${onde}${borda}"></button>`;
+  const folha = (n = '', extra = '') => `<div id="embrulho${n}" style="position:fixed;inset:0">
+      <div id="veu${n}" style="position:absolute;inset:0;border:2px solid rgba(0,0,0,.02)"></div>
+      <div id="folha${n}" role="dialog" aria-modal="true" style="position:absolute;left:0;right:0;bottom:0;height:150px;background:#fff;${extra}">
+        ${botao('dentro' + n)}
+        <svg id="icone-dentro${n}" style="color:#f4f4f4" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/></svg>
+      </div>
+    </div>`;
+  const pagina = `<body style="margin:0;background:#fff">${botao('lado', 'position:absolute;left:10px;top:10px;')}${botao('atras', 'position:absolute;left:300px;top:10px;')}${folha()}</body>`;
+  const medir = async (html, mexer) => {
+    await page.setContent(html);
+    if (mexer) await page.evaluate(mexer);
+    const r = await page.evaluate(SONDA_NAO_TEXTO);
+    return [...r.bordas, ...r.icones].map((x) => x.id).filter((id) => id && !id.startsWith('embrulho')).sort().join(' ');
+  };
+  const prova = (achado, esperado, msg) => confere(achado === esperado, `prova: ${msg}`, achado);
+  prova(await medir(pagina), 'dentro icone-dentro veu',
+    'folha modal com véu de tela cheia: o que está coberto sai da conta; folha e véu são medidos');
+  prova(await medir(pagina, () => { document.getElementById('embrulho').style.left = '200px'; }), 'dentro icone-dentro lado veu',
+    'elemento AO LADO da folha (modal que não cobre a página toda) continua medido');
+  prova(await medir(pagina, () => { document.getElementById('folha').removeAttribute('aria-modal'); }), 'atras dentro icone-dentro lado veu',
+    'diálogo sem aria-modal não tira nada da conta');
+  prova(await medir(pagina, () => { document.getElementById('folha').style.display = 'none'; }), 'atras lado veu',
+    'folha modal montada com display:none não conta');
+  prova(await medir(pagina, () => { document.getElementById('embrulho').style.opacity = '0'; }), 'atras lado',
+    'folha modal com opacity:0 não cega a página');
+  // Toast/popover em portal POR CIMA do véu, fora do embrulho: quem está no topo é ele, então é medido,
+  // mesmo havendo uma camada da folha logo abaixo dele no mesmo ponto.
+  prova(await medir(pagina.replace('</body>', botao('toast', 'position:fixed;left:10px;top:200px;z-index:10;') + '</body>')), 'dentro icone-dentro toast veu',
+    'elemento POR CIMA do véu, fora do embrulho da folha (toast, popover em portal): continua medido');
+  // A segunda folha é baixa: o conteúdo da primeira fica por baixo do véu dela.
+  prova(await medir(pagina.replace('</body>', folha('2', 'height:60px;') + '</body>')), 'dentro dentro2 icone-dentro icone-dentro2 veu veu2',
+    'folhas empilhadas: a de baixo continua medida');
+  // Pai que não é `fixed` não é embrulho: o irmão da folha não faz parte da camada.
+  prova(await medir(`<body style="margin:0;background:#fff">${botao('sob-irmao', 'position:absolute;left:10px;top:10px;')}
+    <div><div style="position:absolute;left:0;top:0;width:200px;height:100px"></div>
+    <div role="dialog" aria-modal="true" style="position:fixed;left:0;right:0;bottom:0;height:100px">${botao('dentro')}</div></div></body>`), 'dentro sob-irmao',
+    'pai não fixo não entra na camada da folha');
+  // Página travada com body `fixed`: o body não vira embrulho.
+  prova(await medir(`<body style="margin:0;background:#fff;position:fixed;inset:0">${botao('atras', 'position:absolute;left:10px;top:10px;')}
+    <div role="dialog" aria-modal="true" style="position:fixed;inset:0">${botao('dentro', 'position:absolute;left:300px;top:200px;')}</div></body>`), 'dentro',
+    'body fixo não entra na camada da folha');
+  // Caixas que passam da borda da janela: o centro da caixa está fora dela; vale o centro da parte visível.
+  const comBorda = (onde) => pagina.replace('</body>', botao('borda', `position:absolute;z-index:-1;${onde}`) + '</body>');
+  prova(await medir(comBorda('left:300px;top:-30px;')), 'dentro icone-dentro veu',
+    'parte visível sob o véu e centro da caixa ACIMA da janela: sai da conta');
+  prova(await medir(comBorda('left:-60px;top:100px;')), 'dentro icone-dentro veu',
+    'parte visível sob o véu e centro da caixa À ESQUERDA da janela: sai da conta');
+  prova(await medir(comBorda('left:10px;top:-30px;'), () => { document.getElementById('embrulho').style.left = '200px'; }), 'borda dentro icone-dentro lado veu',
+    'parte visível livre e centro da caixa fora da janela: continua medida');
+  // Só a beirada (3 dos 10 px à vista) está coberta: o ponto é o centro da parte visível, não o limite da janela.
+  prova(await medir(`<body style="margin:0;background:#fff">${botao('borda', 'position:absolute;left:10px;top:-30px;')}
+    <div role="dialog" aria-modal="true" style="position:fixed;left:0;top:0;width:600px;height:3px">x</div></body>`), 'borda',
+    'só a beirada coberta, meio da parte visível livre: continua medida');
   await page.close();
 }
 

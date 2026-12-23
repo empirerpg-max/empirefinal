@@ -42,6 +42,29 @@ export function LinhaCampo({ rotulo, valor, acao, inv, legado }: { rotulo: strin
   );
 }
 
+/**
+ * Lista de opções numa folha: uma escolha só, com a atual marcada. Nasceu do padrão de mesmo nome
+ * de `Gestao/beta/TelaNovaMusica.tsx`. O texto quebra em vez de ser cortado com "…".
+ */
+export function ListaOpcoes({ opcoes, atual, aoEscolher }: { opcoes: readonly string[]; atual: string; aoEscolher: (v: string) => void }) {
+  return (
+    <div className="space-y-2">
+      {opcoes.map((o) => (
+        <button
+          key={o}
+          type="button"
+          data-opcao={o}
+          aria-pressed={o === atual}
+          onClick={() => aoEscolher(o)}
+          className={`flex min-h-11 w-full min-w-0 items-center rounded-xl px-4 py-2 text-left text-[14px] font-bold ${o === atual ? "bg-destaque text-background" : "bg-folha-2 text-foreground"}`}
+        >
+          <span className="min-w-0 break-words [overflow-wrap:anywhere]">{o}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Mensagem({ tipo, children }: { tipo: "erro" | "ok"; children: ReactNode }) {
   return (
     <p role={tipo === "erro" ? "alert" : "status"} className={`mx-4 mt-3 break-words rounded-xl px-3 py-2 text-[13px] font-bold [overflow-wrap:anywhere] ${tipo === "erro" ? "bg-destructive/10 text-destructive" : "bg-superficie-1 text-foreground"}`}>
