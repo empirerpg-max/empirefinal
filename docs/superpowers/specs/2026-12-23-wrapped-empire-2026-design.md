@@ -499,7 +499,9 @@ Commit pequeno a cada passo verificado.
 
 - **Sexo e estilo** dos artistas preenchidos nesta rodada precisam ir para a
   planilha ARTISTAS e para o espelho no D1 **por uma rota de admin**, não à mão.
-  Ainda faltam: estilo do YAN; OVERDRIVE sem estilo.
+- Estilo da OVERDRIVE: **ALTERNATIVE/ROCK** (dono, 23/12) — falta gravar na
+  planilha ARTISTAS e no espelho D1, pela rota de admin. O YAN segue sem
+  estilo, por decisão do dono, e fica fora do recorte por gênero musical.
 - **Três datas erradas** na planilha de álbuns: `23/0/2026` (60 linhas, é
   23/06), `30/07/2026` (é 30/06) e `12/08/2026` (é 11/08).
 - **Duas linhas de teste** gravadas nos charts de verdade: `empire - teste` e

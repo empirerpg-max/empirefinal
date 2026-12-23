@@ -187,6 +187,8 @@ interface Obra {
   soma: number;
   /** Posições do Hot 100 em ordem cronológica. */
   corrida: Array<{ ordem: string; pos: number }>;
+  /** Semanas distintas da obra naquele chart. */
+  semanas: number;
   genero: string;
   donos: string[];
 }
@@ -202,12 +204,14 @@ function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<strin
         titulo: l.titulo,
         soma: 0,
         corrida: [],
+        semanas: 0,
         genero: "",
         donos: principais(l.titulo, cadastrados),
       };
       obras.set(chave, o);
     }
     if (!o.genero && l.genero) o.genero = l.genero.trim().toUpperCase();
+    o.semanas += 1;
     if (l.chart === CHART_DO_ANO) o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos });
     else o.soma += Math.max(0, l.valor ?? 0);
   }
@@ -324,6 +328,68 @@ export function rankingDeArtistas(
         ? pontosDoArtista(a.valores)
         : a.valores.reduce((s, v) => s + v, 0);
     itens.push({ chave, rotulo: a.rotulo, valor, detalhe: `${a.obras} obras` });
+  }
+  return ordenar(itens, TOPO_ARTISTA);
+}
+
+/** O que se conta em rankingDePresenca. */
+export type Presenca =
+  /** Quantas obras distintas o artista colocou no chart. */
+  | "obras"
+  /** Soma das semanas de todas as obras dele no chart (semanas-obra). */
+  | "semanas";
+
+/**
+ * Ranking por presença, não por volume: serve às categorias em que o mérito é
+ * ter colocado muita coisa no chart, ou ter ficado muito tempo nele.
+ *
+ * É daqui que saem a Rainha do Billboard 200 (álbuns distintos) e a Maior
+ * Permanência em Álbuns (semanas-álbum) — as duas em que a SA5M é primeira, com
+ * 11 álbuns e 294 semanas. O teto de 5 músicas não se aplica: aqui o tamanho do
+ * catálogo é exatamente o que está sendo medido.
+ */
+export function rankingDePresenca(
+  linhas: readonly LinhaAno[],
+  chart: ChartWrapped,
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  modo: Presenca,
+  filtro: Filtro = {},
+): Colocado[] {
+  const obras = juntarObras(
+    linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart),
+    cadastrados,
+  );
+  // Semanas da obra: o Hot 100 guarda a corrida; os demais, uma linha por semana.
+  const semanasDe = (o: Obra): number => (o.corrida.length ? o.corrida.length : o.semanas);
+  const porArtista = new Map<string, { rotulo: string; obras: number; semanas: number }>();
+  for (const o of obras.values()) {
+    for (const credito of o.donos) {
+      const membros = filtro.sexo === "BANDA" ? [] : membrosDaDupla(credito, cadastrados);
+      for (const dono of membros.length ? membros : [credito]) {
+        const chave = semAcentoMaiusculo(dono);
+        let a = porArtista.get(chave);
+        if (!a) {
+          a = { rotulo: dono, obras: 0, semanas: 0 };
+          porArtista.set(chave, a);
+        }
+        a.obras += 1;
+        a.semanas += semanasDe(o);
+      }
+    }
+  }
+  const itens: Array<Omit<Colocado, "pos">> = [];
+  for (const [chave, a] of porArtista) {
+    const dados = info.get(chave);
+    const sexo =
+      dados?.sexo ?? (membrosDaDupla(a.rotulo, cadastrados).length ? "BANDA" : undefined);
+    if (filtro.sexo && sexo !== filtro.sexo) continue;
+    itens.push({
+      chave,
+      rotulo: a.rotulo,
+      valor: modo === "obras" ? a.obras : a.semanas,
+      detalhe: modo === "obras" ? `${a.semanas} semanas` : `${a.obras} obras`,
+    });
   }
   return ordenar(itens, TOPO_ARTISTA);
 }

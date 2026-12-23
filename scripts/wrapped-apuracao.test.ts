@@ -14,6 +14,7 @@ import {
   membrosDaDupla,
   normalizarSexo,
   rankingDeObras,
+  rankingDePresenca,
   unificarGrafia,
   type InfoArtista,
   type LinhaAno,
@@ -284,5 +285,61 @@ describe("recortes", () => {
     ];
     expect(rankingDeObras(comGenero, "SPOTIFY", CADASTRADOS, info, { genero: "POP" })).toHaveLength(0);
     expect(rankingDeObras(comGenero, "SPOTIFY", CADASTRADOS, info, { genero: "LATIN" })).toHaveLength(1);
+  });
+});
+
+describe("ranking por presença", () => {
+  // As duas categorias em que a SA5M é primeira: 11 álbuns distintos no
+  // Billboard 200 (contra 6 de Rayna e Alexxa Hills) e 294 semanas-álbum
+  // (contra 233 de Paul Carter). Aqui o tamanho do catálogo é o que se mede,
+  // então o teto de 5 obras não se aplica.
+  // pos própria por obra: duas obras na mesma (chart, data, pos) seriam a mesma
+  // linha e uma delas some na deduplicação.
+  const alb = (titulo: string, semanas: number, pos: number): LinhaAno[] =>
+    Array.from({ length: semanas }, (_, i) => ({
+      chart: "BILLBOARD 200" as const,
+      data: `${String(i + 1).padStart(2, "0")}/01/2026`,
+      pos,
+      titulo,
+      valor: 1_000,
+    }));
+
+  const linhas = [
+    ...alb("SA5M - Geisha", 3, 1),
+    ...alb("SA5M - Supermodel", 2, 2),
+    ...alb("SA5M - bookers list", 1, 3),
+    ...alb("Paul Carter - Judas's Last Words", 4, 4),
+  ];
+
+  test("conta obras distintas, sem teto", () => {
+    const r = rankingDePresenca(linhas, "BILLBOARD 200", CADASTRADOS, info, "obras");
+    expect(r[0]).toMatchObject({ pos: 1, rotulo: "SA5M", valor: 3, detalhe: "6 semanas" });
+    expect(r[1]).toMatchObject({ rotulo: "Paul Carter", valor: 1 });
+  });
+
+  test("conta semanas-obra, e aí quem ficou mais tempo ganha", () => {
+    const r = rankingDePresenca(linhas, "BILLBOARD 200", CADASTRADOS, info, "semanas");
+    expect(r[0]).toMatchObject({ rotulo: "SA5M", valor: 6, detalhe: "3 obras" });
+    expect(r[1]).toMatchObject({ rotulo: "Paul Carter", valor: 4 });
+  });
+
+  test("no Hot 100 as semanas vêm da corrida da música", () => {
+    const linhasHot = [
+      ...hot("TED - a", [["07/01/2026", 1], ["13/01/2026", 2], ["20/01/2026", 5]]),
+      ...hot("TED - b", [["07/01/2026", 9]]),
+    ];
+    const r = rankingDePresenca(linhasHot, CHART_DO_ANO, CADASTRADOS, info, "semanas");
+    expect(r[0]).toMatchObject({ rotulo: "TED", valor: 4, detalhe: "2 obras" });
+  });
+
+  test("não conta o banido nem a semana repetida", () => {
+    const sujas = [
+      ...alb("Jessica Johnson - Bad Behavior", 5, 1),
+      ...alb("SA5M - Geisha", 2, 2),
+      ...alb("SA5M - Geisha", 2, 2), // mesma (chart, data, pos): já contada
+    ];
+    const r = rankingDePresenca(sujas, "BILLBOARD 200", CADASTRADOS, info, "semanas");
+    expect(r.map((i) => i.rotulo)).toEqual(["SA5M"]);
+    expect(r[0]?.valor).toBe(2);
   });
 });
