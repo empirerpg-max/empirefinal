@@ -79,7 +79,7 @@ test("determinístico: mesma semente, mesmo resultado (mesmo com a entrada em ou
   expect(mapas[0]).not.toEqual(mapas[1]);
 });
 
-test("limites por NPC, sem fã e hater do mesmo artista, 13 a 17% neutros", () => {
+test("limites por NPC (até 8 fã, até 3 hater), sem fã e hater do mesmo artista, 4 a 6% neutros", () => {
   for (const r of mapas) {
     const chaves = r.map((x) => `${x.npc_id}|${x.artista}`);
     expect(new Set(chaves).size).toBe(chaves.length);
@@ -90,13 +90,13 @@ test("limites por NPC, sem fã e hater do mesmo artista, 13 a 17% neutros", () =
     for (const p of elenco) {
       const minhas = r.filter((x) => x.npc_id === p.id);
       const fa = minhas.filter((x) => x.lado === "fa").length;
-      expect(fa).toBeLessThanOrEqual(3);
-      expect(minhas.length - fa).toBeLessThanOrEqual(2);
+      expect(fa).toBeLessThanOrEqual(8);
+      expect(minhas.length - fa).toBeLessThanOrEqual(3);
       if (minhas.length) expect(fa).toBeGreaterThanOrEqual(1);
     }
     const neutros = 1 - new Set(r.map((x) => x.npc_id)).size / elenco.length;
-    expect(neutros).toBeGreaterThanOrEqual(0.13);
-    expect(neutros).toBeLessThanOrEqual(0.17);
+    expect(neutros).toBeGreaterThanOrEqual(0.04);
+    expect(neutros).toBeLessThanOrEqual(0.06);
   }
 });
 
@@ -104,8 +104,8 @@ test("todo artista tem torcida mínima e o mais seguido tem mais fãs", () => {
   const ordenados = [...artistas].sort((a, b) => a.seguidores - b.seguidores);
   for (const r of mapas) {
     for (const a of artistas) {
-      expect(quem(r, a.nome, "fa").size).toBeGreaterThanOrEqual(8);
-      expect(quem(r, a.nome, "hater").size).toBeGreaterThanOrEqual(3);
+      expect(quem(r, a.nome, "fa").size).toBeGreaterThanOrEqual(25);
+      expect(quem(r, a.nome, "hater").size).toBeGreaterThanOrEqual(8);
     }
     expect(quem(r, ordenados.at(-1)!.nome, "fa").size).toBeGreaterThan(
       quem(r, ordenados[0]!.nome, "fa").size,
@@ -177,8 +177,8 @@ test("artista novo ganha torcida dos neutros e de quem gosta do gênero", () => 
   const todas = [...relacoes, ...novas];
   for (const p of elenco) {
     const minhas = todas.filter((x) => x.npc_id === p.id);
-    expect(minhas.filter((x) => x.lado === "fa").length).toBeLessThanOrEqual(3);
-    expect(minhas.filter((x) => x.lado === "hater").length).toBeLessThanOrEqual(2);
+    expect(minhas.filter((x) => x.lado === "fa").length).toBeLessThanOrEqual(8);
+    expect(minhas.filter((x) => x.lado === "hater").length).toBeLessThanOrEqual(3);
   }
   // Rodar de novo com a torcida já gravada não cria nada.
   expect(torcidaParaNovoArtista({ elenco, relacoes: todas, artista, semente: 7 })).toEqual([]);
@@ -237,18 +237,41 @@ test("artista novo entra na mesma escala de quem já está no mapa", () => {
   }
 });
 
-// Revisão final (22/12): o mapa inicial sai de um arquivo gerado fora do Worker. Ele precisa bater com
-// a conta feita sobre o elenco, as rivalidades e a lista de artistas (senão: bun scripts/npc-mapa-torcidas.ts).
-test("mapa-torcidas.json gravado é o montarMapaTorcidas das entradas do projeto", async () => {
-  const { mapaDoArquivo } = await import("./npc-mapa-torcidas");
+test("ampliação: parte do mapa que existe, ninguém troca de lado e só devolve linhas novas", () => {
+  // Mapa "antigo" pequeno, como era antes de 23/12.
+  const antigo = mapas[0]!.filter((_, i) => i % 3 === 0);
+  const novas = montarMapaTorcidas({ elenco, artistas, semente: 11, existentes: antigo });
+  const chave = (x: { npc_id: string; artista: string }) => `${x.npc_id}|${x.artista.toLowerCase()}`;
+  const doAntigo = new Set(antigo.map(chave));
+  expect(novas.some((x) => doAntigo.has(chave(x)))).toBe(false); // nada repetido nem trocado de lado
+  const todas = [...antigo, ...novas];
+  expect(new Set(todas.map(chave)).size).toBe(todas.length);
+  for (const a of artistas) {
+    expect(quem(todas, a.nome, "fa").size).toBeGreaterThanOrEqual(25);
+    expect(quem(todas, a.nome, "hater").size).toBeGreaterThanOrEqual(8);
+    for (const id of quem(todas, a.nome, "fa")) expect(quem(todas, a.nome, "hater").has(id)).toBe(false);
+  }
+  for (const p of elenco) {
+    const minhas = todas.filter((x) => x.npc_id === p.id);
+    expect(minhas.filter((x) => x.lado === "fa").length).toBeLessThanOrEqual(8);
+    expect(minhas.filter((x) => x.lado === "hater").length).toBeLessThanOrEqual(3);
+  }
+});
+
+// O mapa sai de arquivos gerados fora do Worker: o de 22/12 congelado e a ampliação por cima dele.
+test("mapa gravado: o de 22/12 congelado e a ampliação de 23/12 é o montarMapaTorcidas por cima dele", async () => {
+  const { ampliacaoDoArquivo, congelado } = await import("./npc-mapa-torcidas");
   const { MAPA_TORCIDAS } = await import("../src/lib/social/npc/elenco/mapa");
   const entrada = (await import("./dados/npc-artistas-mapa.json")).default;
   const gravado = await Bun.file(
-    new URL("../src/lib/social/npc/elenco/mapa-torcidas.json", import.meta.url).pathname,
+    new URL("../src/lib/social/npc/elenco/mapa-torcidas-ampliacao.json", import.meta.url).pathname,
   ).text();
-  expect(gravado).toBe(mapaDoArquivo(entrada.artistas));
-  expect(MAPA_TORCIDAS.length).toBeGreaterThan(500);
+  expect(gravado).toBe(ampliacaoDoArquivo(entrada.artistas, congelado()));
+  expect(congelado().length).toBe(1117);
+  expect(MAPA_TORCIDAS.length).toBeGreaterThan(2500);
   expect(MAPA_TORCIDAS[0]).toMatchObject({ gancho: "" });
+  const chaves = MAPA_TORCIDAS.map((r) => `${r.npc_id}|${r.artista}`);
+  expect(new Set(chaves).size).toBe(chaves.length);
 });
 
 // Revisão final (22/12): o job do cron tem pouca CPU. Com o elenco real e o mapa inteiro, a torcida de
