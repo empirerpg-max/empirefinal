@@ -1,0 +1,326 @@
+# Wrapped Empire 2026 — desenho
+
+Data: 23/12/2026 · Estado: aguardando aprovação do dono
+
+## Objetivo
+
+Celebrar os destaques de 2026 nos charts do Empire num produto de fim de ano
+chamado **Wrapped Empire 2026**: uma aba nova dentro do Catálogo, com um
+"universo" de telas em formato de story, playlists geradas a partir do
+resultado, e material para a cerimônia em blocos de vídeo que o dono vai
+apresentar.
+
+O projeto tem quatro etapas. Etapas 1 e 2 (o que é, e quais são as categorias
+e os critérios) estão **fechadas e apuradas**. Este desenho cobre a **etapa 3**
+(aba, universo, playlists, botão liberar) e deixa a **etapa 4** (cerimônia)
+preparada.
+
+## Decisões do dono
+
+Fechadas ao longo das etapas 1 e 2:
+
+- Recorte: **2026 inteiro**, 49 semanas, de 07/01 a 23/12/2026.
+- Fonte: os 5 charts de música saem do D1; o **Billboard 200** vem da planilha
+  (`chartsAlbums`), porque não existe no D1.
+- Sexo: **HOMEM / MULHER / GRUPO-DUO**. GRUPO/DUO vale tudo que está assim no
+  cadastro, inclusive apelidos de parceria.
+- Gênero musical: **misto** — vale o da música; faltando, puxa o estilo do
+  artista.
+- "Mais ouvido / mais vendeu": **soma das unidades** das semanas de 2026.
+- "Do Ano": **Hot 100 por posição**, nunca por pontos (os pontos mudaram de
+  cálculo durante o ano e não são comparáveis entre semanas).
+- **Jessica Johnson está banida** e sai de tudo.
+- Os nomes das categorias podem ser comerciais; subcategorias extras ficam
+  fora da cerimônia oficial.
+
+## O critério, item por item
+
+Este é o critério aprovado. Ele fica **congelado** junto com o resultado (ver
+"Onde o resultado mora"), para que o Wrapped 2026 nunca mude de número.
+
+### 1. Quem é o artista de cada linha
+
+O nome do artista mora no título — a regra permanente do app. A coluna ARTISTA
+do chart **não serve como fonte única**: a semana corrigida de 23/12 veio com
+ela inteiramente vazia.
+
+1. Corta o título no primeiro `" - "` (aceitando `–` e `—`). O que vem antes é
+   o **crédito principal**.
+2. Separa o crédito principal por `x`, `&` e vírgula — todos são artistas
+   principais. (*TED x BREMM*, *Rayna & Paul Carter*, *Skorpion, SOLAR & Destiny*)
+3. Antes de separar, se o crédito inteiro bate com um artista cadastrado, ele
+   fica inteiro (*Sa5m & Moon Girls*, *tainted / ratchet*, *|808|*).
+4. O que vier depois de **feat.**, **ft.** ou **with**, dentro ou fora de
+   parênteses, é **participação e não conta** para nenhuma categoria oficial.
+5. Grafias unificadas: `Skale A Ton`→`Skale-A-Ton`, `Abigal`→`Abigail`,
+   `808`→`|808|`, `Toonya`→`Toonya Parker`, `ACT PRINCIPAL`→`Amanda Brokne`.
+6. Títulos com caixa diferente são a mesma obra (`FOLLIA` = `Follia`,
+   `SOLIVAGANT` = `Solivagant`, `Ningún` = `Ningun`). Sem isso o Follia perderia
+   o prêmio de álbum por estar partido em dois.
+7. `Various Artists` conta como obra, mas não dá ponto a artista nenhum.
+
+### 2. O que é excluído
+
+- Semanas repetidas: a mesma `(chart, data, posição)` só conta uma vez, a
+  primeira. O 18/03 do Hot 100 usa a versão que foi ao ar (sem *Matthew —
+  Phantom* na #7).
+- **Linhas de teste**: `empire - teste` (30 linhas, chegou a ocupar 7º e 8º no
+  Hot 100 em junho) e `TESTE-CLAUDE-RETESTE - Álbum Verificação` (3 linhas).
+- Artistas banidos (hoje: Jessica Johnson).
+
+### 3. Categorias de volume — Spotify, Apple Music, YouTube, Digital Sales, Álbuns
+
+Soma das unidades de todas as semanas de 2026 em que a obra apareceu **naquele
+chart**. Cada categoria lê **um chart só**; nada é somado entre charts.
+
+Para o ranking de artista, **não há teto**: quem foi mais ouvido inclui o
+catálogo inteiro, como no Spotify de verdade. Uma colaboração soma inteira para
+cada artista principal.
+
+### 4. Categorias "do Ano" — Hot 100, por posição
+
+Curva A, por faixa de posição:
+
+| Posição | Pontos |
+|---|---|
+| 1 | 100 |
+| 2 a 3 | 80 |
+| 4 a 10 | 60 |
+| 11 a 20 | 40 |
+| 21 a 50 | 20 |
+| 51 a 100 | 10 |
+
+Com duas correções, ambas vindas de regras do jogo:
+
+**Janela de impulso (6 semanas).** Toda música tem 6 semanas de impulso; depois
+ela só cai. Nas 6 primeiras semanas da corrida dela no chart, a música pontua a
+faixa da posição. **Da sétima em diante ela nunca sobe de faixa**: a faixa é a
+pior que ela já atingiu.
+
+Isso existe porque o chart esvaziou em junho e julho (uma semana de março somava
+15 a 19 mil pontos; uma de junho somava 1.100). Numa parada deserta, uma música
+em queda com 41 pontos liderava. Sem essa regra, *Rose Thompson — Marilyn
+Monroe* apareceria com 9 lideranças, sendo que a corrida real dela foi de 18/03
+a 21/04: cinco semanas em 1º e uma em 4º. Ela saiu em 09/03. Com a regra, as
+quatro lideranças fantasmas valem 10 pontos cada, como qualquer música em queda.
+
+**Teto de 5 músicas por artista.** No ranking de Artista do Ano contam só as
+5 melhores músicas de cada um. Sem o teto, o prêmio vira "quem tem o catálogo
+maior": Rayna colocou 70 músicas diferentes no Hot 100 em 2026 e a TED 51, com
+o rodapé do chart (posições 63 a 100) quase todo de catálogo antigo valendo 6 a
+18 pontos. Com o teto, TED 4.090 contra Paul Carter 3.400 — disputa, não
+atropelo. (O app já usa essa ideia: a parada do Reino Unido tem "máx. 3 por
+artista".)
+
+O teto vale **só** nas categorias "do Ano". Nas de volume não há teto.
+
+### 5. Recortes
+
+Cada família sai em **Geral, Masculino, Feminino e Banda**, e as famílias de
+obra saem também **por gênero musical** (POP, LATIN, R&B, DANCE/ELECTRONIC,
+ALTERNATIVE/ROCK, RAP/HIP-HOP).
+
+Sexo e gênero de uma obra vêm do **primeiro crédito principal** dela.
+
+Profundidade: **top 100** em música, vídeo e álbum; **top 50** em artista.
+
+## As 12 famílias
+
+| Família | Chart | Nome comercial |
+|---|---|---|
+| Artista mais ouvido do Spotify | SPOTIFY | Artista Spotify do Ano |
+| Artista mais ouvido da Apple Music | APPLE MUSIC | Artista Apple Music do Ano |
+| Artista mais visto no YouTube | YOUTUBE | Artista YouTube do Ano |
+| Artista que mais vendeu em Digital Sales | DIGITAL SALES | Artista Digital Sales do Ano |
+| Artista que mais vendeu álbuns | BILLBOARD 200 | Artista de Álbuns do Ano |
+| Artista do ano | BILLBOARD HOT 100 | **Artista do Ano** |
+| Música mais ouvida do Spotify | SPOTIFY | Música Spotify do Ano |
+| Música mais ouvida da Apple Music | APPLE MUSIC | Música Apple Music do Ano |
+| Vídeo mais visto do YouTube | YOUTUBE | Vídeo do Ano |
+| Música mais vendida no Digital Sales | DIGITAL SALES | Música Digital Sales do Ano |
+| Álbum com mais venda | BILLBOARD 200 | **Álbum do Ano** |
+| Música do Ano | BILLBOARD HOT 100 | **Música do Ano** |
+
+Subcategorias extras (fora da cerimônia): Participação do Ano, Gravadora do Ano
+(normalizando `King&Queen` e `King & Queen`), Estreia do Ano, Maior Salto,
+Primeiro nº 1 do ano, Semana Mais Disputada.
+
+## Onde o resultado mora
+
+**Decisão: tabela nova no D1, calculada uma vez e congelada.** O cálculo lê
+27.558 linhas; não pode rodar a cada abertura de tela. E congelar garante que
+reabrir o Wrapped 2026 em 2028 mostre o mesmo número, mesmo que um chart seja
+corrigido depois.
+
+```sql
+CREATE TABLE IF NOT EXISTS wrapped_edicao (
+  ano         INTEGER PRIMARY KEY,
+  estado      TEXT NOT NULL DEFAULT 'rascunho',  -- rascunho | pronto | liberado
+  criterio    TEXT NOT NULL,                     -- json: faixas, impulso, teto, exclusões, banidos
+  apurado_em  TEXT,
+  liberado_em TEXT,
+  liberado_por TEXT
+);
+
+CREATE TABLE IF NOT EXISTS wrapped_resultado (
+  ano       INTEGER NOT NULL,
+  categoria TEXT NOT NULL,   -- 'musica-do-ano', 'spotify-artista', ...
+  recorte   TEXT NOT NULL,   -- 'geral' | 'masculino' | 'feminino' | 'banda' | 'genero:POP'
+  pos       INTEGER NOT NULL,
+  tipo      TEXT NOT NULL,   -- 'musica' | 'album' | 'artista'
+  chave     TEXT NOT NULL,   -- título normalizado ou nome do artista
+  rotulo    TEXT NOT NULL,   -- como aparece na tela
+  valor     REAL NOT NULL,
+  detalhe   TEXT,            -- json: semanas, nº1 válidos, codigoUnico, capa
+  PRIMARY KEY (ano, categoria, recorte, pos)
+) WITHOUT ROWID;
+```
+
+Segue o padrão de `chart_semana` (`WITHOUT ROWID`, chave composta) e entra em
+`CHARTS_D1_SCHEMA` (`backend/src/services/chartsD1/repo.ts`).
+
+O `criterio` guardado em JSON é o que torna a apuração auditável: quem abrir a
+edição daqui a um ano vê exatamente com que faixas, que janela e que exclusões
+aquele número foi feito.
+
+## Rotas
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `POST /api/admin/wrapped/apurar?ano=2026` | admin | Roda a apuração e grava `wrapped_resultado`. Deixa `estado='pronto'`. **Recusa se `estado='liberado'`** — edição liberada não se reapura. |
+| `POST /api/admin/wrapped/liberar?ano=2026` | admin | `estado='liberado'`, grava quem e quando. |
+| `POST /api/admin/wrapped/travar?ano=2026` | admin | Volta para `pronto` (desfaz um liberar acidental). |
+| `GET /api/wrapped/:ano` | todos | Lê a edição. Se não estiver liberada, só admin recebe. |
+| `GET /api/wrapped/:ano/playlists` | todos | As playlists do Wrapped, mesma regra de liberação. |
+
+A apuração lê os 5 charts de `chart_semana` no D1 e o Billboard 200 da planilha
+`chartsAlbums` — uma vez só, no momento da apuração, e congela. Nada de ler a
+planilha no caminho da tela.
+
+**A correção dos dados é rota, nunca edição na planilha à mão** (regra do
+CLAUDE.md para abas D1-primeiro).
+
+## Telas
+
+### Aba e subaba
+
+Entra **Wrapped** na barra do Catálogo (`/empire-play`), e dentro dela a subaba
+**2026**. A barra usa `FileiraOpcoes`
+(`src/components/Catalogo/beta/pecas.tsx`), que já é fileira rolável — nenhum
+`grid-cols-N`, nenhum texto cortado com "…", cada aba com `shrink-0` e padding
+real, conforme a regra permanente.
+
+Enquanto a edição não estiver liberada, **a aba Wrapped só aparece para admin**
+(`useIsAdmin`, `src/hooks/useJogador.ts`).
+
+### O universo
+
+Dentro de 2026, uma capa de entrada e a lista das categorias. Tocar numa
+categoria abre o **player de stories em tela cheia**:
+
+- Tela 1080×1920 (9:16), uma cena por vez.
+- Toque no lado direito avança, no esquerdo volta, segurar pausa.
+- Arrastar para baixo fecha.
+- Barra de progresso segmentada no topo, uma marca por cena.
+- Usa **`useHistoryOverlay`** (`src/hooks/useHistoryOverlay.ts`): o voltar do
+  celular fecha só o story e devolve a lista; voltar de novo sai do Wrapped.
+  Nunca pula duas telas.
+
+Arquivo novo: `src/components/Catalogo/beta/Wrapped/` (player, cenas e dados).
+
+### As 33 cenas
+
+O projeto do Figma (`ZKuIhnZAyOEO7YBzME2GKu`, página *Stories*) tem 33 telas de
+1080×1920. A linguagem visual: fundo quase preto, mancha iridescente tipo mancha
+de óleo no topo (diferente por cena), uma cor de destaque por cena puxada da
+mancha, tipografia pesada com rótulo fino em cima e valor em extra-bold embaixo,
+capas como quadrados de borda dura às vezes colados, e rodapé com assinatura.
+
+O Wrapped do Spotify é pessoal ("My Top Songs"); o nosso é do ano inteiro do
+Empire. O mapa é por **tipo de cena**:
+
+| Cenas do Figma | Vira, no Empire |
+|---|---|
+| `listening-age`, `minutes`, `sound-status`, `listening-place`, `audio-twin`, `connected` | Abertura e "o ano em números": 49 semanas, 655 músicas, 63 artistas pontuando |
+| `first-song` | O primeiro nº 1 de 2026 (*Marco — Brand*, 07/01) |
+| `top-genres` | Gênero do Ano |
+| `top-songs` (lista) + `top-song` (herói) | Música do Ano: top 5 e a campeã |
+| `top-albums` + `top-album` | Álbum do Ano |
+| `top-artists` + `artist-1` a `artist-5` | Artista do Ano: o pódio e uma tela por artista |
+| `top-playlists` + `playlist-1` a `playlist-5` | As playlists do Wrapped |
+| `my-2025` a `my-2020` (6 cenas) | O ano em cada plataforma: Spotify, Apple, YouTube, Digital Sales, Álbuns, Hot 100 |
+| `summary-overview`, `summary-identity`, `summary-tops` | Fechamento: o quadro final |
+
+As cenas são **dados, não imagens**: cada uma é um componente que recebe o
+resultado do D1. Trocar o ano troca o conteúdo, não o código.
+
+## Playlists
+
+Seguem o molde que já existe (`backend/src/services/playlistsEmpirePlay.ts`),
+com ids estáveis no mesmo formato dos atuais (`semana:global100`,
+`pais:spotify:BRASIL`):
+
+- `wrapped:2026:musica-do-ano` — top 100 do Hot 100
+- `wrapped:2026:spotify`, `:apple`, `:youtube`, `:sales` — top 100 de cada
+- `wrapped:2026:album-do-ano` — top 100 de álbuns
+- `wrapped:2026:genero:POP` (e os outros 5 gêneros)
+
+Entram como uma variante nova de `IdPlaylist`, com `parseIdPlaylist` e
+`formatarIdPlaylist`, e tocam no player normal — nada de player próprio.
+
+**Nascem travadas.** Enquanto `estado != 'liberado'`, só admin vê e toca. O
+botão **Liberar Wrapped 2026** entra no painel da gestão
+(`src/components/EmpirePlay/Gestao.tsx`, ao lado do `PainelCatalogoD1`), com
+confirmação, mostrando quando foi apurado e quantas categorias tem.
+
+## Tema claro e escuro
+
+Pela regra permanente, tela nova nasce nos dois temas. Aqui o caso é o **item 3**
+da regra: as cenas do story são fundo próprio, como texto sobre foto, e a mancha
+iridescente não muda de cor quando o tema muda.
+
+- **As 33 cenas ficam idênticas nos dois temas**, com os tokens de sobre-mídia
+  (`text-texto-sobre-midia` e companhia).
+- **A aba, a lista de categorias, os botões e o painel de admin seguem os dois
+  temas normalmente**, com os tokens de interface.
+- As cores novas (coral, violeta, as manchas) viram **tokens novos em
+  `src/styles.css`**, com valor no bloco escuro E no `.tema-claro` (iguais, por
+  serem sobre-mídia) e registro em `@theme inline`. Nenhuma cor crua.
+- As cenas entram nas auditorias de contraste junto com a tela, no mesmo commit.
+
+## Testes e catracas
+
+| Teste | Trava o quê |
+|---|---|
+| `scripts/wrapped-criterio.test.ts` | Janela de impulso, teto de 5, participação não contando, banidos e linhas de teste fora, títulos de caixa diferente juntando |
+| `scripts/wrapped-congelado.test.ts` | Reapurar uma edição liberada é recusado; o resultado não muda |
+| `scripts/wrapped-playlists.test.ts` | Playlist travada não sai para quem não é admin |
+| `bun scripts/cor-sem-token.ts --conferir` | Nenhuma cor crua nova |
+| `node scripts/navegador/tema.mjs` | Pintura e troca de tema |
+| `node scripts/navegador/contraste-nao-texto.mjs` | Borda e ícone no claro |
+
+## Plano de implementação
+
+1. **Apuração no backend**: tabelas, `criterio` em JSON, rota `apurar`, testes.
+   Sem tela nenhuma. Conferir o resultado contra a apuração já feita.
+2. **Leitura**: `GET /api/wrapped/:ano`, regra de liberação, playlists.
+3. **Aba e lista**: Wrapped + 2026 no Catálogo, lista de categorias, nos dois temas.
+4. **Player de stories**: as 33 cenas, `useHistoryOverlay`, auditorias de tema.
+5. **Botão liberar** na gestão admin.
+6. **Etapa 4**, a cerimônia em blocos de vídeo, em desenho próprio.
+
+Commit pequeno a cada passo verificado.
+
+## Pendências herdadas
+
+- **Sexo e estilo** dos artistas preenchidos nesta rodada precisam ir para a
+  planilha ARTISTAS e para o espelho no D1 **por uma rota de admin**, não à mão.
+  Ainda faltam: estilo do YAN; OVERDRIVE sem estilo.
+- **Três datas erradas** na planilha de álbuns: `23/0/2026` (60 linhas, é
+  23/06), `30/07/2026` (é 30/06) e `12/08/2026` (é 11/08).
+- **Duas linhas de teste** gravadas nos charts de verdade: `empire - teste` e
+  `TESTE-CLAUDE-RETESTE`. A apuração as ignora, mas elas continuam na fonte.
+- `Sophie Williams` e `Ojani` aparecem em títulos e não existem no cadastro.
+- O dono traz as referências de vídeo do Pinterest bloco a bloco na etapa 4;
+  isso vai precisar dos hosts `br.pinterest.com`, `www.pinterest.com`,
+  `pinterest.com`, `i.pinimg.com` e `v1.pinimg.com` liberados no ambiente.
