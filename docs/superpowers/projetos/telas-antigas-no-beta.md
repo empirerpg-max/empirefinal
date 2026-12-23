@@ -913,25 +913,21 @@ No Beta, `/empire-play/gestao?acao=faixa-album` abre uma tela nova
 (`src/components/Gestao/beta/TelaFaixaAlbum.tsx` + `useFaixaAlbum.ts` +
 `src/lib/gestao/faixaAlbum.ts`), com os mesmos campos, opções e POST do modal de
 hoje. A versão anterior continua abrindo o modal. O item "Sincronizar letra" do
-Criar passou a abrir `/meus-lancamentos`. O backend não mudou.
+Criar passou a abrir `/meus-lancamentos`. A entrega não mudou o backend.
 
-### ⚠️ Antes de juntar ao main: a tela nova para de publicar
+### A trava de linha do servidor, que chegou no meio da construção
 
-O main andou durante a construção. O commit `2e615dc2` (22/12, "trava de linha
-errada") fez o modal mandar também `titulo` e `codigoUnico`, e o servidor passou
-a **recusar (409) quem não diz qual é a faixa**. A tela nova não manda os dois.
-Juntando sem consertar, todo "Lançar faixa" do Beta responde "Seu app está
-desatualizado e não disse qual é o lançamento". O git junta sem conflito.
+O main andou enquanto a tela era construída. O commit `2e615dc2` (22/12) pôs no
+servidor a "trava de linha errada" (`backend/src/services/linhaCerta.ts`): quem
+grava por número de linha diz qual faixa a tela mostrou, e sem isso o servidor
+**recusa (409)**. O modal passou a mandar `titulo` e `codigoUnico`.
 
-Medido numa junção de ensaio com o `origin/main` `3b092616`:
-
-- o `erroDeLinha` do servidor, com o que a tela nova manda, devolve essa recusa;
-- `faixaAlbum.test.ts`, "todo campo que o modal de hoje manda no POST", reprova:
-  faltam `titulo` e `codigoUnico` (22 passam, 1 falha).
-
-Conserto: juntar o main ao ramo, pôr os dois campos em `montarPayload` (os mesmos
-valores que o modal usa, `selecionada.titulo` e `selecionada.codigoUnico`) e
-rodar de novo `faixaAlbum.test.ts` e `gestao-faixa-album.mjs`.
+O main (`3b092616`) foi **juntado ao ramo** (nada foi para o main), e
+`montarPayload` passou a mandar os dois, logo depois de `musicaRowIndex`, com os
+mesmos valores do modal: os que vieram na lista. Código único vazio vai `""`
+(o servidor confere pelo título) e nada é gravado em BD. Sem o conserto, todo
+"Lançar faixa" do Beta responderia "Seu app está desatualizado". O git juntava
+sem conflito no código, e quem acusou foi o teste de paridade com o modal.
 
 ### O que a entrega prova, e onde
 
@@ -942,16 +938,15 @@ rodar de novo `faixaAlbum.test.ts` e `gestao-faixa-album.mjs`.
 | texto e alvo de toque das 4 cenas | `tv-beta-auditoria.mjs`: 81/81 no escuro e 81/81 no claro |
 | borda e ícone das 4 cenas | `contraste-nao-texto.mjs`: 0 controle e 0 ícone nos dois temas (15 bordas de contêiner, isentas); 39/39 provas da sonda |
 | itens do Criar | `casca-beta.mjs SO=criar`: 239/239 |
-| versão anterior idêntica | `anterior-igual` em `/empire-play/gestao` e `?acao=faixa-album`, 390 e 1300 px, jogador e admin: 0 diferenças em 8, contra o merge-base `637ba754` e contra o main `3b092616` |
-| catracas | `catracas.sh` saída 0 no ramo; `cor-sem-token` 428 |
+| versão anterior idêntica | `anterior-igual` em `/empire-play/gestao` e `?acao=faixa-album`, 390 e 1300 px, jogador e admin: 0 diferenças em 8, contra o main `3b092616` |
+| catracas | todas passam menos a `original-intocado`, com 12 falhas herdadas do main (abaixo); `cor-sem-token` 428 |
 
 As 4 cenas são `gestao-faixa-album`, `gestao-faixa-album-escolhida`,
 `gestao-faixa-album-tipo` e `gestao-faixa-album-confirmar`. `TELAS=` compara o
 nome exato: só `gestao-faixa-album` mede apenas a lista.
 
 `Gestao.tsx`, `LancarFaixaAlbumModal.tsx` e `FolhaPublicarFaixa.tsx` não foram
-tocados pelo ramo (`git diff origin/main...HEAD` vazio). O `git diff origin/main`
-direto mostra 2 linhas no modal: são as do `2e615dc2`, que o ramo ainda não tem.
+tocados pelo ramo (`git diff origin/main...HEAD` vazio nos três).
 
 ### Divergências de hoje, aprovadas no desenho
 
@@ -1010,13 +1005,17 @@ A regra 6 do detector (só relatório) aponta `TelaFaixaAlbum.tsx:206`,
   (numa rodada completa nada depois roda). Numa cópia que contorna a morte
   aparecem mais: "Retroativo" procura texto do formulário antigo, falta o simulado
   do chart, e há outra exceção no "Post no Social estando em News".
-- `bun test`: 2263 pass / 396 fail / 12 errors no ramo. Na linha de base
-  (`637ba75`) eram 398 falhas e 12 erros, de ambiente.
-- `catracas.sh` saía 1 no main de onde a entrega partiu, pelo `original-intocado`
-  (`criar.ts` sem motivo escrito), e passa no ramo com a exceção. **O main de hoje
-  (`3b092616`) tem 13 falhas nessa catraca** (233 passam); na junção de ensaio
-  sobram 7: `CommentModal`, `EditModal`, `LancarFaixaAlbumModal`,
-  `SyncStudioModal`, `MeuImperio`, `MidiaSocial` e `registro-album-pendente`.
+- `bun test`, depois da junção: 2400 pass / 435 fail / 13 errors. No main sozinho
+  (`3b092616`) são 2367 / 436 / 13, e **nenhuma falha é só do ramo** (lista
+  comparada nome a nome; a única a mais no main é a do `criar.ts`). São falhas
+  de ambiente.
+- `catracas.sh` sai 1 só pela `original-intocado`: **12 falhas herdadas do main**
+  (236 passam), em `CommentModal`, `EditModal`, `LancarFaixaAlbumModal`,
+  `SyncStudioModal`, `MeuImperio`, `MidiaSocial`, `editorLancamento` (e o teste),
+  `meusLancamentos` (e o teste), `lib/social/perfil` e
+  `registro-album-pendente`. Nos 12, `git diff origin/main...HEAD` é vazio. São
+  mudanças que entraram no main sem exceção escrita na catraca; o main sozinho
+  tem essas 12 e mais a do `criar.ts`, que a exceção escrita neste ramo resolve.
 
 ### Dívida deixada de propósito
 
