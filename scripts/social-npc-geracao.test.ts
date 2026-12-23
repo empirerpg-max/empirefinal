@@ -580,3 +580,19 @@ test("saída: linha só com o campo da lembrança (\"1|-|-|L:-\") não vira come
   const { linhas } = lerSaida("NOTA 7 POLEMICO n\n1|-|-|L:-\n2|-|bonito|L:-", 3);
   expect(linhas.map((l) => l.texto)).toEqual(["bonito"]);
 });
+
+test("campo L: nunca vaza para o texto (TMZ, 23/12: 'texto|L:x|-' e 'texto /L:x')", () => {
+  const s = lerSaida(
+    [
+      "NOTA 7 POLEMICO s",
+      "1|-|-|vish|L:Flertes públicos da cantora.|-",
+      "2|-|tradução: acabou a vergonha /L:Crítica velada à falta de filtro.",
+      "3|-|ela não perde tempo mesmo|L:-",
+      "4|-|a/b é bom|L:fato",
+    ].join("\n"),
+    5,
+  );
+  expect(s.linhas.map((l) => l.texto)).toEqual(["vish", "tradução: acabou a vergonha", "ela não perde tempo mesmo", "a/b é bom"]);
+  expect(s.linhas[0]!.lembranca).toBe("Flertes públicos da cantora.");
+  expect(s.linhas[1]!.lembranca).toBe("Crítica velada à falta de filtro.");
+});

@@ -334,9 +334,21 @@ export function lerSaida(
       const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
       if (l && l !== "-") lembranca = l;
     }
+    // "texto|L:lembrança|-" (TMZ, 23/12): o "-" a mais saiu acima e o "L:" ficava colado no texto.
+    if (resto.length > 1 && /^L\s*:/i.test(resto[resto.length - 1]!.trim())) {
+      const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
+      if (!lembranca && l && l !== "-") lembranca = l;
+    }
     // Só sobrou o campo da lembrança ("1|-|-|L:-", sem texto nenhum): a linha não tem comentário.
     if (resto.length === 1 && /^L\s*:/i.test(resto[0]!.trim())) continue;
-    const conteudo = resto.join("|").trim();
+    let conteudo = resto.join("|").trim();
+    // Última defesa: "texto /L:lembrança" ou "texto|L:..." colado no fim nunca entra no comentário.
+    const colado = /\s*[|/]\s*L\s*:\s*(.*)$/is.exec(conteudo);
+    if (colado) {
+      conteudo = conteudo.slice(0, colado.index).trim();
+      const l = colado[1]!.trim();
+      if (!lembranca && l && l !== "-") lembranca = l;
+    }
     if (!conteudo) continue;
     usos.set(n, (usos.get(n) ?? 0) + 1);
     linhas.push({ n, respA, texto: conteudo, ...(lembranca ? { lembranca } : {}) });
