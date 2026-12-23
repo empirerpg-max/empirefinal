@@ -1,0 +1,327 @@
+/**
+ * Apuração do Wrapped: transforma as semanas de um ano de charts nos rankings
+ * de cada categoria. Núcleo puro — não toca D1 nem planilha, para poder ser
+ * testado com semanas montadas à mão.
+ *
+ * O critério está em docs/superpowers/specs/2026-12-23-wrapped-empire-2026-design.md.
+ * Resumo do que este módulo decide:
+ *  - volume (Spotify, Apple Music, YouTube, Digital Sales, Billboard 200): soma
+ *    das unidades da semana, um chart só, sem teto por artista;
+ *  - "do Ano" (Hot 100): pontos por faixa de posição com janela de impulso, e
+ *    teto de 5 músicas por artista (ver ./criterio).
+ */
+import { chaveMusica, creditosDoTitulo, semAcentoMaiusculo } from "../chartsD1/artistas";
+import { pontosDaCorrida, pontosDoArtista } from "./criterio";
+
+export const CHART_DO_ANO = "BILLBOARD HOT 100";
+export const CHARTS_VOLUME = [
+  "SPOTIFY",
+  "APPLE MUSIC",
+  "YOUTUBE",
+  "DIGITAL SALES",
+  "BILLBOARD 200",
+] as const;
+export type ChartVolume = (typeof CHARTS_VOLUME)[number];
+export type ChartWrapped = ChartVolume | typeof CHART_DO_ANO;
+
+export type Sexo = "HOMEM" | "MULHER" | "BANDA";
+/** Profundidade de cada lista. */
+export const TOPO_OBRA = 100;
+export const TOPO_ARTISTA = 50;
+
+/** Uma linha de chart_semana, reduzida ao que a apuração lê. */
+export interface LinhaAno {
+  chart: ChartWrapped;
+  /** dd/mm/aaaa. */
+  data: string;
+  pos: number;
+  titulo: string;
+  /** Unidades da semana. Nulo no Hot 100, que pontua por posição. */
+  valor?: number | null;
+  /** Gênero musical da obra, resolvido na ingestão. */
+  genero?: string | null;
+}
+
+export interface InfoArtista {
+  sexo?: Sexo;
+  /** Gênero musical do artista: só vale de reserva, quando a obra não tem. */
+  genero?: string;
+}
+
+export interface Colocado {
+  pos: number;
+  /** Identidade estável: chaveMusica da obra ou semAcentoMaiusculo do artista. */
+  chave: string;
+  rotulo: string;
+  valor: number;
+  detalhe?: string;
+}
+
+export interface Ranking {
+  categoria: string;
+  recorte: string;
+  itens: Colocado[];
+}
+
+/**
+ * Linhas que nunca contam. `empire - teste` chegou a ocupar o 7º e o 8º lugar
+ * do Hot 100 em junho; o reteste entrou na aba de álbuns.
+ */
+const TESTES = [/^\s*empire\s*[-–—]\s*teste/i, /^\s*TESTE-CLAUDE-RETESTE\b/i];
+
+/** Artistas banidos: não concorrem a nada, em nenhuma categoria. */
+export const BANIDOS = new Set(["JESSICA JOHNSON"]);
+
+/** Mesma pessoa escrita de dois jeitos nos charts. */
+export const GRAFIAS = new Map<string, string>([
+  ["SKALE A TON", "Skale-A-Ton"],
+  ["ABIGAL", "Abigail"],
+  ["808", "|808|"],
+  ["TOONYA", "Toonya Parker"],
+  ["ACT PRINCIPAL", "Amanda Brokne"],
+]);
+
+/** Conta como obra, mas não dá ponto a artista nenhum. */
+const SEM_DONO = new Set(["VARIOUS ARTISTS"]);
+
+export function unificarGrafia(nome: string): string {
+  return GRAFIAS.get(semAcentoMaiusculo(nome)) ?? nome.trim();
+}
+
+/**
+ * O cadastro de artistas grava "GRUPO/DUO"; a categoria do Wrapped se chama
+ * Banda. Qualquer outro valor (inclusive "?") vira indefinido, e o artista fica
+ * fora dos recortes por sexo — é pendência de cadastro, não erro de apuração.
+ */
+export function normalizarSexo(valor: string | null | undefined): Sexo | undefined {
+  const v = semAcentoMaiusculo(valor ?? "");
+  if (v === "HOMEM" || v === "MASCULINO") return "HOMEM";
+  if (v === "MULHER" || v === "FEMININO") return "MULHER";
+  if (v === "GRUPO/DUO" || v === "GRUPO" || v === "DUO" || v === "BANDA") return "BANDA";
+  return undefined;
+}
+
+/**
+ * Membros de uma dupla cadastrada cujo nome é literalmente a junção de dois
+ * outros artistas cadastrados (`SA5M & A-Young`, `Sa5m & Moon Girls`).
+ *
+ * Existe porque sem isso o crédito fica arbitrário: *SA5M & Sabine*, que
+ * ninguém cadastrou como dupla, divide normalmente e a SA5M recebe; *SA5M &
+ * Moon Girls*, que está cadastrada, levava tudo e a SA5M não recebia nada.
+ * Devolve vazio quando o nome não é uma dupla desse tipo.
+ */
+export function membrosDaDupla(nome: string, cadastrados: ReadonlySet<string>): string[] {
+  if (!cadastrados.has(semAcentoMaiusculo(nome))) return [];
+  const partes = nome.split(/\s&\s/).map((p) => p.trim()).filter(Boolean);
+  if (partes.length < 2) return [];
+  if (!partes.every((p) => cadastrados.has(semAcentoMaiusculo(unificarGrafia(p))))) return [];
+  return partes.map(unificarGrafia);
+}
+
+export function ehLinhaDeTeste(titulo: string): boolean {
+  return TESTES.some((re) => re.test(titulo ?? ""));
+}
+
+/**
+ * Artistas principais de um título, já com as grafias unificadas e sem as
+ * participações (feat./ft./with não contam para categoria oficial).
+ *
+ * `cadastrados` guarda os nomes que são uma entidade só mesmo tendo `&` ou
+ * vírgula ("Sa5m & Moon Girls", "tainted / ratchet"): sem isso eles seriam
+ * partidos em dois artistas.
+ */
+export function principais(titulo: string, cadastrados: ReadonlySet<string>): string[] {
+  const t = (titulo ?? "").trim();
+  if (!t) return [];
+  const bruto = creditosDoTitulo(t);
+  const inteiro = t.split(/\s[-–—]\s/)[0]?.trim() ?? "";
+  // O crédito inteiro bate com um artista cadastrado: fica inteiro.
+  if (inteiro && cadastrados.has(semAcentoMaiusculo(unificarGrafia(inteiro)))) {
+    return [unificarGrafia(inteiro)];
+  }
+  const vistos = new Set<string>();
+  const saida: string[] = [];
+  for (const nome of bruto.principais) {
+    const uni = unificarGrafia(nome);
+    const chave = semAcentoMaiusculo(uni);
+    if (!chave || SEM_DONO.has(chave) || BANIDOS.has(chave) || vistos.has(chave)) continue;
+    vistos.add(chave);
+    saida.push(uni);
+  }
+  return saida;
+}
+
+/** dd/mm/aaaa → aaaa-mm-dd, para ordenar cronologicamente. */
+export function ordemDaData(data: string): string {
+  const [dd, mm, aa] = (data ?? "").split("/");
+  return `${aa ?? ""}-${mm ?? ""}-${dd ?? ""}`;
+}
+
+/**
+ * Tira as linhas que não contam e as repetidas: a mesma (chart, data, posição)
+ * vale uma vez só, a primeira. A semana de 18/03 do Hot 100 veio duas vezes, e
+ * a que foi ao ar é a primeira.
+ */
+export function linhasValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): LinhaAno[] {
+  const vistas = new Set<string>();
+  const saida: LinhaAno[] = [];
+  for (const l of linhas) {
+    const titulo = (l.titulo ?? "").trim();
+    if (!titulo || ehLinhaDeTeste(titulo)) continue;
+    const donos = principais(titulo, cadastrados);
+    // Obra cujo único crédito é artista banido não entra nem como obra.
+    if (donos.length === 0 && !SEM_DONO.has(semAcentoMaiusculo(titulo.split(/\s[-–—]\s/)[0] ?? ""))) continue;
+    const id = `${l.chart}|${l.data}|${l.pos}`;
+    if (vistas.has(id)) continue;
+    vistas.add(id);
+    saida.push({ ...l, titulo });
+  }
+  return saida;
+}
+
+interface Obra {
+  chave: string;
+  titulo: string;
+  soma: number;
+  /** Posições do Hot 100 em ordem cronológica. */
+  corrida: Array<{ ordem: string; pos: number }>;
+  genero: string;
+  donos: string[];
+}
+
+function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): Map<string, Obra> {
+  const obras = new Map<string, Obra>();
+  for (const l of linhas) {
+    const chave = chaveMusica(l.titulo);
+    let o = obras.get(chave);
+    if (!o) {
+      o = {
+        chave,
+        titulo: l.titulo,
+        soma: 0,
+        corrida: [],
+        genero: "",
+        donos: principais(l.titulo, cadastrados),
+      };
+      obras.set(chave, o);
+    }
+    if (!o.genero && l.genero) o.genero = l.genero.trim().toUpperCase();
+    if (l.chart === CHART_DO_ANO) o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos });
+    else o.soma += Math.max(0, l.valor ?? 0);
+  }
+  for (const o of obras.values()) o.corrida.sort((a, b) => a.ordem.localeCompare(b.ordem));
+  return obras;
+}
+
+/** Gênero e sexo de uma obra vêm do primeiro crédito principal dela. */
+function recorteDaObra(
+  o: Obra,
+  info: ReadonlyMap<string, InfoArtista>,
+  cadastrados: ReadonlySet<string>,
+): { sexo?: Sexo; genero: string } {
+  const primeiro = o.donos[0];
+  const dados = primeiro ? info.get(semAcentoMaiusculo(primeiro)) : undefined;
+  const sexo =
+    dados?.sexo ??
+    (primeiro && membrosDaDupla(primeiro, cadastrados).length ? ("BANDA" as Sexo) : undefined);
+  return { sexo, genero: o.genero || (dados?.genero ?? "").toUpperCase() };
+}
+
+function ordenar(itens: Array<Omit<Colocado, "pos">>, topo: number): Colocado[] {
+  return itens
+    .filter((i) => i.valor > 0)
+    .sort((a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo))
+    .slice(0, topo)
+    .map((i, n) => ({ ...i, pos: n + 1 }));
+}
+
+export interface Filtro {
+  sexo?: Sexo;
+  genero?: string;
+}
+
+/** Ranking de obras de um chart. Volume soma unidades; o Hot 100 usa a curva. */
+export function rankingDeObras(
+  linhas: readonly LinhaAno[],
+  chart: ChartWrapped,
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  filtro: Filtro = {},
+): Colocado[] {
+  // Filtra aqui dentro, e não só em quem chama: esquecer o filtro colocaria
+  // linha de teste e artista banido no prêmio. linhasValidas é idempotente.
+  const doChart = linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart);
+  const obras = juntarObras(doChart, cadastrados);
+  const itens: Array<Omit<Colocado, "pos">> = [];
+  for (const o of obras.values()) {
+    const r = recorteDaObra(o, info, cadastrados);
+    if (filtro.sexo && r.sexo !== filtro.sexo) continue;
+    if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
+    if (chart === CHART_DO_ANO) {
+      const { pontos, n1Validos } = pontosDaCorrida(o.corrida.map((c) => c.pos));
+      itens.push({
+        chave: o.chave,
+        rotulo: o.titulo,
+        valor: pontos,
+        detalhe: `${o.corrida.length} sem.${n1Validos ? `, ${n1Validos}x nº1` : ""}`,
+      });
+    } else {
+      itens.push({ chave: o.chave, rotulo: o.titulo, valor: o.soma });
+    }
+  }
+  return ordenar(itens, TOPO_OBRA);
+}
+
+/**
+ * Ranking de artistas de um chart. No volume soma o catálogo inteiro (uma
+ * colaboração soma inteira para cada principal); no Hot 100 valem as 5 melhores
+ * músicas de cada um.
+ */
+export function rankingDeArtistas(
+  linhas: readonly LinhaAno[],
+  chart: ChartWrapped,
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  filtro: Filtro = {},
+): Colocado[] {
+  const obras = juntarObras(
+    linhasValidas(linhas, cadastrados).filter((l) => l.chart === chart),
+    cadastrados,
+  );
+  const porArtista = new Map<string, { rotulo: string; valores: number[]; obras: number }>();
+  for (const o of obras.values()) {
+    const valor =
+      chart === CHART_DO_ANO ? pontosDaCorrida(o.corrida.map((c) => c.pos)).pontos : o.soma;
+    if (valor <= 0) continue;
+    for (const credito of o.donos) {
+      // Fora da categoria Banda, a dupla cadastrada é aberta nos membros: em
+      // Banda ela vale como entidade própria (Decisão 4 do dono).
+      const membros = filtro.sexo === "BANDA" ? [] : membrosDaDupla(credito, cadastrados);
+      for (const dono of membros.length ? membros : [credito]) {
+        const chave = semAcentoMaiusculo(dono);
+        let a = porArtista.get(chave);
+        if (!a) {
+          a = { rotulo: dono, valores: [], obras: 0 };
+          porArtista.set(chave, a);
+        }
+        a.valores.push(valor);
+        a.obras += 1;
+      }
+    }
+  }
+  const itens: Array<Omit<Colocado, "pos">> = [];
+  for (const [chave, a] of porArtista) {
+    const dados = info.get(chave);
+    // Dupla cadastrada é Banda mesmo quando o cadastro não diz o sexo
+    // (`Sa5m & Moon Girls` está como "?").
+    const sexo =
+      dados?.sexo ?? (membrosDaDupla(a.rotulo, cadastrados).length ? "BANDA" : undefined);
+    if (filtro.sexo && sexo !== filtro.sexo) continue;
+    const valor =
+      chart === CHART_DO_ANO
+        ? pontosDoArtista(a.valores)
+        : a.valores.reduce((s, v) => s + v, 0);
+    itens.push({ chave, rotulo: a.rotulo, valor, detalhe: `${a.obras} obras` });
+  }
+  return ordenar(itens, TOPO_ARTISTA);
+}

@@ -1,0 +1,270 @@
+/**
+ * Trava a apuração do Wrapped: quem conta, quem não conta, e como cada
+ * categoria soma. Cada caso aqui veio de um erro real nos dados de 2026.
+ *
+ * Uso: bun test scripts/wrapped-apuracao.test.ts
+ */
+import { describe, expect, test } from "bun:test";
+import {
+  CHART_DO_ANO,
+  ehLinhaDeTeste,
+  linhasValidas,
+  principais,
+  rankingDeArtistas,
+  membrosDaDupla,
+  normalizarSexo,
+  rankingDeObras,
+  unificarGrafia,
+  type InfoArtista,
+  type LinhaAno,
+  type Sexo,
+} from "../backend/src/services/wrapped/apuracao";
+
+const CADASTRADOS = new Set(
+  [
+    "SA5M & MOON GIRLS",
+    "TAINTED / RATCHET",
+    "|808|",
+    "SA5M",
+    "TED",
+    "BREMM",
+    "RAYNA",
+    "PAUL CARTER",
+    "EVA",
+    "ROSE THOMPSON",
+    "AMANDA BROKNE",
+    "TOONYA PARKER",
+    "MOON GIRLS",
+    "SABINE",
+    "RAVEN",
+    "SOLAR",
+  ],
+);
+
+const info = new Map<string, InfoArtista>([
+  ["TED", { sexo: "MULHER", genero: "POP" }],
+  ["PAUL CARTER", { sexo: "HOMEM", genero: "ALTERNATIVE/ROCK" }],
+  ["SA5M & MOON GIRLS", { sexo: "BANDA", genero: "POP" }],
+  ["|808|", { sexo: "BANDA" }],
+  ["EVA", { sexo: "MULHER", genero: "LATIN" }],
+]);
+
+const hot = (titulo: string, semanas: Array<[string, number]>): LinhaAno[] =>
+  semanas.map(([data, pos]) => ({ chart: CHART_DO_ANO, data, pos, titulo }));
+
+const vol = (
+  titulo: string,
+  semanas: Array<[string, number, number]>,
+  chart: "SPOTIFY" | "YOUTUBE" = "SPOTIFY",
+): LinhaAno[] => semanas.map(([data, pos, valor]) => ({ chart, data, pos, titulo, valor }));
+
+describe("quem é o artista da linha", () => {
+  test("o nome mora no título e participação não conta", () => {
+    expect(principais("TED - Prize of the Year", CADASTRADOS)).toEqual(["TED"]);
+    expect(principais("TED - Glass Skin feat. Rose Thompson", CADASTRADOS)).toEqual(["TED"]);
+    expect(principais("Raven - Santa Emoji (feat. Paul Carter)", CADASTRADOS)).toEqual(["Raven"]);
+    expect(principais("Solar - No Voy a Volver (feat. EVA)", CADASTRADOS)).toEqual(["Solar"]);
+  });
+
+  test("x, & e vírgula são todos artistas principais", () => {
+    expect(principais("TED x BREMM - Only Option", CADASTRADOS)).toEqual(["TED", "BREMM"]);
+    expect(principais("Rayna & Paul Carter - Kids Are Alright", CADASTRADOS)).toEqual([
+      "Rayna",
+      "Paul Carter",
+    ]);
+  });
+
+  test("crédito que é um artista cadastrado fica inteiro", () => {
+    // Partir isso em "Sa5m" e "Moon Girls" tira da SA5M as categorias de banda.
+    expect(principais("Sa5m & Moon Girls - Supercombo", CADASTRADOS)).toEqual([
+      "Sa5m & Moon Girls",
+    ]);
+    expect(principais("tainted / ratchet - FIGHT SONG", CADASTRADOS)).toEqual([
+      "tainted / ratchet",
+    ]);
+  });
+
+  test("grafias unificadas", () => {
+    expect(unificarGrafia("808")).toBe("|808|");
+    expect(unificarGrafia("Abigal")).toBe("Abigail");
+    expect(unificarGrafia("Toonya")).toBe("Toonya Parker");
+    expect(unificarGrafia("ACT PRINCIPAL")).toBe("Amanda Brokne");
+    expect(principais("808 - Human", CADASTRADOS)).toEqual(["|808|"]);
+  });
+});
+
+describe("o que é excluído", () => {
+  test("linha de teste", () => {
+    expect(ehLinhaDeTeste("empire - teste")).toBe(true);
+    expect(ehLinhaDeTeste("TESTE-CLAUDE-RETESTE - Álbum Verificação")).toBe(true);
+    expect(ehLinhaDeTeste("Emma - BABYLON")).toBe(false);
+  });
+
+  test("semana repetida conta uma vez, a primeira", () => {
+    const linhas: LinhaAno[] = [
+      { chart: CHART_DO_ANO, data: "18/03/2026", pos: 7, titulo: "TED - Prize of the Year" },
+      { chart: CHART_DO_ANO, data: "18/03/2026", pos: 7, titulo: "Matthew - Phantom" },
+    ];
+    const ok = linhasValidas(linhas, CADASTRADOS);
+    expect(ok).toHaveLength(1);
+    expect(ok[0]?.titulo).toBe("TED - Prize of the Year");
+  });
+
+  test("artista banido não concorre", () => {
+    const linhas = hot("Jessica Johnson - REIGN", [["07/01/2026", 1]]);
+    expect(linhasValidas(linhas, CADASTRADOS)).toHaveLength(0);
+    expect(rankingDeObras(linhas, CHART_DO_ANO, CADASTRADOS, info)).toHaveLength(0);
+  });
+});
+
+describe("categorias de volume", () => {
+  test("soma as unidades de todas as semanas, de um chart só", () => {
+    const linhas = [
+      ...vol("EVA - Hot Lens 70mm", [
+        ["27/01/2026", 12, 56_810_777],
+        ["04/02/2026", 15, 51_103_134],
+        ["11/02/2026", 1, 484_944_933],
+      ]),
+      ...vol("EVA - Hot Lens 70mm", [["11/02/2026", 1, 999]], "YOUTUBE"),
+    ];
+    const r = rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info);
+    expect(r[0]?.valor).toBe(56_810_777 + 51_103_134 + 484_944_933);
+  });
+
+  test("caixa diferente é a mesma obra", () => {
+    // Sem isso o FOLLIA perde o prêmio por estar partido em dois.
+    const linhas = [
+      ...vol("TED - FOLLIA", [["07/01/2026", 3, 100]]),
+      ...vol("TED - Follia", [["13/01/2026", 4, 50]]),
+    ];
+    const r = rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info);
+    expect(r).toHaveLength(1);
+    expect(r[0]?.valor).toBe(150);
+  });
+
+  test("artista no volume não tem teto e colaboração soma inteira para cada um", () => {
+    const linhas = [
+      ...vol("TED x BREMM - Only Option", [["07/01/2026", 1, 1_000]]),
+      ...vol("TED - Prize of the Year", [["07/01/2026", 2, 500]]),
+    ];
+    const r = rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info);
+    const porNome = new Map(r.map((i) => [i.chave, i.valor]));
+    expect(porNome.get("TED")).toBe(1_500);
+    expect(porNome.get("BREMM")).toBe(1_000);
+  });
+});
+
+describe("categorias do Ano (Hot 100)", () => {
+  test("a obra pontua pela curva, com a janela de impulso", () => {
+    // Marilyn Monroe: corrida real de 18/03 a 21/04, cinco semanas em 1º e uma
+    // em 4º; depois as lideranças fantasmas do chart deserto.
+    const linhas = hot("Rose Thompson - Marilyn Monroe", [
+      ["18/03/2026", 1],
+      ["25/03/2026", 1],
+      ["31/03/2026", 1],
+      ["07/04/2026", 1],
+      ["14/04/2026", 1],
+      ["21/04/2026", 4],
+      ["28/04/2026", 6],
+      ["05/05/2026", 10],
+      ["12/05/2026", 6],
+      ["19/05/2026", 1],
+      ["26/05/2026", 1],
+    ]);
+    const r = rankingDeObras(linhas, CHART_DO_ANO, CADASTRADOS, info);
+    // 5x100 na janela + 60 (pos 4, ainda na janela) + 5 semanas de teto 60.
+    expect(r[0]?.valor).toBe(500 + 60 + 60 * 5);
+    // As duas lideranças depois da janela não contam como nº1.
+    expect(r[0]?.detalhe).toContain("5x nº1");
+  });
+
+  test("artista do Ano conta só as 5 melhores músicas", () => {
+    const linhas = [
+      ...hot("TED - a", [["07/01/2026", 1]]),
+      ...hot("TED - b", [["07/01/2026", 2]]),
+      ...hot("TED - c", [["07/01/2026", 4]]),
+      ...hot("TED - d", [["07/01/2026", 11]]),
+      ...hot("TED - e", [["07/01/2026", 21]]),
+      ...hot("TED - f", [["07/01/2026", 51]]),
+      ...hot("TED - g", [["07/01/2026", 90]]),
+    ];
+    const r = rankingDeArtistas(linhas, CHART_DO_ANO, CADASTRADOS, info);
+    // 100 + 80 + 60 + 40 + 20, e as duas de 10 ficam de fora.
+    expect(r[0]?.valor).toBe(300);
+    expect(r[0]?.detalhe).toBe("7 obras");
+  });
+});
+
+describe("sexo do cadastro e duplas", () => {
+  test("o cadastro grava GRUPO/DUO; a categoria se chama Banda", () => {
+    expect(normalizarSexo("GRUPO/DUO")).toBe("BANDA");
+    expect(normalizarSexo("MULHER")).toBe("MULHER");
+    expect(normalizarSexo("HOMEM")).toBe("HOMEM");
+    // Pendência de cadastro fica de fora dos recortes, não vira erro.
+    expect(normalizarSexo("?")).toBeUndefined();
+    expect(normalizarSexo("")).toBeUndefined();
+    expect(normalizarSexo(null)).toBeUndefined();
+  });
+
+  test("dupla é a junção literal de dois cadastrados, e só isso", () => {
+    expect(membrosDaDupla("Sa5m & Moon Girls", CADASTRADOS)).toEqual(["Sa5m", "Moon Girls"]);
+    // Não está cadastrada como dupla: divide normalmente, não é "dupla".
+    expect(membrosDaDupla("SA5M & Sabine", CADASTRADOS)).toEqual([]);
+    // Cadastrado, mas não é junção de dois.
+    expect(membrosDaDupla("TED", CADASTRADOS)).toEqual([]);
+    expect(membrosDaDupla("tainted / ratchet", CADASTRADOS)).toEqual([]);
+  });
+
+  test("fora de Banda a dupla abre nos membros; em Banda vale inteira", () => {
+    const linhas = vol("Sa5m & Moon Girls - Supercombo", [["07/01/2026", 1, 1_000]]);
+    const geral = rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info).map((i) => i.rotulo);
+    expect(geral).toEqual(["Moon Girls", "Sa5m"]);
+    const banda = rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info, { sexo: "BANDA" });
+    expect(banda.map((i) => i.rotulo)).toEqual(["Sa5m & Moon Girls"]);
+    expect(banda[0]?.valor).toBe(1_000);
+  });
+
+  test("a SA5M recebe o crédito da própria música nos dois formatos", () => {
+    // O bug que a regra conserta: cadastrar o par tirava o crédito dela.
+    const linhas = [
+      ...vol("Sa5m & Moon Girls - Supercombo", [["07/01/2026", 1, 1_000]]),
+      ...vol("SA5M & Sabine - Nitro", [["07/01/2026", 2, 500]]),
+    ];
+    const porNome = new Map(
+      rankingDeArtistas(linhas, "SPOTIFY", CADASTRADOS, info).map((i) => [i.chave, i.valor]),
+    );
+    expect(porNome.get("SA5M")).toBe(1_500);
+  });
+});
+
+describe("recortes", () => {
+  const linhas = [
+    ...vol("TED - Prize of the Year", [["07/01/2026", 1, 1_000]]),
+    ...vol("Paul Carter - Lion's Den", [["07/01/2026", 2, 900]]),
+    ...vol("Sa5m & Moon Girls - Supercombo", [["07/01/2026", 3, 800]]),
+  ];
+
+  test("sexo e gênero da obra vêm do primeiro crédito principal", () => {
+    const so = (sexo: Sexo) =>
+      rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info, { sexo }).map((i) => i.rotulo);
+    expect(so("MULHER")).toEqual(["TED - Prize of the Year"]);
+    expect(so("HOMEM")).toEqual(["Paul Carter - Lion's Den"]);
+    expect(so("BANDA")).toEqual(["Sa5m & Moon Girls - Supercombo"]);
+  });
+
+  test("gênero musical da obra filtra as famílias de obra", () => {
+    const pop = rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info, { genero: "POP" });
+    expect(pop.map((i) => i.rotulo)).toEqual([
+      "TED - Prize of the Year",
+      "Sa5m & Moon Girls - Supercombo",
+    ]);
+  });
+
+  test("o gênero gravado na linha ganha do gênero do artista", () => {
+    const comGenero: LinhaAno[] = [
+      { chart: "SPOTIFY", data: "07/01/2026", pos: 1, titulo: "TED - sertanejo", valor: 10, genero: "LATIN" },
+    ];
+    expect(rankingDeObras(comGenero, "SPOTIFY", CADASTRADOS, info, { genero: "POP" })).toHaveLength(0);
+    expect(rankingDeObras(comGenero, "SPOTIFY", CADASTRADOS, info, { genero: "LATIN" })).toHaveLength(1);
+  });
+});
