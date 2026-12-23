@@ -173,6 +173,42 @@ campeão com 84,2% da semana. Como categoria própria, com o nome dizendo o que
 mede, ela é legítima: é o troféu de dominar a própria semana. Com o nome
 errado, seria mentira.
 
+### Rainha do Billboard 200 e Maior Permanência em Álbuns
+
+Entram na **cerimônia oficial**, não nas extras.
+
+- **Rainha do Billboard 200**: mais álbuns distintos no chart no ano. Em 2026,
+  **SA5M com 11**, contra 6 de Rayna e Alexxa Hills — quase o dobro do segundo.
+- **Maior Permanência em Álbuns**: soma das semanas de todos os álbuns do
+  artista no Billboard 200. Em 2026, **SA5M com 294**, contra 233 de Paul
+  Carter. Quatro álbuns dela ficaram as 49 semanas do ano.
+
+Vieram de uma pergunta do dono: a SA5M não aparecia em destaque nenhum e ele
+estranhou. A apuração confirmou a estranheza e explicou — ela é **10ª em
+presença e 23ª em pontos**, porque esteve em todo lugar com 30 obras que
+pontuavam pouco cada uma. O teto de 5 não é a causa: sem teto nenhum ela
+continua fora do top 12.
+
+Mas uma varredura de nove medidas achou duas em que ela é primeira com folga, e
+são estas. **Nenhum primeiro lugar foi atribuído sem a medida sustentar**: o
+caminho usado foi procurar onde o artista ganha de verdade, nunca ajustar o
+ranking. Um primeiro lugar de enfeite é o único que o premiado consegue
+derrubar, e contamina a confiança em todos os outros números da cerimônia.
+
+### Duplas cadastradas são abertas nos membros
+
+Nas categorias **individuais**, artista cadastrado cujo nome é literalmente a
+junção de dois outros artistas cadastrados é aberto nos membros. Hoje são só
+dois: `SA5M & A-Young` e `Sa5m & Moon Girls`.
+
+Sem isso o crédito fica arbitrário: *SA5M & Sabine*, que ninguém cadastrou como
+dupla, divide normalmente e a SA5M recebe; *SA5M & Moon Girls*, que está
+cadastrada, levava tudo e a SA5M não recebia nada. Ganhar crédito pela própria
+música passava a depender de alguém ter cadastrado o par.
+
+Na categoria **Banda** a dupla continua valendo como entidade própria, que é a
+Decisão 4 do dono ("vale tudo que está como GRUPO/DUO").
+
 ### Reinado Mais Longo
 
 Mais semanas **seguidas** em nº 1 no Hot 100. Em 2026: *Marilyn Monroe* com 5,
