@@ -575,3 +575,8 @@ test("saída: \"|-\" no fim (sem L:) não entra no texto (caso \"registro curios
   const { aceitas } = filtrarLinhas([{ n: 1, respA: null, texto: "registro curioso|-" }, { n: 2, respA: null, texto: "-|oi gente" }], { proibidas: [], nomesJogadores: [] });
   expect(aceitas.map((l) => l.texto)).toEqual(["registro curioso", "oi gente"]);
 });
+
+test("saída: linha só com o campo da lembrança (\"1|-|-|L:-\") não vira comentário", () => {
+  const { linhas } = lerSaida("NOTA 7 POLEMICO n\n1|-|-|L:-\n2|-|bonito|L:-", 3);
+  expect(linhas.map((l) => l.texto)).toEqual(["bonito"]);
+});

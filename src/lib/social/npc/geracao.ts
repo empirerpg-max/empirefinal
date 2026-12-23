@@ -324,6 +324,8 @@ export function lerSaida(
       const l = resto.pop()!.trim().replace(/^L\s*:/i, "").trim();
       if (l && l !== "-") lembranca = l;
     }
+    // Só sobrou o campo da lembrança ("1|-|-|L:-", sem texto nenhum): a linha não tem comentário.
+    if (resto.length === 1 && /^L\s*:/i.test(resto[0]!.trim())) continue;
     const conteudo = resto.join("|").trim();
     if (!conteudo) continue;
     usos.set(n, (usos.get(n) ?? 0) + 1);
