@@ -52,3 +52,12 @@ test("a tela do Beta mostra o bloco do Wrapped por mostrarWrapped2026 e manda o 
   expect(h).toContain("ligarWrapped2026");
   expect(h).toContain("ligarPrograma");
 });
+
+test("a tela de hoje tem o mesmo interruptor, pela mesma regra", () => {
+  const g = ler("src/components/EmpirePlay/Gestao.tsx");
+  expect(g).toContain("mostrarWrapped2026(categoriaVideo)");
+  expect(g).toContain("Guardar para o Wrapped 2026");
+  expect(g).toContain("/api/gestao/video-wrapped-2026-pendente");
+  // a música vinculada é opcional também aqui
+  expect(g).toContain("!lancarNoProgramaEmpireTv && !guardarNoWrapped2026");
+});

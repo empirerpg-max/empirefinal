@@ -33,6 +33,8 @@ import { PerformanceAwardModal } from "./PerformanceAwardModal";
 import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
 import { GestaoWrapped2026 } from "./GestaoWrapped2026";
+import { mostrarWrapped2026 } from "@/lib/gestao/novoVideo";
+import { rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
 import { PainelSocialD1 } from "./PainelSocialD1";
 import { AvisoPerfilArtistas } from "./AvisoPerfilArtistas";
@@ -692,6 +694,10 @@ export const Gestao: React.FC<{
   // aciona a publicação).
   const CATEGORIAS_COM_PROGRAMA_EMPIRE_TV = ["Music Video", "Comercial", "Performance"];
   const [lancarNoProgramaEmpireTv, setLancarNoProgramaEmpireTv] = useState<boolean>(false);
+  // Wrapped 2026 (pedido do dono, 23/12/2026): janela temporária que fecha
+  // segunda, 28/12, às 21:00 de Brasília. Exclusivo com o interruptor do
+  // programa da Empire TV — um vídeo nunca fica em duas filas.
+  const [guardarNoWrapped2026, setGuardarNoWrapped2026] = useState<boolean>(false);
   const [dataProgramaEmpireTv, setDataProgramaEmpireTv] = useState<string>("");
 
   // Form Álbum
@@ -1213,7 +1219,7 @@ export const Gestao: React.FC<{
     // Empire TV antes de publicar (criarVideoNoCatalogo continua exigindo
     // pelo menos 1 na hora de publicar de verdade, então nada passa sem
     // música — só adia quem preenche).
-    if (!lancarNoProgramaEmpireTv) {
+    if (!lancarNoProgramaEmpireTv && !guardarNoWrapped2026) {
       if (musicasVinculadas.length === 0) {
         setErrorMsg("Selecione pelo menos uma Música Vinculada.");
         return;
@@ -1314,7 +1320,11 @@ export const Gestao: React.FC<{
       };
 
       const res = await fetch(
-        lancarNoProgramaEmpireTv ? "/api/gestao/video-empire-tv-pendente" : "/api/gestao/video",
+        guardarNoWrapped2026
+          ? "/api/gestao/video-wrapped-2026-pendente"
+          : lancarNoProgramaEmpireTv
+            ? "/api/gestao/video-empire-tv-pendente"
+            : "/api/gestao/video",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1327,7 +1337,9 @@ export const Gestao: React.FC<{
         throw new Error(data.error || "Erro ao registrar vídeo.");
       }
 
-      const mensagemBase = lancarNoProgramaEmpireTv
+      const mensagemBase = guardarNoWrapped2026
+        ? "Vídeo guardado! Fica pendente até o Admin publicar no Wrapped 2026."
+        : lancarNoProgramaEmpireTv
         ? "Vídeo enviado! Fica pendente até o Admin da Empire TV liberar o tópico."
         : categoriaVideo === "Music Video"
           ? "Music Video publicado com sucesso!"
@@ -1344,6 +1356,7 @@ export const Gestao: React.FC<{
       setDataLancamentoAntigo("");
       setLancarNoProgramaEmpireTv(false);
       setDataProgramaEmpireTv("");
+      setGuardarNoWrapped2026(false);
     } catch (err: any) {
       console.error(err);
       if (videoEnviadoAgora) await descartarVideoEnviado(videoEnviadoAgora);
@@ -2512,6 +2525,10 @@ export const Gestao: React.FC<{
                       setLancarNoProgramaEmpireTv(false);
                       setDataProgramaEmpireTv("");
                     }
+                    // O Wrapped só existe na Performance.
+                    if (!mostrarWrapped2026(novaCategoria)) {
+                      setGuardarNoWrapped2026(false);
+                    }
                   }}
                   className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                 >
@@ -2523,13 +2540,44 @@ export const Gestao: React.FC<{
                 </select>
               </div>
 
+              {mostrarWrapped2026(categoriaVideo) && (
+                <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
+                  <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={guardarNoWrapped2026}
+                      onChange={(e) => {
+                        setGuardarNoWrapped2026(e.target.checked);
+                        // Exclusivo com o programa da Empire TV.
+                        if (e.target.checked) {
+                          setLancarNoProgramaEmpireTv(false);
+                          setDataProgramaEmpireTv("");
+                        }
+                      }}
+                      className="size-4 accent-emerald-500"
+                    />
+                    Guardar para o Wrapped 2026
+                  </label>
+                  <p className="text-[11px] text-texto-secundario-4">{rotuloPrazoWrapped2026()}</p>
+                  {guardarNoWrapped2026 && (
+                    <p className="text-[11px] text-texto-secundario-4">
+                      O vídeo não é publicado agora — fica guardado até o Admin publicar no Wrapped
+                      2026, mantendo seus dados e sua autoria.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {CATEGORIAS_COM_PROGRAMA_EMPIRE_TV.includes(categoriaVideo) && (
                 <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
                   <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
                     <input
                       type="checkbox"
                       checked={lancarNoProgramaEmpireTv}
-                      onChange={(e) => setLancarNoProgramaEmpireTv(e.target.checked)}
+                      onChange={(e) => {
+                        setLancarNoProgramaEmpireTv(e.target.checked);
+                        if (e.target.checked) setGuardarNoWrapped2026(false);
+                      }}
                       className="size-4 accent-emerald-500"
                     />
                     Lançar em um programa dessa semana?
@@ -2558,7 +2606,7 @@ export const Gestao: React.FC<{
                 <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 flex items-center gap-2">
                   <Music className="size-4 text-texto-esmeralda-400" />
                   Música(s) Vinculada(s){" "}
-                  {lancarNoProgramaEmpireTv
+                  {lancarNoProgramaEmpireTv || guardarNoWrapped2026
                     ? "(opcional — o Admin preenche antes de publicar, se faltar)"
                     : categoriaVideo === "Music Video"
                       ? "(1 obrigatória)"
