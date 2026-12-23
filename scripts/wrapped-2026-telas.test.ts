@@ -40,3 +40,15 @@ test("a aba e o atalho do admin existem, e o item do Criar é só admin", () => 
   });
   expect(itensMais(false).some((i) => i.id === "wrapped2026")).toBe(false);
 });
+
+test("a tela do Beta mostra o bloco do Wrapped por mostrarWrapped2026 e manda o endpoint do Wrapped", () => {
+  const t = ler("src/components/Gestao/beta/TelaNovoVideo.tsx");
+  expect(t).toContain("mostrarWrapped2026");
+  expect(t).toContain('data-bloco="wrapped-2026"');
+  expect(t).toContain('data-chave="wrapped-2026"');
+  expect(t).toContain("Guardar para o Wrapped 2026");
+  const h = ler("src/components/Gestao/beta/useNovoVideo.ts");
+  expect(h).toContain("escolherEndpoint(programa, wrapped)");
+  expect(h).toContain("ligarWrapped2026");
+  expect(h).toContain("ligarPrograma");
+});
