@@ -91,7 +91,15 @@ interface Item {
   id: string;
   ref: string;
   criado_em_ms: number;
+  /** Rodadas que já falharam neste item (a última aceita o que vier, para o post não ficar sem nada). */
+  tentativas?: number;
 }
+
+/**
+ * Pouco demais para aceitar: com 10+ NPCs pedidos, menos de 40% viraram comentário aproveitável. Caso
+ * Louise (22/12): pediu 100, a resposta veio quebrada e sobraram 3, um deles só "-".
+ */
+export const pouco = (validas: number, pedidos: number) => pedidos >= 10 && validas < Math.ceil(pedidos * 0.4);
 interface PostNpc {
   modo: ModoNpc;
   artista: string;
@@ -587,7 +595,7 @@ async function processarPost(
       polemico: saida.polemico,
       linhas: cortarHaters(validas, saida.polemico),
       vazia: validas.length === 0,
-      ruim,
+      ruim: ruim || pouco(validas.length, ids.length),
     };
   };
 
@@ -603,6 +611,10 @@ async function processarPost(
   }
   // Só haters num post não polêmico não é falha: o corte zera e o post fica sem comentários.
   if (melhor.vazia) throw new Error("A IA não devolveu nenhum comentário aproveitável.");
+  // Resposta quebrada nas duas chamadas: não grava o pouco que sobrou; a fila tenta de novo na próxima rodada.
+  // Na última tentativa aceita o que tem, para o post nunca ficar sem nada.
+  if (melhor.ruim && pouco(melhor.linhas.length, ids.length) && (item.tentativas ?? 0) < MAX_TENTATIVAS - 1)
+    throw new Error(`Poucos comentários aproveitáveis (${melhor.linhas.length} de ${ids.length}); tenta de novo.`);
 
   const meta = metaEngajamento({
     seguidores,
@@ -915,7 +927,7 @@ export async function processarFilaNpc(
     (
       await d
         .prepare(
-          `SELECT id, ref, criado_em_ms FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
+          `SELECT id, ref, criado_em_ms, tentativas FROM ia_fila WHERE ${elegivel} AND tipo = 'post' AND criado_em_ms >= ?
            ORDER BY criado_em_ms ${folga ? "DESC" : "ASC"} LIMIT ?`,
         )
         .bind(presoAntesDe, folga ? agoraMs - JANELA_FOLGA_BAIXA_MS : agoraMs - VALIDADE_MS, vagas)

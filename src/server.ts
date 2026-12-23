@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { vigiarD1 } from "../backend/src/services/sentinelaD1";
 
 import { handleEmpireApiRoutes } from "../backend/src";
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -256,7 +257,9 @@ function injectRuntimeEnv(env: unknown): void {
   // pros controllers que já começaram a gravar em paralelo, mesmo padrão
   // de exposição via globalThis já usado pro FLAGS acima).
   if (runtimeEnv.CATALOGO_DB && typeof runtimeEnv.CATALOGO_DB === "object") {
-    (globalThis as Record<string, unknown>).__CATALOGO_DB__ = runtimeEnv.CATALOGO_DB;
+    // Envolvido UMA vez aqui, com a sentinela de linhas lidas (sentinelaD1.ts): o app inteiro usa o mesmo
+    // objeto, então os caches chaveados no banco (WeakMap de tabelas prontas) continuam valendo.
+    (globalThis as Record<string, unknown>).__CATALOGO_DB__ = vigiarD1(runtimeEnv.CATALOGO_DB as object);
   }
 
   // AI é o binding do Workers AI, a reserva do Gemini nos comentários de NPC

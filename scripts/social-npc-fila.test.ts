@@ -264,6 +264,8 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
 test("resp_a vira o id do comentário respondido e o mesmo NPC não passa de 2 comentários", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  // Poucas linhas de propósito: última tentativa, aceita o que vier (sem isso a fila pediria de novo).
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   resposta = () =>
     "NOTA 8 POLEMICO n\n1|-|primeiro aqui\n2|1|respondendo você\n1|-|outra coisa\n1|-|terceira do mesmo";
   await rodar();
@@ -282,6 +284,8 @@ test("resp_a vira o id do comentário respondido e o mesmo NPC não passa de 2 c
 test("filtra palavra proibida e nome de jogador real; nome de qualquer perfil pode ser citado", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  // Poucas linhas de propósito: última tentativa, aceita o que vier (sem isso a fila pediria de novo).
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   // autores reais de comentário e presença na TV; quem também é perfil fica liberado
   const comentario = sqlite.query(
     "INSERT INTO social_comentario (id, post_id, autor, texto, linha) VALUES (?, 'x', ?, 'oi', ?)",
@@ -308,6 +312,8 @@ test("filtra palavra proibida e nome de jogador real; nome de qualquer perfil po
 test("comentarios_total é o número de comentários gravados, não a meta", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  // Poucas linhas de propósito: última tentativa, aceita o que vier (sem isso a fila pediria de novo).
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   resposta = () => "NOTA 8 POLEMICO n\n1|-|um só aqui";
   await rodar();
   expect(npcPost("p-1")).toMatchObject({ comentarios_total: 1 });
@@ -370,19 +376,24 @@ test("item preso em processando há mais de 30 min é retomado; antes disso, nã
 test("rodada velha não grava nem conta tentativa depois que outra retomou o item", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  // Poucas linhas de propósito: última tentativa, aceita o que vier (sem isso a fila pediria de novo).
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   const depois = AGORA + 31 * MIN;
   // A primeira fica parada na IA; a segunda retoma e também para na IA; a velha volta primeiro.
   let soltarNova!: () => void;
   const novaPode = new Promise<void>((r) => (soltarNova = r));
+  let iniciou = false;
   let nova: Promise<unknown> = Promise.resolve();
   await rodar(AGORA, {
     gerarTexto: async () => {
-      nova = rodar(depois, {
+      // Com poucas linhas a velha pede de novo: a nova só começa na primeira chamada.
+      if (!iniciou) nova = rodar(depois, {
         gerarTexto: async () => {
           await novaPode;
           return { texto: "NOTA 8 POLEMICO n\n1|-|da rodada nova", fonte: "gemini" as const };
         },
       });
+      iniciou = true;
       await new Promise((r) => setTimeout(r, 20));
       return {
         texto: "NOTA 8 POLEMICO n\n1|-|da rodada velha\n2|-|outra velha",
@@ -393,7 +404,7 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
   expect(comentarios("p-1")).toEqual([]);
   expect(todos("SELECT * FROM npc_relacao")).toHaveLength(60); // só o mapa
   expect(npcPost("p-1")).toMatchObject({ impacto: 5 });
-  expect(fila("p-1")).toEqual({ status: "processando", tentativas: 0 });
+  expect(fila("p-1")).toEqual({ status: "processando", tentativas: 2 });
   soltarNova();
   await nova;
   expect(comentarios("p-1").map((x) => x.texto)).toEqual(["da rodada nova"]);
@@ -401,6 +412,7 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
 
   // o mesmo quando a velha termina em erro
   await criarPost("p-2");
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-2'").run();
   const erro = console.error;
   console.error = () => {};
   try {
@@ -413,7 +425,7 @@ test("rodada velha não grava nem conta tentativa depois que outra retomou o ite
   } finally {
     console.error = erro;
   }
-  expect(fila("p-2")).toEqual({ status: "processando", tentativas: 0 });
+  expect(fila("p-2")).toEqual({ status: "processando", tentativas: 2 });
 });
 
 test("teto de 2 posts por rodada, mesmo com a config pedindo mais", async () => {
@@ -556,6 +568,8 @@ test("config desligada não processa (mas expira)", async () => {
 test("mais de 40% descartado refaz uma vez e fica com o melhor", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  // Última tentativa: com pouco aproveitável, aceita o melhor das duas chamadas.
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   const p = PALAVRAS_PROIBIDAS[0];
   resposta = (_, n) =>
     n === 1
@@ -574,6 +588,7 @@ test("mais de 40% descartado refaz uma vez e fica com o melhor", async () => {
 test("refação que falha não perde o que passou na primeira", async () => {
   criarNpcs(60);
   await criarPost("p-1");
+  sqlite.query("UPDATE ia_fila SET tentativas = 2 WHERE ref = 'p-1'").run();
   const p = PALAVRAS_PROIBIDAS[0];
   await rodar(AGORA, {
     gerarTexto: async (prompt: string) => {
@@ -949,4 +964,16 @@ test("memória: o NPC guarda o que aprendeu do post (até 3) e ela volta no prom
   prompts = [];
   expect((await rodar(AGORA + 60_000)).feitos).toBe(1);
   expect(prompts[0]).toContain(JSON.parse(algum.memoria)[0]);
+});
+
+
+test("resposta quebrada com poucos aproveitáveis não grava nada e volta para a fila (caso Louise, 22/12)", async () => {
+  criarNpcs(60);
+  await criarPost("p-1");
+  resposta = () => "NOTA 8 POLEMICO n\n1|-|-|L:-\n2|-|linda dms amiga\n3|-|mt gata";
+  const r = await rodar();
+  expect(prompts).toHaveLength(2); // pediu de novo na mesma rodada
+  expect(r.falhas).toBe(1);
+  expect(comentarios("p-1")).toEqual([]);
+  expect(fila("p-1")).toMatchObject({ status: "pendente", tentativas: 1 });
 });
