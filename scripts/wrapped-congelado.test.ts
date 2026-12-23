@@ -19,6 +19,7 @@ import {
 } from "../backend/src/services/wrapped/categorias";
 import {
   apurarTudo,
+  carregarCadastro,
   filtroDoRecorte,
   linhasDeAlbuns,
   numeroDaPlanilha,
@@ -157,5 +158,57 @@ describe("memória da apuração", () => {
     // A música do Hot 100 entra no gênero da artista, não num gênero qualquer.
     const pop = r.filter((l) => l.categoria === "musica-do-ano" && l.recorte === "genero:POP");
     expect(pop.map((l) => l.rotulo)).toEqual(["TED - a"]);
+  });
+});
+
+describe("cadastro de artistas", () => {
+  // O bug: eu lia `SELECT nome, sexo, genero FROM artista_info`. Lá não existe
+  // coluna `sexo` — a consulta nem rodava — e o gênero é incompleto (93 de 136
+  // linhas). O sexo mora em `artistas` (139 linhas, 121 com sexo), que é o
+  // cadastro do jogo. Sem isto o Wrapped sairia sem recorte por sexo nenhum.
+  const bancoFalso = (
+    artistas: Array<{ nome: string; sexo: string | null; genero_principal: string | null }>,
+    info: Array<{ nome: string; genero: string | null }>,
+  ) => {
+    const vistas: string[] = [];
+    const db = {
+      prepare(sql: string) {
+        vistas.push(sql);
+        return {
+          bind: () => this.prepare(sql),
+          all: async () => ({ results: /FROM artistas/.test(sql) ? artistas : info }),
+          run: async () => ({}),
+        };
+      },
+      batch: async () => [],
+    };
+    return { db: db as never, vistas };
+  };
+
+  test("o sexo vem de artistas; artista_info só reforça o gênero", async () => {
+    const { db, vistas } = bancoFalso(
+      [
+        { nome: "TED", sexo: "MULHER", genero_principal: "POP" },
+        { nome: "OVERDRIVE", sexo: "GRUPO/DUO", genero_principal: null },
+        { nome: "Zaira", sexo: "?", genero_principal: "?" },
+      ],
+      [
+        { nome: "OVERDRIVE", genero: "ALTERNATIVE/ROCK" },
+        { nome: "Só nos charts", genero: "LATIN" },
+      ],
+    );
+    const { cadastrados, info } = await carregarCadastro(db);
+
+    expect(vistas.some((s) => /FROM artistas/.test(s))).toBe(true);
+    expect(vistas.some((s) => /sexo.*FROM artista_info/s.test(s))).toBe(false);
+
+    expect(info.get("TED")).toEqual({ sexo: "MULHER", genero: "POP" });
+    // GRUPO/DUO vira Banda, e o gênero que falta em `artistas` vem do espelho.
+    expect(info.get("OVERDRIVE")).toEqual({ sexo: "BANDA", genero: "ALTERNATIVE/ROCK" });
+    // "?" é pendência de cadastro: fica fora dos recortes, sem virar erro.
+    expect(info.get("ZAIRA")).toEqual({ sexo: undefined, genero: undefined });
+    // Quem só existe no espelho também conta como cadastrado.
+    expect(cadastrados.has("SO NOS CHARTS")).toBe(true);
+    expect(cadastrados.size).toBe(4);
   });
 });

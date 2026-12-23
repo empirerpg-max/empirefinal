@@ -1,6 +1,7 @@
 # Wrapped Empire 2026 — pódios
 
 Apurado de 28.160 linhas de chart, pelo código do app
+com o cadastro de artistas lido do D1 (tabela artistas + artista_info).
 (`backend/src/services/wrapped/apuracao.ts`). Corte: 23/12/2026.
 
 Cada categoria sai em top 100 (obra) ou top 50 (artista); aqui vão os cinco primeiros.

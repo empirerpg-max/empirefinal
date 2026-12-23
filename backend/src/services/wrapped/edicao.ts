@@ -108,24 +108,51 @@ export function linhasDeAlbuns(linhas: readonly unknown[][], ano: number): Linha
   return saida;
 }
 
-/** Cadastro de artistas do espelho D1: quem concorre, com sexo e gênero. */
+const limpo = (v: string | null | undefined): string | undefined => {
+  const t = String(v ?? "").trim();
+  return t && t !== "?" ? t : undefined;
+};
+
+/**
+ * Cadastro de artistas: quem está cadastrado (para o crédito com " & " ou
+ * vírgula não ser partido no meio do nome), com sexo e gênero musical.
+ *
+ * Duas tabelas, nesta ordem, porque nenhuma basta: `artistas` é o cadastro do
+ * jogo e a ÚNICA que tem sexo (139 linhas, 121 com sexo, 127 com gênero);
+ * `artista_info` é o espelho dos charts e só tem gênero, e incompleto (136
+ * linhas, 93 com gênero). Ler só `artista_info` deixava o Wrapped sem sexo
+ * nenhum — e a consulta nem rodava, porque lá não existe coluna `sexo`.
+ */
 export async function carregarCadastro(
   db: D1DatabaseLike,
 ): Promise<{ cadastrados: Set<string>; info: Map<string, InfoArtista> }> {
-  const linhas = await consultar<{ nome: string; sexo: string | null; genero: string | null }>(
-    db,
-    "SELECT nome, sexo, genero FROM artista_info",
-  );
+  const [doJogo, dosCharts] = await Promise.all([
+    consultar<{ nome: string; sexo: string | null; genero_principal: string | null }>(
+      db,
+      "SELECT nome, sexo, genero_principal FROM artistas",
+    ),
+    consultar<{ nome: string; genero: string | null }>(db, "SELECT nome, genero FROM artista_info"),
+  ]);
   const cadastrados = new Set<string>();
   const info = new Map<string, InfoArtista>();
-  for (const l of linhas) {
+  for (const l of doJogo) {
     const chave = semAcentoMaiusculo(l.nome ?? "");
     if (!chave) continue;
     cadastrados.add(chave);
     info.set(chave, {
       sexo: normalizarSexo(l.sexo),
-      genero: l.genero && l.genero !== "?" ? l.genero.toUpperCase() : undefined,
+      genero: limpo(l.genero_principal)?.toUpperCase(),
     });
+  }
+  // Segunda fonte do gênero, para quem está cadastrado sem ele.
+  for (const l of dosCharts) {
+    const chave = semAcentoMaiusculo(l.nome ?? "");
+    if (!chave) continue;
+    cadastrados.add(chave);
+    const atual = info.get(chave);
+    const genero = limpo(l.genero)?.toUpperCase();
+    if (!atual) info.set(chave, { genero });
+    else if (!atual.genero && genero) info.set(chave, { ...atual, genero });
   }
   return { cadastrados, info };
 }
