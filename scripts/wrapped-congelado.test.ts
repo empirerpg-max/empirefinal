@@ -141,6 +141,20 @@ describe("as datas, que existem em dois formatos", () => {
   });
 });
 
+describe("2026 está encerrado em 23/12 (dono, 24/12)", () => {
+  test("chart que sair depois não entra, nem de música nem de álbum", async () => {
+    const lite = new Database(":memory:");
+    lite.run("CREATE TABLE chart_semana (chart TEXT, data TEXT, pos INTEGER, titulo TEXT, valor INTEGER, genero TEXT)");
+    lite.run("INSERT INTO chart_semana VALUES ('SPOTIFY','2026-12-23',1,'TED - a',10,'POP'),('SPOTIFY','2026-12-30',1,'TED - nova',10,'POP'),('SPOTIFY','2027-12-29',1,'TED - outra',10,'POP')");
+    const db = { prepare: (sql: string) => ({ bind: (...p: never[]) => ({ all: async () => ({ results: lite.query(sql).all(...p) }) }) }) };
+    expect((await carregarLinhasDoAno(db as never, 2026)).map((l) => l.data)).toEqual(["23/12/2026"]);
+    // Os outros anos seguem inteiros.
+    expect((await carregarLinhasDoAno(db as never, 2027)).map((l) => l.data)).toEqual(["29/12/2027"]);
+    const albuns = ["23/12/2026", "30/12/2026"].map((d) => ["", d, "1", "TED - Solivagant", "1"]);
+    expect(linhasDeAlbuns(albuns, 2026).map((l) => l.data)).toEqual(["23/12/2026"]);
+  });
+});
+
 describe("memória da apuração", () => {
   const info = new Map<string, InfoArtista>([
     ["TED", { sexo: "MULHER", genero: "POP" }],

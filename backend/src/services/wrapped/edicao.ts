@@ -52,6 +52,14 @@ export interface Edicao {
 }
 
 /**
+ * A última semana que conta, nos anos já encerrados pelo dono. Sem isto, um
+ * chart publicado depois mudaria o resultado ao reapurar, e o app deixaria de
+ * bater com os vídeos da premiação.
+ */
+const ENCERRADO_EM: Readonly<Record<number, string>> = { 2026: "2026-12-23" };
+const ultimaSemana = (ano: number): string => ENCERRADO_EM[ano] ?? `${ano}-12-31`;
+
+/**
  * Linhas de chart do ano, dos cinco charts de música que estão no D1. Lá a data
  * é aaaa-mm-dd; a apuração trabalha em dd/mm/aaaa, o formato da planilha.
  */
@@ -71,10 +79,11 @@ export async function carregarLinhasDoAno(
     db,
     `SELECT chart, data, pos, titulo, valor, genero
        FROM chart_semana
-      WHERE chart IN (${marcas}) AND data LIKE ?
+      WHERE chart IN (${marcas}) AND data LIKE ? AND data <= ?
       ORDER BY chart, data, pos`,
     ...CHARTS_NO_D1,
     `${ano}-%`,
+    ultimaSemana(ano),
   );
   return linhas.map((l) => ({
     chart: l.chart as ChartWrapped,
@@ -115,6 +124,7 @@ export function linhasDeAlbuns(linhas: readonly unknown[][], ano: number): Linha
     const escrita = String(l[1] ?? "").trim();
     const data = DATAS_CERTAS[escrita] ?? escrita;
     if (!data.endsWith(`/${ano}`)) continue;
+    if (data.split("/").reverse().join("-") > ultimaSemana(ano)) continue;
     const pos = numeroDaPlanilha(l[2]);
     const titulo = String(l[3] ?? "").trim();
     if (pos === null || !titulo) continue;
