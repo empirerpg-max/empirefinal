@@ -152,7 +152,7 @@ longa*, e o brilho faz a mesma curva (abre em 43, termina em 173 e trava).
 | 147–155 | 4,87 – 5,17s | 6 | ~90 | A Fama **acorda em susto**: a coroa salta, a lua arregala. Cortes de 1 e 2 quadros; cada um troca a família de cor da aurora. |
 | 156–189 | 5,17 – 6,33s | nenhum | cai a 55 | Respiro. Escurece de novo. A Fama **estica**. |
 | 190–197 | 6,33 – 6,57s | 4 | ~107 | Segunda rajada. |
-| 213–241 | 7,10 – 8,03s | **14 a 2 quadros exatos** | 98 → 153 | A metralhadora. A Fama **estica e parte** (210 quadros no pacote). As quatro famílias piscando em rajada. O ritmo é mecânico, travado — é isso que dá a sensação de máquina. |
+| 213–241 | 7,10 – 8,03s | **15 a 2 quadros exatos** | 98 → 153 | A metralhadora. A Fama **estica e parte** (210 quadros no pacote). As quatro famílias piscando em rajada. O ritmo é mecânico, travado — é isso que dá a sensação de máquina. |
 | 249 | 8,30s | 1 | 153 | Estouro branco de um quadro. |
 | 255–277 | 8,50 – 9,27s | 2 | 55 | Blackout. O logo entra em gradiente sobre o preto. |
 | 278–325 | 9,27 – 10,87s | **nenhum** | sobe a 173 | A chegada começa. A Fama se recompõe e **sorri** (ação `sorrir`, 48 quadros). |
@@ -166,6 +166,12 @@ inteiro entre 2,4s e 3,6s — de um campo de caixas escuras para um fundo
 listrado claro — e **o detector não marca corte nenhum ali**. A troca é feita
 por velocidade: o objeto sobe tão rápido que o fundo se dissolve em rastro ao
 longo de vários quadros, e a mudança nunca acontece de um quadro para o outro.
+
+(Esta tabela lista os trechos com evento, e por isso deixa lacunas entre eles;
+em `video/src/abertura/fases.ts` as fases são contíguas, cada lacuna ficando
+com a fase anterior. E a metralhadora são 15 cortes, não 14: contando os
+quadros medidos, q213 a q241 de dois em dois, (241−213)/2+1 = 15 — com 14 a
+soma dava 28 e a referência tem 29.)
 
 Medido, para não ficar na impressão: nesse trecho a diferença entre quadros
 vizinhos tem média 8,5 e **pico de 29,6** — e o pico é *menor que a média* da
