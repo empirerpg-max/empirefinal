@@ -102,6 +102,70 @@ Em números de montagem, a 30 fps: fusão de 8 quadros dentro de série, corte s
 na virada, e nada de transição "criativa" (wipe, zoom, giro) — não há uma única
 no material de referência.
 
+## 4b. A aurora: é uma rampa de cor, não um borrão
+
+O efeito de fundo das referências — a mancha iridescente de "mancha de óleo" —
+não é o que parece. A primeira tentativa aqui foi sobrepor manchas coloridas
+borradas com transparência, e saiu lama cinza. Medindo as cenas por nível de
+luminância, a estrutura aparece: **cada nível do campo tem uma cor fixa**. É uma
+rampa aplicada sobre um campo escalar suave, e é por isso que as faixas são
+nítidas em vez de se misturarem.
+
+A rampa, medida pela cor dominante de cada nível em seis cenas (a média não
+serve: ela apaga as faixas finas, e o coral vivo vira um bege):
+
+| nível | cor | o que é |
+|---|---|---|
+| 0,00 | `#0a0a0c` | preto |
+| 0,13 | `#101016` | quase preto |
+| 0,19 | `#2e1f52` | violeta escuro |
+| 0,26 | `#2f4020` | verde escuro |
+| 0,36 | `#506020` | oliva |
+| 0,44 | `#847233` | âmbar |
+| **0,50** | **`#f06050`** | **coral vivo — a faixa fina, a assinatura do efeito** |
+| 0,57 | `#9080f0` | violeta |
+| 0,68 | `#a0b0f0` | azul |
+| 0,80 | `#a0d0f0` | azul claro |
+| 0,88 | `#a4f0f0` | ciano |
+| 1,00 | `#f2f6f8` | branco |
+
+O campo é soma de senos com **distorção de domínio** (seno dentro de seno). O
+warp é o que cria as ramificações e as bolhas aninhadas; sem ele saem listras
+regulares, que não se parecem com nada do material.
+
+**O gerador**: `scripts/wrapped/aurora.sh`, em PNG ou em vídeo com loop
+perfeito. O mesmo arquivo serve o app (`public/wrapped/aurora.webp`, 12 KB) e os
+vídeos da cerimônia — a premiação e a tela mostram a mesma aurora, e não duas
+imitações que divergem.
+
+```bash
+scripts/wrapped/aurora.sh                    # PNG 1080x1920
+scripts/wrapped/aurora.sh video              # MP4, loop de 48s
+MATIZ=196 SEMENTE=2 scripts/wrapped/aurora.sh video
+```
+
+Três coisas que custaram tentativa e vale não repetir:
+
+**Loop perfeito exige velocidade múltipla.** Cada velocidade é um múltiplo
+inteiro de `2π/duração`, então todo componente fecha um número inteiro de ciclos
+e o último quadro encaixa no primeiro. Medido: a emenda do loop muda **menos**
+que um par de quadros comum (1,51 contra 1,25 de diferença média), ou seja, a
+repetição é invisível.
+
+**Campo que satura vira mancha chapada.** Com as amplitudes somando 163 sobre um
+deslocamento de 84, o campo ia de −79 a 247 e era cortado nas duas pontas. Onde
+corta, a derivada é zero: nascem manchas brancas e pretas grandes e lisas, que
+de longe parecem defeito de renderização. Encolher a soma para 99 matou o corte
+e também o alcance — a aurora ficou toda em tom médio, sem o preto das
+referências. O equilíbrio é **soma 120 sobre deslocamento 128**: alcança as duas
+pontas e nunca é cortado.
+
+**O grão custa caro no vídeo.** Ele é parte da identidade, mas é ruído por
+definição e arruína a compressão: com grão em 10, oito segundos em 540×960
+pesavam 22 MB; com grão 6 e CRF 20, 976 KB. Em montagem costuma sair melhor
+gerar o fundo limpo (`GRAO=0`) e aplicar o grão uma vez, no fim da cadeia, por
+cima da cena inteira.
+
 ## 5. A carta de artista, medida
 
 O componente mais elaborado (`ArtistCard`, 900×1260 — proporção 1:1,4, de carta

@@ -106,7 +106,7 @@ function CenaCategoria({
       className="min-w-0 text-left"
     >
       <Palco acento={acento} className="h-full rounded-3xl">
-        <div className="p-4">
+        <div className="px-4 pb-4 pt-[104px]">
           <p className={cn("text-sm font-black leading-tight", TEXTO_ACENTO[acento])}>
             {categoria.rotulo}
           </p>
@@ -323,7 +323,7 @@ function WrappedPagina() {
     <div className="mx-auto max-w-5xl px-4 py-5">
       {/* A capa: o ano é o herói, como o número nas cenas de referência. */}
       <Palco acento="coral" className="mb-5 rounded-3xl">
-        <div className="px-5 py-7">
+        <div className="px-5 pb-7 pt-[104px]">
           <h1 className="text-sm font-black text-wrapped-coral">
             Wrapped Empire{" "}
             <span className="block text-[4.2rem] leading-[0.86] tracking-[-0.045em] tabular-nums text-wrapped-texto">
@@ -436,7 +436,7 @@ function WrappedPagina() {
           className="mb-5 block w-full text-left"
         >
           <Palco acento={acentoDaCena(0)} className="rounded-3xl">
-            <div className="flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center">
+            <div className="flex flex-col items-center gap-5 px-5 pb-5 pt-[104px] sm:flex-row sm:items-center">
               <div className="w-full max-w-[14rem] shrink-0">
                 <CartaWrapped
                   acento={acentoDaCena(0)}

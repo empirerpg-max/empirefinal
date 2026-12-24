@@ -11,7 +11,6 @@
 // Os três detalhes que fazem a peça e que são fáceis de perder: a inclinação
 // de 2,4°, a aba destacável com o texto girado 90° em cor escura sobre a
 // parte clara do gradiente, e o grão cobrindo tudo.
-import { Aurora } from "./Palco";
 import { TEXTO_ACENTO, VAR_ACENTO, type FamiliaAcento } from "./acentos";
 import { cn } from "@/lib/utils";
 
@@ -67,8 +66,6 @@ export function CartaWrapped({
                         var(--wrapped-palco) 100%)`,
         }}
       >
-        <Aurora acento={acento} className="opacity-70" />
-
         {/* A aba destacável: a linha vertical e o texto girado, em cor escura
             porque é onde o gradiente está claro. */}
         <div
