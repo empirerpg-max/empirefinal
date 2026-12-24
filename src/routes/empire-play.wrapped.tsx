@@ -180,11 +180,25 @@ function FolhaCategoria({
     };
   }, [ano, categoria.id, recorte]);
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-wrapped-palco-fundo">
+  if (typeof document === "undefined") return null;
+  // No <body> e em z-140, como as outras páginas cheias do Beta: dentro da rota
+  // ela abria por baixo da barra do topo, que escondia o Voltar e o título.
+  return createPortal(
+    <div
+      data-folha="wrapped-categoria"
+      className="fixed inset-0 z-[140] overflow-y-auto overscroll-contain bg-wrapped-palco-fundo"
+    >
       <Palco acento={acento} className="min-h-full">
-        <div className="mx-auto max-w-3xl px-4 py-5">
-          <div className="mb-4 flex items-start gap-3">
+        <div
+          className="mx-auto max-w-3xl px-4"
+          style={{
+            paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)",
+            paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)",
+          }}
+        >
+          {/* Os botões ficam sobre a aurora, com fundo próprio; o texto começa
+              abaixo dela, que é onde ele se lê (ver Palco). */}
+          <div className="flex h-11 items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => {
@@ -192,16 +206,10 @@ function FolhaCategoria({
                 fechar();
               }}
               aria-label="Voltar"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-wrapped-texto/10 text-wrapped-texto hover:bg-wrapped-texto/20"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-wrapped-palco/70 text-wrapped-texto backdrop-blur-sm"
             >
-              <ArrowLeft className="size-4" />
+              <ArrowLeft className="size-5" />
             </button>
-            <div className="min-w-0 flex-1">
-              <h2 className={cn("text-lg font-black leading-tight", TEXTO_ACENTO[acento])}>
-                {categoria.rotulo}
-              </h2>
-              <p className="mt-0.5 text-xs text-wrapped-texto-fraco">{categoria.explica}</p>
-            </div>
             {/* Artista e álbum não tocam: artista não é faixa e álbum não tem áudio. */}
             {liberada && categoria.tipo === "musica" && !!itens?.length && (
               <button
@@ -217,6 +225,12 @@ function FolhaCategoria({
               </button>
             )}
           </div>
+          <div className="mb-5" style={{ marginTop: "max(1rem, calc(2.5rem - env(safe-area-inset-top)))" }}>
+            <h2 className={cn("text-2xl font-black leading-tight tracking-[-0.025em]", TEXTO_ACENTO[acento])}>
+              {categoria.rotulo}
+            </h2>
+            <p className="mt-1 text-sm text-wrapped-texto-fraco">{categoria.explica}</p>
+          </div>
 
           {categoria.recortes.length > 1 && (
             <ScrollRow rotulo={`Recortes de ${categoria.rotulo}`} selecionado={recorte} className="mb-4">
@@ -230,7 +244,7 @@ function FolhaCategoria({
                     setRecorte(r.recorte);
                   }}
                   className={cn(
-                    "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
+                    "mr-2 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors last:mr-0",
                     r.recorte === recorte
                       ? "bg-wrapped-texto text-wrapped-palco"
                       : "bg-wrapped-texto/10 text-wrapped-texto-fraco hover:bg-wrapped-texto/20",
@@ -286,7 +300,8 @@ function FolhaCategoria({
           {tocando && <CamadaPlaylist id={tocando} aoFechar={() => setTocando(null)} />}
         </div>
       </Palco>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -356,7 +371,7 @@ function WrappedPagina() {
                 setAno(a);
               }}
               className={cn(
-                "shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-black tabular-nums transition-colors",
+                "mr-2 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-black tabular-nums transition-colors last:mr-0",
                 a === ano
                   ? "bg-fundo-esmeralda-500 text-texto-sobre-destaque"
                   : "bg-superficie-1 text-texto-secundario-4 hover:bg-superficie-2",

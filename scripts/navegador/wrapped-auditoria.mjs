@@ -299,6 +299,28 @@ for (const tema of ['escuro', 'claro']) {
   if (proprios.length) falhas.push(`${tema}: ${proprios.length} erro(s) no console`);
 
   await pg.screenshot({ path: `${SAIDA}/wrapped-${tema}.png`, fullPage: true });
+
+  // A folha da categoria abre por cima da casca (24/12: a barra do Beta cobria o
+  // Voltar e o título). Vale o que o dedo acerta, não o z-index escrito.
+  const cena = pg.locator('main button:has(ol), button:has(ol)').first();
+  if (!visto.pedeLogin && (await cena.count())) {
+    await pg.setViewportSize({ width: 390, height: 844 });
+    await cena.click();
+    await pg.locator('[data-folha="wrapped-categoria"] h2').waitFor({ timeout: 8000 });
+    await pg.waitForTimeout(400);
+    const coberto = await pg.evaluate(() => {
+      const folha = document.querySelector('[data-folha="wrapped-categoria"]');
+      return [...folha.querySelectorAll('[aria-label="Voltar"], h2')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          const topo = document.elementFromPoint(r.x + Math.min(r.width, 40) / 2, r.y + r.height / 2);
+          return !topo || !(el.contains(topo) || topo.contains(el)) || !folha.contains(topo);
+        })
+        .map((el) => el.getAttribute('aria-label') || el.textContent);
+    });
+    if (coberto.length) falhas.push(`${tema}: a casca cobre na folha: ${coberto.join(', ')}`);
+    await pg.screenshot({ path: `${SAIDA}/wrapped-folha-${tema}.png` });
+  }
   await ctx.close();
 }
 
