@@ -555,6 +555,8 @@ async function despacharApi(
     "/api/charts/admin/debug-realtime-covers",
     "/api/wrapped",
     "/api/wrapped/categoria",
+    "/api/wrapped/artistas",
+    "/api/wrapped/artista",
     "/api/wrapped/admin/apurar",
     "/api/wrapped/admin/liberar",
     "/api/acervo/revistas",
