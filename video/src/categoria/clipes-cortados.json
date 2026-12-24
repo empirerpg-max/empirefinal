@@ -5,18 +5,31 @@
   },
   "eva-hot-lens-70mm": {
     "w": 1920,
-    "h": 1080
+    "h": 1080,
+    "de": 101
   },
   "paul-carter-lions-den": {
     "w": 1920,
-    "h": 804
+    "h": 804,
+    "de": 20
   },
   "raven-relic": {
     "w": 1920,
-    "h": 1080
+    "h": 1080,
+    "de": 85
   },
   "ted-prize-of-the-year": {
     "w": 1920,
     "h": 720
+  },
+  "rayna-paul-carter-kids-are-alright": {
+    "w": 1280,
+    "h": 544,
+    "de": 179.37
+  },
+  "rose-thompson-marilyn-monroe": {
+    "w": 1784,
+    "h": 1080,
+    "de": 161
   }
 }

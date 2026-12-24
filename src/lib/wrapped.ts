@@ -81,6 +81,26 @@ export const wrappedApi = {
     pedir<{ estado: string }>("/api/wrapped/admin/liberar", { ano, liberar }),
 };
 
+/** A edição em cartaz. */
+export const ANO_DO_WRAPPED = 2026;
+
+/** Quem encontra a aba Wrapped: o admin sempre, o jogador só depois da liberação. */
+export const abaWrappedVisivel = (ehAdmin: boolean, liberada: boolean): boolean => ehAdmin || liberada;
+
+let liberadaPedida: Promise<boolean> | null = null;
+
+/** Pergunta uma vez por visita; sem resposta, a aba continua escondida. */
+export function wrappedLiberado(ano: number): Promise<boolean> {
+  liberadaPedida ??= wrappedApi.edicao(ano).then(
+    (e) => e.liberada,
+    () => {
+      liberadaPedida = null;
+      return false;
+    },
+  );
+  return liberadaPedida;
+}
+
 /**
  * Número do jeito que a cerimônia fala. Pontos e contagens saem inteiros; só o
  * volume é abreviado, porque é onde moram os bilhões.
