@@ -8,7 +8,7 @@ export type NomeIconeProto =
   | "user" | "target" | "trophy" | "star" | "chev" | "forum"
   | "play" | "pause" | "back" | "more" | "heart" | "help" | "bell" | "reply";
 
-const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "substituir", "retroativo"] as const;
+const ACOES = ["editar", "faixa-album", "performance", "banners", "empiretv", "wrapped2026", "substituir", "retroativo"] as const;
 export type AcaoGestao = (typeof ACOES)[number];
 
 /**
@@ -105,6 +105,8 @@ export const CRIAR_MAIS: ItemCriar[] = [
   { id: "banners", rotulo: "Banners", icone: "image", destino: rota(GESTAO, { acao: "banners" }), soAdmin: true },
   { id: "grade-tv", rotulo: "Grade da TV", icone: "tv", destino: rota(GESTAO, { acao: "empiretv" }), soAdmin: true },
   { id: "painel", rotulo: "Painel do catálogo", icone: "list", destino: rota(GESTAO, { acao: "empiretv" }), soAdmin: true },
+  // Wrapped 2026 (23/12/2026): fila das Performances guardadas, só admin.
+  { id: "wrapped2026", rotulo: "Wrapped 2026", icone: "mic", destino: rota(GESTAO, { acao: "wrapped2026" }), soAdmin: true },
 ];
 
 export const CRIAR_SUB: Record<"album" | "presave", ItemCriar[]> = {

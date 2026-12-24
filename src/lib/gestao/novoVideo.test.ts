@@ -2,6 +2,11 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
   CATEGORIAS_COM_PROGRAMA_EMPIRE_TV,
+  ligarPrograma,
+  ligarWrapped2026,
+  mostrarWrapped2026,
+  blocoWrapped2026Visivel,
+  wrapped2026Expirado,
   CATEGORIAS_VIDEO,
   CATEGORIA_INICIAL,
   aoTrocarCategoria,
@@ -16,6 +21,7 @@ import {
   type FormularioVideo,
 } from "./novoVideo";
 import { ERRO_ENVIO_PADRAO, type Enviador, type ExistingTrack } from "./novaMusica";
+import { WRAPPED_2026_FIM_MS } from "./wrapped2026";
 
 const musica = (n: number): ExistingTrack => ({ id: String(n), title: `Faixa ${n}`, artist: "Ana" });
 
@@ -33,6 +39,7 @@ function form(o: Partial<FormularioVideo> = {}): FormularioVideo {
     dataAntiga: "",
     programa: false,
     dataPrograma: "",
+    wrapped: false,
     ...o,
   };
 }
@@ -295,4 +302,70 @@ test("a barra vai até 50% na capa e nunca diminui", async () => {
   expect(Math.max(...vistos.slice(0, 3))).toBe(50);
   for (let i = 1; i < vistos.length; i++) expect(vistos[i]).toBeGreaterThanOrEqual(vistos[i - 1]);
   expect(vistos.at(-1)).toBe(100);
+});
+
+// ---- Wrapped 2026 (janela temporária, pedido do dono 23/12) --------------------------------
+const ANTES = Date.parse("2026-12-24T10:00:00-03:00");
+const DEPOIS = Date.parse("2026-12-28T21:00:00-03:00");
+
+test("o bloco do Wrapped 2026 só aparece em Performance e só dentro da janela", () => {
+  expect(mostrarWrapped2026("Performance", ANTES)).toBe(true);
+  expect(mostrarWrapped2026("Performance", DEPOIS)).toBe(false);
+  expect(mostrarWrapped2026("Music Video", ANTES)).toBe(false);
+  expect(mostrarWrapped2026("Comercial", ANTES)).toBe(false);
+});
+
+test("sair de Performance desliga o Wrapped", () => {
+  const r = aoTrocarCategoria("Live", { musicas: [], programa: false, dataPrograma: "", wrapped: true });
+  expect(r.wrapped).toBe(false);
+});
+
+test("os dois interruptores são exclusivos", () => {
+  const comPrograma = { musicas: [], programa: true, dataPrograma: "2026-12-27", wrapped: false };
+  const r = ligarWrapped2026(comPrograma);
+  expect([r.wrapped, r.programa, r.dataPrograma]).toEqual([true, false, ""]);
+  expect(ligarPrograma({ musicas: [], programa: false, dataPrograma: "", wrapped: true }).wrapped).toBe(false);
+});
+
+test("com Wrapped marcado a música vinculada é opcional, como no programa da TV", () => {
+  expect(validarNovoVideo(form({ categoria: "Performance", musicas: [], wrapped: true }))).toBeNull();
+  expect(validarNovoVideo(form({ categoria: "Performance", musicas: [], wrapped: false }))).toBe(
+    "Selecione pelo menos uma Música Vinculada.",
+  );
+});
+
+test("endpoint e mensagem de sucesso do Wrapped", () => {
+  expect(escolherEndpoint(false, true)).toBe("/api/gestao/video-wrapped-2026-pendente");
+  expect(escolherEndpoint(true, true)).toBe("/api/gestao/video-wrapped-2026-pendente");
+  expect(escolherEndpoint(true, false)).toBe("/api/gestao/video-empire-tv-pendente");
+  expect(mensagemSucesso(false, "Performance", null, true)).toBe(
+    "Vídeo guardado! Fica pendente até o Admin publicar no Wrapped 2026.",
+  );
+});
+
+test("o resumo mostra o Wrapped e avisa que não publica agora", () => {
+  const r = montarResumo(form({ categoria: "Performance", wrapped: true }));
+  expect(r.itens).toContainEqual({ label: "Wrapped 2026", valor: "Sim — fica guardado até o Admin publicar" });
+  expect(r.aviso).toContain("NÃO será publicado agora");
+});
+
+// --- Revisão de 23/12: o interruptor não pode ficar ligado e invisível ---
+
+test("passado o prazo, quem já tinha marcado continua vendo o bloco (pra poder desmarcar)", () => {
+  const depois = WRAPPED_2026_FIM_MS + 1;
+  // Ninguém mais pode marcar...
+  expect(mostrarWrapped2026("Performance", depois)).toBe(false);
+  // ...mas quem marcou às 20:58 e só enviou às 21:02 precisa achar o botão pra
+  // desligar, senão fica preso: o servidor recusa e não há como desmarcar.
+  expect(blocoWrapped2026Visivel("Performance", true, depois)).toBe(true);
+  expect(wrapped2026Expirado("Performance", true, depois)).toBe(true);
+  // Quem não marcou não vê nada.
+  expect(blocoWrapped2026Visivel("Performance", false, depois)).toBe(false);
+});
+
+test("dentro do prazo o bloco aparece normal, sem aviso de prazo vencido", () => {
+  const antes = WRAPPED_2026_FIM_MS - 1000;
+  expect(blocoWrapped2026Visivel("Performance", false, antes)).toBe(true);
+  expect(wrapped2026Expirado("Performance", true, antes)).toBe(false);
+  expect(blocoWrapped2026Visivel("Music Video", true, antes)).toBe(false);
 });

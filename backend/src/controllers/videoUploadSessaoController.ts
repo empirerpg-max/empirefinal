@@ -94,7 +94,11 @@ export async function descartarUploadVideoController(request: Request): Promise<
       return json({ success: true, descartado: false, motivo: "antigo" });
     }
 
-    for (const aba of ["Music Videos", "VIDEOS_PENDENTES_EMPIRE_TV"]) {
+    // Toda aba onde um vídeo pode estar ESPERANDO. A fila do Wrapped 2026 entrou
+    // em 23/12: um vídeo pode ficar dias nela antes do dono publicar, e sem esta
+    // linha a limpeza de um envio interrompido mandaria o arquivo pro lixo com o
+    // vídeo ainda na fila.
+    for (const aba of ["Music Videos", "VIDEOS_PENDENTES_EMPIRE_TV", "VIDEOS_PENDENTES_WRAPPED_2026"]) {
       const linhas = await readValues("principal", aba);
       if (linhas.some((l) => l.some((c) => String(c).includes(id)))) {
         return json({ success: true, descartado: false, motivo: "em-uso" });

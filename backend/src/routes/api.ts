@@ -672,6 +672,10 @@ async function despacharApi(
     "/api/gestao/video-empire-tv-pendente",
     "/api/gestao/admin/empire-tv-pendentes",
     "/api/gestao/admin/empire-tv-publicar",
+    "/api/gestao/video-wrapped-2026-pendente",
+    "/api/gestao/admin/wrapped-2026-pendentes",
+    "/api/gestao/admin/wrapped-2026-publicar",
+    "/api/gestao/admin/wrapped-2026-descartar",
     "/api/gestao/album",
     "/api/gestao/album/substituir",
     "/api/gestao/album-faixas",
@@ -996,6 +1000,38 @@ async function despacharApi(
       );
     }
     response = await criarVideoPendenteEmpireTvController(request);
+  } else if (url.pathname === "/api/gestao/video-wrapped-2026-pendente") {
+    // Fila do Wrapped 2026 (janela temporária, 23/12 a 28/12 às 21:00 de
+    // Brasília). O próprio controller recusa fora do prazo — falha fechada.
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/video-wrapped-2026-pendente." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { criarVideoPendenteWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await criarVideoPendenteWrapped2026Controller(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-pendentes") {
+    const { getWrapped2026PendentesController } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await getWrapped2026PendentesController(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-publicar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/admin/wrapped-2026-publicar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { publicarVideoWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await publicarVideoWrapped2026Controller(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-descartar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/admin/wrapped-2026-descartar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { descartarVideoWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await descartarVideoWrapped2026Controller(request);
   } else if (url.pathname.startsWith("/api/admin/d1primeiro/")) {
     const { adminD1PrimeiroController } = await import("../controllers/adminD1PrimeiroController");
     response = await adminD1PrimeiroController(request, url.pathname.split("/").pop() || "");

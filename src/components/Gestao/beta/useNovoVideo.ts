@@ -12,6 +12,8 @@ import {
   CATEGORIA_INICIAL,
   aoTrocarCategoria,
   escolherEndpoint,
+  ligarPrograma,
+  ligarWrapped2026,
   limiteMusicas,
   mensagemSucesso,
   montarPayload,
@@ -56,6 +58,9 @@ export type EstadoNovoVideo = {
   setPrograma: (v: boolean) => void;
   dataPrograma: string;
   setDataPrograma: (v: string) => void;
+  /** Interruptor "Guardar para o Wrapped 2026" (exclusivo com `programa`). */
+  wrapped: boolean;
+  setWrapped: (v: boolean) => void;
   /** Artistas 2 a 6: começa com 1 campo vazio e vai até 5. */
   participantes: string[];
   trocarParticipante: (i: number, v: string) => void;
@@ -103,8 +108,10 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const [titulo, setTitulo] = useState("");
   const [categoria, setCategoria] = useState<string>(CATEGORIA_INICIAL);
   const [musicas, setMusicas] = useState<ExistingTrack[]>([]);
-  const [programa, setPrograma] = useState(false);
+  const [programa, setProgramaCru] = useState(false);
   const [dataPrograma, setDataPrograma] = useState("");
+  // Wrapped 2026 (janela temporária, 23/12 a 28/12 às 21:00 de Brasília).
+  const [wrapped, setWrappedCru] = useState(false);
   const [cortadas, setCortadas] = useState(0);
   const [catalogoTodo, setCatalogoTodo] = useState<ExistingTrack[]>([]);
   const [erroCatalogo, setErroCatalogo] = useState(false);
@@ -160,8 +167,40 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     setParticipantes((lista) => lista.filter((_, idx) => idx !== i));
   }, []);
 
+  /**
+   * Os dois interruptores são exclusivos: ligar o Wrapped desliga o programa da
+   * Empire TV (e limpa a data), e vice-versa. A regra mora em `novoVideo.ts`;
+   * aqui só se aplica o resultado, pra não existir vídeo em duas filas.
+   */
+  const setPrograma = useCallback(
+    (v: boolean) => {
+      if (!v) {
+        setProgramaCru(false);
+        return;
+      }
+      const r = ligarPrograma({ musicas, programa, dataPrograma, wrapped });
+      setProgramaCru(r.programa);
+      setWrappedCru(r.wrapped ?? false);
+    },
+    [musicas, programa, dataPrograma, wrapped],
+  );
+  const setWrapped = useCallback(
+    (v: boolean) => {
+      if (!v) {
+        setWrappedCru(false);
+        return;
+      }
+      const r = ligarWrapped2026({ musicas, programa, dataPrograma, wrapped });
+      setWrappedCru(r.wrapped ?? false);
+      setProgramaCru(r.programa);
+      setDataPrograma(r.dataPrograma);
+    },
+    [musicas, programa, dataPrograma, wrapped],
+  );
+
   const formulario = (capaUrl: string, mediaUrl: string): FormularioVideo => ({
     artista, titulo, categoria, musicas, descricao, participantes, capaUrl, mediaUrl, materialAntigo, dataAntiga, programa, dataPrograma,
+    wrapped,
   });
   const pedirConfirmacao = () => {
     setErro(null);
@@ -200,7 +239,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
         return;
       }
       videoEnviadoAgora = arq.videoEnviadoAgora;
-      const res = await fetch(escolherEndpoint(programa), {
+      const res = await fetch(escolherEndpoint(programa, wrapped), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -211,7 +250,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
       if (!res.ok || !data.success) throw new Error(data.error || "Erro ao registrar vídeo.");
       // Cadastrado: o vídeo não é mais órfão, nada a descartar daqui em diante.
       videoEnviadoAgora = null;
-      setSucesso(mensagemSucesso(programa, categoria, data.data?.warning));
+      setSucesso(mensagemSucesso(programa, categoria, data.data?.warning, wrapped));
       // Limpeza PARCIAL, igual à de hoje (Gestao.tsx ~1317). NÃO limpa: artista, categoria,
       // descrição, link do vídeo nem o interruptor "material antigo".
       setTitulo("");
@@ -224,6 +263,9 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
       setDataAntiga("");
       setPrograma(false);
       setDataPrograma("");
+      // A tela de hoje também desliga (Gestao.tsx ~1359): sem isto o interruptor
+      // continua ligado pro PRÓXIMO vídeo, sem ninguém perceber.
+      setWrapped(false);
     } catch (err: any) {
       console.error(err);
       if (videoEnviadoAgora) await descartarVideoEnviado(videoEnviadoAgora);
@@ -238,14 +280,15 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   // Os efeitos colaterais da troca de categoria vêm do módulo puro; aqui só se aplicam.
   const trocarCategoria = useCallback(
     (nova: string) => {
-      const r = aoTrocarCategoria(nova, { musicas, programa, dataPrograma });
+      const r = aoTrocarCategoria(nova, { musicas, programa, dataPrograma, wrapped });
       setCategoria(nova);
       setCortadas(musicas.length - r.musicas.length);
       setMusicas(r.musicas);
-      setPrograma(r.programa);
+      setProgramaCru(r.programa);
       setDataPrograma(r.dataPrograma);
+      setWrappedCru(r.wrapped);
     },
-    [musicas, programa, dataPrograma],
+    [musicas, programa, dataPrograma, wrapped],
   );
 
   const adicionarMusica = useCallback(
@@ -346,6 +389,6 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     materialAntigo, setMaterialAntigo, dataAntiga, setDataAntiga, artista, setArtista, artistasDoJogador,
     carregandoPerfil, titulo, setTitulo, categoria, trocarCategoria, musicas, limite, adicionarMusica, removerMusica, catalogo,
     erroCatalogo, carregandoCatalogo, recarregarCatalogo, cortadas, programa, setPrograma, dataPrograma,
-    setDataPrograma,
+    setDataPrograma, wrapped, setWrapped,
   };
 }

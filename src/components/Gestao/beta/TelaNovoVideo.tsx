@@ -14,7 +14,13 @@ import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaPartici
 import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Secao } from "@/components/Lancamento/beta/PecasEditor";
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { LoadErrorState } from "@/components/LoadErrorState";
-import { CATEGORIAS_COM_PROGRAMA_EMPIRE_TV, CATEGORIAS_VIDEO } from "@/lib/gestao/novoVideo";
+import {
+  CATEGORIAS_COM_PROGRAMA_EMPIRE_TV,
+  CATEGORIAS_VIDEO,
+  blocoWrapped2026Visivel,
+  wrapped2026Expirado,
+} from "@/lib/gestao/novoVideo";
+import { rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { TEXTO_FORMATOS_VIDEO } from "@/lib/formatoVideo";
 import { MAX_PARTICIPANTES, useNovoVideo } from "./useNovoVideo";
 
@@ -67,6 +73,11 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
     .slice(0, 20);
   const noLimite = e.musicas.length >= e.limite;
   const podePrograma = (CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(e.categoria);
+  // Wrapped 2026: só em Performance e só até 28/12 às 21:00 de Brasília.
+  // Enquanto marcado, o bloco fica na tela mesmo depois das 21:00 — senão quem
+  // marcou antes do prazo e enviou depois não tem como desmarcar.
+  const podeWrapped = blocoWrapped2026Visivel(e.categoria, e.wrapped);
+  const wrappedVencido = wrapped2026Expirado(e.categoria, e.wrapped);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
 
   return (
@@ -143,6 +154,33 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
             }
           />
         </Grupo>
+
+        {podeWrapped && (
+          <div data-bloco="wrapped-2026" className="mx-4 mt-3 min-w-0 space-y-2 rounded-2xl bg-superficie-1 p-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={e.wrapped}
+              data-chave="wrapped-2026"
+              onClick={() => e.setWrapped(!e.wrapped)}
+              disabled={wrappedVencido && !e.wrapped}
+              className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 text-left"
+            >
+              <span className="min-w-0 flex-1 break-words text-[14px] font-semibold text-foreground">Guardar para o Wrapped 2026</span>
+              <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 ${e.wrapped ? "justify-end bg-destaque" : "justify-start bg-superficie-3"}`}>
+                <span className="size-5 rounded-full bg-foreground" />
+              </span>
+            </button>
+            <p className="break-words text-[11px] leading-relaxed text-texto-secundario">
+              {wrappedVencido ? "O prazo fechou às 21:00. Desmarque aqui pra publicar o vídeo agora." : rotuloPrazoWrapped2026()}
+            </p>
+            {e.wrapped && !wrappedVencido && (
+              <p className="break-words text-[11px] leading-relaxed text-texto-secundario">
+                O vídeo não é publicado agora — fica guardado até o Admin publicar no Wrapped 2026, mantendo seus dados e sua autoria.
+              </p>
+            )}
+          </div>
+        )}
 
         {podePrograma && (
           <div data-bloco="programa" className="mx-4 mt-3 min-w-0 space-y-2 rounded-2xl bg-superficie-1 p-3">
