@@ -2461,7 +2461,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "COWBOY FRESH",
+            "rotulo": "Cowboy Fresh",
             "valor": 1740,
             "detalhe": "13 obras"
           },
@@ -4865,7 +4865,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "KYEH",
+            "rotulo": "Kyeh",
             "valor": 45,
             "detalhe": "164 semanas"
           }

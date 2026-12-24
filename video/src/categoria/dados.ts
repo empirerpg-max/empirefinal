@@ -12,7 +12,7 @@
 // a carta do artista e roda inteira — nunca fica um buraco esperando arquivo.
 import { PODIOS } from "./podios-apurados";
 import type { DadosDaCategoria } from "./Categoria";
-import { CLIPES } from "./clipes";
+import { clipeDe } from "./clipes";
 import { unidadeDe } from "./texto";
 import CORTADOS from "./clipes-cortados.json";
 
@@ -30,7 +30,7 @@ export function daCategoria(categoria: string, recorte = "Geral"): DadosDaCatego
     criterio: c.criterio,
     unidade: unidadeDe(c.categoria),
     itens: r.itens.map((i) => {
-      const nome = CLIPES[`${categoria}|${recorte}|${i.pos}`]?.nome;
+      const nome = clipeDe(categoria, i.rotulo);
       const tela = nome ? (CORTADOS as Record<string, { w: number; h: number }>)[nome] : undefined;
       return nome && tela ? { ...i, clipe: { nome, proporcao: tela.w / tela.h } } : i;
     }),

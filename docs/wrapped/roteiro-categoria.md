@@ -81,11 +81,19 @@ Uma categoria inteira é este objeto, e nada além dele:
 
 ## Como pôr os clipes
 
-1. Em `video/src/categoria/clipes.ts`, uma linha por colocado: o id do clipe no
-   Drive e o segundo em que o trecho começa.
-2. `bun scripts/cortar-clipes.ts`: baixa pelo próprio app, corta 10 s (30 s no
-   1º), tira as tarjas pretas e iguala o volume. Só refaz o que mudou.
-3. Renderizar.
+1. Em `video/src/categoria/clipes.ts`, uma linha por clipe: o título do catálogo
+   e o id do link no Drive. O segundo em que o trecho começa é opcional; sem ele,
+   o corte escolhe a parte mais forte da música. O mesmo clipe serve a todas as
+   categorias em que aquela música, álbum ou artista aparece.
+2. `bun scripts/cortar-clipes.ts`: baixa pelo próprio app, corta 10 s (30 s para
+   quem é 1º em alguma), tira as tarjas pretas e iguala o volume.
+3. `bun test scripts/categoria-clipes.test.ts`: acusa clipe que não é da resposta.
+4. `bun scripts/render-categorias.ts`: renderiza as que faltam. Com o nome de uma
+   categoria, refaz só ela; com `--quadros 200,1800`, só imagens para conferir.
+
+Antes de renderizar de novo depois de uma semana nova de charts, rode
+`bun scripts/apurar-podios.ts --gravar`: refaz a conta inteira pelo que o app
+publica e atualiza os pódios.
 
 ## As três regras herdadas das referências
 

@@ -738,7 +738,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Paul Carter | 3.640 · 47 obras |
 | 2 | Marco | 2.710 · 29 obras |
 | 3 | Skorpion | 2.060 · 4 obras |
-| 4 | COWBOY FRESH | 1.740 · 13 obras |
+| 4 | Cowboy Fresh | 1.740 · 13 obras |
 | 5 | Max Gorghan | 1.660 · 33 obras |
 
 **Banda**
@@ -1456,7 +1456,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | TED | 56 · 620 semanas |
 | 3 | Paul Carter | 47 · 348 semanas |
 | 4 | Raven | 46 · 354 semanas |
-| 5 | KYEH | 45 · 164 semanas |
+| 5 | Kyeh | 45 · 164 semanas |
 
 ## Maior Permanência no Hot 100
 

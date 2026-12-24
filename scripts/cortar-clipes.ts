@@ -5,7 +5,7 @@
 // Uso: bun scripts/cortar-clipes.ts [--refazer]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { CLIPES } from "../video/src/categoria/clipes";
+import { CLIPES, duraDoClipe } from "../video/src/categoria/clipes";
 
 const PASTA = new URL("../video/public/categorias/", import.meta.url).pathname;
 const REGISTRO = `${PASTA}cortes.json`;
@@ -18,7 +18,7 @@ const refazer = process.argv.includes("--refazer");
 mkdirSync(PASTA, { recursive: true });
 const ler = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});
 const feitos: Record<string, string> = ler(REGISTRO);
-const telas: Record<string, { w: number; h: number }> = ler(TELAS);
+const telas: Record<string, { w: number; h: number; de?: number }> = ler(TELAS);
 
 async function ff(...args: string[]): Promise<string> {
   const p = Bun.spawn(["ffmpeg", "-nostdin", "-y", ...args], { stderr: "pipe", stdout: "ignore" });
@@ -27,11 +27,37 @@ async function ff(...args: string[]): Promise<string> {
   return err;
 }
 
-async function cortar(chave: string) {
-  const { nome, id, de } = CLIPES[chave];
+/**
+ * O segundo mais forte da música, para quem não tem `de`: o trecho mais alto do
+ * miolo do clipe, começando num corte de cena para não abrir no meio de um gesto.
+ */
+async function escolherTrecho(video: string, dura: number): Promise<number> {
+  const [som, cenas] = await Promise.all([
+    ff("-i", video, "-vn", "-af", "ebur128", "-f", "null", "-"),
+    ff("-skip_frame", "nokey", "-i", video, "-an", "-vf", "scale=160:-2,signalstats,metadata=print", "-f", "null", "-"),
+  ]);
+  const alto = [...som.matchAll(/t:\s*([\d.]+).*?S:\s*(-?[\d.]+|nan)/g)].map((m) => [Number(m[1]), Number(m[2]) || -70] as const);
+  const luz = [...cenas.matchAll(/pts_time:([\d.]+)[\s\S]*?YAVG=([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  const fim = alto.at(-1)?.[0] ?? dura;
+  const media = (l: ReadonlyArray<readonly [number, number]>, de: number) => {
+    const d = l.filter(([t]) => t >= de && t < de + dura);
+    return d.length ? d.reduce((s, [, v]) => s + v, 0) / d.length : 0;
+  };
+  let melhor = { de: Math.max(0, fim / 3), nota: -Infinity };
+  // Fora o começo e o fim: é onde moram cartela, silêncio e crédito.
+  for (const [t] of luz) {
+    if (t < fim * 0.2 || t + dura > fim * 0.85) continue;
+    const nota = media(alto, t) - Math.max(0, 45 - media(luz, t)) * 0.2;
+    if (nota > melhor.nota) melhor = { de: t, nota };
+  }
+  return Math.round(melhor.de * 100) / 100;
+}
+
+async function cortar(nome: string) {
+  const { id, de: marcado } = CLIPES[nome]!;
   // Sobra 1,5 s: o clipe continua tocando enquanto a caixa dele sai de cena.
-  const dura = (chave.endsWith("|1") ? 30 : 10) + 1.5;
-  const marca = `${id}@${de}+${dura}`;
+  const dura = duraDoClipe(nome) + 1.5;
+  const marca = `${id}@${marcado ?? "auto"}+${dura}`;
   if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) return `pulado   ${nome}`;
   const bruto = `${PASTA}${nome}.bruto.mp4`;
   // Baixa inteiro e corta aqui. Cortar pela rede levava minutos: o ffmpeg pula
@@ -39,6 +65,7 @@ async function cortar(chave: string) {
   const inteiro = `${tmpdir()}/clipe-${id}.mp4`;
   const baixa = Bun.spawn(["curl", "-sSf", "--retry", "3", "-o", inteiro, MIDIA + id]);
   if ((await baixa.exited) !== 0) throw new Error(`não baixou o clipe ${id}`);
+  const de = marcado ?? (await escolherTrecho(inteiro, dura));
   await ff("-v", "error", "-ss", String(de), "-i", inteiro, "-t", String(dura), "-r", "30",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", bruto);
   await Bun.file(inteiro).delete();
@@ -54,14 +81,25 @@ async function cortar(chave: string) {
   await ff("-v", "error", "-i", `${PASTA}${nome}.jpg`, "-vf", LUZ, "-q:v", "2", `${PASTA}${nome}-luz.jpg`);
   await Bun.file(bruto).delete();
   feitos[nome] = marca;
-  telas[nome] = { w, h };
+  telas[nome] = { w, h, de };
   // Grava a cada clipe: se um demorar ou cair, os outros não se perdem.
   writeFileSync(REGISTRO, JSON.stringify(feitos, null, 2));
   writeFileSync(TELAS, JSON.stringify(telas, null, 2) + "\n");
-  return `cortado  ${nome}  ${w}x${h}`;
+  return `cortado  ${nome}  ${w}x${h}  de ${de}s`;
 }
 
-const chaves = Object.keys(CLIPES);
-const saidas = await Promise.allSettled(chaves.map(cortar));
-saidas.forEach((s, i) => console.log(s.status === "fulfilled" ? s.value : `FALHOU   ${chaves[i]}: ${s.reason}`));
-if (saidas.some((s) => s.status === "rejected")) process.exit(1);
+// Quatro por vez: cada clipe tem centenas de MB e o corte usa o processador todo.
+const fila = Object.keys(CLIPES);
+let falhou = false;
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let nome = fila.shift(); nome; nome = fila.shift())
+      try {
+        console.log(await cortar(nome));
+      } catch (e) {
+        falhou = true;
+        console.log(`FALHOU   ${nome}: ${e}`);
+      }
+  }),
+);
+if (falhou) process.exit(1);

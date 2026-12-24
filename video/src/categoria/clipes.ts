@@ -1,20 +1,101 @@
 // O ÚNICO arquivo que se mexe para pôr um clipe na premiação.
 //
-//   "categoria|recorte|posição": { nome, id, de }
+// 1. CLIPES: uma linha por clipe. `id` é o do link no Drive (o mesmo da coluna
+//    de link do catálogo) e `titulo` é o do catálogo. `de` é o segundo em que o
+//    trecho começa; sem ele, o corte escolhe a parte mais forte da música.
+//    `album` só quando o clipe também representa o álbum.
+// 2. bun scripts/cortar-clipes.ts
 //
-// `id` é o do link do clipe no Drive (o mesmo da coluna de link do catálogo) e
-// `de` é o segundo em que o trecho começa. Depois: bun scripts/cortar-clipes.ts
+// Música usa o clipe com o título dela; álbum, o clipe marcado com ele; artista,
+// os clipes de ARTISTAS, um diferente a cada categoria em que aparece.
+import { PODIOS } from "./podios-apurados";
+
 export interface Clipe {
-  nome: string;
+  titulo: string;
   id: string;
   /** Segundo do clipe em que o trecho começa. */
-  de: number;
+  de?: number;
+  album?: string;
 }
 
 export const CLIPES: Record<string, Clipe> = {
-  "Música do Ano|Geral|5": { nome: "angela-hot-girls-can-cry", id: "1trp3RXPH2Qd9UlQlI4X-MnPn5gkY4s7V", de: 100 },
-  "Música do Ano|Geral|4": { nome: "eva-hot-lens-70mm", id: "1SyXoi2goLx2rmATq3BpcvX_V0BatIjTf", de: 101 },
-  "Música do Ano|Geral|3": { nome: "paul-carter-lions-den", id: "1wRHHQiDfd751cdpTdEjNnplQ7UFnELPm", de: 20 },
-  "Música do Ano|Geral|2": { nome: "raven-relic", id: "1ptPFDaWJJuJyBcX9GXAxTEW5R8I3eaMB", de: 85 },
-  "Música do Ano|Geral|1": { nome: "ted-prize-of-the-year", id: "1mStsoMnxdX720UU_rP3XrHmvGm8tz0-w", de: 82 },
+  // Músicas
+  "angela-hot-girls-can-cry": { titulo: "Angela - Hot Girls Can Cry", id: "1trp3RXPH2Qd9UlQlI4X-MnPn5gkY4s7V", de: 100 },
+  "eva-hot-lens-70mm": { titulo: "EVA - Hot Lens 70mm", id: "1SyXoi2goLx2rmATq3BpcvX_V0BatIjTf", de: 101 },
+  "paul-carter-lions-den": { titulo: "Paul Carter - Lion's Den", id: "1wRHHQiDfd751cdpTdEjNnplQ7UFnELPm", de: 20, album: "Paul Carter - Judas's Last Words (7th Anniversary Edition)" },
+  "raven-relic": { titulo: "Raven - RELIC", id: "1ptPFDaWJJuJyBcX9GXAxTEW5R8I3eaMB", de: 85 },
+  "ted-prize-of-the-year": { titulo: "TED - Prize of the Year", id: "1mStsoMnxdX720UU_rP3XrHmvGm8tz0-w", de: 82 },
+  "rose-thompson-marilyn-monroe": { titulo: "Rose Thompson - Marilyn Monroe", id: "1ZN26GYKAkoVNzEpBMy9BmNbjftYNVwnF" },
+  "rayna-paul-carter-kids-are-alright": { titulo: "Rayna & Paul Carter - Kids Are Alright", id: "1WNVZX1842_AEeOSatgpZDqXa-wry49tH" },
+  "raven-the-fame": { titulo: "Raven - THE FAME (with Paul Carter)", id: "1ZNfCd0t_Fu7zjgslSRUu9GX32F4Rqa_I" },
+  "angela-jukebox-lover": { titulo: "Angela - Jukebox Lover", id: "1WcBmLnKANJeKfkJzfD_N-26c3Mca_xVL" },
+  "skorpion-tal-do-skorpion": { titulo: "Skorpion - TAL DO SKORPION", id: "1AMBgHdyIw1f7ueaV1PZLucJXUPCt1gUk" },
+  "dagny-slut": { titulo: "Dagny - Slut", id: "1RZNFcXTzVZFHMpGluDiIllyuESMGYel-" },
+  "dagny-karma": { titulo: "Dagny - KARMA", id: "1QPubqGJEXPCIKWaFHwoyGF4fSm3uGsSH" },
+  "matthew-phantom": { titulo: "Matthew - Phantom", id: "1XP3g16cTsXxTShMWieqahN_CkwWFDHbX" },
+  "annibal-paris-bad-friend": { titulo: "Anníbal Páris - Bad Friend (Official Music Video)", id: "1--_uq_7TJc3h51gnvMqNn64-gv92rG9g" },
+  "ted-bremm-only-option": { titulo: "TED x BREMM - ONLY OPTION", id: "1seeeesLKAkXqz9N4O3mZdQ0jjpVAKJIR" },
+  "samantha-cooper-cursed-blessed": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo" },
+  // Álbuns
+  "eva-adrenaline-rush": { titulo: "EVA - Adrenaline Rush", id: "1KZSsgLKfc9uinVu7dcdnIMpwJoD1iprD", album: "EVA - HollyWouldn't" },
+  "rayna-boys": { titulo: "Rayna - Boys (Starring Raven)", id: "17o58uME7FG0cjM8ow47BpFkCFfveAyQS", album: "Rayna - Lasso" },
+  "marco-haunting": { titulo: "Marco - Haunting", id: "1pOOa9f1o_S8w4L1zBJejj5Ys3Oo5dgHE", album: "Marco - NeuroDance" },
+  "angela-turn-it-louder": { titulo: "Angela - Turn It Louder", id: "1Y7zo76wbZkY9xIOyEtzGNEIcVGsPG2G5", album: "Angela - ANGELA" },
+  "max-gorghan-follia": { titulo: "Max Gorghan - Follia [Short Film]", id: "1hGOIvbqiRtnS5PySj_-TUURchoFUEOMZ", album: "Max Gorghan - FOLLIA" },
+  "emma-abaddon": { titulo: "Emma - ABADDON", id: "1uRcVKMk6Y7fIvguvK4bJFCfOES0D8VXe", album: "Emma - SANTISSIMA" },
+  // Artistas
+  "ted-capital": { titulo: "TED - CAPITAL", id: "1q-xqcaJ1HajPN1YVbCGHMzmcWpyxAVG0" },
+  "ted-simulacra": { titulo: "TED - SIMULACRA", id: "1iZo0WYWdDg-hnEG2dK8neG8dloxSXZM4" },
+  "ted-the-protagonist": { titulo: "TED - The Protagonist", id: "1B6ehg0hYtODM7TbMoeXL1tWerwwJ7k8z" },
+  "paul-carter-end-of-an-era": { titulo: "Paul Carter - end of an era. (Official Music Video)", id: "1ZXcD3R_SEh2ofCn6P0ZLs0GABqA2SAbl" },
+  "paul-carter-directors-cut": { titulo: "Paul Carter - director's cut (Official Video)", id: "1AyjuMxzSs44mksoIW95cTwFukPw_WFrv" },
+  "raven-lucky-strike": { titulo: "Raven - Lucky Strike", id: "1PYxfakvw1SlSJlmB7ctiu0c7T_pecq54" },
+  "raven-black-canary": { titulo: "Raven - black canary", id: "1JN9PIP0ePNSbxWL0dl4LjggNCSmAUZQe" },
+  "marco-home": { titulo: "Marco - Home", id: "1aM9vKK-9MyNwVKYW_-JRpZqSnnY0VteJ" },
+  "angela-watch-me": { titulo: "Angela - Watch Me", id: "1Gt1-EHvA12ZzIGSP1gelcPL9sj4LFYrO" },
+  "eva-breaking-frame": { titulo: "EVA - Breaking Frame", id: "182cWeYPJeNHlERoa_1zAu_VrAWZVE9lX" },
+  "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj" },
+  "rayna-until-dawn": { titulo: "Rayna - Until Dawn", id: "1SrtMoxiTfNjYSVqVSfuVCPPIIrXQUnM2" },
+  "rose-thompson-showstopper": { titulo: "Rose Thompson - Showstopper", id: "18b3hSJgsThkkIZnDriQ5PYwvG6_DTQKV" },
+  "alexxa-hills-villain": { titulo: "Alexxa Hills - villain", id: "1BCDyP9An_lKUg-QzEIbNqhZ2tjo0LSeW" },
+  "alexxa-hills-deal-with-it": { titulo: "Alexxa Hills - deal with it", id: "1TrcLGfoV_m8fZ8sw_s3CXjZJxUKCTgXY" },
+  "sa5m-capitalism": { titulo: "SA5M - Capitalism", id: "1MEncq7lukde6dzTTpARvgtSJiAysHtmn" },
+  "sa5m-bimbofication": { titulo: "SA5M - Bimbofication", id: "1NKwyg0wpuCxhxPsP2i-2GpK2ac5vwvzk" },
+  "kyeh-obsessor": { titulo: "KYEH - Obsessor", id: "1p8D5NiJUzDLHhjsmIOmm1GPGfyMB-6qC" },
+  "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },
 };
+
+/** Em que ordem os clipes de cada artista entram, categoria a categoria. */
+const ARTISTAS: Record<string, string[]> = {
+  TED: ["ted-capital", "ted-simulacra", "ted-the-protagonist", "ted-prize-of-the-year"],
+  "Paul Carter": ["paul-carter-end-of-an-era", "paul-carter-directors-cut", "paul-carter-lions-den"],
+  Raven: ["raven-lucky-strike", "raven-the-fame", "raven-black-canary", "raven-relic"],
+  Marco: ["marco-home", "marco-haunting"],
+  Angela: ["angela-watch-me", "angela-jukebox-lover", "angela-turn-it-louder"],
+  EVA: ["eva-breaking-frame", "eva-hot-lens-70mm", "eva-adrenaline-rush"],
+  Rayna: ["rayna-girls-night-out", "rayna-boys", "rayna-until-dawn"],
+  "Rose Thompson": ["rose-thompson-showstopper", "rose-thompson-marilyn-monroe"],
+  Dagny: ["dagny-karma"],
+  "Alexxa Hills": ["alexxa-hills-villain", "alexxa-hills-deal-with-it"],
+  SA5M: ["sa5m-capitalism", "sa5m-bimbofication"],
+  Kyeh: ["kyeh-obsessor", "kyeh-kdla"],
+};
+
+/** O nome da obra sem participação, versão nem caixa: só para achar o clipe. */
+const chave = (t: string) => t.toLowerCase().replace(/\s*[([].*$/, "").replace(/\s+(feat\.|ft\.).*$/, "").trim();
+
+/** O clipe de um colocado, ou nada: aí a peça usa a carta do artista. */
+export function clipeDe(categoria: string, rotulo: string): string | undefined {
+  const nomes = Object.keys(CLIPES);
+  if (/Álbum/.test(categoria) && rotulo.includes(" - ")) return nomes.find((n) => CLIPES[n]!.album === rotulo);
+  if (rotulo.includes(" - ")) return nomes.find((n) => chave(CLIPES[n]!.titulo) === chave(rotulo));
+  const lista = ARTISTAS[rotulo];
+  const vez = PODIOS.filter((c) => c.recortes[0]?.itens.some((i) => i.rotulo === rotulo)).findIndex((c) => c.categoria === categoria);
+  return lista?.[Math.max(0, vez) % lista.length];
+}
+
+/** Quanto o trecho dura: quem abre alguma categoria em 1º precisa dos 30 s. */
+export function duraDoClipe(nome: string): number {
+  const lidera = PODIOS.some((c) => c.recortes.some((r) => r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo) === nome));
+  return lidera ? 30 : 10;
+}

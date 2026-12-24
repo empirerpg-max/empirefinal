@@ -90,6 +90,8 @@ export const GRAFIAS = new Map<string, string>([
   ["808", "|808|"],
   ["TOONYA", "Toonya Parker"],
   ["ACT PRINCIPAL", "Amanda Brokne"],
+  ["KYEH", "Kyeh"],
+  ["COWBOY FRESH", "Cowboy Fresh"],
 ]);
 
 /** Conta como obra, mas não dá ponto a artista nenhum. */
