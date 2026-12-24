@@ -2,6 +2,7 @@
 // (que não pode ser editado). faixaAlbum.test.ts confere que as listas e os campos do POST não
 // divergem. Sem React e sem navegador, no mesmo formato de novaMusica.ts.
 
+import { buscador } from "@/lib/buscaTexto";
 import { rotuloFoco } from "@/lib/focoMusica";
 import { subirArquivos, type Enviador } from "./novaMusica";
 
@@ -64,16 +65,9 @@ export function valoresDaFaixa(f: FaixaPendente) {
   };
 }
 
-function semAcento(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
 export function filtrarFaixas(faixas: readonly FaixaPendente[], busca: string): FaixaPendente[] {
-  const q = semAcento(busca.trim());
-  return faixas.filter((f) => semAcento(f.titulo).includes(q) || semAcento(f.album).includes(q));
+  const acha = buscador(busca);
+  return faixas.filter((f) => acha(f.titulo, f.album));
 }
 
 /** Faixa que sai como single precisa de foco, a não ser que já tenha um salvo. */

@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Disc,
@@ -2248,11 +2249,8 @@ export const Gestao: React.FC<{
                         <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                           {myCatalogSongs
                             .filter((s) => {
-                              const q = musicaReferenciaQuery.trim().toLowerCase();
-                              return (
-                                s.title?.toLowerCase().includes(q) ||
-                                s.artist?.toLowerCase().includes(q)
-                              );
+                              const acha = buscador(musicaReferenciaQuery);
+                              return acha(s.title, s.artist);
                             })
                             .slice(0, 20)
                             .map((s) => (
@@ -2269,11 +2267,8 @@ export const Gestao: React.FC<{
                               </button>
                             ))}
                           {myCatalogSongs.filter((s) => {
-                            const q = musicaReferenciaQuery.trim().toLowerCase();
-                            return (
-                              s.title?.toLowerCase().includes(q) ||
-                              s.artist?.toLowerCase().includes(q)
-                            );
+                            const acha = buscador(musicaReferenciaQuery);
+                            return acha(s.title, s.artist);
                           }).length === 0 && (
                             <p className="px-4 py-3 text-xs text-texto-secundario-2 italic">
                               Nenhuma música encontrada.
@@ -2661,12 +2656,11 @@ export const Gestao: React.FC<{
                       <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                         {mySongsParaVideo
                           .filter((s) => {
-                            const q = musicaVinculadaQuery.trim().toLowerCase();
+                            const acha = buscador(musicaVinculadaQuery);
                             const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
                             return (
                               !jaSelecionada &&
-                              (s.title?.toLowerCase().includes(q) ||
-                                s.artist?.toLowerCase().includes(q))
+                              acha(s.title, s.artist)
                             );
                           })
                           .slice(0, 20)
@@ -2684,12 +2678,11 @@ export const Gestao: React.FC<{
                             </button>
                           ))}
                         {mySongsParaVideo.filter((s) => {
-                          const q = musicaVinculadaQuery.trim().toLowerCase();
+                          const acha = buscador(musicaVinculadaQuery);
                           const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
                           return (
                             !jaSelecionada &&
-                            (s.title?.toLowerCase().includes(q) ||
-                              s.artist?.toLowerCase().includes(q))
+                            acha(s.title, s.artist)
                           );
                         }).length === 0 && (
                           <p className="px-4 py-3 text-xs text-texto-secundario-2 italic">

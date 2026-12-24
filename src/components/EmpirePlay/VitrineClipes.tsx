@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Film, Play, Radio, RotateCw, Search, Volume2, X } from "lucide-react";
 import { SmartImg } from "@/components/SmartImg";
@@ -109,11 +110,8 @@ export function VitrineClipes({ id, playlist, erro, onTentarDeNovo, onFechar }: 
   };
 
   const q = busca.toLowerCase().trim();
-  const visiveis = q
-    ? cartoes.filter(
-        ({ faixa }) => faixa.titulo.toLowerCase().includes(q) || faixa.artista.toLowerCase().includes(q),
-      )
-    : cartoes;
+  const acha = buscador(busca);
+  const visiveis = q ? cartoes.filter(({ faixa }) => acha(faixa.titulo, faixa.artista)) : cartoes;
 
   const titulo = playlist?.titulo ?? (erro ? "Playlist" : "Carregando playlist");
   const capaDestaque = cartoes.find((c) => c.thumb)?.thumb ?? playlist?.capa_url ?? null;

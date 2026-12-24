@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -57,11 +58,9 @@ function EmpirePlayMusicas() {
 
   useEffect(() => fetchMusicas(), []);
 
+  const acha = buscador(searchQuery);
   const filtered = searchQuery.trim()
-    ? musicas.filter((m) => {
-        const q = searchQuery.toLowerCase();
-        return m.titulo?.toLowerCase().includes(q) || m.artista?.toLowerCase().includes(q);
-      })
+    ? musicas.filter((m) => acha(m.titulo, m.artista))
     : musicas;
 
   return (

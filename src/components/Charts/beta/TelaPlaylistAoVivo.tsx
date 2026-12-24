@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Flame, Sparkles, Music, Film, Play, Search, ChevronLeft, X, MoreVertical, RotateCw, Radio } from "lucide-react";
 import { type PlaylistTrack } from "@/lib/api";
@@ -158,12 +159,8 @@ function ListaAudioPlaylistBeta({ id, playlist, erro, onTentarDeNovo, onFechar }
   const maiorValor = Math.max(1, ...faixas.map((f) => numeroDoValor(f.valor)));
 
   const q = busca.toLowerCase().trim();
-  const visiveis = q
-    ? linhas.filter(
-        ({ faixa }) =>
-          faixa.titulo.toLowerCase().includes(q) || faixa.artista.toLowerCase().includes(q),
-      )
-    : linhas;
+  const acha = buscador(busca);
+  const visiveis = q ? linhas.filter(({ faixa }) => acha(faixa.titulo, faixa.artista)) : linhas;
 
   const plataforma = playlist?.plataforma ?? plataformaDoId(id);
   const coverPlatform: CoverPlatform = plataforma ?? (id === "semana:hot" ? "hot" : "spotify");

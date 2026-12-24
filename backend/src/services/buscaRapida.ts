@@ -1,6 +1,7 @@
 // Busca rápida do cabeçalho (2026-11-14) — parte pura: filtra o índice
 // compacto (ver buscaController.ts) e agrupa por tipo.
 // Spec: docs/superpowers/specs/2026-11-14-busca-rapida-design.md
+import { buscador } from "../../../src/lib/buscaTexto";
 import { normalizeComparison } from "./googleSheetsService";
 
 export type GrupoBusca = "musicas" | "videos" | "albuns" | "artistas";
@@ -43,14 +44,17 @@ export function buscarNoIndice(
   const limite = opcoes.limitePorGrupo ?? 5;
   const comecaCom = (i: ItemBusca) =>
     normalizeComparison(i.titulo).startsWith(termo) || i.termos.split(" | ").some((t) => t.startsWith(termo));
+  const acha = buscador(termo);
+  // Frase inteira no começo, frase no meio, e por último só as palavras soltas.
+  const nota = (i: ItemBusca) => (comecaCom(i) ? 0 : i.termos.includes(termo) ? 1 : 2);
   const grupos: GrupoResultado[] = [];
   for (const grupo of ORDEM_GRUPOS) {
     if (opcoes.grupo && opcoes.grupo !== grupo) continue;
     const achados = indice
-      .filter((i) => i.grupo === grupo && i.termos.includes(termo))
-      .map((i) => ({ i, comeca: comecaCom(i) }))
+      .filter((i) => i.grupo === grupo && acha(...i.termos.split(" | ")))
+      .map((i) => ({ i, nota: nota(i) }))
       .sort((a, b) => {
-        if (a.comeca !== b.comeca) return a.comeca ? -1 : 1;
+        if (a.nota !== b.nota) return a.nota - b.nota;
         const da = a.i.dataIso || "";
         const db = b.i.dataIso || "";
         if (!da !== !db) return da ? -1 : 1;

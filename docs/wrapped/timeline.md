@@ -9,8 +9,7 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] Clipe escolhido para todo colocado do Geral, nas 21 categorias
 - [ ] Render das outras 20 (`bun scripts/render-premiacao.ts`)
 - [ ] Dono assiste e diz quais trechos trocar
-- [ ] Dono diz qual som vale em três clipes: EVA (Adrenaline Rush), TED (Prize of the Year) e Rayna (Boys).
-      Nos dois últimos o som do clipe não é a música do catálogo
+- [x] Som dos clipes confirmado pelo dono (24/12): EVA, TED e Rayna ficam com o som do próprio clipe
 - Lista de tudo o que já saiu: `docs/wrapped/entrega.md` (`bun scripts/montar-entrega.ts`)
 - [ ] Decidir se Feminino, Masculino e Banda também viram vídeo. As 21 do Geral
       já somam 26 min 36 s.
@@ -25,8 +24,8 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] Wrapped individual ("Ver como"): o jogador escolhe um artista dele e vê o ano dele, em telas cheias.
       Sai da mesma apuração (tabela `wrapped_artista`): depois de publicar, apertar **Apurar 2026** uma vez para montar.
       Dados em `backend/src/services/wrapped/individual.ts`, roteiro das telas em `src/lib/wrappedIndividual.ts`.
-- [x] Compartilhar cada tela do "Ver como" no Social do app, ou baixar (no branch, falta publicar)
-- [x] Erro "This promise was created by a request that has since ended" (no branch, falta publicar)
+- [x] Compartilhar cada tela do "Ver como" no Social do app, ou baixar. No ar em 24/12
+- [x] Erro "This promise was created by a request that has since ended": corrigido e no ar em 24/12
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto

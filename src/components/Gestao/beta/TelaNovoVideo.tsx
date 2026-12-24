@@ -6,6 +6,7 @@
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`): a versão anterior continua
 // no ar e continua vendo ela, intacta.
+import { buscador } from "@/lib/buscaTexto";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileVideo, ImageIcon, Plus, Trash2 } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
@@ -67,9 +68,9 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
   const e = useNovoVideo(artistaInicial);
   const [aberto, setAberto] = useState<Qual>(null);
   const [busca, setBusca] = useState("");
-  const q = busca.trim().toLowerCase();
+  const acha = buscador(busca);
   const achadas = e.catalogo
-    .filter((s) => !q || s.title?.toLowerCase().includes(q) || s.artist?.toLowerCase().includes(q))
+    .filter((s) => acha(s.title, s.artist))
     .slice(0, 20);
   const noLimite = e.musicas.length >= e.limite;
   const podePrograma = (CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(e.categoria);

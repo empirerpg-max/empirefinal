@@ -1,6 +1,7 @@
 // Leituras e regras de tela dos charts semanais no Beta. As chamadas à API são as MESMAS de `src/routes/charts.tsx`
 // (`getChartFilters`, `getChartData`, `getMonthly*` de `@/lib/charts`: mesmas URLs e parâmetros, mesmo cache de
 // sessão); aqui ficam só a configuração por aba e o jeito de ler cada linha (mesmas cadeias de campos de hoje).
+import { buscador } from "@/lib/buscaTexto";
 import type { ChartRow } from "@/lib/charts";
 import type { CategoriaChart } from "./abas";
 
@@ -88,13 +89,9 @@ export function estilosDe(styles: string[], rows: ChartRow[] | null | undefined,
 export function filtrarGlobal(rows: ChartRow[], o: { hasStyle?: boolean; estilo: string; busca: string }): ChartRow[] {
   let list = rows;
   if (o.hasStyle && o.estilo !== "ALL") list = list.filter((r) => (r.estilo || r.style) === o.estilo);
-  const q = o.busca.trim().toLowerCase();
-  if (q) {
-    list = list.filter((r) => {
-      const title = String(r.musica || r.titulo || r.album || r.tit || r.t || "").toLowerCase();
-      const artist = String(r.artista || r.art || r.a || "").toLowerCase();
-      return title.includes(q) || artist.includes(q);
-    });
+  if (o.busca.trim()) {
+    const acha = buscador(o.busca);
+    list = list.filter((r) => acha(r.musica || r.titulo || r.album || r.tit || r.t, r.artista || r.art || r.a));
   }
   return list;
 }
@@ -115,11 +112,9 @@ export function paisesDe(rows: ChartRow[], ordenarPorOrdem: boolean): string[] {
 export function filtrarPais(rows: ChartRow[], pais: string, busca: string): ChartRow[] {
   let list = rows;
   if (pais) list = list.filter((r) => r.pais === pais);
-  const q = busca.trim().toLowerCase();
-  if (q) {
-    list = list.filter(
-      (r) => (r.tit || "").toLowerCase().includes(q) || (r.art || "").toLowerCase().includes(q) || (r.pais || "").toLowerCase().includes(q),
-    );
+  if (busca.trim()) {
+    const acha = buscador(busca);
+    list = list.filter((r) => acha(r.tit, r.art, r.pais));
   }
   return list;
 }

@@ -12,6 +12,7 @@
 //
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`): a versão anterior
 // continua no ar e continua vendo ela, intacta.
+import { buscador } from "@/lib/buscaTexto";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
@@ -83,9 +84,9 @@ export function TelaNovaMusica({ artistaInicial }: { artistaInicial?: string }) 
   );
   const [busca, setBusca] = useState("");
   const pergunta = PERGUNTA_REFERENCIA[e.opcaoChart] ?? "";
-  const q = busca.trim().toLowerCase();
+  const acha = buscador(busca);
   const achadas = e.catalogo
-    .filter((s) => !q || s.title?.toLowerCase().includes(q) || s.artist?.toLowerCase().includes(q))
+    .filter((s) => acha(s.title, s.artist))
     .slice(0, 20);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
 

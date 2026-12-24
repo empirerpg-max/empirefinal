@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { createFileRoute } from "@tanstack/react-router";
 import { agendarVisivel } from "@/lib/intervaloVisivel";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -493,13 +494,9 @@ function ChartsGlobalView({ category }: { category: CategoryConfig }) {
     if (category.hasStyle && style !== "ALL") {
       list = list.filter((r) => (r.estilo || r.style) === style);
     }
-    const q = search.trim().toLowerCase();
-    if (q) {
-      list = list.filter((r) => {
-        const title = (r.musica || r.titulo || r.album || r.tit || r.t || "").toLowerCase();
-        const artist = (r.artista || r.art || r.a || "").toLowerCase();
-        return title.includes(q) || artist.includes(q);
-      });
+    if (search.trim()) {
+      const acha = buscador(search);
+      list = list.filter((r) => acha(r.musica || r.titulo || r.album || r.tit || r.t, r.artista || r.art || r.a));
     }
     return list;
   }, [rows, style, search, category.hasStyle]);
@@ -706,14 +703,9 @@ function ChartsCountryView({ tab, ordenarPor }: { tab: string; ordenarPor?: "ord
     if (!rows) return [];
     let list = rows;
     if (country) list = list.filter((r) => r.pais === country);
-    const q = search.trim().toLowerCase();
-    if (q) {
-      list = list.filter(
-        (r) =>
-          (r.tit || "").toLowerCase().includes(q) ||
-          (r.art || "").toLowerCase().includes(q) ||
-          (r.pais || "").toLowerCase().includes(q),
-      );
+    if (search.trim()) {
+      const acha = buscador(search);
+      list = list.filter((r) => acha(r.tit, r.art, r.pais));
     }
     return list;
   }, [rows, country, search]);
