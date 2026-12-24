@@ -2224,7 +2224,9 @@ async function despacharApi(
           ? await wrappedLiberarController(request)
           : url.pathname === "/api/wrapped/categoria"
             ? await wrappedCategoriaController(request)
-            : await wrappedController(request);
+            : url.pathname === "/api/wrapped"
+              ? await wrappedController(request)
+              : new Response(JSON.stringify({ success: false, error: "Rota desconhecida." }), { status: 404 });
   } else if (url.pathname === "/api/charts/admin/debug-realtime-covers") {
     response = await debugRealtimeCoversController();
   } else if (url.pathname === "/api/auth/admin/usuarios") {

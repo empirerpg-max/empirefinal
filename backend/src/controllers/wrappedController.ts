@@ -188,12 +188,14 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       carregarLinhasDoAno(db, ano),
       carregarCadastro(db),
       // O Billboard 200 não está no D1: vive na planilha de álbuns.
-      googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS").catch(() => [] as string[][]),
+      googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS"),
     ]);
     const albuns = linhasDeAlbuns(albunsCrus.slice(1), ano);
     const linhas = [...doD1, ...albuns];
-    if (linhas.length === 0) {
-      return json({ success: false, error: `Nenhuma linha de chart em ${ano}.` }, 409);
+    // Falta de um dos dois lados não é edição menor, é edição errada: não grava.
+    if (doD1.length === 0 || albuns.length === 0) {
+      const falta = doD1.length === 0 ? "dos charts de música" : "do Billboard 200";
+      return json({ success: false, error: `Nenhuma linha ${falta} em ${ano}. Nada foi gravado.` }, 409);
     }
     const resultado = apurarTudo(linhas, cadastro.cadastrados, cadastro.info);
     const { gravadas } = await gravarEdicao(db, ano, resultado, criterioAtual());

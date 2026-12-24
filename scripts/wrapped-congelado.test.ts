@@ -22,6 +22,7 @@ import {
   apurarTudo,
   carregarCadastro,
   carregarLinhasDoAno,
+  gravarEdicao,
   filtroDoRecorte,
   linhasDeAlbuns,
   numeroDaPlanilha,
@@ -252,5 +253,43 @@ describe("cadastro de artistas", () => {
     // Quem só existe no espelho também conta como cadastrado.
     expect(cadastrados.has("SO NOS CHARTS")).toBe(true);
     expect(cadastrados.size).toBe(4);
+  });
+});
+
+describe("gravar a edição cabe no plano gratuito e é tudo ou nada", () => {
+  const abrir = () => {
+    const lite = new Database(":memory:");
+    lite.run("CREATE TABLE wrapped_resultado (ano INTEGER, categoria TEXT, recorte TEXT, pos INTEGER, tipo TEXT, chave TEXT, rotulo TEXT, valor REAL, detalhe TEXT, PRIMARY KEY (ano, categoria, recorte, pos))");
+    lite.run("CREATE TABLE wrapped_edicao (ano INTEGER PRIMARY KEY, estado TEXT, criterio TEXT, apurado_em TEXT, liberado_em TEXT, liberado_por TEXT)");
+    const conta = { idas: 0 };
+    const preparar = (sql: string, p: never[] = []) => ({
+      bind: (...q: never[]) => preparar(sql, q),
+      executar: () => lite.query(sql).run(...p),
+      run: async () => (conta.idas++, lite.query(sql).run(...p)),
+      all: async () => (conta.idas++, { results: lite.query(sql).all(...p) }),
+    });
+    const db = {
+      prepare: (sql: string) => preparar(sql),
+      batch: async (l: Array<{ executar: () => unknown }>) => (conta.idas++, lite.transaction(() => l.map((x) => x.executar()))()),
+    };
+    return { lite, db: db as never, conta };
+  };
+  const linha = (pos: number) => ({ categoria: "musica-do-ano", recorte: "geral", pos, tipo: "musica", chave: `k${pos}`, rotulo: `TED - "É" ${pos}`, valor: 1240.5, detalhe: pos % 2 ? '{"nota":"3x nº1"}' : null });
+
+  test("sete mil linhas em até cinco idas ao banco", async () => {
+    const { lite, db, conta } = abrir();
+    const todas = Array.from({ length: 7000 }, (_, i) => linha(i + 1));
+    expect(await gravarEdicao(db, 2026, todas, {})).toEqual({ gravadas: 7000 });
+    expect(conta.idas).toBeLessThanOrEqual(5);
+    expect(lite.query("SELECT count(*) n FROM wrapped_resultado").get()).toEqual({ n: 7000 });
+    expect(lite.query("SELECT rotulo, valor, detalhe FROM wrapped_resultado WHERE pos = 3").get()).toEqual({ rotulo: 'TED - "É" 3', valor: 1240.5, detalhe: '{"nota":"3x nº1"}' });
+    expect(lite.query("SELECT detalhe FROM wrapped_resultado WHERE pos = 2").get()).toEqual({ detalhe: null });
+  });
+
+  test("se a gravação falha, a edição anterior continua inteira", async () => {
+    const { lite, db } = abrir();
+    await gravarEdicao(db, 2026, [linha(1)], {});
+    await expect(gravarEdicao(db, 2026, [linha(1), linha(1)], {})).rejects.toThrow();
+    expect(lite.query("SELECT count(*) n FROM wrapped_resultado").get()).toEqual({ n: 1 });
   });
 });

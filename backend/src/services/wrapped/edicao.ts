@@ -19,6 +19,7 @@ import {
   type Filtro,
   type InfoArtista,
   type LinhaAno,
+  type Sexo,
 } from "./apuracao";
 import { CATEGORIAS, GENEROS, SEXOS, recortesDe, type Categoria } from "./categorias";
 
@@ -128,6 +129,12 @@ const limpo = (v: string | null | undefined): string | undefined => {
 };
 
 /**
+ * Decisões do dono que o cadastro ainda não tem (23/12). Só preenche buraco: no
+ * dia em que o cadastro disser o tipo, é ele que vale.
+ */
+const SEXO_DECIDIDO: Readonly<Record<string, Sexo>> = { OVERDRIVE: "BANDA" };
+
+/**
  * Cadastro de artistas: quem está cadastrado (para o crédito com " & " ou
  * vírgula não ser partido no meio do nome), com sexo e gênero musical.
  *
@@ -154,7 +161,7 @@ export async function carregarCadastro(
     if (!chave) continue;
     cadastrados.add(chave);
     info.set(chave, {
-      sexo: normalizarSexo(l.sexo),
+      sexo: normalizarSexo(l.sexo) ?? SEXO_DECIDIDO[chave],
       genero: limpo(l.genero_principal)?.toUpperCase(),
     });
   }
@@ -221,8 +228,8 @@ export function apurarTudo(
   return saida;
 }
 
-/** Lotes de statements: o D1 recusa batch grande demais num pedido só. */
-const LOTE = 50;
+/** Linhas por comando: o D1 aceita até 2 MB por valor, e 1.500 dão uns 250 KB. */
+const LOTE = 1500;
 
 /**
  * Grava a edição inteira: apaga o que havia daquele ano e escreve o novo.
@@ -234,33 +241,38 @@ export async function gravarEdicao(
   resultado: readonly LinhaGravada[],
   criterio: unknown,
 ): Promise<{ gravadas: number }> {
-  const agora = new Date().toISOString();
-  await db.prepare("DELETE FROM wrapped_resultado WHERE ano = ?").bind(ano).run();
-  const inserir = db.prepare(
-    `INSERT INTO wrapped_resultado (ano, categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
+  // Um pedido só, que o D1 trata como transação: ou a edição nova entra inteira,
+  // ou a anterior fica. As linhas vão em JSON porque uma por comando passaria
+  // das 50 idas ao banco que o plano gratuito aceita (são quase 7 mil).
+  const comandos = [db.prepare("DELETE FROM wrapped_resultado WHERE ano = ?").bind(ano)];
   for (let i = 0; i < resultado.length; i += LOTE) {
-    await db.batch(
-      resultado
-        .slice(i, i + LOTE)
-        .map((r) =>
-          inserir.bind(ano, r.categoria, r.recorte, r.pos, r.tipo, r.chave, r.rotulo, r.valor, r.detalhe),
-        ),
+    const lote = resultado
+      .slice(i, i + LOTE)
+      .map((r) => [r.categoria, r.recorte, r.pos, r.tipo, r.chave, r.rotulo, r.valor, r.detalhe]);
+    comandos.push(
+      db
+        .prepare(
+          `INSERT INTO wrapped_resultado (ano, categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe)
+           SELECT ?, value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4, value ->> 5, value ->> 6, value ->> 7
+             FROM json_each(?)`,
+        )
+        .bind(ano, JSON.stringify(lote)),
     );
   }
   // Reapurar não desfaz uma liberação: o estado só sobe de rascunho para pronto.
-  await db
-    .prepare(
-      `INSERT INTO wrapped_edicao (ano, estado, criterio, apurado_em)
-       VALUES (?, 'pronto', ?, ?)
-       ON CONFLICT(ano) DO UPDATE SET
-         criterio = excluded.criterio,
-         apurado_em = excluded.apurado_em,
-         estado = CASE WHEN wrapped_edicao.estado = 'liberado' THEN 'liberado' ELSE 'pronto' END`,
-    )
-    .bind(ano, JSON.stringify(criterio), agora)
-    .run();
+  comandos.push(
+    db
+      .prepare(
+        `INSERT INTO wrapped_edicao (ano, estado, criterio, apurado_em)
+         VALUES (?, 'pronto', ?, ?)
+         ON CONFLICT(ano) DO UPDATE SET
+           criterio = excluded.criterio,
+           apurado_em = excluded.apurado_em,
+           estado = CASE WHEN wrapped_edicao.estado = 'liberado' THEN 'liberado' ELSE 'pronto' END`,
+      )
+      .bind(ano, JSON.stringify(criterio), new Date().toISOString()),
+  );
+  await db.batch(comandos);
   return { gravadas: resultado.length };
 }
 

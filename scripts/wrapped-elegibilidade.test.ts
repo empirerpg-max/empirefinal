@@ -21,7 +21,7 @@ import {
   vidaAnteriorDaMusica,
   vidaAntes,
   type PrimeiraAparicao,
-} from "../backend/src/services/wrapped/elegibilidade";
+} from "./wrapped/elegibilidade";
 
 const charts = (
   entradas: Record<string, PrimeiraAparicao>,

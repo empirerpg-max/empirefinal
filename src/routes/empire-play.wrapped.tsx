@@ -291,6 +291,8 @@ function WrappedPagina() {
   const [erro, setErro] = useState<string | null>(null);
   const [aberta, setAberta] = useState<{ cat: CategoriaWrapped; acento: FamiliaAcento } | null>(null);
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
+  /** O Liberar abre a premiação para todos: um toque sem querer não pode bastar. */
+  const [confirmando, setConfirmando] = useState(false);
 
   const carregar = useCallback((qual: number) => {
     setEdicao(null);
@@ -374,11 +376,15 @@ function WrappedPagina() {
             >
               {trabalhando === "apurar" ? "Apurando…" : `Apurar ${ano}`}
             </button>
-            {edicao && (
+            {edicao?.apuradoEm && !confirmando && (
               <button
                 type="button"
                 disabled={trabalhando !== null}
-                onClick={() => void acao("liberar", () => wrappedApi.liberar(ano, !edicao.liberada))}
+                onClick={() =>
+                  edicao.liberada
+                    ? void acao("liberar", () => wrappedApi.liberar(ano, false))
+                    : setConfirmando(true)
+                }
                 className={cn(
                   "min-w-0 rounded-xl px-3 py-2 text-[11px] font-black uppercase tracking-wider disabled:opacity-50",
                   edicao.liberada
@@ -386,8 +392,30 @@ function WrappedPagina() {
                     : "bg-fundo-esmeralda-500 text-texto-sobre-destaque",
                 )}
               >
-                {trabalhando === "liberar" ? "Salvando…" : edicao.liberada ? "Recolher" : "Liberar"}
+                {trabalhando === "liberar" ? "Salvando…" : edicao.liberada ? "Recolher" : "Liberar para todos"}
               </button>
+            )}
+            {confirmando && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmando(false);
+                    void acao("liberar", () => wrappedApi.liberar(ano, true));
+                  }}
+                  className="min-w-0 rounded-xl bg-fundo-esmeralda-500 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-texto-sobre-destaque"
+                >
+                  Sim, liberar agora
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmando(false)}
+                  className="min-w-0 rounded-xl bg-superficie-2 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-texto-principal hover:bg-superficie-3"
+                >
+                  Cancelar
+                </button>
+                <span className="text-[11px] text-texto-secundario">Todos os jogadores passam a ver o resultado.</span>
+              </>
             )}
             {edicao?.apuradoEm && (
               <span className="text-[11px] text-texto-secundario-4">
