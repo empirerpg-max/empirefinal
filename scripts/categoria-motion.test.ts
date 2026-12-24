@@ -1,54 +1,45 @@
-// Prova que a troca entre posições é o que a referência faz.
+// Prova que a troca entre posições é a da referência B, relida em 24/12 com os
+// quadros grandes. A primeira leitura tinha invertido a direção.
 //
 // Uso: bun test scripts/categoria-motion.test.ts
 import { test, expect } from "bun:test";
-import { COEXISTEM, TROCA, aQueEntra, aQueSai, zoomDaCena } from "../video/src/categoria/motion";
+import { ASSENTA, SAIDA, aQueEntra, aQueSai, cai, misturaCaixa } from "../video/src/categoria/motion";
 
-test("a cena nunca para: o zoom corre do começo ao fim", () => {
-  // A referência mede movimento 0,95 e 72% de quadros parados ao mesmo tempo:
-  // parada por quadro, nunca parada no total. Um modelo que entra, assenta e
-  // congela dá o oposto — pico na entrada e nada depois.
-  const dura = 300;
-  for (let q = 1; q < dura; q++) {
-    expect(zoomDaCena(q, dura)).toBeGreaterThan(zoomDaCena(q - 1, dura));
-  }
-  expect(zoomDaCena(dura, dura)).toBeCloseTo(1.055, 3);
+test("a que sai cresce e CAI, até sumir por baixo do quadro", () => {
+  expect(aQueSai(0)).toEqual({ escala: 1, desce: 0, borrao: 0 });
+  const fim = aQueSai(SAIDA);
+  expect(fim.escala).toBeGreaterThan(1.3);
+  // 1080 de quadro: a caixa começa em y=110, precisa descer mais que 970.
+  expect(fim.desce).toBeGreaterThan(970);
+  for (let q = 1; q <= SAIDA; q++) expect(aQueSai(q).desce).toBeGreaterThan(aQueSai(q - 1).desce);
 });
 
-test("a tela que sai CRESCE, não encolhe", () => {
-  // É o contrário do que a intuição pede, e é o que a referência faz: a que
-  // sai vira o primeiro plano por um instante.
-  expect(aQueSai(1).escala).toBeGreaterThan(aQueSai(0).escala);
-  expect(aQueSai(0).escala).toBe(1);
+test("a que entra já está atrás, menor, e não vem de baixo", () => {
+  const e = aQueEntra(0);
+  expect(e.escala).toBeLessThan(0.9);
+  expect(e.escala).toBeGreaterThan(0.7);
+  expect(Object.keys(e)).not.toContain("sobe");
+  expect(aQueEntra(ASSENTA).escala).toBeCloseTo(1, 2);
 });
 
-test("a tela que entra vem de baixo, menor, e assenta no tamanho", () => {
-  expect(aQueEntra(0).escala).toBeLessThan(1);
-  expect(aQueEntra(0).sobe).toBeGreaterThan(0);
-  expect(aQueEntra(1).escala).toBeCloseTo(1, 3);
-  expect(aQueEntra(1).sobe).toBeCloseTo(0, 3);
+test("depois de assentar, a caixa PARA", () => {
+  // Medido na referência B: movimento do quadro 37 ao 147, parada até o 307.
+  expect(aQueEntra(ASSENTA + 1)).toEqual(aQueEntra(ASSENTA + 200));
 });
 
-test("o borrão é máximo no meio do movimento, não no fim", () => {
-  // É a velocidade que borra, e ela é máxima a meio caminho.
-  expect(aQueSai(0.5).borrao).toBeGreaterThan(aQueSai(0.9).borrao);
-  expect(aQueSai(0.5).borrao).toBeGreaterThan(aQueSai(0.1).borrao);
-  expect(aQueSai(0).borrao).toBeCloseTo(0, 5);
-  expect(aQueSai(1).borrao).toBeCloseTo(0, 5);
+test("as duas aparecem juntas no meio da troca", () => {
+  const meio = Math.round(SAIDA / 2);
+  expect(aQueSai(meio).desce).toBeLessThan(800);
+  expect(aQueEntra(meio).luz).toBeGreaterThan(0.4);
 });
 
-test("as duas telas ficam juntas por um trecho da troca", () => {
-  // Na referência são 6 quadros de 33. Não há instante em que só uma esteja
-  // visível — é o que faz parecer navegação em vez de slide.
-  expect(COEXISTEM).toBeGreaterThan(0);
-  expect(COEXISTEM).toBeLessThan(TROCA);
-  const meio = COEXISTEM / 2 / TROCA;
-  expect(aQueSai(meio).opacidade).toBeGreaterThan(0);
-  expect(aQueEntra(meio).opacidade).toBeGreaterThan(0);
+test("o texto entra depois da caixa, de baixo para cima", () => {
+  expect(cai(0, 10)).toBe(1);
+  expect(cai(60, 10)).toBeCloseTo(0, 2);
 });
 
-test("a troca dura o que a referência dura", () => {
-  // 33 quadros a 60 fps na referência; 17 a 30 fps aqui.
-  expect(TROCA).toBe(17);
-  expect(Math.round((TROCA / 30) * 100) / 100).toBeCloseTo(0.57, 2);
+test("a caixinha 1 vira o palco sem saltar nas pontas", () => {
+  const a = { x: 10, y: 20, w: 200, h: 100 }, b = { x: 100, y: 50, w: 1600, h: 800 };
+  expect(misturaCaixa(a, b, 0)).toEqual(a);
+  expect(misturaCaixa(a, b, 1)).toEqual(b);
 });

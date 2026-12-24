@@ -8,31 +8,23 @@
 export const raioDoVidro = (largura: number): number => Math.round(largura * 0.039);
 
 /**
- * A borda: sombra, fio claro de 2 px, sombra.
+ * A borda: um fio de 2 px claro em cima, quase nada embaixo, que pega a cor do
+ * que está atrás. Na referência ele mediu rgb(136,104,100) sobre vermelho
+ * escuro, com uma linha escura de cada lado.
  *
- * O fio não é branco — mediu `rgb(136,104,100)` sobre um fundo escuro e
- * quente, ou seja, branco a cerca de 45% TOMANDO a cor do fundo. Por isso
- * `color-mix` com a cor da cena, e não um `white/10` fixo: com um branco fixo
- * o painel fica cinza por cima de qualquer cor, que é o que faz um vidro falso
- * parecer adesivo.
- *
- * As duas sombras não são enfeite: sombra-luz-sombra é o que dá espessura à
- * quina. Só o fio claro vira um contorno desenhado.
+ * É uma camada POR CIMA do conteúdo. Como sombra interna da própria caixa, o
+ * vídeo cobria o fio e a caixa ficava sem borda nenhuma.
  */
-export function bordaDeVidro(cor: string, forca = 1): string {
-  const fio = `color-mix(in srgb, white ${Math.round(45 * forca)}%, ${cor})`;
-  return [
-    `inset 0 0 0 1px color-mix(in srgb, black 55%, transparent)`,
-    `inset 0 1px 0 0 ${fio}`,
-    `inset 0 2px 0 0 ${fio}`,
-    `inset 0 3px 0 0 color-mix(in srgb, black 42%, transparent)`,
-    // Nas laterais o fio é mais fraco, e embaixo quase não existe: é luz
-    // vindo de cima batendo numa quina, não um contorno.
-    `inset 1px 0 0 0 color-mix(in srgb, white ${Math.round(16 * forca)}%, transparent)`,
-    `inset -1px 0 0 0 color-mix(in srgb, white ${Math.round(12 * forca)}%, transparent)`,
-    `0 30px 80px color-mix(in srgb, black 62%, transparent)`,
-  ].join(", ");
-}
+export const fioDeVidro = (forca = 1, pe = 0.07) => ({
+  padding: 2,
+  background: `linear-gradient(180deg, rgb(255 255 255 / ${0.62 * forca}) 0%, rgb(255 255 255 / ${0.2 * forca}) 38%, rgb(255 255 255 / ${pe * forca}) 100%)`,
+  WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+  WebkitMaskComposite: "xor",
+  maskComposite: "exclude",
+}) as const;
+
+/** As duas linhas escuras que dão espessura à quina, e a sombra no chão. */
+export const sombraDaCaixa = "0 0 0 1px rgb(0 0 0 / 0.5), 0 40px 90px rgb(0 0 0 / 0.55)";
 
 /**
  * O interior: vidro fosco de verdade.

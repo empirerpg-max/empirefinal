@@ -36,17 +36,18 @@ gravado.
 
 Da referência B, na ordem em que o olho lê:
 
-1. **O vídeo**, ocupando a cena. É o que o dono insere; enquanto não existe,
-   entra a carta do Wrapped daquele artista no lugar, e a peça já roda.
-2. **A posição**, em número grande, no canto: `05`, `04`, `03`, `02`, `01`.
-3. **O nome**, em tipo grande sobre o vídeo: `Artista - Obra`.
-4. **A pontuação**, à direita do nome: `1.240 pts`.
-5. **Os números que a justificam**, numa linha curta, como os metadados da
-   referência: `47 semanas · 19 no top 10 · 3× nº 1`. Vêm do campo `detalhe`
-   do apurador — nada é escrito à mão.
-6. **A fileira do top 5**, embaixo, com a posição atual acesa e as já
-   mostradas apagadas. Ela nunca sai da tela.
-7. **O critério da categoria**, em letra pequena no rodapé, o tempo todo.
+1. **O clipe**, enchendo a caixa grande. Sem clipe, entra a carta do artista.
+2. **A posição**, em número enorme, meio para fora da borda de cima.
+3. **O título** e, embaixo, o artista com os números que justificam o lugar:
+   `47 semanas | 19 no top 10 | 3 vezes nº 1`. Vêm do apurador.
+4. **A pontuação**, à direita, com a unidade por extenso.
+5. **As cinco caixinhas**, cavalgando a borda de baixo. Nascem fechadas, só com
+   o número, e abrem na vez de cada uma. **Nome ou imagem de quem ainda não foi
+   anunciado não aparece em lugar nenhum** (`revelacao.ts`).
+6. **O nome da categoria**, no alto, e **o critério**, embaixo, o tempo todo.
+
+A peça abre com 4 s só para o nome da categoria e o critério. Antes do 1º lugar
+há 2 s de silêncio: a sala apaga e a última caixinha cresce até virar o palco.
 
 ## Por que o critério fica na tela o tempo todo
 
@@ -72,22 +73,25 @@ Uma categoria inteira é este objeto, e nada além dele:
   unidade: "pts",                      // pts | streams | vendas | views
   itens: [                             // do apurador, já ordenado
     { pos: 1, rotulo: "TED - Prize of the Year", valor: 1240,
-      detalhe: "47 sem., 19 no top 10, 3x nº1", video: "ted-prize.mp4" },
+      detalhe: "47 sem., 19 no top 10, 3x nº1" },
     …
   ],
 }
 ```
 
-`video` é o único campo que depende de alguém: é o arquivo que o dono vai
-inserindo. Ausente, a peça usa a carta do artista e continua inteira — nunca
-fica um buraco esperando.
+## Como pôr os clipes
+
+1. Em `video/src/categoria/clipes.ts`, uma linha por colocado: o id do clipe no
+   Drive e o segundo em que o trecho começa.
+2. `bun scripts/cortar-clipes.ts`: baixa pelo próprio app, corta 10 s (30 s no
+   1º), tira as tarjas pretas e iguala o volume. Só refaz o que mudou.
+3. Renderizar.
 
 ## As três regras herdadas das referências
 
 Valem para toda cena de categoria, sem o dono precisar pedir de novo:
 
-1. **Escuro e parado**: luz entre 35 e 70, movimento abaixo de 2. O que se mexe
-   é o vídeo dentro do quadro. A abertura é o contrário, e isso é de propósito.
-2. **Nenhum corte entre posições**: a passagem é um deslize de 0,4 s com o
-   fundo trocando de cor junto.
-3. **O top 5 nunca sai da tela**: é ele que diz onde estamos na contagem.
+1. **A caixa fica parada; quem se mexe é o clipe.** Movimento de caixa só na troca.
+2. **Nenhum corte entre posições**: a que sai cai pela câmera e a próxima já
+   estava atrás (`analise-motion-categoria.md`, seção 3).
+3. **As caixinhas nunca saem da tela** e nunca entregam quem ainda vem.

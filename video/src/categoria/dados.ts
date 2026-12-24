@@ -8,10 +8,12 @@
 // Remotion não importa markdown — a fonte continua sendo o documento.
 //
 // O que resta para fazer à mão é UMA coisa: apontar o vídeo de cada colocado
-// em VIDEOS, conforme eles chegarem. Enquanto um vídeo não existe, a peça usa
+// em clipes.ts, conforme eles chegarem. Enquanto um vídeo não existe, a peça usa
 // a carta do artista e roda inteira — nunca fica um buraco esperando arquivo.
 import { PODIOS } from "./podios-apurados";
 import type { DadosDaCategoria } from "./Categoria";
+import { CLIPES } from "./clipes";
+import CORTADOS from "./clipes-cortados.json";
 
 export const CATEGORIAS = PODIOS;
 
@@ -28,16 +30,6 @@ function unidadeDe(categoria: string): string {
   return "pts";
 }
 
-/**
- * O vídeo de cada colocado, por `categoria|recorte|posição`.
- *
- * É o único lugar que o dono mexe. O arquivo vai em video/public/categorias/.
- * Exemplo:
- *
- *   "Música do Ano|Geral|1": "ted-prize-of-the-year.mp4",
- */
-export const VIDEOS: Record<string, string> = {};
-
 /** Monta o objeto que a peça recebe, com os vídeos que já existirem. */
 export function daCategoria(categoria: string, recorte = "Geral"): DadosDaCategoria {
   const c = CATEGORIAS.find((x) => x.categoria === categoria);
@@ -49,6 +41,10 @@ export function daCategoria(categoria: string, recorte = "Geral"): DadosDaCatego
     recorte,
     criterio: c.criterio,
     unidade: unidadeDe(c.categoria),
-    itens: r.itens.map((i) => ({ ...i, video: VIDEOS[`${categoria}|${recorte}|${i.pos}`] })),
+    itens: r.itens.map((i) => {
+      const nome = CLIPES[`${categoria}|${recorte}|${i.pos}`]?.nome;
+      const tela = nome ? (CORTADOS as Record<string, { w: number; h: number }>)[nome] : undefined;
+      return nome && tela ? { ...i, clipe: { nome, proporcao: tela.w / tela.h } } : i;
+    }),
   };
 }

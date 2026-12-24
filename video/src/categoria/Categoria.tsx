@@ -1,412 +1,327 @@
-import { AbsoluteFill, OffthreadVideo, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { CartaWrapped } from "../../../src/components/Wrapped/CartaWrapped";
-import { mola, passo, prender } from "../motion/curvas";
-import { type Bloco, roteiroDaCategoria } from "./tempos";
-import { COEXISTEM, TROCA, aQueEntra, aQueSai, zoomDaCena } from "./motion";
-import { bordaDeVidro, fundoDeVidro, raioDoVidro } from "./vidro";
-import type { CategoriaDaPremiacao, ItemDoPodio } from "./ler-podios";
+import { Aurora } from "../comum/Aurora";
+import { mola, passo } from "../motion/curvas";
+import type { ItemDoPodio } from "./ler-podios";
+import { SAIDA, aQueEntra, aQueSai, cai, misturaCaixa, type Caixa } from "./motion";
+import { jaRevelado } from "./revelacao";
+import { type Bloco, duracaoDaCategoria, roteiroDaCategoria } from "./tempos";
+import { detalhes, unidadePorExtenso } from "./texto";
+import { fioDeVidro, fundoDeVidro, raioDoVidro, sombraDaCaixa } from "./vidro";
 
-// O anúncio de uma categoria: a contagem do 5º ao 1º.
+// O anúncio de uma categoria: a contagem do 5º ao 1º. Serve às 21 categorias.
 //
-// Serve às 21 categorias sem mudar uma linha — o que muda é o objeto que ela
-// recebe. É isso que faz com que inserir os vídeos seja a única coisa que
-// sobra para fazer à mão.
+// Da referência B vem o PALCO: a imagem enche a caixa, o título mora em cima
+// dela, as miniaturas cavalgam a borda de baixo e algo rompe a borda de cima
+// (lá é a cabeça do personagem; aqui, o número da posição). Na troca, a caixa
+// que sai cresce e cai passando pela câmera, e a próxima já estava atrás.
 //
-// As três regras vêm das duas referências medidas em
-// docs/wrapped/estudo-referencias-categoria.md, e são o oposto da abertura:
+// Da referência A vem a FILEIRA: ela fica na tela o tempo todo, só o que está
+// dentro dela muda, e a cor do ambiente sai da imagem em cartaz.
 //
-// 1. ESCURO E PARADO. Luz entre 35 e 70, movimento abaixo de 2. As referências
-//    passam 99% e 72% dos quadros praticamente paradas. Não é preguiça delas:
-//    um anúncio de categoria é momento de LEITURA — um nome, uma pontuação, um
-//    critério — e movimento compete com leitura. O que se mexe aqui é o vídeo
-//    dentro do quadro, não o quadro.
-// 2. NENHUM CORTE entre posições. Zero cortes em 27 segundos somados nas duas
-//    referências; a troca é um deslize com o fundo mudando de cor junto.
-// 3. O TOP 5 NUNCA SAI DA TELA. É ele que diz onde estamos na contagem. Sem
-//    ele, cada posição é uma tela solta e ninguém sabe quantas faltam.
+// O nome de quem ainda não foi anunciado não aparece em lugar nenhum.
 
-/** Um item do pódio com o vídeo que o dono vai inserindo. */
 export interface ItemComVideo extends ItemDoPodio {
-  /** Arquivo em video/public/categorias/. Ausente, entra a carta. */
-  video?: string;
+  /** Preenchido a partir de clipes.ts. Sem ele, entra a carta do artista. */
+  clipe?: { nome: string; proporcao: number };
 }
 
 export interface DadosDaCategoria {
   categoria: string;
   recorte: string;
   criterio: string;
-  /** "pts", "streams", "vendas", "views" — o que a pontuação conta. */
   unidade: string;
   itens: ItemComVideo[];
 }
 
-const ACENTOS = ["coral", "violeta", "ambar", "verde"] as const;
-/** A cor de cada posição. O 1º leva o âmbar, que é a cor de prêmio da paleta. */
-const CORES: Record<number, (typeof ACENTOS)[number]> = {
-  5: "violeta", 4: "verde", 3: "coral", 2: "violeta", 1: "ambar",
-};
+const PALCO: Caixa = { x: 220, y: 118, w: 1480, h: 740 };
+const PALCO_DO_PRIMEIRO: Caixa = { x: 150, y: 96, w: 1620, h: 806 };
+const palcoDe = (pos: number) => (pos === 1 ? PALCO_DO_PRIMEIRO : PALCO);
+
+const MINI = { w: 216, h: 122, vao: 26, sobe: 50 };
+/** O lugar de uma caixinha: a contagem anda da esquerda para a direita. */
+function caixinhaDe(ordem: number, quantas: number, palco: Caixa): Caixa {
+  const total = quantas * MINI.w + (quantas - 1) * MINI.vao;
+  return { x: 960 - total / 2 + ordem * (MINI.w + MINI.vao), y: palco.y + palco.h - MINI.sobe, w: MINI.w, h: MINI.h };
+}
+
+const lugar = (c: Caixa) => ({ position: "absolute" as const, left: c.x, top: c.y, width: c.w, height: c.h });
+const poster = (nome: string) => staticFile(`categorias/${nome}.jpg`);
+/** O mesmo quadro já borrado no corte: borrar aqui custava caro e quadriculava. */
+const luz = (nome: string) => staticFile(`categorias/${nome}-luz.jpg`);
 
 export const Categoria: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => {
-  const blocos = roteiroDaCategoria(dados.itens.length);
   const q = useCurrentFrame();
-
-  // As posições são desenhadas numa PILHA, não em `Sequence` separadas.
-  //
-  // Na referência, por nove quadros de cada troca a tela que sai e a que entra
-  // estão visíveis ao mesmo tempo, em escalas diferentes — não existe um
-  // instante em que só uma apareça. `Sequence` corta no fim do bloco, então
-  // com ela isso é impossível: a anterior simplesmente some. Era por isso que
-  // o primeiro modelo parecia slideshow.
-  const visiveis = blocos.filter((b) => q >= b.de - TROCA && q < b.de + b.dura);
+  const blocos = roteiroDaCategoria(dados.itens.length);
+  const fim = duracaoDaCategoria(dados.itens.length);
+  const atual = [...blocos].reverse().find((b) => q >= b.de)!;
 
   return (
-    <AbsoluteFill className="bg-wrapped-palco">
-      {visiveis.map((b) => (
-        <Camada key={`${b.pos}-${b.de}`} dados={dados} bloco={b} agora={q} />
+    <AbsoluteFill className="bg-wrapped-palco-fundo overflow-hidden">
+      <Ambiente dados={dados} blocos={blocos} q={q} />
+
+      {/* A que sai fica por cima da que entra: ela está mais perto da câmera. */}
+      {[...blocos].reverse().map((b) => (
+        <Sequence key={b.de} from={b.de} durationInFrames={b.dura + (b.pos === 1 ? 0 : SAIDA)} layout="none">
+          <Palco dados={dados} bloco={b} />
+        </Sequence>
       ))}
+
+      <Cabecalho dados={dados} q={q - blocos[0].dura} />
+      <Fileira dados={dados} atual={atual} q={q} />
+      <AbsoluteFill className="bg-wrapped-palco-fundo" style={{ opacity: passo(q, fim - 14, fim - 1) }} />
     </AbsoluteFill>
   );
 };
 
-/**
- * Uma posição na pilha, com o seu lugar na troca.
- *
- * Três estados: entrando (vem de baixo, menor, crescendo), em cena (zoom lento
- * e contínuo) e saindo (cresce, sobe e borra). A que sai vira o primeiro plano
- * por um instante, que é o contrário do que a intuição pede e é o que a
- * referência faz: dá a sensação de a câmera atravessar a interface.
- */
-const Camada: React.FC<{
-  dados: DadosDaCategoria;
-  bloco: Bloco;
-  agora: number;
-}> = ({ dados, bloco, agora }) => {
-  const q = agora - bloco.de;
-  const saindo = q >= bloco.dura - TROCA + COEXISTEM;
-  const entrando = q < 0;
-
-  let escala = zoomDaCena(Math.max(0, q), bloco.dura);
-  let sobe = 0;
-  let borrao = 0;
-  let opacidade = 1;
-  let z = 1;
-
-  if (entrando) {
-    const e = aQueEntra((q + TROCA) / TROCA);
-    escala = e.escala;
-    sobe = e.sobe;
-    borrao = e.borrao;
-    opacidade = e.opacidade;
-    z = 0; // a que entra vai por baixo
-  } else if (saindo) {
-    const t = (q - (bloco.dura - TROCA + COEXISTEM)) / (TROCA - COEXISTEM);
-    const sa = aQueSai(t);
-    escala *= sa.escala;
-    sobe = -sa.sobe;
-    borrao = sa.borrao;
-    opacidade = sa.opacidade;
-    z = 2; // a que sai passa por cima
-  }
-
-  return (
-    <AbsoluteFill
-      style={{
-        zIndex: z,
-        opacity: opacidade,
-        transform: `scale(${escala}) translateY(${sobe * 34}%)`,
-        filter: borrao > 0.2 ? `blur(${borrao}px)` : undefined,
-      }}
-    >
-      {bloco.pos === 0 ? (
-        <Cartela dados={dados} q={Math.max(0, q)} />
-      ) : (
-        <UmaPosicao dados={dados} bloco={bloco} q={Math.max(0, q)} />
-      )}
-    </AbsoluteFill>
-  );
-};
-
-/** A abertura da categoria: o nome e o critério, sozinhos. */
-const Cartela: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q }) => {
-  const entra = mola(q / 30, 9, 0.8);
-  return (
-    <AbsoluteFill className="items-center justify-center px-[12%]" style={{ flexDirection: "column" }}>
-      <span
-        className="text-wrapped-ambar"
-        style={{
-          fontSize: 22, fontWeight: 800, letterSpacing: "0.26em",
-          opacity: passo(q, 4, 18),
-          transform: `translateY(${(1 - entra) * 16}px)`,
-        }}
-      >
-        WRAPPED EMPIRE 2026
-      </span>
-      <span
-        className="text-wrapped-texto mt-5 text-center"
-        style={{
-          fontSize: 86, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.05,
-          opacity: passo(q, 8, 26),
-          transform: `translateY(${(1 - mola((q - 6) / 30, 9, 0.8)) * 26}px)`,
-        }}
-      >
-        {dados.categoria}
-      </span>
-      {dados.recorte !== "Geral" && (
-        <span
-          className="bg-wrapped-ambar text-wrapped-palco mt-6"
-          style={{
-            fontSize: 20, fontWeight: 800, letterSpacing: "0.2em", padding: "8px 16px",
-            opacity: passo(q, 16, 30),
-          }}
-        >
-          {dados.recorte.toUpperCase()}
-        </span>
-      )}
-      <span
-        className="text-wrapped-texto-fraco mt-9 max-w-[62%] text-center"
-        style={{ fontSize: 25, fontWeight: 500, lineHeight: 1.45, opacity: passo(q, 24, 44) }}
-      >
-        {dados.criterio}
-      </span>
-    </AbsoluteFill>
-  );
-};
-
-/** Uma posição do pódio: o vídeo, a ficha e o top 5. */
-const UmaPosicao: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> = ({
-  dados, bloco, q,
-}) => {
-  const respiro = bloco.pos === -1;
-  // No respiro ninguém está aceso: é o pódio inteiro, com o primeiro coberto.
-  const item = respiro ? undefined : dados.itens.find((i) => i.pos === bloco.pos);
-  const cor = respiro ? "ambar" : CORES[bloco.pos] ?? "violeta";
-
-  // A entrada e a saída da CAMADA inteira ficam em `Camada`; aqui só o que
-  // acontece dentro da cena enquanto ela está em cartaz.
-
-  return (
-    <AbsoluteFill>
-      {/* O brilho do fundo na cor da posição, como nas duas referências. */}
-      <AbsoluteFill
-        style={{
-          background:
-            `radial-gradient(135% 115% at 50% 108%, var(--wrapped-${cor}) 0%, transparent 72%)`,
-          opacity: 0.46,
-        }}
-      />
-
-      {!respiro && item && (
-        <AbsoluteFill>
-          <OQueToca item={item} cor={cor} grande={bloco.pos === 1} />
-          <Ficha dados={dados} item={item} cor={cor} />
+/** A luz da sala. Na abertura é a aurora do app; depois, a cor do clipe. */
+const Ambiente: React.FC<{ dados: DadosDaCategoria; blocos: Bloco[]; q: number }> = ({ dados, blocos, q }) => (
+  <AbsoluteFill>
+    <Aurora familia="violeta" forca={0.42} zoom={1.5} />
+    {/* A aurora aqui é luz de sala, não assunto: quem fala é o nome da categoria. */}
+    <AbsoluteFill className="bg-wrapped-palco-fundo" style={{ opacity: 0.52 }} />
+    {blocos.map((b) => {
+      const nome = dados.itens.find((i) => i.pos === b.pos)?.clipe?.nome;
+      // Na hora do silêncio a sala apaga: é o contraste que faz o primeiro abrir.
+      if (!nome && b.pos !== -1) return null;
+      if (q < b.de || q > b.de + b.dura + 40) return null;
+      return (
+        <AbsoluteFill key={b.de} className="bg-wrapped-palco-fundo" style={{ opacity: passo(q, b.de, b.de + 26) }}>
+          {nome && (
+            <Img
+              src={luz(nome)}
+              style={{ width: "100%", height: "100%", objectFit: "cover", transform: "scale(1.25)", filter: "saturate(1.4) brightness(0.5)" }}
+            />
+          )}
         </AbsoluteFill>
-      )}
-
-      {respiro && (
-        <AbsoluteFill className="items-center justify-center">
-          <span
-            className="text-wrapped-texto-fraco"
-            style={{ fontSize: 30, fontWeight: 700, letterSpacing: "0.22em", opacity: passo(q, 6, 24) }}
-          >
-            E O PRIMEIRO LUGAR…
-          </span>
-        </AbsoluteFill>
-      )}
-
-      <Podio dados={dados} atual={bloco.pos} />
-      <Rodape dados={dados} />
-    </AbsoluteFill>
-  );
-};
-
-/**
- * O que toca: o vídeo que o dono inseriu, ou a carta do artista enquanto não
- * existe vídeo.
- *
- * A peça nunca fica com um buraco esperando arquivo. Isso é o que permite
- * montar a cerimônia inteira hoje e ir trocando carta por vídeo conforme eles
- * chegam, sem refazer nada.
- */
-const OQueToca: React.FC<{ item: ItemComVideo; cor: string; grande: boolean }> = ({
-  item, cor, grande,
-}) => {
-  // O primeiro lugar ocupa mais tela: é o que a contagem vinha construindo.
-  const lado = grande ? "64%" : "47%";
-  return (
-    <div
-      className="absolute overflow-hidden"
-      style={{
-        left: "7%",
-        top: grande ? "14%" : "19%",
-        width: lado,
-        aspectRatio: "16 / 9",
-        // 3,9% da largura do quadro, medido na referência: 75 px em 1920. O
-        // que eu tinha posto era 18, e isso sozinho já lia como "caixa".
-        borderRadius: raioDoVidro(1920),
-        // Sombra, fio claro de 2 px tomando a cor da cena, sombra interna.
-        // Uma borda de 1 px chapada não produz nada disso.
-        boxShadow: bordaDeVidro(`var(--wrapped-${cor})`),
-      }}
-    >
-      {item.video ? (
-        <OffthreadVideo
-          src={staticFile(`categorias/${item.video}`)}
-          muted={false}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-      ) : (
-        <SemVideoAinda item={item} cor={cor} />
-      )}
-    </div>
-  );
-};
-
-const SemVideoAinda: React.FC<{ item: ItemComVideo; cor: string }> = ({ item, cor }) => (
-  <AbsoluteFill className="bg-wrapped-palco items-center justify-center">
-    {/* A carta ocupa a altura do espaço, não um tamanho fixo: pequena no meio
-        de um retângulo grande, ela parecia um erro de carregamento em vez de
-        um lugar reservado. */}
-    <div style={{ height: "86%", aspectRatio: "900 / 1260", containerType: "inline-size" }}>
-      <CartaWrapped
-        acento={cor as (typeof ACENTOS)[number]}
-        nome={item.rotulo.split(" - ")[0]}
-        metricas={[{ rotulo: "Pontos", valor: String(item.valor) }]}
-        colocacao={item.pos}
-        ano="2026"
-      />
-    </div>
+      );
+    })}
   </AbsoluteFill>
 );
 
-/** A ficha: posição, nome, pontuação e os números que a justificam. */
-const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string }> = ({
-  dados, item, cor,
-}) => {
+const Palco: React.FC<{ dados: DadosDaCategoria; bloco: Bloco }> = ({ dados, bloco }) => {
   const q = useCurrentFrame();
-  const [artista, ...obra] = item.rotulo.split(" - ");
+  const sai = aQueSai(q - bloco.dura);
+  const entra = aQueEntra(q);
+  // A cartela abre a peça e o primeiro lugar nasce da caixinha: nenhum dos dois
+  // vem de trás de outra caixa.
+  const vemDeTras = bloco.pos > 1;
+  if (bloco.pos === -1) return q < bloco.dura ? <CaixaDoPrimeiro dados={dados} q={q} /> : null;
+  const id = `queda-${bloco.pos}`;
   return (
-    <div
-      className="absolute"
+    <AbsoluteFill
       style={{
-        right: "7%",
-        top: "22%",
-        width: "32%",
-        textAlign: "right",
-        padding: "34px 34px 38px",
-        borderRadius: raioDoVidro(1920),
-        boxShadow: bordaDeVidro(`var(--wrapped-${cor})`, 0.6),
-        ...fundoDeVidro(34),
+        transform: `translateY(${sai.desce}px) scale(${sai.escala * (vemDeTras ? entra.escala : 1)})`,
+        transformOrigin: "50% 45%",
+        filter: [
+          vemDeTras && entra.luz < 1 ? `brightness(${entra.luz})` : "",
+          sai.borrao > 0.3 ? `url(#${id})` : "",
+        ].join(" ").trim() || undefined,
       }}
     >
-      <div
-        style={{
-          fontSize: 150, fontWeight: 800, lineHeight: 0.85, letterSpacing: "-0.05em",
-          color: `var(--wrapped-${cor})`,
-          opacity: passo(q, 1, 9),
-          transform: `translateX(${(1 - mola(q / 30, 16, 0.9)) * 22}px)`,
-        }}
-      >
-        {String(item.pos).padStart(2, "0")}
+      {/* Borrão só na vertical, que é para onde a caixa se move. */}
+      <svg width="0" height="0" style={{ position: "absolute" }}>
+        <filter id={id} x="0" y="-10%" width="100%" height="120%">
+          <feGaussianBlur stdDeviation={`0 ${sai.borrao}`} />
+        </filter>
+      </svg>
+      {bloco.pos === 0 ? <Cartela dados={dados} q={q} /> : <Colocado dados={dados} bloco={bloco} q={q} />}
+    </AbsoluteFill>
+  );
+};
+
+const Fio: React.FC<{ raio: number; forca?: number; pe?: number }> = ({ raio, forca, pe }) => (
+  <div style={{ position: "absolute", inset: 0, borderRadius: raio, ...fioDeVidro(forca, pe) }} />
+);
+
+/** Uma linha de texto que sobe de trás de uma borda. */
+const Sobe: React.FC<{ q: number; atraso: number; children: React.ReactNode }> = ({ q, atraso, children }) => (
+  <div style={{ overflow: "hidden", paddingBottom: "0.14em", marginBottom: "-0.14em" }}>
+    <div style={{ transform: `translateY(${cai(q, atraso) * 115}%)` }}>{children}</div>
+  </div>
+);
+
+/** A abertura da categoria: o nome dela, dentro da mesma caixa que vai abrir. */
+const Cartela: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q }) => {
+  const raio = raioDoVidro(PALCO.w);
+  const e = mola(q / 30, 7, 1);
+  const corpo = dados.categoria.length > 22 ? 116 : 168;
+  return (
+    <div
+      className="flex flex-col justify-center"
+      style={{ ...lugar(PALCO), borderRadius: raio, boxShadow: sombraDaCaixa, ...fundoDeVidro(40), padding: "0 90px 40px", opacity: passo(q, 0, 8), transform: `scale(${0.94 + 0.06 * e})` }}
+    >
+      <div className="text-wrapped-texto" style={{ fontSize: corpo, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1 }}>
+        <Sobe q={q} atraso={8}>{dados.categoria}</Sobe>
       </div>
-      <div
-        className="text-wrapped-texto mt-4"
-        style={{
-          fontSize: 48, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.08,
-          opacity: passo(q, 4, 13),
-        }}
-      >
-        {artista}
-      </div>
-      {obra.length > 0 && (
-        <div
-          className="text-wrapped-texto-fraco mt-1"
-          style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, opacity: passo(q, 7, 16) }}
-        >
-          {obra.join(" - ")}
+      {dados.recorte !== "Geral" && (
+        <div className="text-wrapped-ambar" style={{ fontSize: 64, fontWeight: 600, letterSpacing: "-0.03em", marginTop: 8 }}>
+          <Sobe q={q} atraso={14}>{dados.recorte}</Sobe>
         </div>
       )}
-      <div
-        className="mt-6 flex items-baseline justify-end gap-2"
-        style={{ opacity: passo(q, 10, 19) }}
-      >
-        <span style={{ fontSize: 58, fontWeight: 800, color: `var(--wrapped-${cor})`, letterSpacing: "-0.03em" }}>
-          {item.valor.toLocaleString("pt-BR")}
-        </span>
-        <span className="text-wrapped-texto-fraco" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "0.14em" }}>
-          {dados.unidade.toUpperCase()}
-        </span>
+      <div className="text-wrapped-texto-fraco" style={{ fontSize: 34, fontWeight: 400, lineHeight: 1.4, marginTop: 34, maxWidth: 1050, opacity: passo(q, 26, 42) }}>
+        {dados.criterio}
       </div>
-      {item.detalhe && (
-        <div
-          className="text-wrapped-texto-fraco mt-3"
-          style={{ fontSize: 21, fontWeight: 500, opacity: passo(q, 13, 22) }}
-        >
-          {item.detalhe}
-        </div>
-      )}
+      <Fio raio={raio} />
     </div>
   );
 };
 
-/** O top 5 embaixo, que nunca sai da tela. */
-const Podio: React.FC<{ dados: DadosDaCategoria; atual: number }> = ({ dados, atual }) => (
-  <div
-    className="absolute inset-x-[7%] bottom-[9%] flex gap-3"
-    style={{
-      padding: "16px 22px 20px",
-      borderRadius: raioDoVidro(1920) * 0.7,
-      boxShadow: bordaDeVidro("var(--wrapped-palco)", 0.5),
-      ...fundoDeVidro(28),
-    }}
-  >
-    {[...dados.itens].sort((a, b) => b.pos - a.pos).map((it) => {
-      const aceso = it.pos === atual;
-      // Já mostrado = já contamos. Ainda por vir = segredo, inclusive o nome.
-      const jaFoi = atual > 0 && it.pos > atual;
-      const segredo = it.pos === 1 && atual !== 1;
-      return (
-        <div
-          key={it.pos}
-          className="min-w-0 flex-1 px-1"
+const CENTRO = { x: 0, y: 0, corpo: 420 };
+/** O número da posição. No primeiro lugar ele sai do centro e vai para o canto. */
+const Numero: React.FC<{ pos: number; palco: Caixa; t: number }> = ({ pos, palco, t }) => {
+  const corpo = CENTRO.corpo + (330 - CENTRO.corpo) * t;
+  const x = palco.x + palco.w / 2 + (palco.x + 150 - (palco.x + palco.w / 2)) * t;
+  const y = palco.y + palco.h / 2 + (palco.y + 72 - (palco.y + palco.h / 2)) * t;
+  return (
+    <div
+      className={pos === 1 ? "text-wrapped-ambar" : "text-wrapped-texto"}
+      style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -50%)", fontSize: corpo, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.06em", textShadow: "0 8px 40px rgb(0 0 0 / 0.35)" }}
+    >
+      {pos}
+    </div>
+  );
+};
+
+/** O silêncio antes do primeiro: a última caixinha fechada cresce até o palco. */
+const CaixaDoPrimeiro: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q }) => {
+  const n = Math.min(dados.itens.length, 5);
+  const t = q < 12 ? 0 : mola((q - 12) / 30, 5.5, 1);
+  const c = misturaCaixa(caixinhaDe(n - 1, n, PALCO), PALCO_DO_PRIMEIRO, t);
+  const raio = raioDoVidro(720) + (raioDoVidro(PALCO.w) - raioDoVidro(720)) * t;
+  return (
+    <>
+      <div style={{ ...lugar(c), borderRadius: raio, boxShadow: sombraDaCaixa, ...fundoDeVidro(40) }}>
+        <Fio raio={raio} />
+      </div>
+      <div style={{ position: "absolute", left: c.x + c.w / 2, top: c.y + c.h / 2, transform: `translate(-50%, -50%) scale(${0.12 + 0.88 * t})` }}>
+        <div className="text-wrapped-ambar" style={{ fontSize: CENTRO.corpo, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.06em" }}>1</div>
+      </div>
+    </>
+  );
+};
+
+const Colocado: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> = ({ dados, bloco, q }) => {
+  const item = dados.itens.find((i) => i.pos === bloco.pos)!;
+  const primeiro = bloco.pos === 1;
+  const palco = palcoDe(bloco.pos);
+  const raio = raioDoVidro(PALCO.w);
+  const [artista, ...resto] = item.rotulo.split(" - ");
+  const obra = resto.join(" - ");
+  const titulo = obra || artista;
+  // O vidro do primeiro lugar desembaça e mostra quem estava atrás.
+  const claro = primeiro ? passo(q, 0, 24) : 1;
+  const texto = primeiro ? 26 : 12;
+  return (
+    <>
+      <div style={{ ...lugar(palco), borderRadius: raio, overflow: "hidden", boxShadow: sombraDaCaixa, ...fundoDeVidro(40) }}>
+        <AbsoluteFill style={{ opacity: claro, filter: claro < 1 ? `blur(${(1 - claro) * 46}px)` : undefined }}>
+          <Imagem item={item} palco={palco} dura={bloco.dura} />
+        </AbsoluteFill>
+        <AbsoluteFill
           style={{
-            borderTop: `3px solid ${aceso ? `var(--wrapped-${CORES[it.pos] ?? "violeta"})` : "var(--wrapped-linha)"}`,
-            paddingTop: 11,
-            opacity: aceso ? 1 : jaFoi ? 0.4 : 0.6,
+            opacity: claro,
+            background: "linear-gradient(0deg, rgb(4 5 8 / 0.86) 0%, rgb(4 5 8 / 0.58) 30%, rgb(4 5 8 / 0) 66%), radial-gradient(520px 460px at 8% 6%, rgb(4 5 8 / 0.62) 0%, rgb(4 5 8 / 0.5) 45%, rgb(4 5 8 / 0) 100%)",
           }}
-        >
-          <div
-            className="text-wrapped-texto-fraco"
-            style={{ fontSize: 15, fontWeight: 800, letterSpacing: "0.18em" }}
-          >
-            {String(it.pos).padStart(2, "0")}
+        />
+        <div className="flex items-end justify-between" style={{ position: "absolute", left: 70, right: 70, bottom: MINI.sobe + 44, gap: 60 }}>
+          <div className="min-w-0 text-wrapped-texto">
+            <div style={{ fontSize: titulo.length > 24 ? 66 : primeiro ? 100 : 86, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.04 }}>
+              <Sobe q={q} atraso={texto}>{titulo}</Sobe>
+            </div>
+            <div className="flex items-center" style={{ fontSize: 32, fontWeight: 400, marginTop: 12, gap: 22, opacity: passo(q, texto + 8, texto + 20) }}>
+              {obra && <span style={{ fontWeight: 600 }}>{artista}</span>}
+              {detalhes(item.detalhe).map((d) => (
+                <span key={d} className="flex items-center" style={{ gap: 22 }}>
+                  <i style={{ width: 2, height: 24, background: "rgb(255 255 255 / 0.35)" }} />
+                  <span style={{ opacity: 0.86 }}>{d}</span>
+                </span>
+              ))}
+            </div>
           </div>
-          <div
-            className="text-wrapped-texto truncate"
-            style={{ fontSize: 19, fontWeight: 700, marginTop: 3 }}
-          >
-            {segredo ? "— — —" : it.rotulo}
+          <div className={`shrink-0 text-right ${primeiro ? "text-wrapped-ambar" : "text-wrapped-texto"}`} style={{ opacity: passo(q, texto + 12, texto + 24) }}>
+            <div style={{ fontSize: 86, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{item.valor.toLocaleString("pt-BR")}</div>
+            <div style={{ fontSize: 32, fontWeight: 400, marginTop: 8 }}>{unidadePorExtenso(dados.unidade)}</div>
           </div>
         </div>
-      );
-    })}
-  </div>
+        <Fio raio={raio} />
+      </div>
+      <Numero pos={item.pos} palco={palco} t={primeiro ? (q < 6 ? 0 : mola((q - 6) / 30, 6, 1)) : 1} />
+    </>
+  );
+};
+
+/** O clipe. Formato antigo (quase quadrado) encosta à direita e se dissolve na própria cor. */
+const Imagem: React.FC<{ item: ItemComVideo; palco: Caixa; dura: number }> = ({ item, palco, dura }) => {
+  if (!item.clipe) {
+    return (
+      <AbsoluteFill>
+        <Aurora familia="violeta" forca={0.8} />
+        <div style={{ position: "absolute", right: 90, top: 60, height: palco.h - 210, aspectRatio: "900 / 1260", containerType: "inline-size" }}>
+          <CartaWrapped acento={item.pos === 1 ? "ambar" : "violeta"} nome={item.rotulo.split(" - ")[0]} metricas={[]} colocacao={item.pos} ano="2026" />
+        </div>
+      </AbsoluteFill>
+    );
+  }
+  const { nome, proporcao } = item.clipe;
+  const estreito = proporcao < 1.35;
+  return (
+    <AbsoluteFill>
+      {estreito && <Img src={luz(nome)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.8) saturate(1.2)" }} />}
+      <OffthreadVideo
+        src={staticFile(`categorias/${nome}.mp4`)}
+        volume={(f) => interpolate(f, [0, 12, dura - 4, dura + SAIDA], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+        style={
+          estreito
+            ? { position: "absolute", right: 0, top: 0, height: "100%", width: "72%", objectFit: "cover", objectPosition: "50% 28%", maskImage: "linear-gradient(90deg, transparent 0%, #000 34%)" }
+            : { width: "100%", height: "100%", objectFit: "cover" }
+        }
+      />
+    </AbsoluteFill>
+  );
+};
+
+/** O nome da categoria, depois que a caixa dela sai de cena. */
+const Cabecalho: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q }) => (
+  <>
+    <div className="text-wrapped-texto text-right" style={{ position: "absolute", right: 220, top: 38, fontSize: 34, fontWeight: 600, letterSpacing: "-0.02em", opacity: passo(q, 14, 28) }}>
+      {dados.categoria}{dados.recorte !== "Geral" ? `, ${dados.recorte}` : ""}
+    </div>
+    <div className="text-wrapped-texto text-center" style={{ position: "absolute", left: 220, right: 220, top: 1004, fontSize: 26, lineHeight: 1.3, opacity: 0.78 * passo(q, 14, 28) }}>
+      {dados.criterio}
+    </div>
+  </>
 );
 
-/** O critério, em letra pequena, o tempo todo. */
-const Rodape: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => (
-  <div className="absolute inset-x-[7%] bottom-[3.2%] flex items-center gap-4">
-    <span
-      className="bg-wrapped-texto-fraco text-wrapped-palco shrink-0"
-      style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.18em", padding: "5px 9px" }}
-    >
-      {dados.categoria.toUpperCase()}
-      {dados.recorte !== "Geral" ? ` · ${dados.recorte.toUpperCase()}` : ""}
-    </span>
-    <span
-      className="text-wrapped-texto-fraco truncate"
-      style={{ fontSize: 16, fontWeight: 500, opacity: 0.85 }}
-    >
-      {dados.criterio}
-    </span>
-  </div>
-);
+const Fileira: React.FC<{ dados: DadosDaCategoria; atual: Bloco; q: number }> = ({ dados, atual, q }) => {
+  const itens = [...dados.itens].sort((a, b) => b.pos - a.pos).slice(-5);
+  const dentro = q - atual.de;
+  const desceu = atual.pos === 1 ? 1 : atual.pos === -1 && dentro > 12 ? mola((dentro - 12) / 30, 5.5, 1) : 0;
+  const raio = raioDoVidro(720);
+  return (
+    <>
+      {itens.map((it, i) => {
+        const c = misturaCaixa(caixinhaDe(i, itens.length, PALCO), caixinhaDe(i, itens.length, PALCO_DO_PRIMEIRO), desceu);
+        const aceso = it.pos === atual.pos;
+        const aberta = jaRevelado(it.pos, atual.pos);
+        // Fechadas elas chegam uma a uma, junto com o nome da categoria.
+        const chega = cai(q, 44 + i * 5);
+        const abre = aceso ? passo(dentro, 10, 24) : aberta ? 1 : 0;
+        const realce = aceso ? mola(dentro / 30, 8, 1) : 0;
+        if (it.pos === 1 && atual.pos === -1 && dentro >= 12) return null;
+        return (
+          <div key={it.pos} style={{ ...lugar(c), borderRadius: raio, overflow: "hidden", opacity: (1 - chega) * (it.pos === 1 && atual.pos === 1 ? passo(dentro, 0, 12) : 1), transform: `translateY(${chega * 70}px) scale(${1 + 0.13 * realce})`, zIndex: aceso ? 2 : 1, boxShadow: "0 14px 34px rgb(0 0 0 / 0.5)", ...fundoDeVidro(26), background: "rgb(255 255 255 / 0.07)" }}>
+            {it.clipe && abre > 0 && (
+              <Img src={poster(it.clipe.nome)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%", clipPath: `inset(${(1 - abre) * 100}% 0 0 0)`, filter: aceso ? undefined : "brightness(0.5) saturate(0.8)" }} />
+            )}
+            <div className={it.pos === 1 ? "text-wrapped-ambar" : "text-wrapped-texto"} style={{ position: "absolute", left: 18, bottom: 12, fontSize: 38, fontWeight: 700, lineHeight: 1, textShadow: aberta ? "0 2px 12px rgb(0 0 0 / 0.8)" : undefined, opacity: aberta ? 1 : 0.6 }}>{it.pos}</div>
+            {/* Quanto do trecho já tocou. */}
+            {aceso && <div className="bg-wrapped-texto" style={{ position: "absolute", left: 0, bottom: 0, height: 5, width: `${(dentro / atual.dura) * 100}%` }} />}
+            <Fio raio={raio} forca={aceso ? 1.3 : 0.85} pe={0.24} />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+

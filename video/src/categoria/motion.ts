@@ -1,86 +1,36 @@
-// O motion das referências de categoria, em números medidos.
-//
+// A troca entre posições, medida na referência B (60 fps, convertida para 30).
 // Ver docs/wrapped/analise-motion-categoria.md, seção 3.
+import { mola, passo, prender } from "../motion/curvas";
 
-import { prender } from "../motion/curvas";
-
-/**
- * A troca: 33 quadros a 60 fps na referência B, ou seja ~0,55 s.
- *
- * A 30 fps da nossa peça, 17 quadros.
- */
-export const TROCA = 17;
+/** A que sai leva 33 quadros a 60 fps na referência: 17 a 30 fps. */
+export const SAIDA = 17;
+/** Até a caixa nova assentar. A referência fica parada depois disso. */
+export const ASSENTA = 40;
 
 /**
- * Quantos quadros as duas telas ficam juntas na tela.
- *
- * Na referência são seis de trinta e três — não há um instante em que só uma
- * esteja visível. É o que faz parecer navegação em vez de slide, e é
- * exatamente o que faltava no meu primeiro modelo, onde uma saía e a outra
- * entrava depois.
+ * A caixa que sai cresce e cai, passando pela câmera. Quem está atrás aparece
+ * por cima dela, porque ela desce. A queda acelera; o borrão segue a velocidade.
  */
-export const COEXISTEM = 9;
-
-/**
- * O zoom que corre durante a cena inteira.
- *
- * A referência nunca para: o zoom anda devagar do começo ao fim. É por isso
- * que ela mede movimento 0,95 e 72% de "quadros parados" ao mesmo tempo —
- * parada por quadro, nunca parada no total.
- *
- * O meu primeiro modelo entrava, assentava e congelava, o que dá o oposto:
- * um pico na entrada e nada depois.
- */
-export function zoomDaCena(q: number, dura: number, forca = 0.055): number {
-  return 1 + (prender(q / Math.max(1, dura)) * forca);
+export function aQueSai(q: number): { escala: number; desce: number; borrao: number } {
+  const t = prender(q / SAIDA);
+  return { escala: 1 + 0.42 * t * t, desce: 1180 * Math.pow(t, 2.3), borrao: 20 * Math.pow(t, 1.3) };
 }
 
-export interface Saida {
-  /** Escala: ela CRESCE ao sair, não encolhe. */
-  escala: number;
-  /** Quanto subiu, em fração da altura. */
-  sobe: number;
-  /** Borrão de movimento, em pixels. */
-  borrao: number;
-  opacidade: number;
+/** A caixa nova já está lá atrás, menor e na penumbra, e vem para a frente. */
+export function aQueEntra(q: number): { escala: number; luz: number } {
+  const e = q >= ASSENTA ? 1 : mola(prender(q, 0, ASSENTA) / 30, 6.5, 1);
+  return { escala: 0.8 + 0.2 * e, luz: 0.35 + 0.65 * passo(q, 2, 16) };
 }
 
-/**
- * A tela que sai: cresce, sobe e borra.
- *
- * Crescer ao sair é o contrário do que a intuição pede — e é o que a
- * referência faz. A tela que sai vira o primeiro plano por um instante, e é
- * isso que dá a sensação de a câmera atravessar a interface em vez de trocar
- * a figura.
- */
-export function aQueSai(t: number): Saida {
-  const e = prender(t);
-  return {
-    escala: 1 + e * 0.42,
-    sobe: e * 1.25,
-    // O borrão é maior no meio do movimento, não no fim: é a velocidade que
-    // borra, e ela é máxima quando a tela está a meio caminho.
-    borrao: Math.sin(e * Math.PI) * 22,
-    opacidade: 1 - prender((e - 0.55) / 0.45),
-  };
+/** Quanto falta para um elemento chegar ao lugar: 1 fora, 0 no lugar. */
+export function cai(q: number, atraso: number): number {
+  return q <= atraso ? 1 : 1 - mola((q - atraso) / 30, 9, 1);
 }
 
-export interface Entrada {
-  escala: number;
-  /** De quanto abaixo ela vem. */
-  sobe: number;
-  borrao: number;
-  opacidade: number;
-}
+export interface Caixa { x: number; y: number; w: number; h: number }
 
-/** A tela que entra: vem de baixo, menor, e cresce até assentar. */
-export function aQueEntra(t: number): Entrada {
-  const e = prender(t);
-  const macio = 1 - Math.pow(1 - e, 3);
-  return {
-    escala: 0.82 + macio * 0.18,
-    sobe: (1 - macio) * 0.55,
-    borrao: Math.sin(e * Math.PI) * 10,
-    opacidade: prender(e / 0.3),
-  };
+/** A caixinha do 1º lugar crescendo até virar o palco. */
+export function misturaCaixa(a: Caixa, b: Caixa, t: number): Caixa {
+  const m = (p: number, r: number) => p + (r - p) * t;
+  return { x: m(a.x, b.x), y: m(a.y, b.y), w: m(a.w, b.w), h: m(a.h, b.h) };
 }

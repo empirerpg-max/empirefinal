@@ -56,38 +56,48 @@ card não tem cor própria — ele tem o fundo, misturado consigo mesmo. É
 raio de cerca de 28 px em 720, ou **3,9 % da largura**. Num quadro de 1920,
 são 75 px. O que eu tinha posto: 18 px.
 
-## 3. A transição é um card que estoura e sai, não um deslize
+## 3. A transição: a caixa cai passando pela câmera, a próxima já estava atrás
 
-Referência B, quadros 38 a 70 (a 60 fps, 0,55 s):
+> **Correção de 24/12.** A primeira versão desta seção dizia que a tela "sai por
+> cima", que a próxima "entra por baixo" e que "a cena nunca está parada". As
+> três coisas estavam erradas: foram lidas em miniaturas de 250 px. O que segue
+> foi relido em quadros de 600 px e medido.
+
+Referência B, a 60 fps:
 
 | quadros | o que acontece |
 |---|---|
-| 38–50 | a tela do Chernobyl **cresce continuamente**; o título desce junto |
-| 50–55 | ela já estourou as bordas; o título fica grande e sai por baixo |
-| **56–61** | ela **sai por cima**, em escala grande e **visivelmente borrada**, enquanto a do Knight Fall **entra por baixo**, menor, crescendo |
-| 62–70 | o Knight Fall assenta; o Chernobyl termina de sair |
+| 37–46 | a caixa começa a crescer e a **descer**; as miniaturas caem primeiro, uma depois da outra |
+| 52 | por cima dela aparece a próxima caixa, **já parada lá atrás**, menor e escura |
+| 56–66 | a que sai passa pela câmera, borrada na vertical, e some **por baixo** |
+| 66–120 | a nova cresce até o lugar; o título sobe por trás de uma borda, depois as miniaturas |
+| 147–307 | **parada** (diferença entre quadros abaixo de 0,35) |
 
-Três coisas que eu tinha errado:
+Movimento em cinco janelas (37–147, 307–423, 584–646, 668–745, 816–826) e
+parada entre elas. Nada de zoom contínuo.
 
-**A cena nunca está parada.** O zoom corre o tempo todo, devagar. É por isso
-que a referência mede movimento 0,95 e 72 % de "quadros parados" ao mesmo
-tempo: parado por quadro, nunca parado no total. O meu modelo entrava, assentava
-e congelava — o que dá exatamente o oposto: picos na entrada e nada depois.
+## 4. O que faz as duas não parecerem feitas em série
 
-**As duas telas coexistem.** Por seis quadros, a que sai e a que entra estão na
-tela juntas, em escalas diferentes. Não há um instante em que só uma esteja
-visível. É o que faz parecer navegação, e não slide.
+1. **São feitas de imagem.** A arte enche a caixa e o texto mora em cima dela. O
+   nosso modelo tinha uma letra num círculo sobre um vazio preto.
+2. **A cor do ambiente sai da imagem em cartaz**, e muda junto com ela.
+3. **Algo rompe a borda da caixa.** Na B, a cabeça do personagem.
+4. **A fileira de miniaturas cavalga a borda de baixo** (B) e fica na tela o
+   tempo todo, com só uma acesa (A).
+5. **Tipografia calada**: dois pesos, frases em caixa normal, metadados
+   separados por um fio. Sem sobretítulo em maiúsculas espaçadas.
 
-**Há borrão de movimento.** Os quadros 56–61 estão nitidamente borrados — não é
-compressão, é borrão de movimento aplicado de propósito à tela que sai.
+## 5. Como cada coisa virou regra na peça
 
-## 4. O que isto muda no nosso modelo
-
-| eu tinha feito | o que a referência faz |
+| referência | na peça |
 |---|---|
-| borda `1px solid var(--wrapped-linha)` | sombra + fio claro de 2 px + sombra, com o fio tomando a cor do fundo |
-| card opaco sobre o palco | vidro fosco: `backdrop-filter: blur()`, achatando o contraste de trás |
-| raio 18 px | raio de 3,9 % da largura — 75 px em 1920 |
-| entra, assenta, congela | zoom lento e contínuo durante a cena inteira |
-| cada posição isolada, deslize de 12 quadros | as duas posições coexistem; a que sai cresce, borra e sobe |
-| nenhum borrão | borrão de movimento na tela que sai |
+| arte enchendo a caixa | o clipe do catálogo, cortado por `scripts/cortar-clipes.ts` |
+| cor do ambiente | o próprio quadro do clipe, borrado no corte |
+| cabeça rompendo a borda | o número da posição, meio fora da caixa |
+| miniaturas na borda | caixinhas que nascem fechadas e abrem na vez de cada uma |
+| caixa que cai pela câmera | `aQueSai` e `aQueEntra`, em `motion.ts` |
+| vidro | `fioDeVidro` por cima do conteúdo, `fundoDeVidro` por trás |
+
+**O que não foi copiado:** na referência o personagem é recortado do fundo e
+salta para fora da caixa. Fazer isso com clipe em movimento exige recorte quadro
+a quadro.
