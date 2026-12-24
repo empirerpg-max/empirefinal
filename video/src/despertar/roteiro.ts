@@ -31,7 +31,7 @@ export interface Parada {
 }
 /** Em ordem alfabética, para a ordem não dizer nada de colocação. Os quatro últimos passam sem nome. */
 export const PARADAS: Parada[] = [
-  { clipe: "alexxa-hills-deal-with-it", de: 10.2, chega: 4, em: [-7, 2], nome: ["Alexxa Hills", "Deal With It"] },
+  { clipe: "alexxa-hills-deal-with-it", de: 10.5, chega: 4, em: [-7, 2], nome: ["Alexxa Hills", "Deal With It"] },
   { clipe: "dagny-karma", de: 10.4, chega: 6, em: [-4, 1], nome: ["Dagny", "Karma"] },
   { clipe: "eva-breaking-frame", de: 6.6, chega: 7, em: [-4, -2], nome: ["EVA", "Breaking Frame"] },
   { clipe: "kyeh-kdla", de: 2.6, chega: 8, em: [-1, -3], nome: ["Kyeh", "KDLA"] },
