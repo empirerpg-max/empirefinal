@@ -35,14 +35,14 @@ Cinco modos de falha que o spec implica e que cada tarefa abaixo pinta com um
 teste próprio:
 
 1. **Um `.webm` entra no lugar da sequência PNG** e a Fama vira um retângulo
-   preto sobre a aurora — só visível com a peça pronta (Tarefa 3).
+   preto sobre a aurora — só visível com a peça pronta (Task 3).
 2. **A fonte cai para a do sistema no render** e descaracteriza tudo sem
-   quebrar nada (Tarefa 1).
+   quebrar nada (Task 1).
 3. **Uma faixa de quadros pedida excede a sequência** e o componente mostra o
-   último quadro congelado, que parece travamento (Tarefa 3).
-4. **A aurora não fecha o loop** e a emenda salta a cada volta (Tarefa 2).
+   último quadro congelado, que parece travamento (Task 3).
+4. **A aurora não fecha o loop** e a emenda salta a cada volta (Task 2).
 5. **O nome do campeão ou a data estoura a coluna da direita** na chegada
-   (Tarefa 5).
+   (Task 5).
 
 ---
 
@@ -71,7 +71,7 @@ scripts/
 
 ---
 
-### Tarefa 1: o projeto de vídeo renderiza com a fonte e os tokens do app
+### Task 1: o projeto de vídeo renderiza com a fonte e os tokens do app
 
 É o risco que o spec manda provar antes de qualquer prazo: ninguém verificou
 que Tailwind v4 e os tokens atravessam o empacotador do Remotion.
@@ -122,7 +122,7 @@ Decidir isto no fim da Tarefa 1, pelo que ela mostrar, e não antes.
 
 ---
 
-### Tarefa 2: a aurora 1920×1080 em loop
+### Task 2: a aurora 1920×1080 em loop
 
 **Arquivos:**
 - Criar: `video/publico/aurora-16x9.webp` (gerado, não escrito à mão)
@@ -157,7 +157,7 @@ Decidir isto no fim da Tarefa 1, pelo que ela mostrar, e não antes.
 
 ---
 
-### Tarefa 3: a Fama toca uma faixa de uma sequência PNG
+### Task 3: a Fama toca uma faixa de uma sequência PNG
 
 **Arquivos:**
 - Criar: `video/publico/fama/<acao>/` (PNG copiados do pacote enviado)
@@ -196,7 +196,7 @@ Decidir isto no fim da Tarefa 1, pelo que ela mostrar, e não antes.
 
 ---
 
-### Tarefa 4: a tabela das fases
+### Task 4: a tabela das fases
 
 Dado puro, testável sem renderizar nada — é o que torna a Tarefa 6 verificável.
 
@@ -228,7 +228,7 @@ a fase "metralhadora" tem 14 cortes, espaçados de exatamente 2 quadros
 
 ---
 
-### Tarefa 5: a chegada
+### Task 5: a chegada
 
 **Arquivos:**
 - Criar: `video/src/abertura/Chegada.tsx`
@@ -271,7 +271,7 @@ o texto é exatamente "Wrapped Empire 2026"
 
 ---
 
-### Tarefa 6: a abertura inteira
+### Task 6: a abertura inteira
 
 **Arquivos:**
 - Criar: `video/src/abertura/Abertura.tsx`
@@ -311,7 +311,7 @@ nenhum corte depois do quadro 278       (a chegada é contínua)
 
 ---
 
-### Tarefa 7: o roteiro e o registro
+### Task 7: o roteiro e o registro
 
 **Arquivos:**
 - Criar: `video/roteiro.md`
