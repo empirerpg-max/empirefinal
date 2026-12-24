@@ -111,6 +111,15 @@ a largura da palavra fica entre 520 e 700 px   (Geist a 200px; a fonte do
 
 - [ ] **Passo 5: commitar** `video/` e o teste.
 
+**Plano B, se o Tailwind não atravessar.** Em vez de insistir, montar o projeto
+no `editarvideos`, onde o Remotion já roda, e levar para lá só o que a abertura
+precisa do app: os valores dos tokens `--wrapped-*` e o `.woff2` do Geist —
+dados, não componentes. A abertura não usa `CartaWrapped` nem `ListaWrapped`,
+então **nada diverge**: a anti-meta do direcionamento (identidade que escorrega
+porque se copiou componente) só morde nos modelos de categoria, que importam
+componentes de verdade. Esses continuam no `empirefinal` quando chegarem.
+Decidir isto no fim da Tarefa 1, pelo que ela mostrar, e não antes.
+
 ---
 
 ### Tarefa 2: a aurora 1920×1080 em loop

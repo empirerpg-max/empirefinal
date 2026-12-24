@@ -2849,3 +2849,15 @@ gerado: onde o valor é cortado no 0 ou no 255 a derivada vira zero, e nasce uma
 área lisa que parece erro de renderização. A faixa do campo tem de caber na
 rampa com folga — e encolher demais mata o alcance junto. Detalhes e os números
 em `docs/wrapped/analise-ffmpeg-referencias.md`, seção 4b.
+
+### Pendência: o Wrapped de cada jogador (pedido do dono, 24/12)
+
+**Depois que a premiação estiver montada**, o Wrapped no app ganha um botão
+para o jogador **escolher os seus artistas e ver o ano de cada um** — o
+retrospecto por artista, não só os campeões gerais.
+
+Não é desta fase e não entra no plano da cerimônia. Quando chegar a vez, passa
+pelo mesmo caminho das outras: brainstorming, direcionamento, plano. O que já
+existe e serve de base: as categorias por artista em
+`backend/src/services/wrapped/categorias.ts`, a `CartaWrapped` (que já aceita
+`foto` e ninguém passa ainda) e a apuração por artista de `docs/wrapped/`.
