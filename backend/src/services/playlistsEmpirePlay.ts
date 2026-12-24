@@ -14,6 +14,12 @@ import {
 } from "../controllers/empirePlayController";
 import { aoLimparCacheCharts, fetchRTBruto, fetchRTPaises, semanaParaPlaylists } from "../controllers/chartsController";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
+import {
+  carregarFaixasWrapped,
+  carregarIndiceWrapped,
+  type AlvoWrapped,
+  type CategoriaWrappedPlaylist,
+} from "./wrapped/playlists";
 import { fixImg, fmt } from "./chartsD1/formato";
 import type { LinhaAoVivoPais } from "./chartsD1/aoVivoPaises";
 import { linhasParaObjetos, normalizeComparison } from "./googleSheetsService";
@@ -34,13 +40,18 @@ import { carregarFotos, chaveArtistaInfo, type LinhaPaisApi } from "./chartsD1/r
 
 export type PlataformaPlaylist = "spotify" | "apple" | "youtube";
 
+/** O ano que a aba Wrapped mostra. Sobe junto com `ANOS` em empire-play.wrapped.tsx. */
+export const ANO_WRAPPED = 2026;
+
 export type IdPlaylist =
   | { tipo: "ao-vivo"; plataforma: PlataformaPlaylist }
   | { tipo: "pais"; plataforma: PlataformaPlaylist; pais: string }
   | { tipo: "global100" }
   | { tipo: "parada"; parada: string }
   | { tipo: "genero"; genero: string }
-  | { tipo: "hot" };
+  | { tipo: "hot" }
+  /** Playlist do Wrapped: só existe depois que o dono libera a edição do ano. */
+  | { tipo: "wrapped"; ano: number; categoria: string; recorte: string };
 
 const PLATAFORMAS: readonly PlataformaPlaylist[] = ["spotify", "apple", "youtube"];
 const ehPlataforma = (s: string): s is PlataformaPlaylist => (PLATAFORMAS as readonly string[]).includes(s);
@@ -58,12 +69,24 @@ const normalizarGenero = (s: string): string => semAcentoMaiusculo(s);
  * "semana:parada:UK", "semana:genero:POP", "semana:hot". Qualquer outra
  * coisa (plataforma desconhecida, parte vazia, partes a mais) → null.
  */
+/** Categoria e recorte vêm do catálogo: minúsculas, sem espaço. */
+const a2 = (v: string | undefined): string => String(v ?? "").trim().toLowerCase();
+
 export function parseIdPlaylist(id: string): IdPlaylist | null {
   const partes = String(id ?? "").split(":").map((p) => p.trim());
   const [grupo, a, b] = partes;
   if (partes.some((p) => !p)) return null;
   if (grupo === "ao-vivo" && partes.length === 2 && ehPlataforma(a)) return { tipo: "ao-vivo", plataforma: a };
   if (grupo === "pais" && partes.length === 3 && ehPlataforma(a)) return { tipo: "pais", plataforma: a, pais: normalizarPais(b) };
+  if (grupo === "wrapped" && partes.length === 4) {
+    const ano = Number(a);
+    // Categoria e recorte são conferidos por carregarFaixasWrapped, que é quem
+    // conhece o catálogo; aqui só a forma do id.
+    if (Number.isInteger(ano) && ano >= 2000 && ano <= 2999) {
+      return { tipo: "wrapped", ano, categoria: a2(partes[2]), recorte: a2(partes[3]) };
+    }
+    return null;
+  }
   if (grupo !== "semana") return null;
   if (partes.length === 2 && a === "global100") return { tipo: "global100" };
   if (partes.length === 2 && a === "hot") return { tipo: "hot" };
@@ -86,6 +109,8 @@ export function formatarIdPlaylist(p: IdPlaylist): string {
       return `semana:genero:${normalizarGenero(p.genero)}`;
     case "hot":
       return "semana:hot";
+    case "wrapped":
+      return `wrapped:${p.ano}:${a2(p.categoria)}:${a2(p.recorte)}`;
   }
 }
 
@@ -373,6 +398,10 @@ export interface FontesPlaylists {
   semana(): Promise<SemanaPlaylists>;
   hot(): Promise<EmpirePlayCleanItem[]>;
   catalogo(): Promise<CatalogoTocavel>;
+  /** Cartões do Wrapped: vazio enquanto o dono não liberar a edição. */
+  wrappedIndice(): Promise<CategoriaWrappedPlaylist[]>;
+  /** Faixas de uma playlist do Wrapped; `null` se não liberada ou inexistente. */
+  wrappedFaixas(alvo: AlvoWrapped): Promise<CategoriaWrappedPlaylist | null>;
 }
 
 /** Fontes reais: os mesmos caches do /api/charts (EM Alta 30 s, semana) + D1 (catálogo 15 min, Hot 5 min). */
@@ -383,6 +412,8 @@ export function fontesReais(db: D1DatabaseLike | undefined = getCatalogoDb()): F
     semana: () => semanaParaPlaylists(),
     hot: () => carregarHot(db),
     catalogo: () => carregarCatalogoTocavel(),
+    wrappedIndice: () => carregarIndiceWrapped(db, ANO_WRAPPED),
+    wrappedFaixas: (alvo) => carregarFaixasWrapped(db, alvo),
   };
 }
 
@@ -564,7 +595,23 @@ export async function montarPlaylist(id: IdPlaylist, fontes: FontesPlaylists): P
       const [itens, cat] = await Promise.all([fontes.hot(), fontes.catalogo()]);
       return playlistHot(itens, cat);
     }
+    case "wrapped": {
+      const dados = await fontes.wrappedFaixas(id);
+      if (!dados?.faixas.length) return null;
+      const cat = await fontes.catalogo();
+      return playlistWrapped(dados, cat);
+    }
   }
+}
+
+/** A faixa do Wrapped carrega a posição do pódio, não a da semana. */
+function playlistWrapped(dados: CategoriaWrappedPlaylist, cat: CatalogoTocavel): Playlist {
+  return playlist(
+    { tipo: "wrapped", ano: dados.ano, categoria: dados.categoria, recorte: dados.recorte },
+    dados.titulo,
+    dados.subtitulo,
+    dados.faixas.map((f) => ligarFaixa(cat, f.titulo, f.pos, f.valor)),
+  );
 }
 
 // ---- Índice: destaque + prateleiras ----
@@ -599,6 +646,8 @@ export interface IndicePlaylists {
   paradas: CartaoPlaylist[];
   /** Gêneros com ≥ MIN_FAIXAS_GENERO faixas no Global 100 (mais faixas primeiro, empate pelo nome) + Hot no fim. */
   generos: CartaoPlaylist[];
+  /** Wrapped do ano, na ordem do catálogo de categorias. Vazio até o dono liberar. */
+  wrapped: CartaoPlaylist[];
 }
 
 const MIN_FAIXAS_GENERO = 10;
@@ -643,12 +692,13 @@ function candidato(p: Playlist, subiu: number, valorNum: number): CandidatoDesta
  * Cartões só leem a #1 de cada playlist (o índice é recalculado a cada 30 s).
  */
 export async function montarIndice(fontes: FontesPlaylists): Promise<IndicePlaylists> {
-  const [emAlta, porPais, semana, hot, cat] = await Promise.all([
+  const [emAlta, porPais, semana, hot, cat, wrapped] = await Promise.all([
     fontes.emAlta(),
     fontes.aoVivoPaises(),
     fontes.semana(),
     fontes.hot(),
     fontes.catalogo(),
+    fontes.wrappedIndice(),
   ]);
   // O mesmo título aparece em muitos países: liga ao catálogo uma vez só.
   const chaves = new Map<string, string>();
@@ -698,5 +748,16 @@ export async function montarIndice(fontes: FontesPlaylists): Promise<IndicePlayl
     ? { id: melhor.id, titulo: melhor.titulo, musica: melhor.musica, subiu: melhor.subiu, valor: melhor.valor, capa_url: melhor.capa_url }
     : null;
 
-  return { destaque, globais: naoNulos(globais), paises, paradas: naoNulos(paradas), generos: naoNulos(generos) };
+  // O Wrapped não entra no destaque: ele não tem "subida da semana" e a capa da
+  // aba é a própria cerimônia.
+  const cartoesWrapped = wrapped.map((w) => cartao(playlistWrapped(w, cat)));
+
+  return {
+    destaque,
+    globais: naoNulos(globais),
+    paises,
+    paradas: naoNulos(paradas),
+    generos: naoNulos(generos),
+    wrapped: naoNulos(cartoesWrapped),
+  };
 }

@@ -79,6 +79,8 @@ export interface IndicePlaylists {
   paises: Record<PlataformaPlaylist, CartaoPlaylist[]>;
   paradas: CartaoPlaylist[];
   generos: CartaoPlaylist[];
+  /** Wrapped do ano; só vem preenchido depois que o dono libera a edição. */
+  wrapped?: CartaoPlaylist[];
 }
 
 const ROTA = "/api/empire-play/playlists";
@@ -92,7 +94,8 @@ export function indiceVazio(i: IndicePlaylists | null | undefined): boolean {
     !i.paises?.apple?.length &&
     !i.paises?.youtube?.length &&
     !i.paradas?.length &&
-    !i.generos?.length
+    !i.generos?.length &&
+    !i.wrapped?.length
   );
 }
 
