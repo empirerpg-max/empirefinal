@@ -20,6 +20,8 @@ export interface Clipe {
   legenda?: number;
   /** Segundo do TRECHO que vira a foto da caixinha. Sem ele, o 4º. */
   foto?: number;
+  /** Segundo do TRECHO em que o artista aparece: o encerramento começa dali. */
+  aparece?: number;
 }
 
 export const CLIPES: Record<string, Clipe> = {
@@ -28,7 +30,7 @@ export const CLIPES: Record<string, Clipe> = {
   "eva-hot-lens-70mm": { titulo: "EVA - Hot Lens 70mm", id: "1SyXoi2goLx2rmATq3BpcvX_V0BatIjTf", de: 101 },
   "paul-carter-lions-den": { titulo: "Paul Carter - Lion's Den", id: "1wRHHQiDfd751cdpTdEjNnplQ7UFnELPm", de: 20, album: "Paul Carter - Judas's Last Words (7th Anniversary Edition)" },
   "raven-relic": { titulo: "Raven - RELIC", id: "1ptPFDaWJJuJyBcX9GXAxTEW5R8I3eaMB", de: 85 },
-  "ted-prize-of-the-year": { titulo: "TED - Prize of the Year", id: "1mStsoMnxdX720UU_rP3XrHmvGm8tz0-w", de: 82 },
+  "ted-prize-of-the-year": { titulo: "TED - Prize of the Year", id: "1mStsoMnxdX720UU_rP3XrHmvGm8tz0-w", de: 82, aparece: 13.2 },
   "rose-thompson-marilyn-monroe": { titulo: "Rose Thompson - Marilyn Monroe", id: "1ZN26GYKAkoVNzEpBMy9BmNbjftYNVwnF" },
   "rayna-paul-carter-kids-are-alright": { titulo: "Rayna & Paul Carter - Kids Are Alright", id: "1WNVZX1842_AEeOSatgpZDqXa-wry49tH" },
   "raven-the-fame": { titulo: "Raven - THE FAME (with Paul Carter)", id: "1ZNfCd0t_Fu7zjgslSRUu9GX32F4Rqa_I" },
@@ -57,12 +59,12 @@ export const CLIPES: Record<string, Clipe> = {
   "raven-black-canary": { titulo: "Raven - black canary", id: "1JN9PIP0ePNSbxWL0dl4LjggNCSmAUZQe", de: 190 },
   "marco-home": { titulo: "Marco - Home", id: "1aM9vKK-9MyNwVKYW_-JRpZqSnnY0VteJ" },
   "eva-breaking-frame": { titulo: "EVA - Breaking Frame", id: "182cWeYPJeNHlERoa_1zAu_VrAWZVE9lX" },
-  "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj", legenda: 0.21, foto: 7 },
+  "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj", legenda: 0.21, foto: 7, aparece: 6.75 },
   "rayna-until-dawn": { titulo: "Rayna - Until Dawn", id: "1SrtMoxiTfNjYSVqVSfuVCPPIIrXQUnM2", legenda: 0.21, foto: 5 },
   "rose-thompson-showstopper": { titulo: "Rose Thompson - Showstopper", id: "18b3hSJgsThkkIZnDriQ5PYwvG6_DTQKV" },
   "alexxa-hills-villain": { titulo: "Alexxa Hills - villain", id: "1BCDyP9An_lKUg-QzEIbNqhZ2tjo0LSeW", foto: 6.5 },
   "alexxa-hills-deal-with-it": { titulo: "Alexxa Hills - deal with it", id: "1TrcLGfoV_m8fZ8sw_s3CXjZJxUKCTgXY" },
-  "sa5m-capitalism": { titulo: "SA5M - Capitalism", id: "1MEncq7lukde6dzTTpARvgtSJiAysHtmn" },
+  "sa5m-capitalism": { titulo: "SA5M - Capitalism", id: "1MEncq7lukde6dzTTpARvgtSJiAysHtmn", aparece: 5.9 },
   "sa5m-bimbofication": { titulo: "SA5M - Bimbofication", id: "1NKwyg0wpuCxhxPsP2i-2GpK2ac5vwvzk" },
   "kyeh-obsessor": { titulo: "KYEH - Obsessor", id: "1p8D5NiJUzDLHhjsmIOmm1GPGfyMB-6qC" },
   "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },

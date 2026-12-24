@@ -1,4 +1,5 @@
 // Monta o que o anúncio de performance e o encerramento recebem.
+import { CLIPES } from "./categoria/clipes";
 import CORTADOS from "./categoria/clipes-cortados.json";
 import type { DadosDoEncerramento } from "./encerramento/Encerramento";
 import { vencedores } from "./encerramento/vencedores";
@@ -7,7 +8,7 @@ import { type Performer, clipeDoPerformer } from "./performance/performers";
 
 const telaDe = (nome?: string) => {
   const t = nome ? (CORTADOS as Record<string, { w: number; h: number }>)[nome] : undefined;
-  return nome && t ? { nome, proporcao: t.w / t.h } : undefined;
+  return nome && t ? { nome, proporcao: t.w / t.h, desde: CLIPES[nome]?.aparece } : undefined;
 };
 
 export const dadosDaPerformance = (p: Performer): DadosDaPerformance => ({

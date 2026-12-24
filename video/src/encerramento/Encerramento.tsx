@@ -16,7 +16,7 @@ import type { Vencedor } from "./vencedores";
 // inteira acesa. Na abertura a Fama pisca; aqui ela fecha o olho e a luz apaga.
 
 export interface VencedorNaTela extends Vencedor {
-  tela?: { nome: string; proporcao: number };
+  tela?: { nome: string; proporcao: number; desde?: number };
 }
 export interface DadosDoEncerramento {
   vencedores: VencedorNaTela[];
@@ -136,7 +136,7 @@ const Imagem: React.FC<{ v: VencedorNaTela; de: number; ate: boolean }> = ({ v, 
   if (ate) return <Img src={staticFile(`categorias/${v.tela.nome}.jpg`)} style={estilo} />;
   return (
     <Sequence from={de} layout="none">
-      <OffthreadVideo muted src={staticFile(`categorias/${v.tela.nome}.mp4`)} style={estilo} />
+      <OffthreadVideo muted trimBefore={Math.round((v.tela.desde ?? 0) * 30)} src={staticFile(`categorias/${v.tela.nome}.mp4`)} style={estilo} />
     </Sequence>
   );
 };

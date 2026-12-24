@@ -6,6 +6,7 @@ import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 import { ABERTO, LAMINAS, SAI, TOTAL as TOTAL_PERFORMANCE, vidroDaLamina } from "../video/src/performance/tempos";
 import { PERFORMERS, clipeDoPerformer } from "../video/src/performance/performers";
 import { CLIPES } from "../video/src/categoria/clipes";
+import { dadosDoEncerramento } from "../video/src/cerimonia";
 import { cameraEm, grade, roteiroDoEncerramento } from "../video/src/encerramento/tempos";
 import { vencedores } from "../video/src/encerramento/vencedores";
 
@@ -70,5 +71,16 @@ describe("encerramento", () => {
     });
     expect(cameraEm(r.fecho, r).zoom).toBeLessThan(0.4);
     expect(r.total).toBeLessThanOrEqual(36 * 30);
+  });
+
+  test("o clipe de cada vencedor começa quando ele aparece, e dura até o adeus", () => {
+    const { vencedores: v } = dadosDoEncerramento();
+    const r = roteiroDoEncerramento(v.map((x) => x.premios.length));
+    const desde = Object.fromEntries(v.map((x) => [x.artista, x.tela?.desde]));
+    expect(desde).toMatchObject({ Rayna: 6.75, SA5M: 5.9, TED: 13.2 });
+    // O trecho cortado tem 31,6 s; passar disso deixaria o quadro final preto.
+    v.forEach((x, i) => {
+      expect((x.tela?.desde ?? 0) + (r.fecho - r.paradas[i]!.de) / 30).toBeLessThan(31.6);
+    });
   });
 });
