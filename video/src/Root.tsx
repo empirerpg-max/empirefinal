@@ -2,6 +2,9 @@ import { Composition } from "remotion";
 import { Sonda, SondaAurora, SondaAuroraComparada, SondaFama, SondaAlturas } from "./Sonda";
 import { Chegada } from "./abertura/Chegada";
 import { SondaMundo } from "./mundo/SondaMundo";
+import { Categoria } from "./categoria/Categoria";
+import { daCategoria } from "./categoria/dados";
+import { duracaoDaCategoria } from "./categoria/tempos";
 import { AberturaV2, TOTAL_V2 } from "./abertura/AberturaV2";
 import { Abertura } from "./abertura/Abertura";
 import { Chave1, Chave2, Chave3, Chave4 } from "./abertura/chaves";
@@ -38,5 +41,20 @@ export const RemotionRoot = () => (
     <Composition id="Chave4" component={Chave4} durationInFrames={1} fps={30} width={1920} height={1080} />
         <Composition id="SondaMundo" component={SondaMundo} durationInFrames={5} fps={30} width={1920} height={1080} />
           <Composition id="AberturaV2" component={AberturaV2} durationInFrames={TOTAL_V2} fps={30} width={1920} height={1080} defaultProps={{ data: "31 de dezembro de 2026" }} />
+          {/* O anúncio de categoria. Uma composição por categoria da premiação
+          seria vinte e uma entradas no menu; esta recebe qual delas mostrar,
+          e o render de todas é um laço no script. */}
+      <Composition
+        id="Categoria"
+        component={Categoria}
+        durationInFrames={duracaoDaCategoria(5)}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ dados: daCategoria("Música do Ano", "Geral") }}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: duracaoDaCategoria(props.dados.itens.length),
+        })}
+      />
     </>
 );
