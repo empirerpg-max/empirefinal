@@ -135,7 +135,7 @@ const Cartela: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q })
       className="flex flex-col justify-center"
       style={{ ...lugar(PALCO), borderRadius: raio, boxShadow: sombraDaCaixa, ...fundoDeVidro(40), padding: "0 90px 40px", opacity: passo(q, 0, 8), transform: `scale(${0.94 + 0.06 * e})` }}
     >
-      <div className="text-wrapped-texto" style={{ fontSize: corpo, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1 }}>
+      <div className="text-wrapped-texto" style={{ fontSize: corpo, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1, textWrap: "balance" }}>
         <Sobe q={q} atraso={8}>{dados.categoria}</Sobe>
       </div>
       {dados.recorte !== "Geral" && (
@@ -143,8 +143,8 @@ const Cartela: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q })
           <Sobe q={q} atraso={14}>{dados.recorte}</Sobe>
         </div>
       )}
-      <div className="text-wrapped-texto-fraco" style={{ fontSize: 34, fontWeight: 400, lineHeight: 1.4, marginTop: 34, maxWidth: 1050, opacity: passo(q, 26, 42) }}>
-        {dados.criterio}
+      <div className="text-wrapped-texto-fraco" style={{ fontSize: 34, fontWeight: 400, lineHeight: 1.4, marginTop: 34, maxWidth: 1050, textWrap: "balance", opacity: passo(q, 26, 42) }}>
+        {dados.criterio.replace(/ (?=\d)/g, "\u00a0")}
       </div>
       <Fio raio={raio} />
     </div>

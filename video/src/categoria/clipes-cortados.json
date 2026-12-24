@@ -85,7 +85,7 @@
   "rayna-boys": {
     "w": 1920,
     "h": 880,
-    "de": 84
+    "de": 3
   },
   "angela-turn-it-louder": {
     "w": 1408,
@@ -94,12 +94,12 @@
   },
   "emma-abaddon": {
     "w": 1280,
-    "h": 584,
+    "h": 466,
     "de": 245
   },
   "max-gorghan-follia": {
     "w": 1620,
-    "h": 1080,
+    "h": 788,
     "de": 174
   },
   "ted-capital": {
@@ -131,5 +131,70 @@
     "w": 3840,
     "h": 1632,
     "de": 160
+  },
+  "raven-black-canary": {
+    "w": 1800,
+    "h": 1012,
+    "de": 190
+  },
+  "paul-carter-end-of-an-era": {
+    "w": 1784,
+    "h": 1080,
+    "de": 112.92
+  },
+  "marco-home": {
+    "w": 960,
+    "h": 720,
+    "de": 91.73
+  },
+  "eva-breaking-frame": {
+    "w": 1920,
+    "h": 1072,
+    "de": 129.7
+  },
+  "rayna-until-dawn": {
+    "w": 1440,
+    "h": 852,
+    "de": 83.23
+  },
+  "rayna-girls-night-out": {
+    "w": 960,
+    "h": 568,
+    "de": 172.13
+  },
+  "alexxa-hills-villain": {
+    "w": 1466,
+    "h": 1080,
+    "de": 150
+  },
+  "rose-thompson-showstopper": {
+    "w": 1920,
+    "h": 904,
+    "de": 72
+  },
+  "kyeh-obsessor": {
+    "w": 1920,
+    "h": 828,
+    "de": 133.34
+  },
+  "sa5m-capitalism": {
+    "w": 1920,
+    "h": 1072,
+    "de": 34.5
+  },
+  "alexxa-hills-deal-with-it": {
+    "w": 1920,
+    "h": 1080,
+    "de": 160
+  },
+  "sa5m-bimbofication": {
+    "w": 1920,
+    "h": 880,
+    "de": 76.5
+  },
+  "kyeh-kdla": {
+    "w": 1920,
+    "h": 952,
+    "de": 104.21
   }
 }

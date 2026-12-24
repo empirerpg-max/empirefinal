@@ -18,8 +18,8 @@ export const Fio: React.FC<{ raio: number; forca?: number; pe?: number }> = ({ r
 
 /** Uma linha de texto que sobe de trás de uma borda. */
 export const Sobe: React.FC<{ q: number; atraso: number; children: React.ReactNode }> = ({ q, atraso, children }) => (
-  <div style={{ overflow: "hidden", paddingBottom: "0.14em", marginBottom: "-0.14em" }}>
-    <div style={{ transform: `translateY(${cai(q, atraso) * 115}%)` }}>{children}</div>
+  <div style={{ overflow: "hidden", padding: "0.14em 0", margin: "-0.14em 0" }}>
+    <div style={{ transform: `translateY(${cai(q, atraso) * 130}%)` }}>{children}</div>
   </div>
 );
 
