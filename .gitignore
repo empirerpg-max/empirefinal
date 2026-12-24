@@ -43,3 +43,8 @@ dist-ssr
 scripts/navegador/saida/*
 !scripts/navegador/saida/casca-beta-resultado.md
 !scripts/navegador/saida/casca-1c-resultado.md
+
+# Vídeos renderizados da cerimônia: saem de `npx remotion render` em minutos.
+# O MP4 da abertura tem 7 MB e muda a cada ajuste — versionar isso engorda o
+# clone para sempre sem guardar nada que o código não reproduza.
+saida/*.mp4
