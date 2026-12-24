@@ -1,7 +1,9 @@
-import { AbsoluteFill, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, OffthreadVideo, staticFile, useCurrentFrame } from "remotion";
 import { CartaWrapped } from "../../../src/components/Wrapped/CartaWrapped";
 import { mola, passo, prender } from "../motion/curvas";
-import { DESLIZE, type Bloco, roteiroDaCategoria } from "./tempos";
+import { type Bloco, roteiroDaCategoria } from "./tempos";
+import { COEXISTEM, TROCA, aQueEntra, aQueSai, zoomDaCena } from "./motion";
+import { bordaDeVidro, fundoDeVidro, raioDoVidro } from "./vidro";
 import type { CategoriaDaPremiacao, ItemDoPodio } from "./ler-podios";
 
 // O anúncio de uma categoria: a contagem do 5º ao 1º.
@@ -46,24 +48,86 @@ const CORES: Record<number, (typeof ACENTOS)[number]> = {
 
 export const Categoria: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => {
   const blocos = roteiroDaCategoria(dados.itens.length);
+  const q = useCurrentFrame();
+
+  // As posições são desenhadas numa PILHA, não em `Sequence` separadas.
+  //
+  // Na referência, por nove quadros de cada troca a tela que sai e a que entra
+  // estão visíveis ao mesmo tempo, em escalas diferentes — não existe um
+  // instante em que só uma apareça. `Sequence` corta no fim do bloco, então
+  // com ela isso é impossível: a anterior simplesmente some. Era por isso que
+  // o primeiro modelo parecia slideshow.
+  const visiveis = blocos.filter((b) => q >= b.de - TROCA && q < b.de + b.dura);
+
   return (
-    <AbsoluteFill className="bg-wrapped-palco-fundo">
-      {blocos.map((b) => (
-        <Sequence key={`${b.pos}-${b.de}`} from={b.de} durationInFrames={b.dura}>
-          {b.pos === 0 ? (
-            <Cartela dados={dados} />
-          ) : (
-            <UmaPosicao dados={dados} bloco={b} />
-          )}
-        </Sequence>
+    <AbsoluteFill className="bg-wrapped-palco">
+      {visiveis.map((b) => (
+        <Camada key={`${b.pos}-${b.de}`} dados={dados} bloco={b} agora={q} />
       ))}
     </AbsoluteFill>
   );
 };
 
+/**
+ * Uma posição na pilha, com o seu lugar na troca.
+ *
+ * Três estados: entrando (vem de baixo, menor, crescendo), em cena (zoom lento
+ * e contínuo) e saindo (cresce, sobe e borra). A que sai vira o primeiro plano
+ * por um instante, que é o contrário do que a intuição pede e é o que a
+ * referência faz: dá a sensação de a câmera atravessar a interface.
+ */
+const Camada: React.FC<{
+  dados: DadosDaCategoria;
+  bloco: Bloco;
+  agora: number;
+}> = ({ dados, bloco, agora }) => {
+  const q = agora - bloco.de;
+  const saindo = q >= bloco.dura - TROCA + COEXISTEM;
+  const entrando = q < 0;
+
+  let escala = zoomDaCena(Math.max(0, q), bloco.dura);
+  let sobe = 0;
+  let borrao = 0;
+  let opacidade = 1;
+  let z = 1;
+
+  if (entrando) {
+    const e = aQueEntra((q + TROCA) / TROCA);
+    escala = e.escala;
+    sobe = e.sobe;
+    borrao = e.borrao;
+    opacidade = e.opacidade;
+    z = 0; // a que entra vai por baixo
+  } else if (saindo) {
+    const t = (q - (bloco.dura - TROCA + COEXISTEM)) / (TROCA - COEXISTEM);
+    const sa = aQueSai(t);
+    escala *= sa.escala;
+    sobe = -sa.sobe;
+    borrao = sa.borrao;
+    opacidade = sa.opacidade;
+    z = 2; // a que sai passa por cima
+  }
+
+  return (
+    <AbsoluteFill
+      style={{
+        zIndex: z,
+        opacity: opacidade,
+        transform: `scale(${escala}) translateY(${sobe * 34}%)`,
+        filter: borrao > 0.2 ? `blur(${borrao}px)` : undefined,
+      }}
+    >
+      {bloco.pos === 0 ? (
+        <Cartela dados={dados} q={Math.max(0, q)} />
+      ) : (
+        <UmaPosicao dados={dados} bloco={bloco} q={Math.max(0, q)} />
+      )}
+    </AbsoluteFill>
+  );
+};
+
 /** A abertura da categoria: o nome e o critério, sozinhos. */
-const Cartela: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => {
-  const q = useCurrentFrame();
+const Cartela: React.FC<{ dados: DadosDaCategoria; q: number }> = ({ dados, q }) => {
   const entra = mola(q / 30, 9, 0.8);
   return (
     <AbsoluteFill className="items-center justify-center px-[12%]" style={{ flexDirection: "column" }}>
@@ -109,17 +173,16 @@ const Cartela: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => {
 };
 
 /** Uma posição do pódio: o vídeo, a ficha e o top 5. */
-const UmaPosicao: React.FC<{ dados: DadosDaCategoria; bloco: Bloco }> = ({ dados, bloco }) => {
-  const q = useCurrentFrame();
+const UmaPosicao: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> = ({
+  dados, bloco, q,
+}) => {
   const respiro = bloco.pos === -1;
   // No respiro ninguém está aceso: é o pódio inteiro, com o primeiro coberto.
   const item = respiro ? undefined : dados.itens.find((i) => i.pos === bloco.pos);
   const cor = respiro ? "ambar" : CORES[bloco.pos] ?? "violeta";
 
-  // O deslize: a cena entra vinda de baixo e assenta. Nenhuma posição corta.
-  const entra = mola(q / 30, 7, 0.86);
-  const sai = bloco.dura - q <= DESLIZE ? passo(q, bloco.dura - DESLIZE, bloco.dura) : 0;
-  const desliza = (1 - entra) * 70 - sai * 70;
+  // A entrada e a saída da CAMADA inteira ficam em `Camada`; aqui só o que
+  // acontece dentro da cena enquanto ela está em cartaz.
 
   return (
     <AbsoluteFill>
@@ -127,20 +190,20 @@ const UmaPosicao: React.FC<{ dados: DadosDaCategoria; bloco: Bloco }> = ({ dados
       <AbsoluteFill
         style={{
           background:
-            `radial-gradient(120% 90% at 50% 112%, var(--wrapped-${cor}) 0%, transparent 62%)`,
-          opacity: 0.3 * (1 - sai),
+            `radial-gradient(135% 115% at 50% 108%, var(--wrapped-${cor}) 0%, transparent 72%)`,
+          opacity: 0.46,
         }}
       />
 
       {!respiro && item && (
-        <AbsoluteFill style={{ transform: `translateY(${desliza}px)`, opacity: 1 - sai }}>
+        <AbsoluteFill>
           <OQueToca item={item} cor={cor} grande={bloco.pos === 1} />
           <Ficha dados={dados} item={item} cor={cor} />
         </AbsoluteFill>
       )}
 
       {respiro && (
-        <AbsoluteFill className="items-center justify-center" style={{ opacity: 1 - sai }}>
+        <AbsoluteFill className="items-center justify-center">
           <span
             className="text-wrapped-texto-fraco"
             style={{ fontSize: 30, fontWeight: 700, letterSpacing: "0.22em", opacity: passo(q, 6, 24) }}
@@ -177,9 +240,12 @@ const OQueToca: React.FC<{ item: ItemComVideo; cor: string; grande: boolean }> =
         top: grande ? "14%" : "19%",
         width: lado,
         aspectRatio: "16 / 9",
-        borderRadius: 18,
-        border: "1px solid var(--wrapped-linha)",
-        boxShadow: "0 40px 90px rgb(0 0 0 / 0.55)",
+        // 3,9% da largura do quadro, medido na referência: 75 px em 1920. O
+        // que eu tinha posto era 18, e isso sozinho já lia como "caixa".
+        borderRadius: raioDoVidro(1920),
+        // Sombra, fio claro de 2 px tomando a cor da cena, sombra interna.
+        // Uma borda de 1 px chapada não produz nada disso.
+        boxShadow: bordaDeVidro(`var(--wrapped-${cor})`),
       }}
     >
       {item.video ? (
@@ -221,14 +287,23 @@ const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string
   return (
     <div
       className="absolute"
-      style={{ right: "7%", top: "26%", width: "32%", textAlign: "right" }}
+      style={{
+        right: "7%",
+        top: "22%",
+        width: "32%",
+        textAlign: "right",
+        padding: "34px 34px 38px",
+        borderRadius: raioDoVidro(1920),
+        boxShadow: bordaDeVidro(`var(--wrapped-${cor})`, 0.6),
+        ...fundoDeVidro(34),
+      }}
     >
       <div
         style={{
           fontSize: 150, fontWeight: 800, lineHeight: 0.85, letterSpacing: "-0.05em",
           color: `var(--wrapped-${cor})`,
-          opacity: passo(q, 2, 14),
-          transform: `translateX(${(1 - mola(q / 30, 10, 0.75)) * 40}px)`,
+          opacity: passo(q, 1, 9),
+          transform: `translateX(${(1 - mola(q / 30, 16, 0.9)) * 22}px)`,
         }}
       >
         {String(item.pos).padStart(2, "0")}
@@ -237,7 +312,7 @@ const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string
         className="text-wrapped-texto mt-4"
         style={{
           fontSize: 48, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.08,
-          opacity: passo(q, 8, 22),
+          opacity: passo(q, 4, 13),
         }}
       >
         {artista}
@@ -245,14 +320,14 @@ const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string
       {obra.length > 0 && (
         <div
           className="text-wrapped-texto-fraco mt-1"
-          style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, opacity: passo(q, 12, 26) }}
+          style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.2, opacity: passo(q, 7, 16) }}
         >
           {obra.join(" - ")}
         </div>
       )}
       <div
         className="mt-6 flex items-baseline justify-end gap-2"
-        style={{ opacity: passo(q, 16, 30) }}
+        style={{ opacity: passo(q, 10, 19) }}
       >
         <span style={{ fontSize: 58, fontWeight: 800, color: `var(--wrapped-${cor})`, letterSpacing: "-0.03em" }}>
           {item.valor.toLocaleString("pt-BR")}
@@ -264,7 +339,7 @@ const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string
       {item.detalhe && (
         <div
           className="text-wrapped-texto-fraco mt-3"
-          style={{ fontSize: 21, fontWeight: 500, opacity: passo(q, 20, 34) }}
+          style={{ fontSize: 21, fontWeight: 500, opacity: passo(q, 13, 22) }}
         >
           {item.detalhe}
         </div>
@@ -275,7 +350,15 @@ const Ficha: React.FC<{ dados: DadosDaCategoria; item: ItemComVideo; cor: string
 
 /** O top 5 embaixo, que nunca sai da tela. */
 const Podio: React.FC<{ dados: DadosDaCategoria; atual: number }> = ({ dados, atual }) => (
-  <div className="absolute inset-x-[7%] bottom-[11%] flex gap-3">
+  <div
+    className="absolute inset-x-[7%] bottom-[9%] flex gap-3"
+    style={{
+      padding: "16px 22px 20px",
+      borderRadius: raioDoVidro(1920) * 0.7,
+      boxShadow: bordaDeVidro("var(--wrapped-palco)", 0.5),
+      ...fundoDeVidro(28),
+    }}
+  >
     {[...dados.itens].sort((a, b) => b.pos - a.pos).map((it) => {
       const aceso = it.pos === atual;
       // Já mostrado = já contamos. Ainda por vir = segredo, inclusive o nome.
@@ -311,7 +394,7 @@ const Podio: React.FC<{ dados: DadosDaCategoria; atual: number }> = ({ dados, at
 
 /** O critério, em letra pequena, o tempo todo. */
 const Rodape: React.FC<{ dados: DadosDaCategoria }> = ({ dados }) => (
-  <div className="absolute inset-x-[7%] bottom-[4.5%] flex items-center gap-4">
+  <div className="absolute inset-x-[7%] bottom-[3.2%] flex items-center gap-4">
     <span
       className="bg-wrapped-texto-fraco text-wrapped-palco shrink-0"
       style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.18em", padding: "5px 9px" }}
