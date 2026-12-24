@@ -26,6 +26,8 @@ const quadros = iq >= 0 ? args.splice(iq, 2)[1]!.split(",") : [];
 const pedidas = new Set(args);
 mkdirSync(SAIDA, { recursive: true });
 
+// Sem teto, o cache de quadros de vídeo passa de 5 GB na abertura e o sistema mata o render.
+const CACHE = "--offthreadvideo-cache-size-in-bytes=1000000000";
 async function remotion(...a: string[]): Promise<void> {
   const p = Bun.spawn(["npx", "remotion", ...a, "--log=error"], { cwd: VIDEO, stdout: "ignore", stderr: "pipe" });
   const erro = await new Response(p.stderr).text();
@@ -65,7 +67,7 @@ await Promise.all(
       if (c.q) await remotion("still", pacote, c.composicao, `${c.base}-${c.q}.jpeg`, `--props=${props}`, `--frame=${c.q}`, "--scale=0.5", "--image-format=jpeg");
       else {
         // Só ganha o nome final quando termina: arquivo pela metade não conta como pronto.
-        await remotion("render", pacote, c.composicao, `${c.base}.parte.mp4`, `--props=${props}`, "--concurrency=4", "--crf=20");
+        await remotion("render", pacote, c.composicao, `${c.base}.parte.mp4`, `--props=${props}`, "--concurrency=4", "--crf=20", CACHE);
         renameSync(`${c.base}.parte.mp4`, `${c.base}.mp4`);
       }
       rmSync(props, { force: true });
