@@ -1,5 +1,6 @@
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { Aurora } from "./comum/Aurora";
+import { Fama } from "./comum/Fama";
 import type { FamiliaAcento } from "../../src/components/Wrapped/acentos";
 import "./estilo.css";
 
@@ -26,3 +27,10 @@ const SondaFamilia: React.FC<{ familias: FamiliaAcento[] }> = ({ familias }) => 
   const q = useCurrentFrame();
   return <Aurora familia={familias[Math.min(q, familias.length - 1)]} deriva={0} />;
 };
+
+/** Fama sobre magenta puro: é como se prova que o fundo dela é transparente. */
+export const SondaFama = () => (
+  <AbsoluteFill className="items-center justify-center" style={{ backgroundColor: "#ff00ff" }}>
+    <Fama acao="sorrir" altura={600} />
+  </AbsoluteFill>
+);

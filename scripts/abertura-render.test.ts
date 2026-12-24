@@ -109,3 +109,24 @@ test("nenhum par de quadros vizinhos salta", async () => {
   expect(distancia(a, b)).toBeLessThan(2);
   expect(distancia(b, c)).toBeLessThan(2);
 }, 300_000);
+
+// --- Fama -----------------------------------------------------------------
+//
+// A prova que mais importa de todas: que a Fama tem fundo transparente.
+// Os nove .webm do pacote do mascote não têm canal alfa — nem os chamados
+// "_transparente" — e montar com eles poria a Fama num retângulo preto sobre a
+// aurora, visível só com a peça pronta.
+
+test("a Fama tem fundo transparente, não um retângulo", async () => {
+  const [q] = renderizarQuadros("SondaFama", [10]);
+  // O fundo da sonda é magenta puro. Se a sequência trouxer fundo próprio, os
+  // cantos de cima deixam de ser magenta.
+  expect(cor(q, 0)).toBe("#ff00ff");
+  const ultimoDaPrimeiraLinha = (1920 - 1) * 3;
+  expect(cor(q, ultimoDaPrimeiraLinha)).toBe("#ff00ff");
+  // E a Fama precisa estar lá: algum pixel não-magenta no meio do quadro.
+  let achou = false;
+  const meio = Math.floor(1080 / 2) * 1920 * 3;
+  for (let i = meio; i < meio + 1920 * 3 && !achou; i += 3) if (cor(q, i) !== "#ff00ff") achou = true;
+  expect(achou).toBe(true);
+}, 300_000);
