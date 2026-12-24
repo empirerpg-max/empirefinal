@@ -2757,3 +2757,28 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   (`const x: number = "texto";`) para ver se ela realmente acusa.
 - **O que vale é `npx vite build`**, que compila o backend junto. Rodar isso
   antes de dizer que uma rota nova está pronta.
+- **Auditoria de contraste que lê `oklch` com regex de números não mede nada**
+  (24/12). O app pinta em `oklch()`, e **nem o canvas nem `getComputedStyle`
+  convertem para rgb**: os dois devolvem a string como veio. O
+  `(s.match(/\d+/g)).slice(0,3)` que os scripts de navegador usam lê
+  `oklch(0.98 0.01 250)` como `[0.98, 0.01, 250]` e produz um número de
+  contraste inventado — ora 1,00:1 em texto perfeitamente legível, ora o
+  contrário. Some a isso o fundo semitransparente dos cards
+  (`bg-superficie-1`), que precisa ser **composto camada a camada** e não usado
+  direto, e a auditoria passa limpa com a tela fora de AA. Foi o que escondeu o
+  número da medalha do 1º lugar em 2,96:1 no modo claro. A conversão correta
+  agora é peça do projeto: `scripts/navegador/cor.mjs` (`paraRgb`,
+  `luminancia`, `contraste`), travada por `scripts/cor-navegador.test.ts`.
+  **Os outros scripts de navegador ainda usam o parser antigo** (ver
+  `unslop-erro-visivel.mjs`, `social-4b.mjs`, `sonda-cor.mjs`): migrar quando
+  mexer em cada um.
+- **Dá para auditar a rota logada no worker local** (24/12). Sem
+  `SESSION_TOKEN_SECRET`, o worker cai no segredo de desenvolvimento declarado
+  em `backend/src/services/sessionService.ts`, então um token HMAC gerado aqui
+  vale **só no local**. Com ele em `EMPIRE_TOKEN`, mais o estado do Beta em
+  `localStorage` (`empireBetaEstado:<id>`), a auditoria enxerga a tela de
+  verdade em vez de parar no login — que é como três falhas de contraste
+  ficaram invisíveis até agora. Ver o cabeçalho de
+  `scripts/navegador/wrapped-auditoria.mjs`. Lembrar que o modo claro **só vale
+  no Beta** (`temaEfetivo` força escuro na versão anterior) e que a classe do
+  tema vai no `<html>` **e** no `<body>`.
