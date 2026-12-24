@@ -107,6 +107,24 @@ describe("só depois de liberar", () => {
     });
   }
 
+  test("o índice traz só o recorte geral: nove categorias não viram noventa cartões", async () => {
+    // Com um recorte por cartão, a prateleira repetiria "Música do Ano" dez vezes.
+    const db = banco("liberado");
+    db.exec(
+      `INSERT INTO wrapped_resultado (ano, categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe)
+       VALUES (${ANO}, 'musica-do-ano', 'feminino', 1, 'musica', 'kf', 'Rose Thompson - Marilyn Monroe', 790, NULL),
+              (${ANO}, 'musica-do-ano', 'genero:POP', 1, 'musica', 'kp', 'Raven - RELIC', 1180, NULL)`,
+    );
+    const ind = await carregarIndiceWrapped(db, ANO);
+    expect(ind.map((w) => `${w.categoria}:${w.recorte}`)).toEqual([
+      "musica-do-ano:geral",
+      "spotify-volume:geral",
+    ]);
+    // Mas o recorte segue tocável por quem abre a categoria na aba Wrapped.
+    const fem = await carregarFaixasWrapped(db, { ano: ANO, categoria: "musica-do-ano", recorte: "feminino" });
+    expect(fem?.subtitulo).toBe("Wrapped 2026 · Feminino");
+  });
+
   test("liberada, o índice traz uma linha por categoria tocável com a faixa de cima", async () => {
     const db = banco("liberado");
     const ind = await carregarIndiceWrapped(db, ANO);

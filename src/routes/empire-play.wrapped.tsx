@@ -5,8 +5,10 @@
 // o admin vê a prévia com um aviso — é o que permite conferir antes de soltar.
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Award, Loader2, Lock, Sparkles } from "lucide-react";
+import { ArrowLeft, Award, Loader2, Lock, Play, Sparkles } from "lucide-react";
+import { createPortal } from "react-dom";
 import { ScrollRow } from "@/components/ScrollRow";
+import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { haptic } from "@/lib/telegram";
@@ -32,7 +34,7 @@ function Medalha({ pos }: { pos: number }) {
     <span
       className={cn(
         "shrink-0 grid place-items-center size-6 rounded-full text-[11px] font-black tabular-nums",
-        pos === 1 ? "bg-ouro text-texto-sobre-destaque" : "bg-superficie-3 text-texto-secundario-4",
+        pos === 1 ? "bg-ouro text-texto-sobre-ouro" : "bg-superficie-3 text-texto-secundario-4",
       )}
     >
       {pos}
@@ -41,17 +43,37 @@ function Medalha({ pos }: { pos: number }) {
 }
 
 /** Lista completa de uma categoria, por cima da grade (voltar fecha só ela). */
+/**
+ * A playlist do pódio, por cima da folha da categoria.
+ *
+ * `TelaPlaylist` não mexe no histórico sozinha: na Início do Empire Play quem
+ * empurra a entrada é a própria rota, com `pushState` do jeito antigo, que troca
+ * o `history.state` inteiro. Aqui a folha embaixo usa `useHistoryOverlay`, e
+ * misturar os dois quebraria o voltar (ver "Limites conhecidos" em
+ * docs/beta-fundacoes.md) — por isso esta camada empurra a dela pelo mesmo
+ * `useHistoryOverlay`: voltar fecha só a playlist e deixa a folha aberta.
+ */
+function CamadaPlaylist({ id, aoFechar }: { id: string; aoFechar: () => void }) {
+  const { fechar } = useHistoryOverlay(true, aoFechar);
+  if (typeof document === "undefined") return null;
+  return createPortal(<TelaPlaylist id={id} onFechar={() => fechar()} />, document.body);
+}
+
 function FolhaCategoria({
   ano,
   categoria,
+  liberada,
   aoFechar,
 }: {
   ano: number;
   categoria: CategoriaWrapped;
+  /** Só edição liberada vira playlist; antes disso o pódio é só leitura. */
+  liberada: boolean;
   aoFechar: () => void;
 }) {
   const { fechar } = useHistoryOverlay(true, aoFechar);
   const [recorte, setRecorte] = useState("geral");
+  const [tocando, setTocando] = useState<string | null>(null);
   const [itens, setItens] = useState<ItemWrapped[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const medida = categoria.medida;
@@ -88,10 +110,24 @@ function FolhaCategoria({
           >
             <ArrowLeft className="size-4" />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="text-lg font-black text-texto-principal leading-tight">{categoria.rotulo}</h2>
             <p className="text-xs text-texto-secundario-4 mt-0.5">{categoria.explica}</p>
           </div>
+          {/* Artista e álbum não tocam: artista não é faixa e álbum não tem áudio. */}
+          {liberada && categoria.tipo === "musica" && !!itens?.length && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.selection();
+                setTocando(`wrapped:${ano}:${categoria.id}:${recorte}`);
+              }}
+              className="shrink-0 min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-full bg-fundo-esmeralda-500 text-texto-sobre-destaque text-[11px] font-black uppercase tracking-wider"
+            >
+              <Play className="size-3 shrink-0" fill="currentColor" />
+              <span className="truncate">Tocar</span>
+            </button>
+          )}
         </div>
 
         {categoria.recortes.length > 1 && (
@@ -129,6 +165,8 @@ function FolhaCategoria({
             Ninguém pontuou neste recorte.
           </p>
         )}
+
+        {tocando && <CamadaPlaylist id={tocando} aoFechar={() => setTocando(null)} />}
 
         <ol className="divide-y divide-linha">
           {itens?.map((i) => (
@@ -192,7 +230,7 @@ function WrappedPagina() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-5">
       <header className="mb-5">
-        <p className="text-[10px] uppercase tracking-widest text-texto-secundario-2 font-black">Catálogo</p>
+        <p className="text-[10px] uppercase tracking-widest text-texto-secundario font-black">Catálogo</p>
         <h1 className="flex items-center gap-2 text-2xl font-black text-texto-principal leading-tight">
           <Sparkles className="size-5 shrink-0 text-ouro" />
           <span className="min-w-0">Wrapped Empire</span>
@@ -226,7 +264,7 @@ function WrappedPagina() {
 
       {ehAdmin && (
         <div className="mb-5 rounded-2xl border border-linha bg-superficie-1 p-3">
-          <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario-2 mb-2">
+          <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario mb-2">
             Administração
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -302,7 +340,7 @@ function WrappedPagina() {
               }}
               className="min-w-0 text-left rounded-2xl border border-linha bg-superficie-1 hover:bg-superficie-2 transition-colors p-3.5"
             >
-              <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario-2 truncate">
+              <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario truncate">
                 {c.rotulo}
               </p>
               <ul className="mt-2.5 space-y-1.5">
@@ -330,7 +368,14 @@ function WrappedPagina() {
         })}
       </div>
 
-      {aberta && <FolhaCategoria ano={ano} categoria={aberta} aoFechar={() => setAberta(null)} />}
+      {aberta && (
+        <FolhaCategoria
+          ano={ano}
+          categoria={aberta}
+          liberada={!!edicao?.liberada}
+          aoFechar={() => setAberta(null)}
+        />
+      )}
     </div>
   );
 }

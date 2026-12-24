@@ -75,8 +75,15 @@ export async function edicaoLiberada(db: D1DatabaseLike | undefined, ano: number
 }
 
 /**
- * As playlists do índice: uma por categoria tocável e recorte, com só a faixa de
- * cima (é o que o cartão mostra). Vazio enquanto a edição não estiver liberada.
+ * As playlists do índice: **uma por categoria tocável, só do recorte geral**, com
+ * a faixa de cima (é o que o cartão mostra). Vazio enquanto a edição não estiver
+ * liberada.
+ *
+ * Por que só o geral: cada categoria tem até dez recortes (geral, três sexos,
+ * seis gêneros), e o título do cartão é o nome da categoria — nove categorias
+ * tocáveis dariam noventa cartões, quase todos repetindo "Música do Ano" na mesma
+ * prateleira. Os recortes continuam existindo e tocáveis: quem abre a categoria
+ * na aba Wrapped escolhe o recorte e toca a partir dali.
  */
 export async function carregarIndiceWrapped(
   db: D1DatabaseLike | undefined,
@@ -87,8 +94,8 @@ export async function carregarIndiceWrapped(
     db,
     `SELECT categoria, recorte, pos, tipo, chave, rotulo, valor, detalhe
        FROM wrapped_resultado
-      WHERE ano = ? AND pos = 1
-      ORDER BY categoria, recorte`,
+      WHERE ano = ? AND pos = 1 AND recorte = 'geral'
+      ORDER BY categoria`,
     ano,
   );
   const saida: CategoriaWrappedPlaylist[] = [];

@@ -161,6 +161,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
   --color-texto-sobre-destaque: var(--texto-sobre-destaque);
+  --color-texto-sobre-ouro: var(--texto-sobre-ouro);
   --color-sobre-ambar: var(--sobre-ambar);
   --color-texto-sobre-midia-suave: var(--texto-sobre-midia-suave);
   --color-texto-sobre-midia-70: var(--texto-sobre-midia-70);
@@ -623,6 +624,11 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
      é a mesma nos dois temas, então este token também é. */
   --texto-sobre-destaque: #000000;
+  /* Texto em cima do --ouro. O ouro inverte entre os temas (amber-400 no escuro,
+     amber-800 no claro), então o texto em cima dele inverte junto: preto sobre o
+     ouro claro, branco sobre o ouro escuro. Sem isto, o número da medalha do 1º
+     lugar fica em 2,96:1 no claro. */
+  --texto-sobre-ouro: #000000;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
      temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
@@ -1070,6 +1076,7 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
      é a mesma nos dois temas, então este token também é. */
   --texto-sobre-destaque: #000000;
+  --texto-sobre-ouro: #ffffff;
   --texto-sobre-midia-suave: rgba(255, 255, 255, 0.8);
   /* Texto/ícone em cima do âmbar da marca (selo BETA, ícone de reportar). O âmbar é o MESMO nos dois
      temas, então este também é — como toda peça em cima de cor de marca. 11,9:1 sobre --fundo-ambar-500. */
