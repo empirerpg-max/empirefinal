@@ -7,7 +7,7 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] Modelo aprovado pelo dono (Música do Ano)
 - [x] Pódios conferidos contra os charts do app (`bun scripts/apurar-podios.ts`)
 - [x] Clipe escolhido para todo colocado do Geral, nas 21 categorias
-- [ ] Render das outras 20 (`bun scripts/render-categorias.ts`)
+- [ ] Render das outras 20 (`bun scripts/render-premiacao.ts`)
 - [ ] Dono assiste e diz quais trechos trocar
 - [ ] Decidir se Feminino, Masculino e Banda também viram vídeo. As 21 do Geral
       já somam 26 min 36 s.

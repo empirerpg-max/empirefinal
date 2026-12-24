@@ -88,7 +88,7 @@ Uma categoria inteira é este objeto, e nada além dele:
 2. `bun scripts/cortar-clipes.ts`: baixa pelo próprio app, corta 10 s (30 s para
    quem é 1º em alguma), tira as tarjas pretas e iguala o volume.
 3. `bun test scripts/categoria-clipes.test.ts`: acusa clipe que não é da resposta.
-4. `bun scripts/render-categorias.ts`: renderiza as que faltam. Com o nome de uma
+4. `bun scripts/render-premiacao.ts`: renderiza as que faltam. Com o nome de uma
    categoria, refaz só ela; com `--quadros 200,1800`, só imagens para conferir.
 
 Antes de renderizar de novo depois de uma semana nova de charts, rode

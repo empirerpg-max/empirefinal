@@ -5,6 +5,11 @@ import { SondaMundo } from "./mundo/SondaMundo";
 import { Categoria } from "./categoria/Categoria";
 import { daCategoria } from "./categoria/dados";
 import { duracaoDaCategoria } from "./categoria/tempos";
+import { Performance } from "./performance/Performance";
+import { TOTAL as TOTAL_PERFORMANCE } from "./performance/tempos";
+import { Encerramento } from "./encerramento/Encerramento";
+import { roteiroDoEncerramento } from "./encerramento/tempos";
+import { dadosDaPerformance, dadosDoEncerramento } from "./cerimonia";
 import { AberturaV2, TOTAL_V2 } from "./abertura/AberturaV2";
 import { Abertura } from "./abertura/Abertura";
 import { Chave1, Chave2, Chave3, Chave4 } from "./abertura/chaves";
@@ -54,6 +59,19 @@ export const RemotionRoot = () => (
         defaultProps={{ dados: daCategoria("Música do Ano", "Geral") }}
         calculateMetadata={({ props }) => ({
           durationInFrames: duracaoDaCategoria(props.dados.itens.length),
+        })}
+      />
+      <Composition id="Performance" component={Performance} durationInFrames={TOTAL_PERFORMANCE} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDaPerformance({ artista: "Rayna", musica: "Boys" }) }} />
+      <Composition
+        id="Encerramento"
+        component={Encerramento}
+        durationInFrames={900}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ dados: dadosDoEncerramento() }}
+        calculateMetadata={({ props }) => ({
+          durationInFrames: roteiroDoEncerramento(props.dados.vencedores.map((v) => v.premios.length)).total,
         })}
       />
     </>

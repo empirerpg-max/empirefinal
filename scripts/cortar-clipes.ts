@@ -53,12 +53,22 @@ async function escolherTrecho(video: string, dura: number): Promise<number> {
   return Math.round(melhor.de * 100) / 100;
 }
 
+/** A foto da caixinha e a luz da sala, que sai dela. */
+async function fotografar(nome: string, segundo: number) {
+  await ff("-v", "error", "-ss", String(segundo), "-i", `${PASTA}${nome}.mp4`, "-frames:v", "1", "-vf", "scale=720:-2", `${PASTA}${nome}.jpg`);
+  await ff("-v", "error", "-i", `${PASTA}${nome}.jpg`, "-vf", LUZ, "-q:v", "2", `${PASTA}${nome}-luz.jpg`);
+}
+
 async function cortar(nome: string) {
-  const { id, de: marcado } = CLIPES[nome]!;
+  const { id, de: marcado, legenda = 0, foto = 4 } = CLIPES[nome]!;
   // Sobra 1,5 s: o clipe continua tocando enquanto a caixa dele sai de cena.
   const dura = duraDoClipe(nome) + 1.5;
-  const marca = `${id}@${marcado ?? "auto"}+${dura}`;
-  if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) return `pulado   ${nome}`;
+  const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}`;
+  if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) {
+    // Trocar só a foto não pede para cortar o clipe de novo.
+    if (CLIPES[nome]!.foto !== undefined) await fotografar(nome, foto);
+    return `pulado   ${nome}`;
+  }
   const bruto = `${PASTA}${nome}.bruto.mp4`;
   // Baixa inteiro e corta aqui. Cortar pela rede levava minutos: o ffmpeg pula
   // entre som e imagem, e cada pulo é um pedido novo. Inteiro leva segundos.
@@ -73,12 +83,12 @@ async function cortar(nome: string) {
   // quadro só: uma cena escura sozinha pareceria tarja.
   const log = await ff("-i", bruto, "-vf", "cropdetect=24:2:0", "-an", "-f", "null", "-");
   const corte = [...log.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)].pop()!;
-  const [, w, h, x, y] = corte.map(Number);
+  const [, w, inteira, x, y] = corte.map(Number);
+  const h = Math.floor((inteira! * (1 - legenda)) / 2) * 2;
   await ff("-v", "error", "-i", bruto, "-vf", `crop=${w}:${h}:${x}:${y}`, "-af", "loudnorm=I=-16:TP=-1.5",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-g", "15",
     "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", `${PASTA}${nome}.mp4`);
-  await ff("-v", "error", "-ss", "4", "-i", `${PASTA}${nome}.mp4`, "-frames:v", "1", "-vf", "scale=720:-2", `${PASTA}${nome}.jpg`);
-  await ff("-v", "error", "-i", `${PASTA}${nome}.jpg`, "-vf", LUZ, "-q:v", "2", `${PASTA}${nome}-luz.jpg`);
+  await fotografar(nome, foto);
   await Bun.file(bruto).delete();
   feitos[nome] = marca;
   telas[nome] = { w, h, de };

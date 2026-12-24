@@ -16,6 +16,10 @@ export interface Clipe {
   /** Segundo do clipe em que o trecho começa. */
   de?: number;
   album?: string;
+  /** Letra gravada na imagem: quanto da altura, de baixo para cima, sai fora. */
+  legenda?: number;
+  /** Segundo do TRECHO que vira a foto da caixinha. Sem ele, o 4º. */
+  foto?: number;
 }
 
 export const CLIPES: Record<string, Clipe> = {
@@ -41,8 +45,8 @@ export const CLIPES: Record<string, Clipe> = {
   "rayna-boys": { titulo: "Rayna - Boys (Starring Raven)", id: "17o58uME7FG0cjM8ow47BpFkCFfveAyQS", album: "Rayna - Lasso" },
   "marco-haunting": { titulo: "Marco - Haunting", id: "1pOOa9f1o_S8w4L1zBJejj5Ys3Oo5dgHE", album: "Marco - NeuroDance" },
   "angela-turn-it-louder": { titulo: "Angela - Turn It Louder", id: "1Y7zo76wbZkY9xIOyEtzGNEIcVGsPG2G5", album: "Angela - ANGELA" },
-  "max-gorghan-follia": { titulo: "Max Gorghan - Follia [Short Film]", id: "1hGOIvbqiRtnS5PySj_-TUURchoFUEOMZ", album: "Max Gorghan - FOLLIA" },
-  "emma-abaddon": { titulo: "Emma - ABADDON", id: "1uRcVKMk6Y7fIvguvK4bJFCfOES0D8VXe", album: "Emma - SANTISSIMA" },
+  "max-gorghan-follia": { titulo: "Max Gorghan - Follia [Short Film]", id: "1hGOIvbqiRtnS5PySj_-TUURchoFUEOMZ", album: "Max Gorghan - FOLLIA", legenda: 0.27 },
+  "emma-abaddon": { titulo: "Emma - ABADDON", id: "1uRcVKMk6Y7fIvguvK4bJFCfOES0D8VXe", album: "Emma - SANTISSIMA", legenda: 0.2 },
   // Artistas
   "ted-capital": { titulo: "TED - CAPITAL", id: "1q-xqcaJ1HajPN1YVbCGHMzmcWpyxAVG0" },
   "ted-simulacra": { titulo: "TED - SIMULACRA", id: "1iZo0WYWdDg-hnEG2dK8neG8dloxSXZM4" },
@@ -66,7 +70,7 @@ export const CLIPES: Record<string, Clipe> = {
 };
 
 /** Em que ordem os clipes de cada artista entram, categoria a categoria. */
-const ARTISTAS: Record<string, string[]> = {
+export const ARTISTAS: Record<string, string[]> = {
   TED: ["ted-capital", "ted-simulacra", "ted-the-protagonist", "ted-prize-of-the-year"],
   "Paul Carter": ["paul-carter-end-of-an-era", "paul-carter-directors-cut", "paul-carter-lions-den"],
   Raven: ["raven-lucky-strike", "raven-the-fame", "raven-black-canary", "raven-relic"],

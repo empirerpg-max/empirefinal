@@ -1,0 +1,73 @@
+// Anúncio de performance e encerramento: tempo e dados, sem renderizar nada.
+//
+// Uso: bun test scripts/cerimonia-pecas.test.ts
+import { describe, expect, test } from "bun:test";
+import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
+import { ABERTO, LAMINAS, SAI, TOTAL as TOTAL_PERFORMANCE, vidroDaLamina } from "../video/src/performance/tempos";
+import { PERFORMERS, clipeDoPerformer } from "../video/src/performance/performers";
+import { CLIPES } from "../video/src/categoria/clipes";
+import { cameraEm, grade, roteiroDoEncerramento } from "../video/src/encerramento/tempos";
+import { vencedores } from "../video/src/encerramento/vencedores";
+
+describe("performance", () => {
+  test("o vidro limpa do meio para as pontas e está limpo antes de a caixa abrir", () => {
+    const meio = Math.floor(LAMINAS / 2);
+    const q = ABERTO - 30;
+    expect(vidroDaLamina(q, meio)).toBeLessThan(vidroDaLamina(q, 0));
+    for (let i = 0; i < LAMINAS; i++) {
+      expect(vidroDaLamina(0, i)).toBe(1);
+      expect(vidroDaLamina(ABERTO, i)).toBeLessThan(0.02);
+    }
+    expect(SAI - ABERTO).toBeGreaterThanOrEqual(120); // o nome fica 4 s à vista
+    expect(TOTAL_PERFORMANCE).toBe(360);
+  });
+  test("cada performer da lista tem nome, e o clipe dele é dele", () => {
+    for (const p of PERFORMERS) {
+      expect(p.artista.trim().length).toBeGreaterThan(0);
+      const c = clipeDoPerformer(p);
+      if (c) expect(CLIPES[c]!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
+    }
+    expect(clipeDoPerformer({ artista: "Rayna" })).toStartWith("rayna-");
+    expect(clipeDoPerformer({ artista: "Ninguém" })).toBeUndefined();
+  });
+});
+
+describe("encerramento", () => {
+  const v = vencedores();
+  test("os prêmios são exatamente os primeiros lugares das categorias", () => {
+    expect(v.reduce((s, x) => s + x.premios.length, 0)).toBe(CATEGORIAS.length);
+    for (const x of v)
+      for (const c of x.premios) {
+        const primeiro = daCategoria(c, "Geral").itens.find((i) => i.pos === 1)!;
+        expect(primeiro.rotulo.split(" - ")[0]).toBe(x.artista);
+      }
+  });
+  test("quem levou mais fecha a noite", () => {
+    const n = v.map((x) => x.premios.length);
+    expect(n).toEqual([...n].sort((a, b) => a - b));
+  });
+  test("ninguém repete a imagem de outro", () => {
+    const c = v.map((x) => x.clipe).filter(Boolean);
+    expect(new Set(c).size).toBe(c.length);
+  });
+  test("a grade cabe os prêmios sem deixar uma linha só com sobra", () => {
+    for (let n = 1; n <= 12; n++) {
+      const linhas = grade(n);
+      expect(linhas.reduce((a, b) => a + b, 0)).toBe(n);
+      expect(Math.max(...linhas) - Math.min(...linhas)).toBeLessThanOrEqual(1);
+    }
+  });
+  test("a câmera para em cada vencedor e termina vendo todos", () => {
+    const r = roteiroDoEncerramento(v.map((x) => x.premios.length));
+    r.paradas.forEach((p, i) => {
+      const fim = cameraEm(p.de + p.dura - 1, r);
+      expect(Math.abs(fim.x - p.x)).toBeLessThan(12);
+      expect(Math.abs(fim.y - p.y)).toBeLessThan(12);
+      expect(fim.zoom).toBeGreaterThan(0.98);
+      if (i) expect(p.de).toBe(r.paradas[i - 1]!.de + r.paradas[i - 1]!.dura);
+      expect(p.dura).toBeGreaterThanOrEqual(80);
+    });
+    expect(cameraEm(r.fecho, r).zoom).toBeLessThan(0.4);
+    expect(r.total).toBeLessThanOrEqual(36 * 30);
+  });
+});
