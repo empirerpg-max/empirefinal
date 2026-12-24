@@ -9,7 +9,7 @@
 > está escrito deles abaixo é estrutura, não desenho — não construir a partir
 > daquilo.
 > Base medida: `docs/wrapped/analise-ffmpeg-referencias.md` (as 33 referências
-> e a referência de abertura), o pacote do mascote Fama e o repositório
+> e a referência de abertura), o pacote da mascote Fama e o repositório
 > `empirerpg-max/editarvideos`.
 
 ---
@@ -148,11 +148,11 @@ longa*, e o brilho faz a mesma curva (abre em 43, termina em 173 e trava).
 
 | Quadros | Tempo | Cortes | Brilho | O que acontece |
 |---|---|---|---|---|
-| 0–146 | 0 – 4,87s | **nenhum** | 43 → 99 | A aurora quase apagada. O Fama pequeno ao longe, **dormindo** (a ação existe no rig). A câmera avança até ele, ele acorda e sobe — e o cenário troca **no meio do movimento**, sem corte (ver abaixo). Nada corta por quase cinco segundos: é o que faz a explosão valer. |
-| 147–155 | 4,87 – 5,17s | 6 | ~90 | O Fama **acorda em susto**: a coroa salta, a lua arregala. Cortes de 1 e 2 quadros; cada um troca a família de cor da aurora. |
-| 156–189 | 5,17 – 6,33s | nenhum | cai a 55 | Respiro. Escurece de novo. O Fama **estica**. |
+| 0–146 | 0 – 4,87s | **nenhum** | 43 → 99 | A aurora quase apagada. A Fama pequena ao longe, **dormindo** (a ação existe no rig). A câmera avança até ele, ele acorda e sobe — e o cenário troca **no meio do movimento**, sem corte (ver abaixo). Nada corta por quase cinco segundos: é o que faz a explosão valer. |
+| 147–155 | 4,87 – 5,17s | 6 | ~90 | A Fama **acorda em susto**: a coroa salta, a lua arregala. Cortes de 1 e 2 quadros; cada um troca a família de cor da aurora. |
+| 156–189 | 5,17 – 6,33s | nenhum | cai a 55 | Respiro. Escurece de novo. A Fama **estica**. |
 | 190–197 | 6,33 – 6,57s | 4 | ~107 | Segunda rajada. |
-| 213–241 | 7,10 – 8,03s | **14 a 2 quadros exatos** | 98 → 153 | A metralhadora. O Fama **estica e parte** (210 quadros no pacote). As quatro famílias piscando em rajada. O ritmo é mecânico, travado — é isso que dá a sensação de máquina. |
+| 213–241 | 7,10 – 8,03s | **14 a 2 quadros exatos** | 98 → 153 | A metralhadora. A Fama **estica e parte** (210 quadros no pacote). As quatro famílias piscando em rajada. O ritmo é mecânico, travado — é isso que dá a sensação de máquina. |
 | 249 | 8,30s | 1 | 153 | Estouro branco de um quadro. |
 | 255–277 | 8,50 – 9,27s | 2 | 55 | Blackout. O logo entra em gradiente sobre o preto. |
 | 278–325 | 9,27 – 10,87s | **nenhum** | sobe a 173 | A chegada começa. A Fama se recompõe e **sorri** (ação `sorrir`, 48 quadros). |
@@ -184,7 +184,7 @@ nível de brilho 173 que a referência usa, com o logo em escuro por cima** — 
 mesma mecânica, a nossa cor. (Chamada de quem escreve; é o ponto mais fácil de
 mudar se o dono quiser outra.)
 
-**O Fama é o logo.** Nada é desenhado por cima dele: todas as ações saem de
+**A Fama é o logo.** Nada é desenhado por cima dele: todas as ações saem de
 mexer as peças que o logo já tem (coroa, lua, fenda, corpo). Em repouso ele é
 a marca intacta. É o que o `2026-12-03-mascote-fama-design.md` decidiu, e a
 abertura o segue à risca.
@@ -210,7 +210,7 @@ Tudo o mais — geometria no 16:9, duração de cada revelação, como a carta e
 o que fazer com um vídeo de performance que chegar vertical — fica em aberto de
 propósito. Decidir isso agora seria inventar, e inventar aqui custa refazer.
 
-### 6.5 O material do Fama, medido
+### 6.5 O material da Fama, medido
 
 | Ação | Quadros | Duração | Tamanho |
 |---|---|---|---|
@@ -227,7 +227,7 @@ Tudo a 30 quadros por segundo, que é o da cerimônia — nenhuma conversão de
 cadência. A cor do símbolo é `#957AF8` (está em `parametros_movimento.json`),
 o mesmo violeta da marca.
 
-**Até que tamanho o Fama aguenta.** Medido o símbolo dentro de cada quadro,
+**Até que tamanho a Fama aguenta.** Medido o símbolo dentro de cada quadro,
 porque é isso que limita a composição e não a dimensão do arquivo:
 
 | Material | Quadro | Símbolo | Serve até |
@@ -236,17 +236,17 @@ porque é isso que limita a composição e não a dimensão do arquivo:
 | Líquido (esticar, partir) | 540×960 | 251 px em repouso | ~25%, porque o quadro reserva espaço para o esticão |
 | Peças soltas (`pecas/`) | 1287×1880 | **1565 px** | qualquer tamanho |
 
-Daí a regra de composição da abertura: **o Fama só é grande quando está parado
-ou quando a animação vem das peças soltas.** Enquanto ele estica e parte, está
-pequeno e ao longe — que é exatamente onde a referência o põe nesse momento, e
+Daí a regra de composição da abertura: **a Fama só é grande quando está parada
+ou quando a animação vem das peças soltas.** Enquanto estica e parte, está
+pequena e ao longe — que é exatamente onde a referência o põe nesse momento, e
 é também onde a resolução baixa do líquido não aparece. Esticar essas
 sequências para a tela toda borra, e não há gerador delas em nenhum dos dois
 repositórios para refazer em alta.
 
-**A tabela de cortes descreve a cor, não o Fama.** Comparar as janelas da
+**A tabela de cortes descreve a cor, não a Fama.** Comparar as janelas da
 tabela com as durações do rig dá um conflito aparente — "susto" tem 51 quadros
 e a janela da rajada tem 9. Não é conflito: os cortes acontecem na camada de
-fundo (a aurora trocando de família), enquanto o Fama corre **contínuo por
+fundo (a aurora trocando de família), enquanto a Fama corre **contínua por
 baixo**, sem corte. É o mesmo princípio do primeiro ato, onde o cenário troca
 inteiro sem um corte sequer. Quem constrói escolhe a faixa de quadros da ação
 que cabe no trecho, nunca acelera a ação para caber — a curva de movimento do
@@ -254,7 +254,7 @@ rig é parte do personagem.
 
 **A armadilha: use as sequências PNG, nunca os WebM.** Os nove `.webm` do
 pacote estão todos em `yuv420p`, **sem canal alfa** — inclusive os dois cujo
-nome diz `_transparente`. Quem montar a abertura com eles põe o Fama num
+nome diz `_transparente`. Quem montar a abertura com eles põe a Fama num
 retângulo preto chapado por cima da aurora, e isso só aparece quando a peça já
 está pronta. As sequências PNG são `rgba` e têm a transparência de verdade; as
 peças soltas em `pecas/` também.
@@ -382,11 +382,15 @@ do tempo contra os 23% da referência. É uma escolha, não um descuido: a
 referência fecha num cartaz, a nossa fecha num personagem — e personagem pede
 tempo de tela.
 
-### Uma conferência de nome
+### Duas conferências de nome
 
 O dono escreveu "Empire Wrapped 2026" ao descrever esta cena; o projeto e a
 tela do app usam **"Wrapped Empire 2026"** desde a Etapa 1. O documento segue o
 do app. Se for para inverter, inverte na tela junto — nunca só no vídeo.
+
+E a Fama é **ela**: o dono disse "voltando a ser ela", e o app já falava assim
+("a fama engoliu os dados"). O direcionamento do mascote, de 03/12, trata no
+masculino; este documento segue o dono e o app.
 
 Duas chamadas de quem escreve, fáceis de mudar: a tela de chegada usa o
 **violeta da marca clareado** até o nível de brilho que a referência usa (173),
