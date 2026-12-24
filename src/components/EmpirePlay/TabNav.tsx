@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Flame,
@@ -12,9 +11,8 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
-import { useIsAdmin } from "@/hooks/useJogador";
+import { useAbaWrapped } from "@/hooks/useAbaWrapped";
 import { haptic } from "@/lib/telegram";
-import { ANO_DO_WRAPPED, abaWrappedVisivel, wrappedLiberado } from "@/lib/wrapped";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
 
@@ -33,17 +31,9 @@ const TABS = [
 
 export function EmpirePlayTabNav() {
   const tabsScroll = useDragScroll<HTMLElement>();
-  const ehAdmin = useIsAdmin();
-  const [liberado, setLiberado] = useState(false);
-  useEffect(() => {
-    let vivo = true;
-    void wrappedLiberado(ANO_DO_WRAPPED).then((l) => vivo && setLiberado(l));
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  const comWrapped = useAbaWrapped();
   // Antes da liberação a aba nem aparece para o jogador: "em breve" já é aviso.
-  const tabs = TABS.filter((t) => t.to !== "/empire-play/wrapped" || abaWrappedVisivel(ehAdmin, liberado));
+  const tabs = TABS.filter((t) => t.to !== "/empire-play/wrapped" || comWrapped);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
       <nav

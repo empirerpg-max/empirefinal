@@ -21,3 +21,11 @@ test("rota fora do ar não abre a aba, e a próxima visita pergunta de novo", as
     globalThis.fetch = antes;
   }
 });
+
+test("as duas versões do app têm a entrada, e com a mesma regra", async () => {
+  for (const tela of ["EmpirePlay/TabNav.tsx", "Catalogo/beta/CatalogoBeta.tsx"]) {
+    const codigo = await Bun.file(new URL(`../src/components/${tela}`, import.meta.url)).text();
+    expect(codigo).toContain('"/empire-play/wrapped"');
+    expect(codigo).toContain("useAbaWrapped()");
+  }
+});
