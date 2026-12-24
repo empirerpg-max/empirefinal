@@ -16,8 +16,8 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 
 - [x] Tela, prévia só para admin, botão de liberar e de recolher (no branch)
 - [x] Apuração corrigida: do jeito que estava, os charts de música sairiam vazios
-- [ ] Pôr no ar (depende do ok do dono: vai para o app de verdade, ainda fechado)
-- [ ] Apurar 2026 pelo app e comparar com os pódios
+- [x] No ar em 24/12, só para administradores. Para o jogador a aba nem aparece
+- [ ] Dono toca em "Apurar 2026" na aba Wrapped; depois comparar com os pódios
 - [ ] Dono valida o Wrapped geral
 - [ ] Wrapped individual: o jogador escolhe um artista dele e vê o ano dele.
       Falta desenhar.
@@ -26,8 +26,9 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 ## 3. Cerimônia: o resto
 
 - [x] Abertura (v3)
-- [ ] Anúncio de performer, cerca de 9: esperando as referências do dono
-- [ ] Encerramento: esperando as referências do dono
+- [x] Modelo do anúncio de performance (12 s)
+- [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
+- [x] Encerramento (34,7 s), contado dos pódios
 - [ ] Montagem final na ordem do programa
 
 ## 4. Playlists do Wrapped no Catálogo
@@ -36,8 +37,8 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 
 ## Pendências de dados
 
-- OVERDRIVE está sem tipo no cadastro. Enquanto não for gravada como
-  Grupo/Duo, ela some do recorte Banda quando a apuração rodar pelo app.
+- OVERDRIVE está sem tipo no cadastro. A apuração já a trata como Banda
+  (`SEXO_DECIDIDO`, em `edicao.ts`), mas o certo é gravar no cadastro.
 - Datas erradas na planilha de álbuns: `23/0/2026`, `30/07/2026` e `12/08/2026`.
   A apuração já corrige; o filtro de semanas do app ainda mostra as erradas.
 - Se houver chart em 30/12, os pódios mudam: reapurar e refazer os vídeos.

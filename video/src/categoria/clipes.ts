@@ -86,7 +86,7 @@ export const ARTISTAS: Record<string, string[]> = {
 };
 
 /** O nome da obra sem participação, versão nem caixa: só para achar o clipe. */
-const chave = (t: string) => t.toLowerCase().replace(/\s*[([].*$/, "").replace(/\s+(feat\.|ft\.).*$/, "").trim();
+export const chave = (t: string) => t.toLowerCase().replace(/\s*[([].*$/, "").replace(/\s+(feat\.|ft\.).*$/, "").trim();
 
 /** O clipe de um colocado, ou nada: aí a peça usa a carta do artista. */
 export function clipeDe(categoria: string, rotulo: string): string | undefined {

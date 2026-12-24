@@ -28,6 +28,7 @@ describe("performance", () => {
       if (c) expect(CLIPES[c]!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
     }
     expect(clipeDoPerformer({ artista: "Rayna" })).toStartWith("rayna-");
+    expect(clipeDoPerformer({ artista: "Rayna", musica: "Boys" })).toBe("rayna-boys");
     expect(clipeDoPerformer({ artista: "Ninguém" })).toBeUndefined();
   });
 });
