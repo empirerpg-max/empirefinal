@@ -65,12 +65,13 @@ function construir(): CartaNoMundo[] {
 
   // AS TORRES: pilhas altas, vistas de cima. Ficam longe da linha, que aqui
   // desce pelo meio do campo.
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 30; i++) {
     const lado = i % 2 ? 1 : -1;
-    // Perto o bastante para se ver que são cartas, e não manchas: a primeira
-    // fileira a 900, a última a 2500.
-    const z = 900 + (i % 6) * 320;
-    const x = lado * (1150 + (i % 3) * 900);
+    // Perto o bastante para se ver que são cartas, e não manchas. A sonda
+    // mostrou o primeiro plano vazio com dezoito pilhas: um arquivo precisa
+    // parecer cheio já no primeiro quadro.
+    const z = 620 + (i % 9) * 300;
+    const x = lado * (1050 + (i % 4) * 760);
     for (let andar = 0; andar < 4 + (i % 3); andar++) {
       por({
         x: x + (sorte() - 0.5) * 60,
@@ -103,7 +104,7 @@ function construir(): CartaNoMundo[] {
   for (let i = 0; i < 18; i++) {
     const z = 4300 + i * 260;
     for (const lado of [-1, 1]) {
-      for (const altura of [-520, 190]) {
+      for (const altura of [-1060, -520, 190, 700]) {
         por({
           x: lado * (1480 + (i % 3) * 40), y: altura, z,
           // Viradas PARA o corredor. Com o sinal trocado o leitor via o verso
@@ -113,6 +114,17 @@ function construir(): CartaNoMundo[] {
         });
       }
     }
+  }
+
+  // O TETO E O CHÃO DO CORREDOR. Sem eles, dois terços da tela eram ar branco
+  // durante a travessia inteira — a sonda mostrou isso em três quadros
+  // seguidos, e nenhum teste pega, porque ar branco também se move.
+  for (let i = 0; i < 14; i++) {
+    const z = 4350 + i * 340;
+    por({ x: -700, y: -1500, z, giroY: 0, tombo: -80, nitidez: 0.8 });
+    por({ x: 700, y: -1500, z, giroY: 0, tombo: -80, nitidez: 0.8 });
+    por({ x: -700, y: 1150, z, giroY: 0, tombo: 80, nitidez: 0.8 });
+    por({ x: 700, y: 1150, z, giroY: 0, tombo: 80, nitidez: 0.8 });
   }
 
   // A ESCADA: degraus de cartas deitadas, subindo. A câmera sobe com eles.

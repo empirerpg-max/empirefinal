@@ -46,6 +46,11 @@ export const Credito: React.FC<{
         gap: 10,
         opacity: vai,
         transform: `translateY(${(1 - entra) * 26 + sai * -14}px)`,
+        // Um respiro claro por baixo: o nome caía sobre partes claras da cena
+        // e sumia. Não é caixa — é só ar suficiente para o preto pegar.
+        padding: "14px 20px",
+        background: "color-mix(in srgb, var(--wrapped-brilho) 72%, transparent)",
+        backdropFilter: "blur(5px)",
       }}
     >
       {/* O risco que cresce antes do nome: o olho chega nele antes da palavra. */}

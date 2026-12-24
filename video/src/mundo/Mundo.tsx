@@ -1,4 +1,4 @@
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, staticFile } from "remotion";
 import { CartaWrapped } from "../../../src/components/Wrapped/CartaWrapped";
 import { type Camera, transformDaCamera, transformDoObjeto } from "./camera";
 import { type CartaNoMundo, cartasPerto, comDetalhe } from "./planta";
@@ -16,13 +16,41 @@ export const Mundo: React.FC<{
   camera: Camera;
   /** Pinta tudo com esta luz, de 0 (vulto) a 1 (cheio). */
   luz?: number;
-  /** A cor do ar do arquivo. Clara, como as duas referências novas. */
-  ambiente?: string;
-}> = ({ camera, luz = 1, ambiente = "var(--wrapped-brilho)" }) => {
+  /**
+   * O ar do arquivo: a aurora do app, lavada.
+   *
+   * É a mesma arte da tela do Wrapped — a identidade visual do app entra na
+   * peça pelo fundo, não por um logo. Mas a aurora nasceu para o tema escuro,
+   * e sobre ela as cartas (que também são escuras) viram vulto sobre vulto.
+   * Por isso ela vem clareada e com um véu claro por cima: a cor fica, a luz
+   * sobe, e as cartas escuras voltam a ter contra o que se recortar.
+   *
+   * `lavagem` é quanto do véu: 0 mostra a aurora como no app (escura), 1 a
+   * deixa quase branca. O valor é medido, não escolhido: ver
+   * scripts/abertura-contraste.test.ts.
+   */
+  lavagem?: number;
+}> = ({ camera, luz = 1, lavagem = 0.72 }) => {
   const perto = cartasPerto(camera);
   const detalhadas = comDetalhe(perto, camera);
   return (
-    <AbsoluteFill style={{ perspective: PERSPECTIVA, perspectiveOrigin: "50% 46%", background: ambiente }}>
+    <AbsoluteFill style={{ perspective: PERSPECTIVA, perspectiveOrigin: "50% 46%" }}>
+      <AbsoluteFill className="bg-wrapped-brilho overflow-hidden">
+        <div
+          className="absolute inset-0 bg-no-repeat"
+          style={{
+            backgroundImage: `url(${staticFile("aurora-16x9.webp")})`,
+            backgroundSize: "140% auto",
+            backgroundPosition: "50% 45%",
+            // Clareada e dessaturada: o que sobra é a cor, não o breu.
+            filter: "brightness(2.6) saturate(0.85)",
+          }}
+        />
+        <AbsoluteFill
+          className="bg-wrapped-brilho"
+          style={{ opacity: lavagem }}
+        />
+      </AbsoluteFill>
       <AbsoluteFill
         style={{
           transformStyle: "preserve-3d",
