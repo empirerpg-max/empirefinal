@@ -1,0 +1,16 @@
+{
+  "name": "empire-video",
+  "private": true,
+  "description": "As peças de vídeo da cerimônia. Fica fora do package.json do app de propósito: o app builda para Cloudflare Workers e o Remotion ali seria peso e risco sem retorno.",
+  "scripts": {
+    "estudio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.550",
+    "@remotion/tailwind-v4": "^4.0.550",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.550"
+  }
+}
