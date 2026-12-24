@@ -2208,8 +2208,14 @@ async function despacharApi(
     response = await chartsIngestController(request);
   } else if (url.pathname.startsWith("/api/wrapped")) {
     // Wrapped Empire: leitura da edição liberada e as duas ações de admin.
-    const { wrappedController, wrappedCategoriaController, wrappedApurarController, wrappedLiberarController } =
-      await import("../controllers/wrappedController");
+    const {
+      wrappedController,
+      wrappedCategoriaController,
+      wrappedArtistasController,
+      wrappedArtistaController,
+      wrappedApurarController,
+      wrappedLiberarController,
+    } = await import("../controllers/wrappedController");
     const admin = url.pathname.startsWith("/api/wrapped/admin/");
     if (admin && request.method !== "POST") {
       return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
@@ -2224,7 +2230,11 @@ async function despacharApi(
           ? await wrappedLiberarController(request)
           : url.pathname === "/api/wrapped/categoria"
             ? await wrappedCategoriaController(request)
-            : url.pathname === "/api/wrapped"
+            : url.pathname === "/api/wrapped/artistas"
+              ? await wrappedArtistasController(request)
+              : url.pathname === "/api/wrapped/artista"
+                ? await wrappedArtistaController(request)
+                : url.pathname === "/api/wrapped"
               ? await wrappedController(request)
               : new Response(JSON.stringify({ success: false, error: "Rota desconhecida." }), { status: 404 });
   } else if (url.pathname === "/api/charts/admin/debug-realtime-covers") {

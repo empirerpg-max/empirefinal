@@ -5,6 +5,7 @@
 // cadastro de artistas. Rodar isso a cada abertura de tela seria caro e, pior,
 // faria o resultado mudar sozinho se alguém corrigisse uma linha de chart em
 // janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
+import type { AnoDoArtista } from "./individual";
 import type { D1DatabaseLike } from "../catalogoDbService";
 import { consultar } from "../chartsD1/repo";
 import { semAcentoMaiusculo } from "../chartsD1/artistas";
@@ -241,6 +242,9 @@ export function apurarTudo(
 /** Linhas por comando: o D1 aceita até 2 MB por valor, e 1.500 dão uns 250 KB. */
 const LOTE = 1500;
 
+/** O ano de um artista tem uns 5 KB: cem por comando ficam em 500 KB. */
+const LOTE_ARTISTAS = 100;
+
 /**
  * Grava a edição inteira: apaga o que havia daquele ano e escreve o novo.
  * Deixa o estado em `pronto` — quem libera é o dono, por outra rota.
@@ -250,6 +254,7 @@ export async function gravarEdicao(
   ano: number,
   resultado: readonly LinhaGravada[],
   criterio: unknown,
+  artistas: readonly AnoDoArtista[] = [],
 ): Promise<{ gravadas: number }> {
   // Um pedido só, que o D1 trata como transação: ou a edição nova entra inteira,
   // ou a anterior fica. As linhas vão em JSON porque uma por comando passaria
@@ -268,6 +273,21 @@ export async function gravarEdicao(
         )
         .bind(ano, JSON.stringify(lote)),
     );
+  }
+  // O ano de cada artista entra na mesma transação: nunca de outra apuração.
+  if (artistas.length) {
+    comandos.push(db.prepare("DELETE FROM wrapped_artista WHERE ano = ?").bind(ano));
+    for (let i = 0; i < artistas.length; i += LOTE_ARTISTAS) {
+      const lote = artistas.slice(i, i + LOTE_ARTISTAS).map((a) => [a.chave, a.rotulo, JSON.stringify(a)]);
+      comandos.push(
+        db
+          .prepare(
+            `INSERT INTO wrapped_artista (ano, chave, rotulo, dados)
+             SELECT ?, value ->> 0, value ->> 1, value ->> 2 FROM json_each(?)`,
+          )
+          .bind(ano, JSON.stringify(lote)),
+      );
+    }
   }
   // Reapurar não desfaz uma liberação: o estado só sobe de rascunho para pronto.
   comandos.push(
@@ -315,6 +335,29 @@ export async function lerCategoria(
     recorte,
     Math.max(1, Math.min(100, limite)),
   );
+}
+
+/** Quem tem ano para mostrar. Não traz os dados: são cento e tantos artistas. */
+export async function lerArtistasDoAno(
+  db: D1DatabaseLike,
+  ano: number,
+): Promise<Array<{ chave: string; rotulo: string }>> {
+  return consultar(db, "SELECT chave, rotulo FROM wrapped_artista WHERE ano = ? ORDER BY rotulo COLLATE NOCASE", ano);
+}
+
+/** O ano de um artista, ou null para quem não entrou em chart nenhum. */
+export async function lerAnoDoArtista(
+  db: D1DatabaseLike,
+  ano: number,
+  chave: string,
+): Promise<AnoDoArtista | null> {
+  const [l] = await consultar<{ dados: string }>(
+    db,
+    "SELECT dados FROM wrapped_artista WHERE ano = ? AND chave = ?",
+    ano,
+    chave,
+  );
+  return l ? (JSON.parse(l.dados) as AnoDoArtista) : null;
 }
 
 /** Só os primeiros lugares, que é o que a capa da aba mostra. */

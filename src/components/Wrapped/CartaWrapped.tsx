@@ -104,7 +104,6 @@ export function CartaWrapped({
               className="relative grid aspect-square w-[67cqw] shrink-0 place-items-center overflow-hidden rounded-full"
               style={{
                 background: `linear-gradient(150deg, color-mix(in oklab, ${cor} 92%, var(--wrapped-brilho)) 0%, ${cor} 62%, color-mix(in oklab, ${cor} 64%, var(--wrapped-palco)) 100%)`,
-                boxShadow: "inset 0 0 0 0.7cqw var(--wrapped-aro)",
               }}
             >
               <span
@@ -114,6 +113,11 @@ export function CartaWrapped({
                 {nome.trim().charAt(0).toUpperCase()}
               </span>
               {foto}
+              {/* O aro vai por cima: dentro do fundo, a foto o escondia. */}
+              <span
+                className="absolute inset-0 rounded-full"
+                style={{ boxShadow: "inset 0 0 0 0.7cqw var(--wrapped-aro)" }}
+              />
             </div>
           </div>
 

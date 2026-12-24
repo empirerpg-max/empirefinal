@@ -38,9 +38,12 @@ const GRAO =
 export function Aurora({
   acento,
   className,
+  altura = "88px",
 }: {
   acento: FamiliaAcento;
   className?: string;
+  /** Na tela cheia do Wrapped individual ela sobe até ~28% da altura, como nas cenas. */
+  altura?: string;
 }) {
   return (
     <div
@@ -48,8 +51,9 @@ export function Aurora({
       className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
       <div
-        className="absolute left-0 top-0 h-[88px] w-full bg-cover bg-center opacity-[0.95]"
+        className="absolute left-0 top-0 w-full bg-cover bg-center opacity-[0.95]"
         style={{
+          height: altura,
           backgroundImage: "url(/wrapped/aurora.webp)",
           filter: `hue-rotate(${GIRO_ACENTO[acento]}deg)`,
           // A aurora vive em cima e tem de acabar ANTES do texto. A medição por

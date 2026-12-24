@@ -321,6 +321,36 @@ for (const tema of ['escuro', 'claro']) {
     if (coberto.length) falhas.push(`${tema}: a casca cobre na folha: ${coberto.join(', ')}`);
     await pg.screenshot({ path: `${SAIDA}/wrapped-folha-${tema}.png` });
   }
+
+  // O ano de um artista: cada cena tem de caber inteira na tela, sem rolar, nos
+  // tamanhos de celular mais comuns. Nada fora da caixa, nada sob o rodapé.
+  for (const [width, height] of [[390, 844], [360, 640]]) {
+    await pg.goto(`${BASE}${ROTA}`, { waitUntil: 'networkidle', timeout: 60000 });
+    await pg.setViewportSize({ width, height });
+    const retrato = pg.locator('section[aria-label="Ver como"] [data-scroll-item] button').first();
+    if (visto.pedeLogin || !(await retrato.count())) break;
+    await retrato.click();
+    for (let n = 1; n <= 12; n++) {
+      const cenaAberta = pg.locator('[data-cena]').last();
+      await cenaAberta.waitFor({ timeout: 8000 });
+      await pg.waitForTimeout(1500);
+      const { id, fora } = await cenaAberta.evaluate((f) => {
+        const R = f.getBoundingClientRect();
+        const fora = [...f.querySelectorAll('h2, p, span, li')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1;
+          })
+          .map((e) => (e.textContent || '').slice(0, 24));
+        return { id: f.dataset.cena, fora };
+      });
+      if (fora.length) falhas.push(`${tema} ${width}x${height}: na cena ${id} não cabe: ${fora.join(', ')}`);
+      await pg.screenshot({ path: `${SAIDA}/wrapped-artista-${tema}-${width}-${n}.png` });
+      const proxima = pg.getByLabel('Próxima cena');
+      if (!(await proxima.count()) || !(await proxima.isEnabled())) break;
+      await proxima.click();
+    }
+  }
   await ctx.close();
 }
 

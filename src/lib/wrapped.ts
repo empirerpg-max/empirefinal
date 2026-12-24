@@ -1,5 +1,6 @@
 // Cliente do Wrapped Empire: tipos e as quatro chamadas da tela.
 import { authHeaders } from "./api";
+import type { AnoDoArtista } from "./wrappedIndividual";
 
 export interface PodioWrapped {
   pos: number;
@@ -49,6 +50,19 @@ export interface ItemWrapped {
   foto?: string | null;
 }
 
+export interface ArtistaWrapped {
+  chave: string;
+  rotulo: string;
+  foto: string | null;
+}
+
+export interface ArtistasWrapped {
+  /** Os artistas do jogador que entraram nos charts do ano. */
+  meus: ArtistaWrapped[];
+  /** Só a administração recebe: todos, para conferir. */
+  todos: ArtistaWrapped[];
+}
+
 async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {
   const res = await fetch(caminho, {
     method: corpo === undefined ? "GET" : "POST",
@@ -69,6 +83,9 @@ async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {
 }
 
 export const wrappedApi = {
+  artistas: (ano: number) => pedir<ArtistasWrapped>(`/api/wrapped/artistas?ano=${ano}`),
+  artista: (ano: number, chave: string) =>
+    pedir<{ artista: AnoDoArtista }>(`/api/wrapped/artista?ano=${ano}&chave=${encodeURIComponent(chave)}`),
   edicao: (ano: number) => pedir<EdicaoWrapped>(`/api/wrapped?ano=${ano}`),
   categoria: (ano: number, id: string, recorte: string, limite?: number) =>
     pedir<{ itens: ItemWrapped[]; categoria: { rotulo: string; explica: string } }>(

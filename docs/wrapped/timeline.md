@@ -19,7 +19,9 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] No ar em 24/12, só para administradores. Para o jogador a aba nem aparece
 - [ ] Dono toca em "Apurar 2026" na aba Wrapped; depois comparar com os pódios
 - [ ] Dono valida o Wrapped geral
-- [ ] Wrapped individual: o jogador escolhe um artista dele e vê o ano dele.
+- [x] Wrapped individual ("Ver como"): o jogador escolhe um artista dele e vê o ano dele, em telas cheias.
+      Sai da mesma apuração (tabela `wrapped_artista`): depois de publicar, apertar **Apurar 2026** uma vez para montar.
+      Dados em `backend/src/services/wrapped/individual.ts`, roteiro das telas em `src/lib/wrappedIndividual.ts`.
       Falta desenhar.
 - [ ] Liberar para todos, pelo botão
 

@@ -113,6 +113,14 @@ export const CHARTS_D1_SCHEMA: string[] = [
     detalhe TEXT,            -- json: semanas, nº1 válidos, codigoUnico, capa
     PRIMARY KEY (ano, categoria, recorte, pos)
   ) WITHOUT ROWID`,
+  // O ano de cada artista, pronto: abrir o Wrapped de um deles lê uma linha.
+  `CREATE TABLE IF NOT EXISTS wrapped_artista (
+    ano INTEGER NOT NULL,
+    chave TEXT NOT NULL,     -- nome do artista sem acento, em maiúsculas
+    rotulo TEXT NOT NULL,
+    dados TEXT NOT NULL,     -- json: AnoDoArtista (services/wrapped/individual.ts)
+    PRIMARY KEY (ano, chave)
+  ) WITHOUT ROWID`,
   ...FOCO_SCHEMA,
 ];
 

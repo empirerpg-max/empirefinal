@@ -7,11 +7,15 @@
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { requestProvesAdmin, extractBearerToken, verifySessionToken } from "../services/sessionService";
 import { googleSheetsService } from "../services/googleSheetsService";
-import { carregarFotos, garantirSchemaCharts } from "../services/chartsD1/repo";
+import { capaDe, carregarCatalogo, carregarFotos, garantirSchemaCharts } from "../services/chartsD1/repo";
+import { normalizarTitulo } from "../services/chartsD1/artistas";
+import { fixImg } from "../services/chartsD1/formato";
 import {
   apurarTudo,
   carregarCadastro,
   carregarLinhasDoAno,
+  lerAnoDoArtista,
+  lerArtistasDoAno,
   lerCategoria,
   lerEdicao,
   lerPodios,
@@ -20,6 +24,7 @@ import {
   gravarEdicao,
 } from "../services/wrapped/edicao";
 import { buscadorDeFotos } from "../services/wrapped/fotos";
+import { anosDosArtistas, chaveDoArtista, podeVerArtista } from "../services/wrapped/individual";
 import { CATEGORIAS, recortesDe, rotuloDoRecorte } from "../services/wrapped/categorias";
 import { FAIXAS, IMPULSO, TETO_DO_ANO } from "../services/wrapped/criterio";
 import { BANIDOS, GRAFIAS, TOPO_ARTISTA, TOPO_OBRA } from "../services/wrapped/apuracao";
@@ -173,6 +178,69 @@ export async function wrappedCategoriaController(request: Request): Promise<Resp
   }
 }
 
+/** Os artistas do jogador que está pedindo. */
+async function meusArtistas(request: Request): Promise<string[]> {
+  const id = await quemPede(request);
+  if (id === "desconhecido") return [];
+  const { getArtistNamesForOwner } = await import("./artistasController");
+  return getArtistNamesForOwner(id);
+}
+
+/**
+ * GET /api/wrapped/artistas?ano=
+ * Quem o jogador pode ver: os artistas dele que entraram em algum chart. A
+ * administração recebe também a lista inteira, para conferir antes de liberar.
+ */
+export async function wrappedArtistasController(request: Request): Promise<Response> {
+  const db = getCatalogoDb();
+  if (!db) return json({ success: false, error: "Catálogo indisponível." }, 503);
+  const ano = anoDaUrl(new URL(request.url));
+  try {
+    await garantirSchemaCharts(db);
+    const [edicao, admin] = await Promise.all([lerEdicao(db, ano), requestProvesAdmin(request)]);
+    if (edicao?.estado !== "liberado" && !admin) return json({ success: true, ano, meus: [], todos: [] });
+    const [comAno, nomes, fotos] = await Promise.all([
+      lerArtistasDoAno(db, ano),
+      meusArtistas(request),
+      carregarFotos(db),
+    ]);
+    const fotoDe = buscadorDeFotos(fotos);
+    const chaves = new Set(nomes.map(chaveDoArtista));
+    const todos = comAno.map((a) => ({ ...a, foto: fotoDe(a.rotulo) }));
+    return json({
+      success: true,
+      ano,
+      meus: todos.filter((a) => chaves.has(a.chave)),
+      todos: admin ? todos : [],
+    });
+  } catch (erro) {
+    return json({ success: false, error: `Falha ao ler os artistas: ${String(erro)}` }, 500);
+  }
+}
+
+/** GET /api/wrapped/artista?ano=&chave= : o ano de um artista. */
+export async function wrappedArtistaController(request: Request): Promise<Response> {
+  const db = getCatalogoDb();
+  if (!db) return json({ success: false, error: "Catálogo indisponível." }, 503);
+  const url = new URL(request.url);
+  const ano = anoDaUrl(url);
+  const chave = (url.searchParams.get("chave") ?? "").trim();
+  try {
+    await garantirSchemaCharts(db);
+    const [edicao, admin] = await Promise.all([lerEdicao(db, ano), requestProvesAdmin(request)]);
+    const liberada = edicao?.estado === "liberado";
+    const meus = admin || !liberada ? [] : await meusArtistas(request);
+    if (!podeVerArtista({ admin, liberada, meus, chave })) {
+      return json({ success: false, error: "Este Wrapped não está disponível para você." }, 403);
+    }
+    const [dados, fotos] = await Promise.all([lerAnoDoArtista(db, ano, chave), carregarFotos(db)]);
+    if (!dados) return json({ success: false, error: "Este artista não entrou nos charts do ano." }, 404);
+    return json({ success: true, ano, artista: { ...dados, foto: buscadorDeFotos(fotos)(dados.rotulo) } });
+  } catch (erro) {
+    return json({ success: false, error: `Falha ao ler o artista: ${String(erro)}` }, 500);
+  }
+}
+
 /**
  * POST /api/wrapped/admin/apurar  { ano }
  * Lê o ano inteiro, apura todas as categorias e grava. Deixa em `pronto`:
@@ -191,9 +259,10 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       : new Date().getUTCFullYear();
   try {
     await garantirSchemaCharts(db);
-    const [doD1, cadastro, albunsCrus] = await Promise.all([
+    const [doD1, cadastro, catalogo, albunsCrus] = await Promise.all([
       carregarLinhasDoAno(db, ano),
       carregarCadastro(db),
+      carregarCatalogo(db),
       // O Billboard 200 não está no D1: vive na planilha de álbuns.
       googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS"),
     ]);
@@ -205,7 +274,15 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       return json({ success: false, error: `Nenhuma linha ${falta} em ${ano}. Nada foi gravado.` }, 409);
     }
     const resultado = apurarTudo(linhas, cadastro.cadastrados, cadastro.info);
-    const { gravadas } = await gravarEdicao(db, ano, resultado, criterioAtual());
+    // A capa do álbum mora na coluna K da aba dele; a da música, no catálogo.
+    const capaDoAlbum = new Map(
+      albunsCrus.slice(1).map((r) => [normalizarTitulo(String(r[3] ?? "")), fixImg(r[10])] as const).filter(([, c]) => c),
+    );
+    const semFoto = new Map<string, string>();
+    const artistas = anosDosArtistas(linhas, resultado, cadastro.cadastrados, (tipo, titulo) =>
+      (tipo === "album" && capaDoAlbum.get(normalizarTitulo(titulo))) || capaDe(titulo, "", catalogo, semFoto),
+    );
+    const { gravadas } = await gravarEdicao(db, ano, resultado, criterioAtual(), artistas);
     const vazias = CATEGORIAS.flatMap((c) =>
       recortesDe(c)
         .filter((r) => !resultado.some((x) => x.categoria === c.id && x.recorte === r))
@@ -218,6 +295,7 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       lidas: { d1: doD1.length, albuns: albuns.length },
       artistasCadastrados: cadastro.cadastrados.size,
       gravadas,
+      artistas: artistas.length,
       // Recorte vazio quase sempre é pendência de cadastro, não falta de dado.
       recortesVazios: vazias,
     });

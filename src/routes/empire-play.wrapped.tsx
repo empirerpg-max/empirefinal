@@ -23,6 +23,7 @@ import { SmartImg } from "@/components/SmartImg";
 import { ScrollRow } from "@/components/ScrollRow";
 import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
 import { CartaWrapped, type MetricaCarta } from "@/components/Wrapped/CartaWrapped";
+import { VerComo } from "@/components/Wrapped/VerComo";
 import { ListaWrapped } from "@/components/Wrapped/ListaWrapped";
 import { Palco } from "@/components/Wrapped/Palco";
 import { acentoDaCena, TEXTO_ACENTO, type FamiliaAcento } from "@/components/Wrapped/acentos";
@@ -472,6 +473,8 @@ function WrappedPagina() {
           </p>
         </div>
       )}
+
+      {!!edicao?.categorias.length && <VerComo ano={ano} admin={ehAdmin} apuradoEm={edicao.apuradoEm} />}
 
       {/* A primeira categoria é a maior do ano, e aparece como carta — o resto
           vem em cenas menores. Hierarquia, não vinte cartões iguais. */}

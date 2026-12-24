@@ -233,7 +233,7 @@ function calcularValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<s
   return saida;
 }
 
-interface Obra {
+export interface Obra {
   chave: string;
   titulo: string;
   soma: number;
@@ -251,7 +251,7 @@ interface Obra {
 }
 
 /** Obras de um chart, agrupadas uma vez só e reusadas por todos os recortes. */
-function obrasDoChart(
+export function obrasDoChart(
   linhas: readonly LinhaAno[],
   chart: ChartWrapped,
   cadastrados: ReadonlySet<string>,
