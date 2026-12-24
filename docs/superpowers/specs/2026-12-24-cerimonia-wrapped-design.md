@@ -139,7 +139,7 @@ catálogo, não a alinhavada.
 
 ## 6. Os quatro modelos
 
-### 6.1 Abertura — 12 segundos, 360 quadros
+### 6.1 Abertura — 15,5 segundos, 465 quadros
 
 A estrutura vem medida da referência, não de impressão. O que ela ensina, e
 que não se vê assistindo: **63% do vídeo não tem corte nenhum**. Os 29 cortes
@@ -155,7 +155,10 @@ longa*, e o brilho faz a mesma curva (abre em 43, termina em 173 e trava).
 | 213–241 | 7,10 – 8,03s | **14 a 2 quadros exatos** | 98 → 153 | A metralhadora. O Fama **estica e parte** (210 quadros no pacote). As quatro famílias piscando em rajada. O ritmo é mecânico, travado — é isso que dá a sensação de máquina. |
 | 249 | 8,30s | 1 | 153 | Estouro branco de um quadro. |
 | 255–277 | 8,50 – 9,27s | 2 | 55 | Blackout. O logo entra em gradiente sobre o preto. |
-| 278–360 | 9,27 – 12,05s | **nenhum** | trava em 173 | A chegada. Fundo chapado e claro, logo, **Wrapped Empire 2026** e a data. Parado por quase três segundos — é o que deixa a marca na cabeça. |
+| 278–325 | 9,27 – 10,87s | **nenhum** | sobe a 173 | A chegada começa. A Fama se recompõe e **sorri** (ação `sorrir`, 48 quadros). |
+| 326–364 | 10,87 – 12,17s | nenhum | 173 | A **piscadinha** (ação `piscar`, 39 quadros). |
+| 365–389 | 12,17 – 13,00s | nenhum | 173 | Volta ao repouso — é o logo outra vez — e **desliza para a esquerda**, abrindo espaço. |
+| 390–465 | 13,00 – 15,50s | nenhum | 173 | **Wrapped Empire 2026** entra no espaço aberto, à direita, com a data. Parado até o fim. |
 
 **Sem corte não quer dizer parado, e é aqui que erramos a primeira leitura.**
 Olhando a referência quadro a quadro no primeiro ato, o cenário muda por
@@ -333,18 +336,61 @@ tokens atravessarem.
   arquitetura: cada modelo recebe os instantes de corte como lista; sem trilha
   valem os tempos medidos da referência.
 
-## 11. O que falta decidir para a abertura sair
+## 11. A chegada, decidida
 
-Só uma coisa, e é do dono: **como o Fama se recompõe.**
+A Fama volta **sorrindo**, dá uma **piscadinha**, volta a ser o logo e
+**desliza para o lado, abrindo espaço** para o nome. Decisão do dono, e é o que
+fecha a emenda: a quebra não foi destruição, foi ela se mostrando viva.
 
-A narrativa é dormir → susto → esticar → **partir** → estouro branco →
-blackout → logo. O que acontece entre partir e voltar a ser logo é a emenda
-dramática da peça, e não dá para adivinhar: ele volta inteiro (e a quebra foi
-só efeito), a gota que sobrou vira o logo, ou o logo da chegada é o lockup e o
-Fama não reaparece.
+Duas coisas boas caem no colo com isso:
+
+**Onde a emenda se esconde.** Há um vão: `esticar_e_partir` termina com ela
+quebrada, e `sorrir` começa com ela inteira. Nada no pacote liga as duas. A
+saída é a mesma que a referência usa e que custa zero: **o estouro branco cobre
+a recomposição.** No quadro 249 a tela lava de branco, e quando volta ela já
+está inteira. Ninguém vê a emenda porque não há nada para ver — é para isso que
+serve um flash numa montagem, e é por isso que ele está ali na referência.
+
+A alternativa seria tocar `esticar_e_partir` de trás para frente, e fica pior:
+movimento invertido se reconhece na hora, e a reconstituição roubaria o tempo
+que o sorriso precisa.
+
+**A chegada sai do material pronto.** `sorrir` (48 quadros) e `piscar` (39) já
+existem no rig, na resolução boa (514×857, símbolo a 752 px) — nada de animar à
+mão, nada de upscale.
+
+**A composição 16:9 se resolve sozinha.** O logo centralizado nunca ia preencher
+um quadro largo; "abrir espaço ao lado" dá a divisão natural da tela —
+**o logo à esquerda, o nome à direita**:
+
+```
+┌──────────────────────────────────────────────┐
+│                                              │
+│      ╭────╮        WRAPPED EMPIRE            │
+│      │Fama│        2026                      │
+│      ╰────╯        <data>                    │
+│                                              │
+└──────────────────────────────────────────────┘
+   ~30% largura        ~60%, alinhado à esquerda
+```
+
+**O preço: a peça fica mais longa que a referência.** Essa chegada são 187
+quadros (6,2s) e a janela da referência tinha 83. Esticar as ações para caber
+estragaria a curva do rig, e cortar a aproximação inicial tiraria justamente o
+que faz a explosão valer. Então a abertura vai a **15,5s**, com a chegada em 40%
+do tempo contra os 23% da referência. É uma escolha, não um descuido: a
+referência fecha num cartaz, a nossa fecha num personagem — e personagem pede
+tempo de tela.
+
+### Uma conferência de nome
+
+O dono escreveu "Empire Wrapped 2026" ao descrever esta cena; o projeto e a
+tela do app usam **"Wrapped Empire 2026"** desde a Etapa 1. O documento segue o
+do app. Se for para inverter, inverte na tela junto — nunca só no vídeo.
 
 Duas chamadas de quem escreve, fáceis de mudar: a tela de chegada usa o
 **violeta da marca clareado** até o nível de brilho que a referência usa (173),
-com o logo escuro por cima; e o logo da chegada é o `logo-full.png`, o lockup
-com o nome, deixando o `logo-icon.png` (que é o próprio Fama) para a entrada
-sobre o preto.
+com a letra escura por cima; e o logo da chegada é a própria Fama em repouso
+(`logo-icon.png`, ou o último quadro da ação `piscar`), não o lockup — porque é
+ela que acabou de piscar, e trocá-la por outro desenho no último segundo
+quebraria a emenda que o dono pediu.
