@@ -11,6 +11,7 @@
 // Os três detalhes que fazem a peça e que são fáceis de perder: a inclinação
 // de 2,4°, a aba destacável com o texto girado 90° em cor escura sobre a
 // parte clara do gradiente, e o grão cobrindo tudo.
+import type { ReactNode } from "react";
 import { TEXTO_ACENTO, VAR_ACENTO, type FamiliaAcento } from "./acentos";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +50,8 @@ export function CartaWrapped({
   /** O que vai girado na aba: "1º lugar", "2º lugar"… */
   colocacao: string;
   ano: number;
-  foto?: string | null;
+  /** A imagem pronta, cobrindo o círculo. Enquanto não carrega, vale a letra. */
+  foto?: ReactNode;
   className?: string;
 }) {
   const cor = VAR_ACENTO[acento];
@@ -95,7 +97,7 @@ export function CartaWrapped({
         </div>
 
         <div className="relative flex h-full flex-col px-[5cqw] py-[5cqw] pr-[11cqw]">
-          {/* O miolo: a foto quando existe, o monograma quando não. Nos dois
+          {/* O miolo: a foto por cima do monograma, que sobra quando ela falta. Nos dois
               casos ocupa 67% da largura, como a foto da referência. */}
           <div className="flex justify-start">
             <div
@@ -105,16 +107,13 @@ export function CartaWrapped({
                 boxShadow: "inset 0 0 0 0.7cqw var(--wrapped-aro)",
               }}
             >
-              {foto ? (
-                <img src={foto} alt="" className="size-full object-cover" />
-              ) : (
-                <span
-                  className="font-black text-wrapped-palco"
-                  style={{ fontSize: "30cqw", lineHeight: 1 }}
-                >
-                  {nome.trim().charAt(0).toUpperCase()}
-                </span>
-              )}
+              <span
+                className="font-black text-wrapped-palco"
+                style={{ fontSize: "30cqw", lineHeight: 1 }}
+              >
+                {nome.trim().charAt(0).toUpperCase()}
+              </span>
+              {foto}
             </div>
           </div>
 

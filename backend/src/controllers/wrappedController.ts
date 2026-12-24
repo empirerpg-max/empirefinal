@@ -7,7 +7,7 @@
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { requestProvesAdmin, extractBearerToken, verifySessionToken } from "../services/sessionService";
 import { googleSheetsService } from "../services/googleSheetsService";
-import { garantirSchemaCharts } from "../services/chartsD1/repo";
+import { carregarFotos, garantirSchemaCharts } from "../services/chartsD1/repo";
 import {
   apurarTudo,
   carregarCadastro,
@@ -19,6 +19,7 @@ import {
   linhasDeAlbuns,
   gravarEdicao,
 } from "../services/wrapped/edicao";
+import { buscadorDeFotos } from "../services/wrapped/fotos";
 import { CATEGORIAS, recortesDe, rotuloDoRecorte } from "../services/wrapped/categorias";
 import { FAIXAS, IMPULSO, TETO_DO_ANO } from "../services/wrapped/criterio";
 import { BANIDOS, GRAFIAS, TOPO_ARTISTA, TOPO_OBRA } from "../services/wrapped/apuracao";
@@ -98,7 +99,8 @@ export async function wrappedController(request: Request): Promise<Response> {
         categorias: [],
       });
     }
-    const podios = await lerPodios(db, ano);
+    const [podios, fotos] = await Promise.all([lerPodios(db, ano), carregarFotos(db)]);
+    const fotoDe = buscadorDeFotos(fotos);
     const porCategoria = CATEGORIAS.map((c) => ({
       id: c.id,
       rotulo: c.rotulo,
@@ -110,7 +112,7 @@ export async function wrappedController(request: Request): Promise<Response> {
       recortes: recortesDe(c).map((r) => ({ recorte: r, rotulo: rotuloDoRecorte(r) })),
       podio: podios
         .filter((p) => p.categoria === c.id)
-        .map((p) => ({ pos: p.pos, rotulo: p.rotulo, valor: p.valor, detalhe: lerDetalhe(p.detalhe) })),
+        .map((p) => ({ pos: p.pos, rotulo: p.rotulo, valor: p.valor, detalhe: lerDetalhe(p.detalhe), foto: fotoDe(p.rotulo) })),
     }));
     return json({
       success: true,
@@ -147,7 +149,11 @@ export async function wrappedCategoriaController(request: Request): Promise<Resp
       return json({ success: false, error: "Esta edição ainda não foi liberada." }, 403);
     }
     const limite = Number(url.searchParams.get("limite")) || cat.topo;
-    const itens = await lerCategoria(db, ano, id, recorte, limite);
+    const [itens, fotos] = await Promise.all([
+      lerCategoria(db, ano, id, recorte, limite),
+      carregarFotos(db),
+    ]);
+    const fotoDe = buscadorDeFotos(fotos);
     return json({
       success: true,
       ano,
@@ -159,6 +165,7 @@ export async function wrappedCategoriaController(request: Request): Promise<Resp
         rotulo: i.rotulo,
         valor: i.valor,
         detalhe: lerDetalhe(i.detalhe),
+        foto: fotoDe(i.rotulo),
       })),
     });
   } catch (erro) {

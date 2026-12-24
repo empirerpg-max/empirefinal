@@ -7,6 +7,8 @@ export interface PodioWrapped {
   valor: number;
   /** Mesmo formato do detalhe de `ItemWrapped`: as duas rotas entregam objeto. */
   detalhe: { nota?: string } | null;
+  /** Foto de perfil do artista; null quando o cadastro não tem. */
+  foto?: string | null;
 }
 
 export interface RecorteWrapped {
@@ -43,6 +45,8 @@ export interface ItemWrapped {
   rotulo: string;
   valor: number;
   detalhe: { nota?: string } | null;
+  /** Foto de perfil do artista; null quando o cadastro não tem. */
+  foto?: string | null;
 }
 
 async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {

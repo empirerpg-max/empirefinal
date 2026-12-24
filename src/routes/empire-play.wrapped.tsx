@@ -19,6 +19,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Loader2, Lock, Play } from "lucide-react";
 import { createPortal } from "react-dom";
+import { SmartImg } from "@/components/SmartImg";
 import { ScrollRow } from "@/components/ScrollRow";
 import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
 import { CartaWrapped, type MetricaCarta } from "@/components/Wrapped/CartaWrapped";
@@ -62,6 +63,10 @@ function semanasDaNota(nota: string | null | undefined): MetricaCarta | null {
   const m = /(\d+)\s*sem/.exec(nota ?? "");
   return m ? { rotulo: "Semanas", valor: m[1] } : null;
 }
+
+/** A foto do campeão, cobrindo o círculo da carta. */
+const fotoDaCarta = (p: PodioWrapped) =>
+  p.foto ? <SmartImg src={p.foto} alt="" size={480} className="absolute inset-0 size-full object-cover" /> : null;
 
 function metricasDoCampeao(p: PodioWrapped, medida: MedidaWrapped): MetricaCarta[] {
   const principal = { rotulo: ROTULO_DA_MEDIDA[medida], valor: numeroDoPremio(p.valor, medida) };
@@ -258,6 +263,7 @@ function FolhaCategoria({
                   acento={acento}
                   ano={ano}
                   nome={campeao.rotulo}
+                  foto={fotoDaCarta(campeao)}
                   colocacao="1º lugar"
                   metricas={metricasDoCampeao(campeao, medida)}
                 />
@@ -470,6 +476,7 @@ function WrappedPagina() {
                   acento={acentoDaCena(0)}
                   ano={ano}
                   nome={destaque.podio[0].rotulo}
+                  foto={fotoDaCarta(destaque.podio[0])}
                   colocacao="1º lugar"
                   metricas={metricasDoCampeao(destaque.podio[0], destaque.medida)}
                 />
