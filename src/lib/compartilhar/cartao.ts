@@ -63,7 +63,7 @@ export function quebrarLinhas(medir: (s: string) => number, texto: string, largu
   return cortadas;
 }
 
-function carregarImagem(url: string): Promise<HTMLImageElement | null> {
+export function carregarImagem(url: string): Promise<HTMLImageElement | null> {
   return new Promise((ok) => {
     const img = new Image();
     img.crossOrigin = "anonymous";

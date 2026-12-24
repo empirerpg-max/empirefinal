@@ -9,11 +9,14 @@
 // no celular pequeno e no computador: nada rola.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Share2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { FolhaCompartilhar } from "@/components/Compartilhar/FolhaCompartilhar";
 import { SmartImg } from "@/components/SmartImg";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useMovimento } from "@/hooks/useMovimento";
+import type { DadosCartao, FormatoCartao } from "@/lib/compartilhar/cartao";
+import { desenharCenaWrapped } from "@/lib/compartilhar/cenaWrapped";
 import { haptic } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import { wrappedApi } from "@/lib/wrapped";
@@ -243,6 +246,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
   const [dados, setDados] = useState<Ano | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [i, setI] = useState(0);
+  const [cartao, setCartao] = useState<{ dados: DadosCartao; cena: Cena } | null>(null);
   const toque = useRef<number | null>(null);
   const cenas = dados ? cenasDoArtista(dados) : [];
   const cena = cenas[i];
@@ -268,7 +272,15 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
     [total],
   );
 
+  const desenhar = useCallback(
+    async (_: DadosCartao, formato: FormatoCartao, canvas: HTMLCanvasElement) =>
+      !!cartao && !!dados && desenharCenaWrapped({ cena: cartao.cena, ano, artista: dados.rotulo, foto: dados.foto }, formato, canvas),
+    [cartao, dados, ano],
+  );
+
   useEffect(() => {
+    // Com a folha de compartilhar aberta, o teclado é dela.
+    if (cartao) return;
     const tecla = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") andar(1);
       else if (e.key === "ArrowLeft") andar(-1);
@@ -276,7 +288,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [andar, fechar]);
+  }, [andar, fechar, cartao]);
 
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -310,7 +322,20 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
               />
             ))}
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            {cena && dados && (
+              <button
+                type="button"
+                aria-label="Compartilhar esta tela"
+                onClick={() => {
+                  haptic.selection();
+                  setCartao({ dados: { titulo: `wrapped ${ano} ${dados.rotulo} ${cena.id}`, artista: dados.rotulo }, cena });
+                }}
+                className="grid size-11 place-items-center rounded-full bg-wrapped-palco/70 text-wrapped-texto backdrop-blur-sm"
+              >
+                <Share2 className="size-5" />
+              </button>
+            )}
             <button
               type="button"
               aria-label="Fechar"
@@ -365,6 +390,14 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
           </footer>
         )}
       </div>
+      <FolhaCompartilhar
+        dados={cartao?.dados ?? null}
+        link="/empire-play/wrapped"
+        aoFechar={() => setCartao(null)}
+        desenhar={desenhar}
+        outrosApps
+        sobreCamadas
+      />
     </section>,
     document.body,
   );

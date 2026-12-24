@@ -55,3 +55,7 @@ video/public/categorias/
 
 # Semanas de chart baixadas por scripts/apurar-podios.ts
 .cache/
+
+# Clipes leves, luzes e trilha do corredor (scripts/corredor-clipes.sh e corredor-trilha.sh)
+video/public/corredor/
+__pycache__/
