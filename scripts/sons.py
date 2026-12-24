@@ -77,6 +77,63 @@ def brilho(raiz=880, semente=0):
     return sum(a * np.sin(2 * np.pi * raiz * m * t) * np.exp(-t * d) for m, a, d in ((1, 0.5, 3), (2.01, 0.25, 4.5), (3.02, 0.14, 7), (5.4, 0.06, 12))) * (1 - np.exp(-t * 400))
 
 
+def batida(tom=1.0, semente=20):
+    """Uma peça que assenta na mesa: seco, grave e curto."""
+    t = _t(0.35)
+    fase = 2 * np.pi * np.cumsum(70 * tom + 130 * np.exp(-t * 45)) / SR
+    return np.sin(fase) * np.exp(-t * 17) + 0.28 * _faixa(_ruido(len(t), semente), 900, 5200) * np.exp(-t * 95)
+
+
+def toque():
+    """O dedo no vidro."""
+    t = _t(0.16)
+    return 0.7 * np.sin(2 * np.pi * 1150 * t) * np.exp(-t * 75) + 0.5 * _faixa(_ruido(len(t), 31), 2000, 9000) * np.exp(-t * 160)
+
+
+def vira():
+    """Uma tela que desliza para o lado."""
+    return sopro(0.42, 0.35, 500, 7000, 41)
+
+
+def passagem():
+    """A cor que toma a tela."""
+    return sopro(0.8, 0.45, 140, 4200, 43)
+
+
+def tampa():
+    """A caixinha abre: o trinco solta e a tampa corre."""
+    s = np.zeros(int(0.9 * SR))
+    for quando, som, v in ((0.0, toque(), 0.8), (0.05, sopro(0.6, 0.3, 260, 3600, 47), 0.8), (0.34, batida(0.8, 23), 0.55)):
+        i = int(quando * SR)
+        s[i : i + len(som)] += som[: len(s) - i] * v
+    return s
+
+
+def catraca():
+    """Um dente da roleta."""
+    t = _t(0.07)
+    return (0.6 * np.sin(2 * np.pi * 420 * t) + 0.6 * _faixa(_ruido(len(t), 29), 1500, 7000)) * np.exp(-t * 110)
+
+
+def corrida(n=49, passo=0.021):
+    """Uma fileira de semanas acendendo, um grão por semana, subindo de tom."""
+    s = np.zeros(int((n * passo + 0.2) * SR))
+    t = _t(0.05)
+    for k in range(n):
+        i = int(k * passo * SR)
+        g = np.sin(2 * np.pi * (520 + 13 * k) * t) * np.exp(-t * 120) + 0.35 * _faixa(_ruido(len(t), 60 + k), 2500, 9000) * np.exp(-t * 220)
+        s[i : i + len(t)] += g * (0.45 + 0.55 * k / n)
+    return s
+
+
+def nota(i):
+    """Um degrau: cada andar é a nota seguinte de um acorde que sobe."""
+    s = 0.55 * brilho(392 * 2 ** ([0, 2, 4, 7, 9, 12][i] / 12))
+    b = batida(1 + i * 0.06)
+    s[: len(b)] += 0.5 * b
+    return s
+
+
 def ler(caminho):
     with wave.open(caminho) as w:
         assert w.getframerate() == SR and w.getnchannels() == 2

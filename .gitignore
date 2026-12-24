@@ -58,4 +58,6 @@ video/public/categorias/
 
 # Clipes leves, luzes e trilha do corredor (scripts/corredor-clipes.sh e corredor-trilha.sh)
 video/public/corredor/
+# Telas do vídeo que explica o Wrapped (scripts/explica-telas.mjs)
+video/public/explica/
 __pycache__/
