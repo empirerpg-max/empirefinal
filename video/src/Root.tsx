@@ -61,7 +61,7 @@ export const RemotionRoot = () => (
           durationInFrames: duracaoDaCategoria(props.dados.itens.length),
         })}
       />
-      <Composition id="Performance" component={Performance} durationInFrames={TOTAL_PERFORMANCE} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDaPerformance({ artista: "Rayna", musica: "Boys" }) }} />
+      <Composition id="Performance" component={Performance} durationInFrames={TOTAL_PERFORMANCE} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }) }} />
       <Composition
         id="Encerramento"
         component={Encerramento}

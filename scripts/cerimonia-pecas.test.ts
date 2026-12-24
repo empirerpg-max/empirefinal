@@ -77,7 +77,7 @@ describe("encerramento", () => {
     const { vencedores: v } = dadosDoEncerramento();
     const r = roteiroDoEncerramento(v.map((x) => x.premios.length));
     const desde = Object.fromEntries(v.map((x) => [x.artista, x.tela?.desde]));
-    expect(desde).toMatchObject({ Rayna: 6.75, SA5M: 5.9, TED: 13.2 });
+    expect(desde).toMatchObject({ SA5M: 5.9, TED: 13.2 });
     // O trecho cortado tem 31,6 s; passar disso deixaria o quadro final preto.
     v.forEach((x, i) => {
       expect((x.tela?.desde ?? 0) + (r.fecho - r.paradas[i]!.de) / 30).toBeLessThan(31.6);

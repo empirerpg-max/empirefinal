@@ -44,7 +44,7 @@ export const CLIPES: Record<string, Clipe> = {
   "samantha-cooper-cursed-blessed": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo" },
   // Álbuns
   "eva-adrenaline-rush": { titulo: "EVA - Adrenaline Rush", id: "1KZSsgLKfc9uinVu7dcdnIMpwJoD1iprD", album: "EVA - HollyWouldn't", foto: 1 },
-  "rayna-boys": { titulo: "Rayna - Boys (Starring Raven)", id: "17o58uME7FG0cjM8ow47BpFkCFfveAyQS", de: 3, album: "Rayna - Lasso" },
+  "rayna-boys": { titulo: "Rayna - Boys (Starring Raven)", id: "17o58uME7FG0cjM8ow47BpFkCFfveAyQS", de: 164, foto: 1.8, album: "Rayna - Lasso" },
   "marco-haunting": { titulo: "Marco - Haunting", id: "1pOOa9f1o_S8w4L1zBJejj5Ys3Oo5dgHE", album: "Marco - NeuroDance", foto: 8 },
   "angela-turn-it-louder": { titulo: "Angela - Turn It Louder", id: "1Y7zo76wbZkY9xIOyEtzGNEIcVGsPG2G5", album: "Angela - ANGELA", foto: 3 },
   "max-gorghan-follia": { titulo: "Max Gorghan - Follia [Short Film]", id: "1hGOIvbqiRtnS5PySj_-TUURchoFUEOMZ", album: "Max Gorghan - FOLLIA", legenda: 0.27 },
@@ -59,7 +59,7 @@ export const CLIPES: Record<string, Clipe> = {
   "raven-black-canary": { titulo: "Raven - black canary", id: "1JN9PIP0ePNSbxWL0dl4LjggNCSmAUZQe", de: 190 },
   "marco-home": { titulo: "Marco - Home", id: "1aM9vKK-9MyNwVKYW_-JRpZqSnnY0VteJ" },
   "eva-breaking-frame": { titulo: "EVA - Breaking Frame", id: "182cWeYPJeNHlERoa_1zAu_VrAWZVE9lX" },
-  "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj", legenda: 0.21, foto: 7, aparece: 6.75 },
+  "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj", de: 76, legenda: 0.21, foto: 12 },
   "rayna-until-dawn": { titulo: "Rayna - Until Dawn", id: "1SrtMoxiTfNjYSVqVSfuVCPPIIrXQUnM2", legenda: 0.21, foto: 5 },
   "rose-thompson-showstopper": { titulo: "Rose Thompson - Showstopper", id: "18b3hSJgsThkkIZnDriQ5PYwvG6_DTQKV" },
   "alexxa-hills-villain": { titulo: "Alexxa Hills - villain", id: "1BCDyP9An_lKUg-QzEIbNqhZ2tjo0LSeW", foto: 6.5 },

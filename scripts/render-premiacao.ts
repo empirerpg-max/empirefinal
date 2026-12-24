@@ -34,7 +34,7 @@ interface Peca { composicao: string; dados: unknown; base: string; q: string }
 const categorias = CATEGORIAS.map((c, i) => ({ grupo: c.categoria, composicao: "Categoria", dados: daCategoria(c.categoria, "Geral"), base: `${String(i + 1).padStart(2, "0")}-${arquivo(c.categoria)}` }));
 const performances = PERFORMERS.map((p, i) => ({ grupo: "performances", composicao: "Performance", dados: dadosDaPerformance(p), base: `performance-${i + 1}-${arquivo(p.artista)}` }));
 const final = { grupo: "encerramento", composicao: "Encerramento", dados: dadosDoEncerramento(), base: "encerramento" };
-const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Boys" }), base: "modelo-performance" };
+const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }), base: "modelo-performance" };
 const todas = [...categorias, ...performances, final, modelo];
 const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo)) : categorias;
 const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p));
