@@ -47,9 +47,10 @@ export const TELAS = [
   { tela: "cena-colocacoes", de: 10.4, cor: "violeta" },
 ] as const;
 export const TOQUE_NO_ARTISTA = 2.9;
-export const TOQUE_NO_BOTAO = 1.9;
-export const VOA = 2.2;
-export const DESTINO = (i: number) => 3.6 + i * 0.6;
+export const TOQUE_NO_BOTAO = 1.7;
+export const ABRE_SOCIAL = 1.95;
+export const VOA = 3.7;
+export const DESTINO = (i: number) => 4.7 + i * 0.5;
 export const FIM = { fama: 0.35, nome: 0.7, frase: 1.5 };
 
 /** Todos os sons, em segundos do vídeo inteiro: [quando, som, volume, lado]. */
@@ -73,8 +74,9 @@ export function efeitos(): Array<[number, string, number, number]> {
   em("ano", TOQUE_NO_ARTISTA, "toque", 0.6);
   for (const t of TELAS.slice(1)) em("ano", t.de, "vira", 0.34, 0.2);
   em("posta", TOQUE_NO_BOTAO, "toque", 0.6);
+  em("posta", ABRE_SOCIAL, "vira", 0.34, 0.2);
   em("posta", VOA, "sopro", 0.42);
-  for (let i = 0; i < 4; i++) em("posta", DESTINO(i), "batida", 0.34, i % 2 ? 0.3 : -0.3);
+  for (let i = 0; i < 3; i++) em("posta", DESTINO(i), "batida", 0.34, i % 2 ? 0.3 : -0.3);
   em("fim", FIM.nome, "impacto", 0.42);
   em("fim", FIM.frase, "brilho", 0.24);
   // A cor que inunda a tela na troca de cena.

@@ -9,7 +9,7 @@ import { CartaWrapped } from "../../../src/components/Wrapped/CartaWrapped";
 import { CATEGORIAS } from "../categoria/dados";
 import { Fama } from "../comum/Fama";
 import { catmull, mola, passo, prender } from "../motion/curvas";
-import { Aurora, Celular, cor, Dedo, Etiqueta, Inunda, Sobe, Tela, Titulo } from "./pecas";
+import { Aurora, Celular, cor, Dedo, Etiqueta, Inunda, LARGURA, Sobe, Tela, Titulo } from "./pecas";
 import * as R from "./roteiro";
 
 const ESCURO = cor("palco");
@@ -245,24 +245,31 @@ const Ano: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const DESTINOS = ["Social", "Instagram", "WhatsApp", "ou só baixa"];
+const DESTINOS = ["No feed", "Nos stories", "Ou só baixa"];
+/** Onde a imagem está na tela do Social, em pontos de 390 x 844: a janela da mídia mostra só o meio dela. */
+const NA_MIDIA = { meio: 759, largura: 344.5, corte: 34.3 };
 const Posta: React.FC<{ t: number }> = ({ t }) => {
+  const social = mola(t - R.ABRE_SOCIAL, 7, 1);
   const voa = mola(t - R.VOA, 5.5, 1);
-  // Do lugar da prévia na folha até a frente do quadro.
-  const l = 332 + (556 - 332) * voa;
+  // Da janela da mídia, no Social, até a frente do quadro.
+  const ponto = 0.95 * (LARGURA / 390);
+  const de = { l: NA_MIDIA.largura * ponto, y: 1125 + (NA_MIDIA.meio - 422) * ponto };
+  const l = de.l + (556 - de.l) * voa;
+  const corte = NA_MIDIA.corte * (1 - passo(t, R.VOA, R.VOA + 0.5));
   return (
     <AbsoluteFill style={{ color: ESCURO }}>
-      <Titulo t={t} l1="Posta onde" l2="você quiser" tam={136} />
-      <Celular t={t} de={-0.2} x={540 - voa * 960} y={1125 + voa * 90} rotY={-10 + voa * 34} rotZ={-voa * 9} escala={0.95}>
-        <Tela nome="folha" k={1} sai={0} />
-        <Dedo t={t} em={R.TOQUE_NO_BOTAO} x={195} y={722} />
+      <Titulo t={t} l1="Posta direto" l2="no Social" tam={150} />
+      <Celular t={t} de={-0.2} x={540 - voa * 960} y={1125 + voa * 90} rotY={(-10 + voa * 34) * (1 - social * (1 - voa))} rotZ={-voa * 9} escala={0.95}>
+        <Tela nome="folha" k={1} sai={social} />
+        {social > 0 && <Tela nome="composer" k={social} sai={0} />}
+        <Dedo t={t} em={R.TOQUE_NO_BOTAO} x={195} y={726} />
       </Celular>
-      {t > R.VOA - 0.05 && (
-        <Img src={staticFile("explica/stories.png")} style={{ position: "absolute", left: 540 - l / 2, top: 1147 - voa * 133 - (l * 16) / 18, width: l, height: (l * 16) / 9, borderRadius: 26 + voa * 22, transform: `rotate(${voa * 3 + Math.sin(t * 1.2) * 0.8}deg)`, boxShadow: `0 ${60 * voa}px ${90 * voa}px -20px rgb(7 8 12 / 0.65)` }} />
+      {t > R.VOA && (
+        <Img src={staticFile("explica/stories.png")} style={{ position: "absolute", left: 540 - l / 2, top: de.y + (1014 - de.y) * voa - (l * 16) / 18, width: l, height: (l * 16) / 9, clipPath: `inset(${corte}% 0 round ${26 + voa * 22}px)`, transform: `rotate(${voa * (3 + Math.sin(t * 1.2) * 0.8)}deg)` }} />
       )}
-      <div style={{ position: "absolute", left: 60, right: 60, top: 1565, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20 }}>
+      <div style={{ position: "absolute", left: 40, right: 40, top: 1640, display: "flex", justifyContent: "center", gap: 14 }}>
         {DESTINOS.map((d, i) => (
-          <Etiqueta key={d} t={t} de={R.DESTINO(i)} fundo={i === 3 ? CLARO : ESCURO} texto={i === 3 ? ESCURO : cor("ambar")} tam={54}>{d}</Etiqueta>
+          <Etiqueta key={d} t={t} de={R.DESTINO(i)} fundo={i === 2 ? CLARO : ESCURO} texto={i === 2 ? ESCURO : cor("ambar")} tam={46}>{d}</Etiqueta>
         ))}
       </div>
       <Exemplo t={t} de={0.9} />

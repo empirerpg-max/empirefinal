@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { carregarPlaywright, BASE_PADRAO } from './navegador/comum.mjs';
+import { DADOS_SOCIAL } from './navegador/dados-social-4.mjs';
 
 const ORIGEM = new URL(BASE_PADRAO).origin;
 const PASTA = 'video/public/explica';
@@ -31,6 +32,11 @@ const artista = {
 };
 const beta = { success: true, modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true };
 const respostas = {
+  ...DADOS_SOCIAL,
+  '/api/social/posts': { itens: [], proximoCursor: null },
+  '/api/social/perfis': [{ artista: 'Seu Artista', rede: 'Instagram', handle: 'seuartista', bio: '', avatar_url: capa(5), telegramId: '1', seguidores: 10, seguindo: 1 }],
+  '/api/artistas/meus-nomes': { data: ['Seu Artista'] },
+  '/api/gestao/upload': { success: true, data: { fileUrl: 'https://drive.google.com/file/d/cartaoWrappedEmpire2026Exemplo01/view' } },
   '/api/wrapped/artistas': { meus: [artista, { chave: 'B', rotulo: 'Seu outro artista', foto: capa(2) }, { chave: 'C', rotulo: 'Sua banda', foto: capa(3) }], todos: [] },
   '/api/wrapped/artista': { artista },
   '/api/wrapped': {
@@ -46,11 +52,12 @@ await p.addInitScript((b) => {
   localStorage.setItem('empire_session_token', 'x');
   localStorage.setItem('empire_login_user', JSON.stringify({ id: '1', nome: 'Jogador', usuario: 'jogador', tipoPerfil: 'Jogador', fotoPerfil: '', prestigio: '0' }));
   localStorage.setItem('empireBetaEstado:1', JSON.stringify(b));
-  navigator.canShare = () => true;
 }, beta);
 await p.route((u) => u.origin !== ORIGEM, (r) => r.abort());
 await p.route('**/api/**', (r) => {
   const u = new URL(r.request().url());
+  if (Array.isArray(respostas[u.pathname])) return r.fulfill({ json: respostas[u.pathname] });
+  if (u.pathname === '/api/media/image' && /cartaoWrapped/.test(u.search)) return r.fulfill({ body: readFileSync(`${PASTA}/stories.png`), contentType: 'image/png' });
   if (u.pathname === '/api/media/image') return r.fulfill({ body: readFileSync(`${PASTA}/capas/${u.searchParams.get('id').at(-1)}.jpg`), contentType: 'image/jpeg' });
   return r.fulfill({ json: u.pathname.startsWith('/api/beta') ? beta : { success: true, ...respostas[u.pathname] } });
 });
@@ -74,9 +81,11 @@ for (;;) {
   if (antes === 'streams') {
     await p.getByLabel('Compartilhar esta tela').click();
     await p.getByRole('tab', { name: 'Stories' }).click();
-    await p.getByRole('button', { name: /Instagram/ }).waitFor();
+    await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Postar' }).waitFor();
     await p.waitForTimeout(700);
     await foto('folha');
+    const postar = await p.getByRole('button', { name: 'Postar' }).boundingBox();
+    console.log('Postar em', Math.round(postar.x + postar.width / 2), Math.round(postar.y + postar.height / 2), 'prévia', JSON.stringify(await p.locator('[data-cartao-canvas]').boundingBox()));
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Baixar' }).click()]);
     await d.saveAs(`${PASTA}/stories.png`);
     await p.keyboard.press('Escape');
@@ -86,4 +95,11 @@ for (;;) {
   if (!(await proxima.isEnabled())) break;
   await proxima.click({ position: { x: 40, y: 500 } });
 }
+// O fim do caminho: Postar abre o Social do app com a imagem pronta.
+await p.getByLabel('Compartilhar esta tela').click();
+await p.getByRole('tab', { name: 'Stories' }).click();
+await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Postar' }).click();
+await p.waitForURL(/\/social/);
+await p.waitForTimeout(2500);
+await foto('composer');
 await navegador.close();

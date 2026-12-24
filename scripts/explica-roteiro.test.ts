@@ -22,7 +22,7 @@ test("tudo que acontece numa cena cabe nela, com tempo de ler o último texto", 
   expect(R.CATEGORIA_PARA + 1).toBeLessThan(dura("categorias"));
   expect(R.PERFORMANCES + 1.5).toBeLessThan(dura("cerimonia"));
   expect(R.TELAS.at(-1)!.de + 1.5).toBeLessThan(dura("ano"));
-  expect(R.DESTINO(3) + 1).toBeLessThan(dura("posta"));
+  expect(R.DESTINO(2) + 1.5).toBeLessThan(dura("posta"));
   expect(R.FIM.frase + 2).toBeLessThan(dura("fim"));
 });
 
