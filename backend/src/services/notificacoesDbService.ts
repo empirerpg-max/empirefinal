@@ -17,6 +17,7 @@
 // admin roda a migração e ela confere a contagem dos dois lados
 // (`/api/admin/notificacoes-d1/migrar`). Enquanto isso, tudo segue na planilha,
 // idêntico a hoje. Para voltar atrás basta desligar o estado.
+import { garantirUmaVez } from "./promessaCompartilhada";
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
 import { normalizeComparison, normalizeText } from "./googleSheetsService";
 import { definirEstadoAba, estadoAbaSemCache, limparCacheEstado } from "./porteiroD1";
@@ -62,18 +63,10 @@ const tabelasProntas = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelaNotificacao(): Promise<void> {
   const d = db();
-  let p = tabelasProntas.get(d);
-  if (!p) {
-    p = d
+  return garantirUmaVez(tabelasProntas, d, () =>
+    d
       .batch(NOTIFICACAO_CREATE_STATEMENTS.map((s) => d.prepare(s)))
-      .then(() => undefined)
-      .catch((err) => {
-        tabelasProntas.delete(d);
-        throw err;
-      });
-    tabelasProntas.set(d, p);
-  }
-  return p;
+      .then(() => undefined));
 }
 
 // ------------------------------------------------------- a linha da aba

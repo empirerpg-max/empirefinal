@@ -142,7 +142,6 @@ interface FlagsKvLike {
 
 let chaveLigada = false;
 let chaveValeAte = 0;
-let leituraEmAndamento: Promise<void> | null = null;
 
 const kvDoAmbiente = (): FlagsKvLike | undefined =>
   (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
@@ -166,17 +165,15 @@ export async function atualizarMedicaoCusto(flags: FlagsKvLike | undefined = kvD
 
 /** Se o memo está velho, dispara a releitura SEM esperar por ela. */
 export function talvezAtualizarMedicaoCusto(): void {
-  if (Date.now() < chaveValeAte || leituraEmAndamento) return;
-  leituraEmAndamento = atualizarMedicaoCusto().finally(() => {
-    leituraEmAndamento = null;
-  });
+  if (Date.now() < chaveValeAte) return;
+  // A validade é renovada antes da leitura: um segundo pedido não repete.
+  void atualizarMedicaoCusto();
 }
 
 /** Só para teste: volta ao estado de isolate recém-nascido. */
 export function __zerarChaveParaTeste(): void {
   chaveLigada = false;
   chaveValeAte = 0;
-  leituraEmAndamento = null;
 }
 
 /**

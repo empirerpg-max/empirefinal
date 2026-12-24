@@ -9,7 +9,7 @@ import {
 import { buscarNoCatalogo, normalizarTitulo, type MusicaCatalogo } from "../services/chartsD1/artistas";
 import { fixImg, fmt } from "../services/chartsD1/formato";
 import { getCatalogoDb, type D1DatabaseLike } from "../services/catalogoDbService";
-import { aguardarCompartilhada } from "../services/promessaCompartilhada";
+import { reaproveitar } from "../services/promessaCompartilhada";
 import { CHARTS, CHARTS_COM_PAIS, type ChartId } from "../services/chartsD1/tipos";
 import {
   CHARTS_HOF, carregarCatalogo, carregarFotos, carregarGenerosArtistas, chartsD1Ativo, datasDoChart, generosDoChart, linhasDoChart,
@@ -58,7 +58,12 @@ const datasD1Cache = new Map<ChartId, { valor: Promise<string[]>; expiresAt: num
 let ativoD1Cache: { valor: Promise<boolean>; expiresAt: number } | null = null;
 
 function ativoD1(db: D1DatabaseLike): Promise<boolean> {
-  if (ativoD1Cache && ativoD1Cache.expiresAt > Date.now()) return ativoD1Cache.valor;
+  const guardado = ativoD1Cache;
+  if (guardado && guardado.expiresAt > Date.now()) {
+    return reaproveitar(guardado.valor, () => {
+      if (ativoD1Cache === guardado) ativoD1Cache = null;
+    }, () => ativoD1(db));
+  }
   const valor = chartsD1Ativo(db);
   const entrada = { valor, expiresAt: Date.now() + CHARTS_RESPONSE_CACHE_TTL_MS };
   valor.catch(() => {
@@ -71,7 +76,11 @@ let referenciasD1Cache: { valor: Promise<ReferenciasD1>; expiresAt: number } | n
 
 function datasD1(db: D1DatabaseLike, chart: ChartId): Promise<string[]> {
   const c = datasD1Cache.get(chart);
-  if (c && c.expiresAt > Date.now()) return c.valor;
+  if (c && c.expiresAt > Date.now()) {
+    return reaproveitar(c.valor, () => {
+      if (datasD1Cache.get(chart) === c) datasD1Cache.delete(chart);
+    }, () => datasD1(db, chart));
+  }
   const valor = datasDoChart(db, chart);
   const entrada = { valor, expiresAt: Date.now() + CHARTS_RESPONSE_CACHE_TTL_MS };
   valor.catch(() => {
@@ -82,7 +91,12 @@ function datasD1(db: D1DatabaseLike, chart: ChartId): Promise<string[]> {
 }
 
 function referenciasD1(db: D1DatabaseLike): Promise<ReferenciasD1> {
-  if (referenciasD1Cache && referenciasD1Cache.expiresAt > Date.now()) return referenciasD1Cache.valor;
+  const guardado = referenciasD1Cache;
+  if (guardado && guardado.expiresAt > Date.now()) {
+    return reaproveitar(guardado.valor, () => {
+      if (referenciasD1Cache === guardado) referenciasD1Cache = null;
+    }, () => referenciasD1(db));
+  }
   const valor = Promise.all([carregarCatalogo(db), carregarFotos(db), carregarGenerosArtistas(db)]).then(
     ([cat, fotos, generosArtistas]) => ({ cat, fotos, generosArtistas }),
   );
@@ -111,12 +125,14 @@ export function tamanhoCacheSemanaPaises(): number {
 }
 
 /** Cache hit válido: move a semana para "mais recente" (delete + set). */
-function lerSemanaPaisesCache(dataBr: string): Promise<SemanaPaises> | null {
+function lerSemanaPaisesCache(db: D1DatabaseLike, dataBr: string): Promise<SemanaPaises> | null {
   const c = semanaPaisesCache.get(dataBr);
   if (!c || c.expiresAt <= Date.now()) return null;
   semanaPaisesCache.delete(dataBr);
   semanaPaisesCache.set(dataBr, c);
-  return c.valor;
+  return reaproveitar(c.valor, () => {
+    if (semanaPaisesCache.get(dataBr) === c) semanaPaisesCache.delete(dataBr);
+  }, () => semanaPaises(db, dataBr));
 }
 
 /** Insere a semana: descarta vencidas e expulsa as mais antigas além do limite. */
@@ -135,13 +151,13 @@ export function gravarSemanaPaisesCache(
 }
 
 async function semanaPaises(db: D1DatabaseLike, dataBr: string): Promise<SemanaPaises> {
-  const hit = lerSemanaPaisesCache(dataBr);
+  const hit = lerSemanaPaisesCache(db, dataBr);
   if (hit) return hit;
   const [{ cat, fotos }, datasGlobal] = await Promise.all([referenciasD1(db), datasD1(db, "BILLBOARD HOT 100")]);
   const indice = datasGlobal.indexOf(dataBr);
   if (indice < 0) return calcularSemanaPaises(db, dataBr, cat, fotos);
   // Outro pedido pode ter preenchido o cache enquanto as referências carregavam.
-  const ja = lerSemanaPaisesCache(dataBr);
+  const ja = lerSemanaPaisesCache(db, dataBr);
   if (ja) return ja;
   const valor = calcularSemanaPaises(db, dataBr, cat, fotos);
   const ttl = indice > 0 ? SEMANA_PASSADA_TTL_MS : CHARTS_RESPONSE_CACHE_TTL_MS;
@@ -363,7 +379,12 @@ const CAPAS_PLANILHA_TTL_MS = 5 * 60 * 1000;
 let capasPlanilhaCache: { valor: Promise<Map<string, string>>; expiresAt: number } | null = null;
 
 function capasPlanilhaCatalogo(): Promise<Map<string, string>> {
-  if (capasPlanilhaCache && capasPlanilhaCache.expiresAt > agoraAoVivo()) return capasPlanilhaCache.valor;
+  const guardado = capasPlanilhaCache;
+  if (guardado && guardado.expiresAt > agoraAoVivo()) {
+    return reaproveitar(guardado.valor, () => {
+      if (capasPlanilhaCache === guardado) capasPlanilhaCache = null;
+    }, () => capasPlanilhaCatalogo());
+  }
   const valor = buildCapaPorTituloCatalogo();
   const entrada = { valor, expiresAt: agoraAoVivo() + CAPAS_PLANILHA_TTL_MS };
   valor.catch(() => {
@@ -424,7 +445,12 @@ async function lerEmAlta(): Promise<EmAltaBruta> {
 
 /** Leitura da EM Alta por plataforma, em cache por 30 s (falha não fica em cache). */
 export function fetchRTBruto(): Promise<EmAltaBruta> {
-  if (emAltaCache && emAltaCache.expiresAt > agoraAoVivo()) return emAltaCache.valor;
+  const guardado = emAltaCache;
+  if (guardado && guardado.expiresAt > agoraAoVivo()) {
+    return reaproveitar(guardado.valor, () => {
+      if (emAltaCache === guardado) emAltaCache = null;
+    }, () => fetchRTBruto());
+  }
   const valor = lerEmAlta();
   const entrada = { valor, expiresAt: agoraAoVivo() + AO_VIVO_TTL_MS };
   valor.catch(() => {
@@ -455,7 +481,11 @@ export async function fetchRTPaises(): Promise<Record<PlataformaAoVivo, LinhaAoV
     // Um cálculo por leitura da EM Alta (o objeto muda a cada 30 s): pedidos
     // seguintes (tela de Charts, playlists por país) reusam o mesmo ranking.
     const memo = aoVivoPaisesMemo.get(emAlta);
-    if (memo) return await memo;
+    if (memo) {
+      return await reaproveitar(memo, () => {
+        if (aoVivoPaisesMemo.get(emAlta) === memo) aoVivoPaisesMemo.delete(emAlta);
+      }, fetchRTPaises);
+    }
     const valor = calcularAoVivoPaises(db, emAlta, cat);
     aoVivoPaisesMemo.set(emAlta, valor);
     const descartar = () => {
@@ -529,7 +559,12 @@ async function lerSemanaPlaylists(): Promise<SemanaPlaylistsCharts> {
 }
 
 export function semanaParaPlaylists(): Promise<SemanaPlaylistsCharts> {
-  if (semanaPlaylistsCache && semanaPlaylistsCache.expiresAt > Date.now()) return semanaPlaylistsCache.valor;
+  const guardado = semanaPlaylistsCache;
+  if (guardado && guardado.expiresAt > Date.now()) {
+    return reaproveitar(guardado.valor, () => {
+      if (semanaPlaylistsCache === guardado) semanaPlaylistsCache = null;
+    }, () => semanaParaPlaylists());
+  }
   const valor = lerSemanaPlaylists();
   const entrada = { valor, expiresAt: Date.now() + CHARTS_RESPONSE_CACHE_TTL_MS };
   const descartar = () => {
@@ -977,7 +1012,11 @@ async function respostaEmCache(
   const cached = chartsResponseCache.get(cacheKey);
   if (cached && cached.expiresAt > agora()) return cached;
   const emAndamento = chartsResponseInFlight.get(cacheKey);
-  if (emAndamento) return aguardarCompartilhada(emAndamento, computar);
+  if (emAndamento) {
+    return reaproveitar(emAndamento, () => {
+      if (chartsResponseInFlight.get(cacheKey) === emAndamento) chartsResponseInFlight.delete(cacheKey);
+    }, () => respostaEmCache(cacheKey, aoVivo, computar));
+  }
 
   const promise = (async () => {
     const resposta = await computar();

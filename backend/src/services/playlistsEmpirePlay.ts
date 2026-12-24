@@ -5,6 +5,7 @@
 // `musica` e `clipe` de cada faixa são EXATAMENTE os itens que
 // /api/empire-play/musicas e /api/empire-play/videos devolvem (mesmo
 // buildCleanItem), então o front toca do mesmo jeito que já toca.
+import { reaproveitar } from "./promessaCompartilhada";
 import {
   buildCleanItem,
   musicaD1RowToSheetRecord,
@@ -315,7 +316,12 @@ async function lerCatalogoDoD1(): Promise<CatalogoTocavel> {
 
 /** Catálogo tocável com cache de 15 min; chamadas simultâneas dividem a mesma carga; falha é descartada. */
 export function carregarCatalogoTocavel(): Promise<CatalogoTocavel> {
-  if (cacheCatalogo && Date.now() - cacheCatalogo.em < TTL_CATALOGO_MS) return cacheCatalogo.valor;
+  const guardado = cacheCatalogo;
+  if (guardado && Date.now() - guardado.em < TTL_CATALOGO_MS) {
+    return reaproveitar(guardado.valor, () => {
+      if (cacheCatalogo === guardado) cacheCatalogo = null;
+    }, () => carregarCatalogoTocavel());
+  }
   const valor = lerCatalogoDoD1();
   const entrada = { em: Date.now(), valor };
   valor.catch(() => {
@@ -348,7 +354,12 @@ async function lerHotDoD1(db: D1DatabaseLike): Promise<EmpirePlayCleanItem[]> {
 /** 30 lançamentos mais recentes do D1 (sem pendentes), cache de 5 min; sem D1 → vazio; falha não fica em cache. */
 export function carregarHot(db: D1DatabaseLike | undefined = getCatalogoDb()): Promise<EmpirePlayCleanItem[]> {
   if (!db) return Promise.resolve([]);
-  if (cacheHot && Date.now() - cacheHot.em < TTL_HOT_MS) return cacheHot.valor;
+  const guardado = cacheHot;
+  if (guardado && Date.now() - guardado.em < TTL_HOT_MS) {
+    return reaproveitar(guardado.valor, () => {
+      if (cacheHot === guardado) cacheHot = null;
+    }, () => carregarHot(db));
+  }
   const valor = lerHotDoD1(db);
   const entrada = { em: Date.now(), valor };
   valor.catch(() => {

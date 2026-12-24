@@ -7,6 +7,7 @@
 //  - escrita: 1 gravação por toque no ♡ (salvar/remover). Nunca escrita automática. Teto de MAX_GRAVACOES_DIA por
 //    jogador por dia (UTC), contado no próprio D1 numa linha por jogador (`biblioteca_gravacao_dia`): +1 escrita por
 //    gravação, nenhum KV. Salvar o que já está igual não grava nem conta; o "Biblioteca cheia" também não conta.
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 
 export const TIPOS_BIBLIOTECA = ["album", "video", "playlist", "artista"] as const;
@@ -24,13 +25,7 @@ const SQL_TABELA = `CREATE TABLE IF NOT EXISTS biblioteca_item (jogador_id TEXT 
 const SQL_TABELA_DIA = `CREATE TABLE IF NOT EXISTS biblioteca_gravacao_dia (jogador_id TEXT PRIMARY KEY, dia INTEGER NOT NULL, n INTEGER NOT NULL) WITHOUT ROWID`;
 const tabelaGarantida = new WeakMap<object, Promise<void>>();
 export function garantirTabelaBiblioteca(db: D1DatabaseLike): Promise<void> {
-  let p = tabelaGarantida.get(db);
-  if (!p) {
-    p = db.batch([db.prepare(SQL_TABELA), db.prepare(SQL_TABELA_DIA)]).then(() => undefined);
-    p.catch(() => tabelaGarantida.delete(db));
-    tabelaGarantida.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelaGarantida, db, () => db.batch([db.prepare(SQL_TABELA), db.prepare(SQL_TABELA_DIA)]).then(() => undefined));
 }
 
 const ehTipo = (v: unknown): v is TipoBiblioteca => (TIPOS_BIBLIOTECA as readonly unknown[]).includes(v);

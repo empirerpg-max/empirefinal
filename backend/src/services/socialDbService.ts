@@ -13,6 +13,7 @@
 //   SOCIAL_PERFIS   A artista | B rede | C handle | D bio | E avatar_url | F telegram_id | G seguidores | H seguindo
 //   SOCIAL_NEWS     A id | B título | C conteúdo | D imagem | E autor | F data | G telegram_id |
 //                   H origem_tipo | I origem_id | J origem_show
+import { garantirUmaVez } from "./promessaCompartilhada";
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
 import { SPREADSHEETS, normalizeComparison, normalizeText } from "./googleSheetsService";
 import { ehConflitoDeLinha, itemFila } from "./planilhaVirtualD1";
@@ -322,18 +323,10 @@ const tabelasProntas = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelasSocial(): Promise<void> {
   const d = db();
-  let p = tabelasProntas.get(d);
-  if (!p) {
-    p = d
+  return garantirUmaVez(tabelasProntas, d, () =>
+    d
       .batch(SOCIAL_CREATE_STATEMENTS.map((s) => d.prepare(s)))
-      .then(() => garantirTabelasSeguidoresBase(d))
-      .catch((err) => {
-        tabelasProntas.delete(d);
-        throw err;
-      });
-    tabelasProntas.set(d, p);
-  }
-  return p;
+      .then(() => garantirTabelasSeguidoresBase(d)));
 }
 
 // ------------------------------------------------------------ utilitários

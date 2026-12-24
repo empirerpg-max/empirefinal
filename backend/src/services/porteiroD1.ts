@@ -14,6 +14,7 @@
 // "carregando" e "pausado" expiram em 5 min (pedido do admin interrompido
 // no meio): carregando -> off (a carga não terminou, o D1 não manda);
 // pausado -> on (o D1 continua sendo a verdade).
+import { garantirUmaVez } from "./promessaCompartilhada";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
 import {
   PLANILHA_VIRTUAL_ALTERS,
@@ -100,9 +101,8 @@ const cachesEstado = new WeakMap<object, Map<string, { estado: EstadoAba; ate: n
 export function garantirTabelas(): Promise<void> {
   const d = db();
   const tudo = [...PORTEIRO_CREATE_STATEMENTS, ...PLANILHA_VIRTUAL_INDICES_APOS_ALTER];
-  let p = tabelasProntas.get(d);
-  if (!p) {
-    p = d
+  return garantirUmaVez(tabelasProntas, d, () =>
+    d
       .batch(tudo.map((s) => d.prepare(s)))
       .then(() => undefined)
       .catch(async (err: unknown) => {
@@ -121,14 +121,7 @@ export function garantirTabelas(): Promise<void> {
         }
         await d.batch(tudo.map((s) => d.prepare(s)));
       })
-      .then(() => undefined)
-      .catch((err) => {
-        tabelasProntas.delete(d);
-        throw err;
-      });
-    tabelasProntas.set(d, p);
-  }
-  return p;
+      .then(() => undefined));
 }
 
 function cacheDoBanco(): Map<string, { estado: EstadoAba; ate: number }> | undefined {

@@ -1,12 +1,14 @@
 // Compartilhar a tela do "Ver como" (Wrapped), nos DOIS temas: a folha abre por
 // cima do ano do artista, a aba escolhida é a que se destaca, o PNG sai no
-// tamanho certo, e Esc e voltar fecham só a folha.
+// tamanho certo, Esc e voltar fecham só a folha, e Postar abre o Social do app
+// com a imagem no composer. Compartilhar nunca oferece outro aplicativo.
 //
 // Uso: bun run build && bunx wrangler dev -c dist/tanstack_start_app/wrangler.json --local --port 8799
 //      node scripts/navegador/wrapped-compartilhar.mjs
 // O servidor é simulado; nada sai para a rede.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { carregarPlaywright, BASE_PADRAO } from './comum.mjs';
+import { DADOS_SOCIAL, PERFIS_SOCIAL, postsSimulados } from './dados-social-4.mjs';
 
 const SAIDA = process.env.SAIDA || 'capturas/wrapped/compartilhar';
 const ORIGEM = new URL(BASE_PADRAO).origin;
@@ -18,7 +20,13 @@ const artista = {
   totais: { SPOTIFY: 9e9 }, hot: { musicas: 12, semanas: 300, top10: 80, numero1: 9, melhor: 1 },
 };
 const beta = { success: true, modo: 'todos', podeVer: true, podeVoltar: true, versao: 'beta', boasVindasVistas: true };
+const CARTAO = 'https://drive.google.com/file/d/cartaoWrappedEmpire2026Exemplo01/view';
 const respostas = {
+  ...DADOS_SOCIAL,
+  '/api/social/perfis': PERFIS_SOCIAL.map((x) => ({ ...x, telegramId: x.telegramId === 'jogador-teste' ? '1' : x.telegramId })),
+  '/api/user/me': { success: true, data: { artistName: 'Artista Teste', telegramId: '1', playerName: 'A', associatedArtists: ['Artista Teste'] } },
+  '/api/artistas/meus-nomes': { data: ['Artista Teste'] },
+  '/api/gestao/upload': { success: true, data: { fileUrl: CARTAO } },
   '/api/wrapped/artistas': { meus: [{ chave: 'TED', rotulo: 'TED', foto: null }], todos: [] },
   '/api/wrapped/artista': { artista },
   '/api/wrapped': {
@@ -42,12 +50,19 @@ await Promise.all(['escuro', 'claro'].map(async (tema) => {
     localStorage.setItem('empire_session_token', 'x');
     localStorage.setItem('empire_login_user', JSON.stringify({ id: '1', nome: 'A', usuario: 'a', tipoPerfil: 'Admin', fotoPerfil: '', prestigio: '0' }));
     localStorage.setItem('empireBetaEstado:1', JSON.stringify(b));
+    // O aparelho até saberia abrir outros apps: a folha não pode oferecer.
     navigator.canShare = () => true;
-    navigator.share = async (d) => { window.__enviado = d.files[0].type; };
+    navigator.share = async () => { window.__saiuDoApp = true; };
   }, { t: tema, b: beta });
   await p.route((u) => u.origin !== ORIGEM, (r) => r.abort());
+  let cartao = null;
+  let subiu = 0;
   await p.route('**/api/**', (r) => {
     const { pathname } = new URL(r.request().url());
+    if (pathname.startsWith('/api/media/image') && cartao) return r.fulfill({ body: cartao, contentType: 'image/png' });
+    if (pathname === '/api/gestao/upload') subiu++;
+    if (pathname === '/api/social/posts') return r.fulfill({ json: postsSimulados(r.request()) });
+    if (Array.isArray(respostas[pathname])) return r.fulfill({ json: respostas[pathname] });
     return r.fulfill({ json: pathname.startsWith('/api/beta') ? beta : { success: true, ...respostas[pathname] } });
   });
   await p.goto(`${ORIGEM}/empire-play/wrapped`, { waitUntil: 'load', timeout: 40000 });
@@ -60,9 +75,9 @@ await Promise.all(['escuro', 'claro'].map(async (tema) => {
   await abrir();
   for (const [aba, altura] of [['Feed', 1350], ['Stories', 1920]]) {
     await p.getByRole('tab', { name: aba }).click();
-    await p.getByRole('button', { name: /Instagram/ }).waitFor({ timeout: 20000 });
+    await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Baixar' }).waitFor({ timeout: 20000 });
     const [baixado] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Baixar' }).click()]);
-    const png = readFileSync(await baixado.path());
+    const png = (cartao = readFileSync(await baixado.path()));
     confere(png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === altura, `${aba}: PNG de 1080 x ${altura}`);
     await p.waitForTimeout(300);
     // A escolhida contrasta com a folha; a outra é só uma superfície.
@@ -81,14 +96,23 @@ await Promise.all(['escuro', 'claro'].map(async (tema) => {
     confere(luz.sim > 100 && luz.sim > luz.nao, `${aba}: a aba escolhida é a que se destaca (${luz.sim} contra ${luz.nao})`);
   }
   await p.screenshot({ path: `${SAIDA}/${tema}.png` });
-  await p.getByRole('button', { name: /Instagram/ }).click();
-  await p.waitForTimeout(200);
-  confere((await p.evaluate(() => window.__enviado)) === 'image/png', 'outros apps recebem a imagem');
+  const botoes = (await folha.locator('button').allInnerTexts()).map((b) => b.trim());
+  confere(botoes.join() === 'Feed,Stories,Postar,Baixar,Copiar link', `os mesmos botões dos charts (${botoes.join(', ')})`);
   await p.keyboard.press('Escape');
   confere(await fechou(), 'Esc fecha só a folha');
   await abrir();
   await p.goBack();
   confere(await fechou(), 'voltar fecha só a folha');
+
+  await abrir();
+  await p.getByRole('tab', { name: 'Stories' }).click();
+  await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Postar' }).click({ timeout: 20000 });
+  await p.waitForURL(/\/social/, { timeout: 20000 });
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: `${SAIDA}/${tema}-social.png` });
+  const noComposer = await p.evaluate(() => [...document.images].some((i) => /cartaoWrappedEmpire2026/.test(i.src) && i.naturalWidth > 1));
+  confere(subiu === 1 && noComposer, `Postar leva ao Social com a imagem no composer (${subiu} envio)`);
+  confere(!(await p.evaluate(() => window.__saiuDoApp)), 'nada sai do app');
 }));
 await navegador.close();
 console.log(falhas.length ? `${falhas.length} falha(s)` : 'tudo certo');

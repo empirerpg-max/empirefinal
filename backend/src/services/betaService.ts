@@ -1,4 +1,5 @@
 // Beta test (Empire Hub): escolha de versão por jogador e reportes, no D1.
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 import type { MotivoVolta, Versao } from "../../../src/lib/beta/regras";
 
@@ -32,13 +33,7 @@ const SQL_TABELAS = [
 const tabelasGarantidas = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelasBeta(db: D1DatabaseLike): Promise<void> {
-  let p = tabelasGarantidas.get(db);
-  if (!p) {
-    p = db.batch(SQL_TABELAS.map((s) => db.prepare(s))).then(() => undefined);
-    p.catch(() => tabelasGarantidas.delete(db)); // falhou: tenta de novo na próxima
-    tabelasGarantidas.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelasGarantidas, db, () => db.batch(SQL_TABELAS.map((s) => db.prepare(s))).then(() => undefined));
 }
 
 export async function lerEscolha(

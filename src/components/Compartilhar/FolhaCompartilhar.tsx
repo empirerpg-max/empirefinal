@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Copy, Download, Loader2, Send, Share2 } from "lucide-react";
+import { Copy, Download, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Folha } from "@/components/Beta/Folha";
 import { canvasParaBlob, desenharCartao, nomeArquivoCartao, type DadosCartao, type FormatoCartao } from "@/lib/compartilhar/cartao";
@@ -16,22 +16,20 @@ export const CHAVE_RASCUNHO_COMPARTILHAR = "empireCompartilharRascunho";
  * estado. Camada nova por cima (useHistoryOverlay via Folha): voltar fecha só ela.
  *
  * `desenhar` troca o cartão padrão por outro desenho (a cena do Wrapped); `dados` segue dando o nome do
- * arquivo. `outrosApps` soma o botão que abre o compartilhar do aparelho (Instagram, WhatsApp…), quando
- * ele aceita imagem. `sobreCamadas`: aberta por cima de outra camada, então Postar fecha todas.
+ * arquivo. `sobreCamadas`: aberta por cima de outra camada, então Postar fecha todas.
+ * Compartilhar é sempre no Social do app: nada aqui abre outro aplicativo (dono, 24/12).
  */
 export function FolhaCompartilhar({
   dados,
   link,
   aoFechar,
   desenhar = desenharCartao,
-  outrosApps = false,
   sobreCamadas = false,
 }: {
   dados: DadosCartao | null;
   link?: string;
   aoFechar: () => void;
   desenhar?: (dados: DadosCartao, formato: FormatoCartao, canvas: HTMLCanvasElement) => Promise<boolean>;
-  outrosApps?: boolean;
   sobreCamadas?: boolean;
 }) {
   const navigate = useNavigate();
@@ -39,32 +37,23 @@ export function FolhaCompartilhar({
   const [formato, setFormato] = useState<FormatoCartao>("feed");
   const [pronto, setPronto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  // O iPhone só abre o compartilhar no próprio toque: o arquivo já tem de estar pronto.
-  const [arquivo, setArquivo] = useState<File | null>(null);
 
   useEffect(() => {
     if (!dados) return;
     let vivo = true;
     setPronto(false);
-    setArquivo(null);
     // O canvas só existe depois do primeiro commit da folha.
     const t = window.setTimeout(() => {
       if (!canvas.current) return;
-      const folha = canvas.current;
-      void desenhar(dados, formato, folha).then(async (ok) => {
-        if (!vivo) return;
-        setPronto(ok);
-        if (!ok || !outrosApps || typeof navigator.canShare !== "function") return;
-        const b = await canvasParaBlob(folha);
-        const arq = b && new File([b], nomeArquivoCartao(dados, formato), { type: "image/png" });
-        if (vivo && arq && navigator.canShare({ files: [arq] })) setArquivo(arq);
+      void desenhar(dados, formato, canvas.current).then((ok) => {
+        if (vivo) setPronto(ok);
       });
     }, 30);
     return () => {
       vivo = false;
       window.clearTimeout(t);
     };
-  }, [dados, formato, desenhar, outrosApps]);
+  }, [dados, formato, desenhar]);
 
   const gerar = async (): Promise<Blob | null> => {
     const b = canvas.current ? await canvasParaBlob(canvas.current) : null;
@@ -82,16 +71,6 @@ export function FolhaCompartilhar({
     a.download = nomeArquivoCartao(dados, formato);
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-
-  const enviar = async () => {
-    if (!arquivo) return;
-    try {
-      await navigator.share({ files: [arquivo] });
-    } catch (e) {
-      // Desistir na folha do aparelho não é erro.
-      if ((e as Error).name !== "AbortError") toast.error("Não foi possível abrir os outros apps.");
-    }
   };
 
   const copiar = async () => {
@@ -149,12 +128,6 @@ export function FolhaCompartilhar({
                 {ocupado ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : <Send className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="truncate">Postar</span>
               </button>
-              {arquivo && (
-                <button disabled={ocupado} onClick={() => void enviar()} className={`${botao} basis-full bg-superficie-2`}>
-                  <Share2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Instagram, WhatsApp e outros</span>
-                </button>
-              )}
               <button disabled={!pronto || ocupado} onClick={() => void baixar()} className={`${botao} bg-superficie-2`}>
                 <Download className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">Baixar</span>

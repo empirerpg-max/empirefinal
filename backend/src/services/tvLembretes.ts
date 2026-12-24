@@ -2,6 +2,7 @@
 // sob demanda (mesmo padrão de tvEnquetes.ts) e o envio dos avisos vencidos,
 // chamado pelo cron de 10 em 10 minutos. Plano gratuito: o cron lê só pelo
 // índice (enviado_em, aviso_em), com LIMIT.
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 
 const SQL_TABELA = `CREATE TABLE IF NOT EXISTS tv_lembrete (jogador_id TEXT NOT NULL, programa_id TEXT NOT NULL, antecedencia_min INTEGER NOT NULL, aviso_em INTEGER NOT NULL, titulo TEXT NOT NULL, enviado_em INTEGER, PRIMARY KEY (jogador_id, programa_id)) WITHOUT ROWID`;
@@ -42,22 +43,16 @@ const JOGADORES_POR_INSTRUCAO = 90;
 const tabelaGarantida = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelaLembretes(db: D1DatabaseLike): Promise<void> {
-  let p = tabelaGarantida.get(db);
-  if (!p) {
-    p = (async () => {
-      await db.prepare(SQL_TABELA).run();
-      await db.prepare(SQL_INDICE).run();
-      try {
-        await db.prepare(SQL_COLUNA_PUSH).run();
-      } catch (err) {
-        if (!/duplicate column/i.test(String((err as Error)?.message ?? err))) throw err;
-      }
-      await db.prepare(SQL_INDICE_PUSH).run();
-    })();
-    p.catch(() => tabelaGarantida.delete(db)); // falhou: tenta de novo na próxima
-    tabelaGarantida.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelaGarantida, db, async () => {
+    await db.prepare(SQL_TABELA).run();
+    await db.prepare(SQL_INDICE).run();
+    try {
+      await db.prepare(SQL_COLUNA_PUSH).run();
+    } catch (err) {
+      if (!/duplicate column/i.test(String((err as Error)?.message ?? err))) throw err;
+    }
+    await db.prepare(SQL_INDICE_PUSH).run();
+  });
 }
 
 /** Quando o aviso deve sair: o início do programa menos a antecedência. */

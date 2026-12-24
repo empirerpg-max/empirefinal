@@ -1,4 +1,5 @@
 // Presença por minuto (Empire TV): cálculo puro + persistência no D1 (tv_presenca).
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 
 const MIN_MS = 60_000;
@@ -80,13 +81,7 @@ const SQL_TABELA_PRESENCA = `CREATE TABLE IF NOT EXISTS tv_presenca (programa_id
 const tabelaGarantida = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelaPresenca(db: D1DatabaseLike): Promise<void> {
-  let p = tabelaGarantida.get(db);
-  if (!p) {
-    p = db.prepare(SQL_TABELA_PRESENCA).run().then(() => undefined);
-    p.catch(() => tabelaGarantida.delete(db)); // falhou: tenta de novo na próxima
-    tabelaGarantida.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelaGarantida, db, () => db.prepare(SQL_TABELA_PRESENCA).run().then(() => undefined));
 }
 
 /** 1 leitura + no máximo 1 escrita; só grava se houver minuto novo. */

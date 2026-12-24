@@ -395,7 +395,6 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
         link="/empire-play/wrapped"
         aoFechar={() => setCartao(null)}
         desenhar={desenhar}
-        outrosApps
         sobreCamadas
       />
     </section>,
