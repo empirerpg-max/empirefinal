@@ -239,3 +239,30 @@ Quatro cenas ficam em `docs/wrapped/referencias/` como alvo visual:
 
 Os scripts de medição estão em `scripts/wrapped/` (`medir.sh`, `acentos.py`,
 `motion.py`) e rodam sobre uma pasta `cenas/` com os recortes.
+
+
+## 9. A referência de vídeo da cerimônia
+
+`scripts/wrapped/pinterest.sh` faz com um vídeo o que a seção 4 fez com as 33
+imagens: lê a edição em vez de assistir a ela.
+
+```bash
+scripts/wrapped/pinterest.sh "<link do pin>" bloco-01
+scripts/wrapped/pinterest.sh video-que-eu-tenho.mp4 bloco-02
+```
+
+Devolve, na pasta pedida: o MP4, uma folha de contato de 16 quadros, a paleta
+em 16 cores, os tempos de cada corte e a curva de brilho. E imprime o que
+decide montagem — **quantos cortes, e o ritmo**: "um corte a cada 0,8s (do mais
+rápido 0,3s ao mais lento 2,1s)" diz mais sobre o bloco que qualquer descrição.
+
+Conferido num vídeo montado de propósito com cortes em 2s, 4s e 6s: achou os
+três, nos três tempos, e o ritmo em 2,00s. O brilho médio que ele mediu nessas
+cenas (70) caiu na faixa das referências paradas (74,6), que é a confirmação
+cruzada de que as duas leituras medem a mesma coisa.
+
+Duas armadilhas já pagas e evitadas no script: `reserve_transparent=0` no
+`palettegen` (sem ele o filtro guarda uma entrada de transparência e inventa um
+verde puro que não está no vídeo — nas 33 imagens isso quase virou um "acento
+verde" em todas as cenas), e o User-Agent de navegador no `curl` (a página do
+pin não entrega o MP4 sem ele).
