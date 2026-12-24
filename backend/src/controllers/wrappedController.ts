@@ -23,7 +23,7 @@ import {
   linhasDeAlbuns,
   gravarEdicao,
 } from "../services/wrapped/edicao";
-import { buscadorDeFotos } from "../services/wrapped/fotos";
+import { buscadorDeFotos, comCapas } from "../services/wrapped/fotos";
 import { anosDosArtistas, chaveDoArtista, podeVerArtista } from "../services/wrapped/individual";
 import { CATEGORIAS, recortesDe, rotuloDoRecorte } from "../services/wrapped/categorias";
 import { FAIXAS, IMPULSO, TETO_DO_ANO } from "../services/wrapped/criterio";
@@ -235,7 +235,8 @@ export async function wrappedArtistaController(request: Request): Promise<Respon
     }
     const [dados, fotos] = await Promise.all([lerAnoDoArtista(db, ano, chave), carregarFotos(db)]);
     if (!dados) return json({ success: false, error: "Este artista não entrou nos charts do ano." }, 404);
-    return json({ success: true, ano, artista: { ...dados, foto: buscadorDeFotos(fotos)(dados.rotulo) } });
+    const fotoDe = buscadorDeFotos(fotos);
+    return json({ success: true, ano, artista: { ...comCapas(dados, fotoDe), foto: fotoDe(dados.rotulo) } });
   } catch (erro) {
     return json({ success: false, error: `Falha ao ler o artista: ${String(erro)}` }, 500);
   }

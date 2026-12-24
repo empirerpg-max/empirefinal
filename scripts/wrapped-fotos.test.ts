@@ -5,7 +5,7 @@
 //
 // Uso: bun test scripts/wrapped-fotos.test.ts
 import { describe, expect, test } from "bun:test";
-import { buscadorDeFotos } from "../backend/src/services/wrapped/fotos";
+import { buscadorDeFotos, comCapas } from "../backend/src/services/wrapped/fotos";
 
 // As chaves chegam como o cadastro guarda: maiúsculas e com acento.
 const fotos = new Map([
@@ -39,5 +39,31 @@ describe("foto do Wrapped", () => {
   test("ninguém com foto devolve null, e a carta mostra a letra", () => {
     expect(foto("OVERDRIVE")).toBeNull();
     expect(foto("")).toBeNull();
+  });
+});
+
+// Caso (24/12): 71 obras do "Ver como" ficaram sem capa. O catálogo não tem a
+// capa delas, e os charts disfarçam com a foto do artista: aqui é igual.
+describe("obra sem capa no catálogo", () => {
+  const obra = (titulo: string, capa: string) => ({ titulo, capa, valor: 1, pos: 1, semanas: 1, melhor: 1 });
+  const ano = {
+    chave: "BREMM",
+    rotulo: "BREMM",
+    top: [obra("TED x BREMM - Only Option", ""), obra("BREMM - Outra", "capa-outra")],
+    maiores: [
+      { ...obra("Sem Cadastro - Uma", ""), categoria: "musica-do-ano", medida: "posicao" as const },
+    ],
+    colocacoes: [],
+    totais: {},
+    hot: null,
+  };
+  test("usa a foto de quem assina, depois a do artista aberto; capa de verdade fica", () => {
+    const novo = comCapas(ano, foto);
+    expect(novo.top.map((o) => o.capa)).toEqual(["foto-ted", "capa-outra"]);
+    expect(novo.maiores.map((o) => o.capa)).toEqual(["foto-bremm"]);
+    expect(ano.top[0]!.capa).toBe("");
+  });
+  test("ninguém com foto: continua vazia", () => {
+    expect(comCapas({ ...ano, rotulo: "OVERDRIVE" }, () => null).top[0]!.capa).toBe("");
   });
 });
