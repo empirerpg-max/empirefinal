@@ -6,7 +6,7 @@ import type { ItemDoPodio } from "./ler-podios";
 import { SAIDA, aQueEntra, aQueSai, cai, misturaCaixa, type Caixa } from "./motion";
 import { jaRevelado } from "./revelacao";
 import { type Bloco, duracaoDaCategoria, roteiroDaCategoria } from "./tempos";
-import { detalhes, unidadePorExtenso } from "./texto";
+import { detalhes, valorNaTela } from "./texto";
 import { fioDeVidro, fundoDeVidro, raioDoVidro, sombraDaCaixa } from "./vidro";
 
 // O anúncio de uma categoria: a contagem do 5º ao 1º. Serve às 21 categorias.
@@ -209,6 +209,7 @@ const Colocado: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> =
   const [artista, ...resto] = item.rotulo.split(" - ");
   const obra = resto.join(" - ");
   const titulo = obra || artista;
+  const valor = valorNaTela(item.valor, dados.unidade);
   // O vidro do primeiro lugar desembaça e mostra quem estava atrás.
   const claro = primeiro ? passo(q, 0, 24) : 1;
   const texto = primeiro ? 26 : 12;
@@ -231,17 +232,17 @@ const Colocado: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> =
             </div>
             <div className="flex items-center" style={{ fontSize: 32, fontWeight: 400, marginTop: 12, gap: 22, opacity: passo(q, texto + 8, texto + 20) }}>
               {obra && <span style={{ fontWeight: 600 }}>{artista}</span>}
-              {detalhes(item.detalhe).map((d) => (
+              {detalhes(item.detalhe, dados.categoria).map((d, i) => (
                 <span key={d} className="flex items-center" style={{ gap: 22 }}>
-                  <i style={{ width: 2, height: 24, background: "rgb(255 255 255 / 0.35)" }} />
+                  {(obra || i > 0) && <i style={{ width: 2, height: 24, background: "rgb(255 255 255 / 0.35)" }} />}
                   <span style={{ opacity: 0.86 }}>{d}</span>
                 </span>
               ))}
             </div>
           </div>
           <div className={`shrink-0 text-right ${primeiro ? "text-wrapped-ambar" : "text-wrapped-texto"}`} style={{ opacity: passo(q, texto + 12, texto + 24) }}>
-            <div style={{ fontSize: 86, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{item.valor.toLocaleString("pt-BR")}</div>
-            <div style={{ fontSize: 32, fontWeight: 400, marginTop: 8 }}>{unidadePorExtenso(dados.unidade)}</div>
+            <div style={{ fontSize: 86, fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{valor.numero}</div>
+            <div style={{ fontSize: 32, fontWeight: 400, marginTop: 8 }}>{valor.unidade}</div>
           </div>
         </div>
         <Fio raio={raio} />

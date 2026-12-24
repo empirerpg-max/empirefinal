@@ -106,3 +106,19 @@ test("nenhum colocado entra sem nome", () => {
     }
   }
 });
+
+test("bilhão, milhão e mil chegam inteiros: 3,48 bi não é 3,48", () => {
+  const item = (cat: string, pos: number) =>
+    lerPodios(MD).find((c) => c.categoria === cat)!.recortes[0]!.itens[pos - 1]!;
+  expect(item("Música Mais Ouvida do Spotify", 1).valor).toBe(3_480_000_000);
+  // Trocar a escala inverte a leitura: 951,4 milhões não pode parecer mais que 2,12 bilhões.
+  expect(item("Vídeo Mais Visto do YouTube", 4).valor).toBe(951_400_000);
+});
+
+test("o valor desce junto com a posição, em toda categoria", () => {
+  for (const c of lerPodios(MD))
+    for (const r of c.recortes)
+      r.itens.forEach((it, i) => {
+        if (i) expect(it.valor).toBeLessThanOrEqual(r.itens[i - 1]!.valor);
+      });
+});

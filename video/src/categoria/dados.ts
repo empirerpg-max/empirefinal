@@ -13,22 +13,10 @@
 import { PODIOS } from "./podios-apurados";
 import type { DadosDaCategoria } from "./Categoria";
 import { CLIPES } from "./clipes";
+import { unidadeDe } from "./texto";
 import CORTADOS from "./clipes-cortados.json";
 
 export const CATEGORIAS = PODIOS;
-
-/**
- * O que a pontuação conta, por categoria. Sem isto, "1.240" na tela não diz
- * se são pontos de corrida no chart ou milhões de streams.
- */
-function unidadeDe(categoria: string): string {
-  if (categoria.includes("Mais Ouvida")) return "streams";
-  if (categoria.includes("Mais Visto")) return "views";
-  if (categoria.includes("Mais Vendid")) return "vendas";
-  if (categoria.includes("Permanência")) return "semanas";
-  if (categoria.includes("Catálogo") || categoria.includes("Rainha")) return "obras";
-  return "pts";
-}
 
 /** Monta o objeto que a peça recebe, com os vídeos que já existirem. */
 export function daCategoria(categoria: string, recorte = "Geral"): DadosDaCategoria {

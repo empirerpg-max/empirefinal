@@ -313,12 +313,25 @@ function recorteDaObra(
   return { sexo, genero: o.genero || (dados?.genero ?? "").toUpperCase() };
 }
 
-function ordenar(itens: Array<Omit<Colocado, "pos">>, topo: number): Colocado[] {
+/**
+ * `desempate` são os números que a própria tela mostra, do mais ao menos
+ * importante. A letra do nome só decide quando nem eles separam os dois.
+ */
+type Candidato = Omit<Colocado, "pos"> & { desempate: readonly number[] };
+
+function ordenar(itens: Candidato[], topo: number): Colocado[] {
+  const maisForte = (a: Candidato, b: Candidato): number => {
+    for (let i = 0; i < a.desempate.length; i++) {
+      const d = (b.desempate[i] ?? 0) - (a.desempate[i] ?? 0);
+      if (d) return d;
+    }
+    return 0;
+  };
   return itens
     .filter((i) => i.valor > 0)
-    .sort((a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo))
+    .sort((a, b) => b.valor - a.valor || maisForte(a, b) || a.rotulo.localeCompare(b.rotulo))
     .slice(0, topo)
-    .map((i, n) => ({ ...i, pos: n + 1 }));
+    .map(({ desempate: _, ...i }, n) => ({ ...i, pos: n + 1 }));
 }
 
 export interface Filtro {
@@ -336,25 +349,30 @@ export function rankingDeObras(
   medida: Medida = medidaPadrao(chart),
 ): Colocado[] {
   const obras = obrasDoChart(linhas, chart, cadastrados);
-  const itens: Array<Omit<Colocado, "pos">> = [];
+  const itens: Candidato[] = [];
   for (const o of obras.values()) {
     const r = recorteDaObra(o, info, cadastrados);
     if (filtro.sexo && r.sexo !== filtro.sexo) continue;
     if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
     if (medida === "posicao") {
-      const { pontos, n1Validos } = pontosDaCorrida(o.corrida.map((c) => c.pos));
+      const { pontos } = pontosDaCorrida(o.corrida.map((c) => c.pos));
       const noTopo = o.corrida.filter((c) => c.pos <= 10).length;
+      // O fato do chart, não o que pontuou: "THE FAME" liderou o Apple Music por
+      // 17 semanas e a tela dizia 4, as da janela de impulso. Quem abre o chart
+      // conta 17. O impulso continua valendo só nos pontos.
+      const emPrimeiro = o.corrida.filter((c) => c.pos === 1).length;
       itens.push({
         chave: o.chave,
         rotulo: o.titulo,
         valor: pontos,
+        desempate: [emPrimeiro, noTopo, o.corrida.length],
         // O que a cerimônia anuncia: não "2,57 bilhões", e sim a corrida.
         detalhe: `${o.corrida.length} sem.${noTopo ? `, ${noTopo} no top 10` : ""}${
-          n1Validos ? `, ${n1Validos}x nº1` : ""
+          emPrimeiro ? `, ${emPrimeiro}x nº1` : ""
         }`,
       });
     } else {
-      itens.push({ chave: o.chave, rotulo: o.titulo, valor: o.soma });
+      itens.push({ chave: o.chave, rotulo: o.titulo, valor: o.soma, desempate: [o.semanas] });
     }
   }
   return ordenar(itens, TOPO_OBRA);
@@ -395,7 +413,7 @@ export function rankingDeArtistas(
       }
     }
   }
-  const itens: Array<Omit<Colocado, "pos">> = [];
+  const itens: Candidato[] = [];
   for (const [chave, a] of porArtista) {
     const dados = info.get(chave);
     // Dupla cadastrada é Banda mesmo quando o cadastro não diz o sexo
@@ -407,7 +425,9 @@ export function rankingDeArtistas(
     // hit. No volume, a soma é inteira — é o recorde do ano, não o prêmio.
     const valor =
       medida === "posicao" ? pontosDoArtista(a.valores) : a.valores.reduce((s, v) => s + v, 0);
-    itens.push({ chave, rotulo: a.rotulo, valor, detalhe: `${a.obras} obras` });
+    // Empatou nas cinco melhores: vale quem tem a melhor obra, depois a segunda.
+    const desempate = [...a.valores].sort((x, y) => y - x).slice(0, 5);
+    itens.push({ chave, rotulo: a.rotulo, valor, desempate, detalhe: `${a.obras} obras` });
   }
   return ordenar(itens, TOPO_ARTISTA);
 }
@@ -455,7 +475,7 @@ export function rankingDePresenca(
       }
     }
   }
-  const itens: Array<Omit<Colocado, "pos">> = [];
+  const itens: Candidato[] = [];
   for (const [chave, a] of porArtista) {
     const dados = info.get(chave);
     const sexo =
@@ -465,6 +485,7 @@ export function rankingDePresenca(
       chave,
       rotulo: a.rotulo,
       valor: modo === "obras" ? a.obras : a.semanas,
+      desempate: [modo === "obras" ? a.semanas : a.obras],
       detalhe: modo === "obras" ? `${a.semanas} semanas` : `${a.obras} obras`,
     });
   }

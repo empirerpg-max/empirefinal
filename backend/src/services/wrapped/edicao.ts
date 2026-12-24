@@ -50,7 +50,10 @@ export interface Edicao {
   liberado_por: string | null;
 }
 
-/** Linhas de chart do ano, dos cinco charts de música que estão no D1. */
+/**
+ * Linhas de chart do ano, dos cinco charts de música que estão no D1. Lá a data
+ * é aaaa-mm-dd; a apuração trabalha em dd/mm/aaaa, o formato da planilha.
+ */
 export async function carregarLinhasDoAno(
   db: D1DatabaseLike,
   ano: number,
@@ -70,11 +73,11 @@ export async function carregarLinhasDoAno(
       WHERE chart IN (${marcas}) AND data LIKE ?
       ORDER BY chart, data, pos`,
     ...CHARTS_NO_D1,
-    `%/${ano}`,
+    `${ano}-%`,
   );
   return linhas.map((l) => ({
     chart: l.chart as ChartWrapped,
-    data: l.data,
+    data: l.data.split("-").reverse().join("/"),
     pos: l.pos,
     titulo: l.titulo,
     valor: l.valor,
@@ -92,13 +95,24 @@ export function numeroDaPlanilha(valor: unknown): number | null {
 }
 
 /**
+ * Semanas gravadas com a data errada na planilha de álbuns. Fora de ordem, elas
+ * mudam quais são as seis primeiras semanas (as de impulso) de cada álbum.
+ */
+const DATAS_CERTAS: Readonly<Record<string, string>> = {
+  "23/0/2026": "23/06/2026",
+  "30/07/2026": "30/06/2026",
+  "12/08/2026": "11/08/2026",
+};
+
+/**
  * Converte as linhas cruas da aba DADOS ÁLBUNS em linhas de chart.
  * Colunas: 0 CHART · 1 DATA · 2 POSIÇÃO · 3 ÁLBUM · 4 VENDAS SEMANA.
  */
 export function linhasDeAlbuns(linhas: readonly unknown[][], ano: number): LinhaAno[] {
   const saida: LinhaAno[] = [];
   for (const l of linhas) {
-    const data = String(l[1] ?? "").trim();
+    const escrita = String(l[1] ?? "").trim();
+    const data = DATAS_CERTAS[escrita] ?? escrita;
     if (!data.endsWith(`/${ano}`)) continue;
     const pos = numeroDaPlanilha(l[2]);
     const titulo = String(l[3] ?? "").trim();

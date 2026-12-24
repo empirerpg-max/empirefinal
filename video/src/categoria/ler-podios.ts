@@ -47,10 +47,26 @@ export interface CategoriaDaPremiacao {
  * O ponto aqui é separador de milhar, como se escreve em português. Lido como
  * número em inglês, o pódio inteiro empata perto de zero e a ordem se perde —
  * e isso passaria despercebido, porque a ordem no documento já está certa.
+ *
+ * As categorias de volume vêm com escala ("3,48 bi", "951,4 mi"). Sem ela, 951,4
+ * milhões de views pareceriam mais que 2,12 bilhões.
  */
+const ESCALAS: Record<string, number> = { bi: 1e9, mi: 1e6, mil: 1e3 };
+
 function numero(texto: string): number {
   const limpo = texto.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
-  return Number(limpo) || 0;
+  const escala = ESCALAS[texto.trim().match(/\s(bi|mi|mil)$/)?.[1] ?? ""] ?? 1;
+  return Math.round((Number(limpo) || 0) * escala);
+}
+
+/** O caminho de volta: 3479848247 → "3,48 bi", com casas para não empatar na tela. */
+export function valorNoDocumento(n: number): string {
+  for (const [sigla, escala] of [["bi", 1e9], ["mi", 1e6]] as const)
+    if (n >= escala) {
+      const v = n / escala;
+      return `${v.toLocaleString("pt-BR", { maximumFractionDigits: v < 100 ? 2 : 1 })} ${sigla}`;
+    }
+  return Math.round(n).toLocaleString("pt-BR");
 }
 
 export function lerPodios(markdown: string): CategoriaDaPremiacao[] {

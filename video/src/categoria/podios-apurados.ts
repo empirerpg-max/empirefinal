@@ -132,15 +132,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "OVERDRIVE - HADES",
-            "valor": 140,
-            "detalhe": "14 sem."
-          },
-          {
-            "pos": 4,
             "rotulo": "tainted / ratchet - FIGHT SONG",
             "valor": 140,
             "detalhe": "3 sem., 1 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 140,
+            "detalhe": "14 sem."
           },
           {
             "pos": 5,
@@ -225,33 +225,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 340,
+            "detalhe": "32 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 240,
+            "detalhe": "17 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
             "rotulo": "Abigal - Last Chance",
             "valor": 180,
             "detalhe": "2 sem., 2 no top 10, 1x nº1"
           },
           {
-            "pos": 2,
-            "rotulo": "Abigail - One More Last Chance",
-            "valor": 160,
-            "detalhe": "2 sem., 2 no top 10"
-          },
-          {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Lisa O'Keeffe - Stay Here With Me",
             "valor": 160,
             "detalhe": "3 sem., 2 no top 10"
           },
           {
-            "pos": 4,
-            "rotulo": "Yasmin - TWINKLING",
-            "valor": 130,
-            "detalhe": "13 sem."
-          },
-          {
             "pos": 5,
-            "rotulo": "Brandy - Babylon (feat. Nathan)",
-            "valor": 100,
-            "detalhe": "10 sem."
+            "rotulo": "Abigail - One More Last Chance",
+            "valor": 160,
+            "detalhe": "2 sem., 2 no top 10"
           }
         ]
       },
@@ -272,21 +272,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 410,
+            "detalhe": "34 sem."
+          },
+          {
+            "pos": 4,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
             "valor": 350,
             "detalhe": "35 sem., 3 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "RED - After Midnight (feat. Rose Thompson)",
             "valor": 350,
             "detalhe": "35 sem."
-          },
-          {
-            "pos": 5,
-            "rotulo": "Alexxa Hills - villain",
-            "valor": 320,
-            "detalhe": "14 sem., 2 no top 10"
           }
         ]
       },
@@ -301,27 +301,27 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
+            "rotulo": "Dagny - KARMA",
+            "valor": 600,
+            "detalhe": "33 sem., 2 no top 10"
+          },
+          {
+            "pos": 3,
             "rotulo": "Paul Carter - director's cut",
             "valor": 580,
             "detalhe": "37 sem., 4 no top 10"
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Paul Carter - end of an era.",
             "valor": 550,
             "detalhe": "31 sem., 4 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Max Gorghan - Fuori Rotta",
             "valor": 540,
             "detalhe": "15 sem., 5 no top 10"
-          },
-          {
-            "pos": 5,
-            "rotulo": "Max Gorghan - Follia",
-            "valor": 510,
-            "detalhe": "12 sem., 4 no top 10, 1x nº1"
           }
         ]
       },
@@ -531,7 +531,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1680,
-            "detalhe": "32 sem., 20 no top 10, 5x nº1"
+            "detalhe": "32 sem., 20 no top 10, 10x nº1"
           },
           {
             "pos": 4,
@@ -566,7 +566,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1680,
-            "detalhe": "32 sem., 20 no top 10, 5x nº1"
+            "detalhe": "32 sem., 20 no top 10, 10x nº1"
           },
           {
             "pos": 4,
@@ -611,9 +611,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Luke - tous les garçons",
+            "rotulo": "Marco - Home",
             "valor": 920,
-            "detalhe": "45 sem., 2 no top 10"
+            "detalhe": "20 sem., 8 no top 10, 3x nº1"
           }
         ]
       },
@@ -665,7 +665,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1680,
-            "detalhe": "32 sem., 20 no top 10, 5x nº1"
+            "detalhe": "32 sem., 20 no top 10, 10x nº1"
           },
           {
             "pos": 3,
@@ -727,32 +727,32 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 440,
+            "detalhe": "39 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 310,
+            "detalhe": "14 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
             "rotulo": "Yasmin - TWINKLING",
             "valor": 170,
             "detalhe": "17 sem."
           },
           {
-            "pos": 2,
-            "rotulo": "Abigal - Last Chance",
-            "valor": 160,
-            "detalhe": "2 sem., 2 no top 10"
-          },
-          {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Lisa O'Keeffe - Stay Here With Me",
             "valor": 160,
             "detalhe": "3 sem., 2 no top 10"
           },
           {
-            "pos": 4,
-            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
-            "valor": 140,
-            "detalhe": "6 sem."
-          },
-          {
             "pos": 5,
-            "rotulo": "Abigail - One More Last Chance",
-            "valor": 120,
+            "rotulo": "Abigal - Last Chance",
+            "valor": 160,
             "detalhe": "2 sem., 2 no top 10"
           }
         ]
@@ -774,21 +774,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 470,
+            "detalhe": "38 sem."
+          },
+          {
+            "pos": 4,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
             "valor": 460,
             "detalhe": "46 sem., 3 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "RED - After Midnight (feat. Rose Thompson)",
             "valor": 410,
             "detalhe": "39 sem."
-          },
-          {
-            "pos": 5,
-            "rotulo": "Alexxa Hills - villain",
-            "valor": 330,
-            "detalhe": "13 sem., 2 no top 10"
           }
         ]
       },
@@ -821,9 +821,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 510,
-            "detalhe": "15 sem., 5 no top 10"
+            "rotulo": "Dagny - KARMA",
+            "valor": 540,
+            "detalhe": "38 sem., 1 no top 10"
           }
         ]
       },
@@ -1021,7 +1021,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
             "valor": 2040,
-            "detalhe": "49 sem., 26 no top 10, 4x nº1"
+            "detalhe": "49 sem., 26 no top 10, 17x nº1"
           },
           {
             "pos": 2,
@@ -1039,7 +1039,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 4,
             "rotulo": "Dagny - SLUT",
             "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 2x nº1"
+            "detalhe": "29 sem., 25 no top 10, 4x nº1"
           },
           {
             "pos": 5,
@@ -1056,7 +1056,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
             "valor": 2040,
-            "detalhe": "49 sem., 26 no top 10, 4x nº1"
+            "detalhe": "49 sem., 26 no top 10, 17x nº1"
           },
           {
             "pos": 2,
@@ -1068,7 +1068,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "Dagny - SLUT",
             "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 2x nº1"
+            "detalhe": "29 sem., 25 no top 10, 4x nº1"
           },
           {
             "pos": 4,
@@ -1115,7 +1115,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 5,
             "rotulo": "Hyun - BackstreetBoy",
             "valor": 690,
-            "detalhe": "16 sem., 9 no top 10"
+            "detalhe": "16 sem., 9 no top 10, 1x nº1"
           }
         ]
       },
@@ -1161,7 +1161,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
             "valor": 2040,
-            "detalhe": "49 sem., 26 no top 10, 4x nº1"
+            "detalhe": "49 sem., 26 no top 10, 17x nº1"
           },
           {
             "pos": 2,
@@ -1173,19 +1173,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "Dagny - SLUT",
             "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 2x nº1"
+            "detalhe": "29 sem., 25 no top 10, 4x nº1"
           },
           {
             "pos": 4,
-            "rotulo": "Dagny - KARMA",
-            "valor": 1060,
-            "detalhe": "34 sem., 11 no top 10"
-          },
-          {
-            "pos": 5,
             "rotulo": "TED - Mind Maze (feat. Rayna)",
             "valor": 1030,
             "detalhe": "47 sem., 10 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED - The Protagonist",
+            "valor": 970,
+            "detalhe": "41 sem., 10 no top 10"
           }
         ]
       },
@@ -1200,21 +1200,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Loreena - Americano",
-            "valor": 710,
-            "detalhe": "47 sem., 1 no top 10"
-          },
-          {
-            "pos": 3,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
             "valor": 710,
             "detalhe": "28 sem., 4 no top 10"
           },
           {
+            "pos": 3,
+            "rotulo": "Loreena - Americano",
+            "valor": 710,
+            "detalhe": "47 sem., 1 no top 10"
+          },
+          {
             "pos": 4,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
             "valor": 600,
-            "detalhe": "19 sem., 7 no top 10, 1x nº1"
+            "detalhe": "19 sem., 7 no top 10, 2x nº1"
           },
           {
             "pos": 5,
@@ -1229,33 +1229,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 670,
+            "detalhe": "25 sem., 13 no top 10"
+          },
+          {
+            "pos": 2,
             "rotulo": "Adam Fountaine - In My Room",
             "valor": 480,
             "detalhe": "43 sem."
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Brandy - Babylon (feat. Nathan)",
             "valor": 450,
             "detalhe": "45 sem."
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Yasmin - TWINKLING",
             "valor": 450,
             "detalhe": "45 sem."
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Denver - Unscrupulous",
             "valor": 410,
             "detalhe": "41 sem."
-          },
-          {
-            "pos": 5,
-            "rotulo": "Helenna - Curtain Call",
-            "valor": 340,
-            "detalhe": "34 sem."
           }
         ]
       },
@@ -1290,7 +1290,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 5,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
             "valor": 430,
-            "detalhe": "43 sem., 3 no top 10"
+            "detalhe": "43 sem., 3 no top 10, 1x nº1"
           }
         ]
       },
@@ -1299,33 +1299,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "Dagny - KARMA",
+            "valor": 1060,
+            "detalhe": "34 sem., 11 no top 10"
+          },
+          {
+            "pos": 2,
             "rotulo": "Paul Carter - director's cut",
             "valor": 580,
             "detalhe": "33 sem., 15 no top 10"
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Mark - Happiness Drops",
             "valor": 460,
             "detalhe": "43 sem."
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Paul Carter - end of an era.",
             "valor": 450,
             "detalhe": "30 sem., 1 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
             "valor": 440,
             "detalhe": "12 sem., 4 no top 10"
-          },
-          {
-            "pos": 5,
-            "rotulo": "Paul Carter - Lion's Den",
-            "valor": 400,
-            "detalhe": "16 sem., 3 no top 10"
           }
         ]
       },
@@ -1529,7 +1529,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1760,
-            "detalhe": "40 sem., 20 no top 10, 3x nº1"
+            "detalhe": "40 sem., 20 no top 10, 8x nº1"
           },
           {
             "pos": 3,
@@ -1564,7 +1564,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1760,
-            "detalhe": "40 sem., 20 no top 10, 3x nº1"
+            "detalhe": "40 sem., 20 no top 10, 8x nº1"
           },
           {
             "pos": 3,
@@ -1663,7 +1663,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Rose Thompson - Marilyn Monroe",
             "valor": 1760,
-            "detalhe": "40 sem., 20 no top 10, 3x nº1"
+            "detalhe": "40 sem., 20 no top 10, 8x nº1"
           },
           {
             "pos": 2,
@@ -1731,33 +1731,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 540,
+            "detalhe": "48 sem."
+          },
+          {
+            "pos": 2,
             "rotulo": "Yasmin - TWINKLING",
             "valor": 420,
             "detalhe": "42 sem."
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Brandy - Babylon (feat. Nathan)",
             "valor": 330,
             "detalhe": "33 sem."
           },
           {
-            "pos": 3,
-            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
-            "valor": 180,
-            "detalhe": "8 sem."
-          },
-          {
             "pos": 4,
-            "rotulo": "Adam Fountaine - In My Room",
-            "valor": 90,
-            "detalhe": "5 sem."
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 290,
+            "detalhe": "16 sem., 3 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Abigail - Another Christmas Comes",
-            "valor": 70,
-            "detalhe": "3 sem."
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 180,
+            "detalhe": "8 sem."
           }
         ]
       },
@@ -1778,21 +1778,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 540,
+            "detalhe": "42 sem."
+          },
+          {
+            "pos": 4,
             "rotulo": "RED - After Midnight (feat. Rose Thompson)",
             "valor": 530,
             "detalhe": "49 sem."
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
             "valor": 490,
             "detalhe": "49 sem., 3 no top 10"
-          },
-          {
-            "pos": 5,
-            "rotulo": "Alexxa Hills - baddest of them all",
-            "valor": 460,
-            "detalhe": "46 sem."
           }
         ]
       },
@@ -1813,21 +1813,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Paul Carter - end of an era.",
-            "valor": 620,
-            "detalhe": "34 sem., 4 no top 10"
+            "rotulo": "Dagny - KARMA",
+            "valor": 910,
+            "detalhe": "46 sem., 4 no top 10"
           },
           {
             "pos": 4,
-            "rotulo": "Max Gorghan - Follia",
-            "valor": 560,
-            "detalhe": "12 sem., 4 no top 10, 1x nº1"
+            "rotulo": "Emma - Crying My Name",
+            "valor": 820,
+            "detalhe": "49 sem., 1 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "BREMM & Louise - Storm",
-            "valor": 540,
-            "detalhe": "48 sem."
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 620,
+            "detalhe": "34 sem., 4 no top 10"
           }
         ]
       },
@@ -1860,9 +1860,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "rotulo": "Anníbal Páris - YSL Party (feat. SA5M)",
             "valor": 410,
-            "detalhe": "40 sem."
+            "detalhe": "41 sem."
           }
         ]
       }
@@ -2128,27 +2128,27 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "MOON GIRLS - TIC-TAC",
-            "valor": 140,
-            "detalhe": "7 sem."
-          },
-          {
-            "pos": 3,
             "rotulo": "The Dutchess - FOREVER US",
             "valor": 140,
             "detalhe": "4 sem., 1 no top 10"
           },
           {
-            "pos": 4,
-            "rotulo": "OVERDRIVE - HADES",
-            "valor": 120,
-            "detalhe": "12 sem."
+            "pos": 3,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 140,
+            "detalhe": "7 sem."
           },
           {
-            "pos": 5,
+            "pos": 4,
             "rotulo": "tainted / ratchet - FIGHT SONG",
             "valor": 120,
             "detalhe": "3 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 120,
+            "detalhe": "12 sem."
           }
         ]
       },
@@ -2227,33 +2227,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Abigal - Last Chance",
-            "valor": 160,
-            "detalhe": "2 sem., 2 no top 10"
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 310,
+            "detalhe": "17 sem., 4 no top 10"
           },
           {
             "pos": 2,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 280,
+            "detalhe": "20 sem."
+          },
+          {
+            "pos": 3,
             "rotulo": "Lisa O'Keeffe - Stay Here With Me",
             "valor": 160,
             "detalhe": "3 sem., 2 no top 10"
           },
           {
-            "pos": 3,
-            "rotulo": "Abigail - One More Last Chance",
-            "valor": 120,
+            "pos": 4,
+            "rotulo": "Abigal - Last Chance",
+            "valor": 160,
             "detalhe": "2 sem., 2 no top 10"
           },
           {
-            "pos": 4,
-            "rotulo": "Yasmin - TWINKLING",
-            "valor": 100,
-            "detalhe": "10 sem."
-          },
-          {
             "pos": 5,
-            "rotulo": "Brandy - Babylon (feat. Nathan)",
-            "valor": 90,
-            "detalhe": "9 sem."
+            "rotulo": "Abigail - One More Last Chance",
+            "valor": 120,
+            "detalhe": "2 sem., 2 no top 10"
           }
         ]
       },
@@ -2286,9 +2286,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Alexxa Hills - baddest of them all",
-            "valor": 250,
-            "detalhe": "25 sem."
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 260,
+            "detalhe": "24 sem."
           }
         ]
       },
@@ -2321,9 +2321,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 470,
-            "detalhe": "14 sem., 5 no top 10"
+            "rotulo": "Dagny - KARMA",
+            "valor": 490,
+            "detalhe": "26 sem., 2 no top 10"
           }
         ]
       },
@@ -2463,7 +2463,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 4,
             "rotulo": "COWBOY FRESH",
             "valor": 1740,
-            "detalhe": "14 obras"
+            "detalhe": "13 obras"
           },
           {
             "pos": 5,
@@ -2521,19 +2521,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 2180,
-            "detalhe": "49 sem., 25 no top 10, 1x nº1"
+            "detalhe": "49 sem., 25 no top 10, 3x nº1"
           },
           {
             "pos": 2,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
-            "detalhe": "42 sem., 26 no top 10, 4x nº1"
+            "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
             "pos": 3,
             "rotulo": "Marco - NeuroDance",
             "valor": 2120,
-            "detalhe": "45 sem., 37 no top 10, 2x nº1"
+            "detalhe": "45 sem., 37 no top 10, 3x nº1"
           },
           {
             "pos": 4,
@@ -2556,13 +2556,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 2180,
-            "detalhe": "49 sem., 25 no top 10, 1x nº1"
+            "detalhe": "49 sem., 25 no top 10, 3x nº1"
           },
           {
             "pos": 2,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
-            "detalhe": "42 sem., 26 no top 10, 4x nº1"
+            "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
             "pos": 3,
@@ -2580,7 +2580,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 5,
             "rotulo": "TED - Solivagant: The Next Route",
             "valor": 1840,
-            "detalhe": "41 sem., 32 no top 10"
+            "detalhe": "41 sem., 32 no top 10, 1x nº1"
           }
         ]
       },
@@ -2591,7 +2591,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Marco - NeuroDance",
             "valor": 2120,
-            "detalhe": "45 sem., 37 no top 10, 2x nº1"
+            "detalhe": "45 sem., 37 no top 10, 3x nº1"
           },
           {
             "pos": 2,
@@ -2655,13 +2655,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
-            "detalhe": "42 sem., 26 no top 10, 4x nº1"
+            "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
             "pos": 2,
             "rotulo": "Marco - NeuroDance",
             "valor": 2120,
-            "detalhe": "45 sem., 37 no top 10, 2x nº1"
+            "detalhe": "45 sem., 37 no top 10, 3x nº1"
           },
           {
             "pos": 3,
@@ -2679,7 +2679,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 5,
             "rotulo": "TED - Solivagant: The Next Route",
             "valor": 1840,
-            "detalhe": "41 sem., 32 no top 10"
+            "detalhe": "41 sem., 32 no top 10, 1x nº1"
           }
         ]
       },
@@ -2690,7 +2690,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 2180,
-            "detalhe": "49 sem., 25 no top 10, 1x nº1"
+            "detalhe": "49 sem., 25 no top 10, 3x nº1"
           },
           {
             "pos": 2,
@@ -2729,15 +2729,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Brandy - BRANDY",
-            "valor": 980,
-            "detalhe": "49 sem."
-          },
-          {
-            "pos": 3,
             "rotulo": "Yasmin - RECONSTRUCTION",
             "valor": 980,
             "detalhe": "49 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Brandy - BRANDY",
+            "valor": 980,
+            "detalhe": "49 sem."
           },
           {
             "pos": 4,
@@ -2754,13 +2754,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "Alexxa Hills - villain (deluxe edition)",
             "valor": 1120,
-            "detalhe": "49 sem., 15 no top 10"
+            "detalhe": "49 sem., 15 no top 10, 3x nº1"
           },
           {
             "pos": 2,
             "rotulo": "Alexxa Hills - AH! The Concert (Live at Empire Festival 2024)",
             "valor": 980,
-            "detalhe": "49 sem., 9 no top 10"
+            "detalhe": "49 sem., 9 no top 10, 1x nº1"
           },
           {
             "pos": 3,
@@ -2770,15 +2770,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Alexxa Hills - AH! The Concert",
-            "valor": 140,
-            "detalhe": "14 sem."
-          },
-          {
-            "pos": 5,
             "rotulo": "Alexxa Hills - Bloodrush",
             "valor": 140,
             "detalhe": "14 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - AH! The Concert",
+            "valor": 140,
+            "detalhe": "14 sem."
           }
         ]
       },
@@ -2822,15 +2822,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Anníbal Páris - PATROL",
+            "rotulo": "Sabine - Bloomwreck",
             "valor": 1100,
-            "detalhe": "49 sem., 9 no top 10"
+            "detalhe": "49 sem., 6 no top 10, 1x nº1"
           },
           {
             "pos": 2,
-            "rotulo": "Sabine - Bloomwreck",
+            "rotulo": "Anníbal Páris - PATROL",
             "valor": 1100,
-            "detalhe": "49 sem., 6 no top 10"
+            "detalhe": "49 sem., 9 no top 10"
           },
           {
             "pos": 3,
@@ -2846,9 +2846,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "The Rich White Lady - BITCH FROM THE FUTURE",
+            "rotulo": "The Rich White Lady - Hottest Of The Year (Hottest Edition)",
             "valor": 490,
-            "detalhe": "49 sem."
+            "detalhe": "49 sem., 1 no top 10, 1x nº1"
           }
         ]
       }
@@ -3004,31 +3004,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 3.48,
+            "valor": 3480000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2.58,
+            "valor": 2580000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2.57,
+            "valor": 2570000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 1.67,
+            "valor": 1670000000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1.61,
+            "valor": 1610000000,
             "detalhe": ""
           }
         ]
@@ -3039,31 +3039,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 3.48,
+            "valor": 3480000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2.58,
+            "valor": 2580000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2.57,
+            "valor": 2570000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1.61,
+            "valor": 1610000000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 1.59,
+            "valor": 1590000000,
             "detalhe": ""
           }
         ]
@@ -3074,31 +3074,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 1.67,
+            "valor": 1670000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Marco - Home",
-            "valor": 1.52,
+            "valor": 1520000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Hyun - BackstreetBoy",
-            "valor": 1.37,
+            "valor": 1370000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 1.27,
+            "valor": 1270000000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Matthew - Phantom",
-            "valor": 1.26,
+            "valor": 1260000000,
             "detalhe": ""
           }
         ]
@@ -3109,31 +3109,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "tainted / ratchet - FIGHT SONG",
-            "valor": 280.6,
+            "valor": 280600000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "SA5M & Moon Girls - The summer i turned rover",
-            "valor": 185.1,
+            "valor": 185100000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "OVERDRIVE - HADES",
-            "valor": 76.1,
+            "valor": 76110000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "The Dutchess - FOREVER US",
-            "valor": 54.5,
+            "valor": 54500000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "OVERDRIVE - Medusa",
-            "valor": 44.5,
+            "valor": 44530000,
             "detalhe": ""
           }
         ]
@@ -3144,31 +3144,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2.58,
+            "valor": 2580000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2.57,
+            "valor": 2570000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1.61,
+            "valor": 1610000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 1.59,
+            "valor": 1590000000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Marco - Home",
-            "valor": 1.52,
+            "valor": 1520000000,
             "detalhe": ""
           }
         ]
@@ -3179,31 +3179,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 3.48,
+            "valor": 3480000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 1.27,
+            "valor": 1270000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 1.26,
+            "valor": 1260000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 894.7,
+            "valor": 894700000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Cowboy Fresh - El Baile de los Muertos",
-            "valor": 873.6,
+            "valor": 873600000,
             "detalhe": ""
           }
         ]
@@ -3214,31 +3214,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Lisa O'Keeffe - Stay Here With Me",
-            "valor": 367.2,
+            "valor": 367200000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
-            "valor": 42.8,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 256400000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Yasmin - TWINKLING",
-            "valor": 35.8,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 153800000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Adam Fountaine - In My Room",
-            "valor": 32,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 42780000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Adam Fountaine - Paper Planes",
-            "valor": 19.9,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 35790000,
             "detalhe": ""
           }
         ]
@@ -3249,31 +3249,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Alexxa Hills - deal with it",
-            "valor": 1.08,
+            "valor": 1080000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Alexxa Hills - Dance Till You Die",
-            "valor": 930.7,
+            "valor": 930700000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "RED - 3 AM (Jingle Bells)",
-            "valor": 367.3,
+            "valor": 367300000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Alexxa Hills - Doppelgänger",
-            "valor": 356.7,
+            "valor": 356700000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
-            "valor": 264.5,
+            "valor": 264500000,
             "detalhe": ""
           }
         ]
@@ -3284,31 +3284,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter - Lion's Den",
-            "valor": 1.08,
+            "valor": 1080000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 891.4,
+            "valor": 891400000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Max Gorghan - Follia",
-            "valor": 829.6,
+            "valor": 829600000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Paul Carter - director's cut",
-            "valor": 699.9,
+            "valor": 699900000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Paul Carter - end of an era.",
-            "valor": 608.9,
+            "valor": 608900000,
             "detalhe": ""
           }
         ]
@@ -3319,31 +3319,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 1.67,
+            "valor": 1670000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Sabine - Never Enough",
-            "valor": 338.2,
+            "valor": 338200000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Sabine - Saudade do Asfalto",
-            "valor": 335.2,
+            "valor": 335200000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
-            "valor": 239.4,
+            "valor": 239400000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
-            "valor": 117.7,
+            "valor": 117700000,
             "detalhe": ""
           }
         ]
@@ -3360,31 +3360,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
-            "valor": 514.6,
+            "valor": 514600000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356.3,
+            "valor": 356300000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Dagny - SLUT",
-            "valor": 330.8,
+            "valor": 330800000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Skorpion - TAL DO SKORPION",
-            "valor": 284.9,
+            "valor": 284900000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Dagny - KARMA",
-            "valor": 268.6,
+            "valor": 268600000,
             "detalhe": ""
           }
         ]
@@ -3395,31 +3395,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
-            "valor": 514.6,
+            "valor": 514600000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356.3,
+            "valor": 356300000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Dagny - SLUT",
-            "valor": 330.8,
+            "valor": 330800000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Dagny - KARMA",
-            "valor": 268.6,
+            "valor": 268600000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
-            "valor": 217.1,
+            "valor": 217100000,
             "detalhe": ""
           }
         ]
@@ -3430,31 +3430,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Skorpion - TAL DO SKORPION",
-            "valor": 284.9,
+            "valor": 284900000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Paul Carter - director's cut",
-            "valor": 239.3,
+            "valor": 239300000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Hyun - BackstreetBoy",
-            "valor": 164.7,
+            "valor": 164700000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 110,
+            "valor": 110000000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 108.2,
+            "valor": 108200000,
             "detalhe": ""
           }
         ]
@@ -3465,31 +3465,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "The Dutchess - FOREVER US",
-            "valor": 51.9,
+            "valor": 51940000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "tainted / ratchet - FIGHT SONG",
-            "valor": 34.5,
+            "valor": 34460000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "SA5M & Moon Girls - The summer i turned rover",
-            "valor": 22.2,
+            "valor": 22240000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "OVERDRIVE - HADES",
-            "valor": 20.4,
+            "valor": 20400000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "808 - Human",
-            "valor": 13.4,
+            "valor": 13450000,
             "detalhe": ""
           }
         ]
@@ -3500,31 +3500,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Raven - THE FAME (with Paul Carter)",
-            "valor": 514.6,
+            "valor": 514600000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356.3,
+            "valor": 356300000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Dagny - SLUT",
-            "valor": 330.8,
+            "valor": 330800000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Dagny - KARMA",
-            "valor": 268.6,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 182900000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
-            "valor": 217.1,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 164700000,
             "detalhe": ""
           }
         ]
@@ -3535,31 +3535,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Skorpion - TAL DO SKORPION",
-            "valor": 284.9,
+            "valor": 284900000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 110,
+            "valor": 110000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 108.2,
+            "valor": 108200000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 82.6,
+            "valor": 82630000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 58.8,
+            "valor": 58770000,
             "detalhe": ""
           }
         ]
@@ -3569,32 +3569,32 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Adam Fountaine - In My Room",
-            "valor": 29.8,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 217100000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Brandy - Babylon (feat. Nathan)",
-            "valor": 27.1,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 29770000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Yasmin - TWINKLING",
-            "valor": 26.9,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 27110000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Denver - Unscrupulous",
-            "valor": 22.5,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 26870000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
-            "valor": 21.3,
+            "rotulo": "Denver - Unscrupulous",
+            "valor": 22530000,
             "detalhe": ""
           }
         ]
@@ -3605,31 +3605,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Alexxa Hills - Dance Till You Die",
-            "valor": 131.3,
+            "valor": 131300000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Alexxa Hills - Doppelgänger",
-            "valor": 68,
+            "valor": 68040000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Alexxa Hills - deal with it",
-            "valor": 49.8,
+            "valor": 49790000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
-            "valor": 46.7,
+            "valor": 46720000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "RED - After Midnight (feat. Rose Thompson)",
-            "valor": 38.7,
+            "valor": 38700000,
             "detalhe": ""
           }
         ]
@@ -3639,32 +3639,32 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Paul Carter - director's cut",
-            "valor": 239.3,
+            "rotulo": "Dagny - KARMA",
+            "valor": 268600000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
-            "valor": 89.6,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 239300000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Max Gorghan - Follia",
-            "valor": 70.2,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 89650000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Max Gorghan - Paradise Artificiale",
-            "valor": 67.1,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 70220000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 55.9,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 67060000,
             "detalhe": ""
           }
         ]
@@ -3675,31 +3675,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 90.2,
+            "valor": 90240000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
-            "valor": 30,
+            "valor": 29990000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Anníbal Páris - I Don't Know Yet",
-            "valor": 25.7,
+            "valor": 25670000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Tyler - Happy Face (feat. Luke)",
-            "valor": 25.4,
+            "valor": 25380000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Nathan - FANTASY",
-            "valor": 22.5,
+            "valor": 22520000,
             "detalhe": ""
           }
         ]
@@ -3716,31 +3716,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 2.12,
+            "valor": 2120000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 1.62,
+            "valor": 1620000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 1.35,
+            "valor": 1350000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951.4,
+            "valor": 951400000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "TED x BREMM - Only Option",
-            "valor": 904.9,
+            "valor": 904900000,
             "detalhe": ""
           }
         ]
@@ -3751,31 +3751,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 2.12,
+            "valor": 2120000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 1.62,
+            "valor": 1620000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 1.35,
+            "valor": 1350000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951.4,
+            "valor": 951400000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "TED x BREMM - Only Option",
-            "valor": 904.9,
+            "valor": 904900000,
             "detalhe": ""
           }
         ]
@@ -3786,31 +3786,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Marco - Home",
-            "valor": 877.7,
+            "valor": 877700000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 752.6,
+            "valor": 752600000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Matthew - Phantom",
-            "valor": 750.3,
+            "valor": 750300000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 740.7,
+            "valor": 740700000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 688.5,
+            "valor": 688500000,
             "detalhe": ""
           }
         ]
@@ -3821,31 +3821,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "SA5M & Moon Girls - The summer i turned rover",
-            "valor": 124.7,
+            "valor": 124700000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "tainted / ratchet - FIGHT SONG",
-            "valor": 90.8,
+            "valor": 90820000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "OVERDRIVE - HADES",
-            "valor": 59.9,
+            "valor": 59860000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "SA5M & Moon Girls - Coming of age ceremony",
-            "valor": 41.6,
+            "valor": 41580000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "OVERDRIVE - Medusa",
-            "valor": 36.7,
+            "valor": 36730000,
             "detalhe": ""
           }
         ]
@@ -3856,31 +3856,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 1.62,
+            "valor": 1620000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "TED - Prize of the Year",
-            "valor": 1.35,
+            "valor": 1350000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951.4,
+            "valor": 951400000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "TED x BREMM - Only Option",
-            "valor": 904.9,
+            "valor": 904900000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Marco - Home",
-            "valor": 877.7,
+            "valor": 877700000,
             "detalhe": ""
           }
         ]
@@ -3891,31 +3891,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 2.12,
+            "valor": 2120000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 752.6,
+            "valor": 752600000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 740.7,
+            "valor": 740700000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 649.4,
+            "valor": 649400000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 494.7,
+            "valor": 494700000,
             "detalhe": ""
           }
         ]
@@ -3925,32 +3925,32 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Yasmin - TWINKLING",
-            "valor": 55,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 241200000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Brandy - Babylon (feat. Nathan)",
-            "valor": 41.4,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 106800000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
-            "valor": 30.1,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 54950000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Adam Fountaine - In My Room",
-            "valor": 19.4,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 41370000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Adam Fountaine - Paper Planes",
-            "valor": 14.1,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 30070000,
             "detalhe": ""
           }
         ]
@@ -3961,31 +3961,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Alexxa Hills - deal with it",
-            "valor": 660,
+            "valor": 660000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Alexxa Hills - Dance Till You Die",
-            "valor": 301.5,
+            "valor": 301500000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
-            "valor": 162.1,
+            "valor": 162100000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Alexxa Hills - Doppelgänger",
-            "valor": 127.8,
+            "valor": 127800000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
-            "valor": 105.8,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 117200000,
             "detalhe": ""
           }
         ]
@@ -3996,31 +3996,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter - Lion's Den",
-            "valor": 611,
+            "valor": 611000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Paul Carter - director's cut",
-            "valor": 497,
+            "valor": 497000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 388.5,
+            "valor": 388500000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Paul Carter - end of an era.",
-            "valor": 377,
+            "valor": 377000000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Max Gorghan - Follia",
-            "valor": 282.7,
+            "rotulo": "Dagny - KARMA",
+            "valor": 320800000,
             "detalhe": ""
           }
         ]
@@ -4031,31 +4031,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 688.5,
+            "valor": 688500000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Sabine - Saudade do Asfalto",
-            "valor": 188.4,
+            "valor": 188400000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Sabine - Never Enough",
-            "valor": 181.6,
+            "valor": 181600000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
-            "valor": 166.5,
+            "valor": 166500000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
-            "valor": 82.1,
+            "valor": 82060000,
             "detalhe": ""
           }
         ]
@@ -4072,31 +4072,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 36.4,
+            "valor": 36380000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 27.4,
+            "valor": 27400000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 27.2,
+            "valor": 27240000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 17.4,
+            "valor": 17350000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17.3,
+            "valor": 17300000,
             "detalhe": ""
           }
         ]
@@ -4107,31 +4107,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 36.4,
+            "valor": 36380000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 27.4,
+            "valor": 27400000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "TED - Prize of the Year",
-            "valor": 27.2,
+            "valor": 27240000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17.3,
+            "valor": 17300000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 17.2,
+            "valor": 17170000,
             "detalhe": ""
           }
         ]
@@ -4142,31 +4142,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 17.4,
+            "valor": 17350000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Marco - Home",
-            "valor": 16.6,
+            "valor": 16620000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Hyun - BackstreetBoy",
-            "valor": 15.2,
+            "valor": 15180000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 14.9,
+            "valor": 14850000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 13.5,
+            "valor": 13480000,
             "detalhe": ""
           }
         ]
@@ -4177,31 +4177,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "tainted / ratchet - FIGHT SONG",
-            "valor": 3,
+            "valor": 3030000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "MOON GIRLS - TIC-TAC",
-            "valor": 1.7,
+            "valor": 1690000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "MOON GIRLS - DOWNDOWNDOWN",
-            "valor": 1.5,
+            "valor": 1480000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "MOON GIRLS - HOWLING ABYSS (feat. Anne Gray)",
-            "valor": 1.5,
+            "valor": 1480000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "SA5M & Moon Girls - The summer i turned rover",
-            "valor": 1.3,
+            "valor": 1280000,
             "detalhe": ""
           }
         ]
@@ -4212,31 +4212,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 27.4,
+            "valor": 27400000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "TED - Prize of the Year",
-            "valor": 27.2,
+            "valor": 27240000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17.3,
+            "valor": 17300000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 17.2,
+            "valor": 17170000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "TED x BREMM - Only Option",
-            "valor": 16.8,
+            "valor": 16780000,
             "detalhe": ""
           }
         ]
@@ -4247,31 +4247,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "EVA - Hot Lens 70mm",
-            "valor": 36.4,
+            "valor": 36380000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
-            "valor": 14.9,
+            "valor": 14850000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 13.5,
+            "valor": 13480000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 10.1,
+            "valor": 10120000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 9.4,
+            "valor": 9440000,
             "detalhe": ""
           }
         ]
@@ -4281,32 +4281,32 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
-            "valor": 3.9,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 6580000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Adam Fountaine - In My Room",
-            "valor": 1.1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 3860000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
-            "valor": 416656,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 1060000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Abigail - Aligned in the Light (feat. Mark)",
-            "valor": 271401,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 873568,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Abigail - I Ask... (feat. Raven)",
-            "valor": 271395,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 416656,
             "detalhe": ""
           }
         ]
@@ -4317,31 +4317,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Alexxa Hills - deal with it",
-            "valor": 11.9,
+            "valor": 11890000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Alexxa Hills - Dance Till You Die",
-            "valor": 10.4,
+            "valor": 10370000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Alexxa Hills - Doppelgänger",
-            "valor": 4.2,
+            "valor": 4170000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "RED - 3 AM (Jingle Bells)",
-            "valor": 3.9,
+            "valor": 3880000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
-            "valor": 2.5,
+            "valor": 2540000,
             "detalhe": ""
           }
         ]
@@ -4352,31 +4352,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter - Lion's Den",
-            "valor": 11.5,
+            "valor": 11460000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Paul Carter - director's cut",
-            "valor": 10.8,
+            "valor": 10800000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Max Gorghan - Fuori Rotta",
-            "valor": 10.6,
+            "valor": 10580000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Max Gorghan - Follia",
-            "valor": 9.3,
+            "valor": 9260000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Paul Carter - end of an era.",
-            "valor": 8.9,
+            "valor": 8880000,
             "detalhe": ""
           }
         ]
@@ -4387,25 +4387,25 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 17.4,
+            "valor": 17350000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Sabine - Never Enough",
-            "valor": 3.2,
+            "valor": 3240000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Sabine - Saudade do Asfalto",
-            "valor": 3.2,
+            "valor": 3180000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
-            "valor": 2.2,
+            "valor": 2190000,
             "detalhe": ""
           },
           {
@@ -4428,31 +4428,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Max Gorghan - FOLLIA",
-            "valor": 2.4,
+            "valor": 2350000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rayna - Lasso",
-            "valor": 2.2,
+            "valor": 2190000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
-            "valor": 2,
+            "valor": 2040000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Emma - SANTISSIMA",
-            "valor": 1.9,
+            "valor": 1870000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Marco - NeuroDance",
-            "valor": 1.9,
+            "valor": 1850000,
             "detalhe": ""
           }
         ]
@@ -4463,31 +4463,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rayna - Lasso",
-            "valor": 2.2,
+            "valor": 2190000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Emma - SANTISSIMA",
-            "valor": 1.9,
+            "valor": 1870000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Rayna - In Honor of Music and Life Itself",
-            "valor": 1.7,
+            "valor": 1720000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Samantha Cooper - WELL, IT’S OVER",
-            "valor": 1.7,
+            "valor": 1650000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "EVA - HollyWouldn't",
-            "valor": 1.4,
+            "valor": 1360000,
             "detalhe": ""
           }
         ]
@@ -4498,31 +4498,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Max Gorghan - FOLLIA",
-            "valor": 2.4,
+            "valor": 2350000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
-            "valor": 2,
+            "valor": 2040000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Marco - NeuroDance",
-            "valor": 1.9,
+            "valor": 1850000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Cowboy Fresh - DERBY",
-            "valor": 1.7,
+            "valor": 1710000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Paul Carter - end of an era.",
-            "valor": 672150,
+            "valor": 672151,
             "detalhe": ""
           }
         ]
@@ -4562,31 +4562,31 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rayna - Lasso",
-            "valor": 2.2,
+            "valor": 2190000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Emma - SANTISSIMA",
-            "valor": 1.9,
+            "valor": 1870000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Marco - NeuroDance",
-            "valor": 1.9,
+            "valor": 1850000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Rayna - In Honor of Music and Life Itself",
-            "valor": 1.7,
+            "valor": 1720000,
             "detalhe": ""
           },
           {
             "pos": 5,
             "rotulo": "Samantha Cooper - WELL, IT’S OVER",
-            "valor": 1.7,
+            "valor": 1650000,
             "detalhe": ""
           }
         ]
@@ -4597,19 +4597,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Cowboy Fresh - DERBY",
-            "valor": 1.7,
+            "valor": 1710000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "EVA - HollyWouldn't",
-            "valor": 1.4,
+            "valor": 1360000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Loreena - LoReeina",
-            "valor": 1.3,
+            "valor": 1340000,
             "detalhe": ""
           },
           {
@@ -4621,7 +4621,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "EVA - MERCURIO",
-            "valor": 43804,
+            "valor": 43805,
             "detalhe": ""
           }
         ]
@@ -4632,7 +4632,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Abigail - Christmas Again",
-            "valor": 109573,
+            "valor": 109574,
             "detalhe": ""
           },
           {
@@ -4684,19 +4684,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Max Gorghan - FOLLIA",
-            "valor": 2.4,
+            "valor": 2350000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
-            "valor": 2,
+            "valor": 2040000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Paul Carter - end of an era.",
-            "valor": 672150,
+            "valor": 672151,
             "detalhe": ""
           },
           {
@@ -4708,7 +4708,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Paul Carter - Evergreen (deluxe edition)",
-            "valor": 284085,
+            "valor": 284086,
             "detalhe": ""
           }
         ]
@@ -4725,13 +4725,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Anníbal Páris - PATROL",
-            "valor": 133334,
+            "valor": 133335,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Nathan - The N World",
-            "valor": 9350,
+            "valor": 9349,
             "detalhe": ""
           },
           {
@@ -4743,7 +4743,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Anníbal Páris - The New DiSoRdEr",
-            "valor": 7693,
+            "valor": 7694,
             "detalhe": ""
           }
         ]
@@ -4765,27 +4765,27 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Alexxa Hills",
-            "valor": 6,
-            "detalhe": "141 semanas"
-          },
-          {
-            "pos": 3,
             "rotulo": "Rayna",
             "valor": 6,
             "detalhe": "214 semanas"
           },
           {
-            "pos": 4,
-            "rotulo": "Max Gorghan",
-            "valor": 5,
-            "detalhe": "66 semanas"
+            "pos": 3,
+            "rotulo": "Alexxa Hills",
+            "valor": 6,
+            "detalhe": "141 semanas"
           },
           {
-            "pos": 5,
+            "pos": 4,
             "rotulo": "Paul Carter",
             "valor": 5,
             "detalhe": "233 semanas"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Raven",
+            "valor": 5,
+            "detalhe": "229 semanas"
           }
         ]
       }
@@ -4865,7 +4865,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Kyeh",
+            "rotulo": "KYEH",
             "valor": 45,
             "detalhe": "164 semanas"
           }

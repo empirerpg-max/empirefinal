@@ -1,0 +1,1254 @@
+{
+"nota": "Espelho do D1 em 24/12/2026: artistas (nome, sexo, estilo), artista_info (nome, estilo) e o genero gravado por musica em chart_semana. OVERDRIVE como banda por decisao do dono em 23/12, ainda sem gravar no cadastro.",
+"artistas": [
+[
+"Raven",
+"MULHER",
+"POP"
+],
+[
+"Yasmin",
+"MULHER",
+"R&B"
+],
+[
+"Paul Carter",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Matthew",
+"HOMEM",
+"POP"
+],
+[
+"EVA",
+"MULHER",
+"LATIN"
+],
+[
+"SA5M",
+"MULHER",
+"POP"
+],
+[
+"Alexxa Hills",
+"MULHER",
+"DANCE/ELECTRONIC"
+],
+[
+"Sabine",
+"MULHER",
+"RAP/HIP-HOP"
+],
+[
+"TED",
+"MULHER",
+"POP"
+],
+[
+"Marco",
+"HOMEM",
+"POP"
+],
+[
+"Louise",
+"MULHER",
+"R&B"
+],
+[
+"Kyeh",
+"HOMEM",
+"POP"
+],
+[
+"Nathan",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Anne Gray",
+"MULHER",
+"POP"
+],
+[
+"Toonya Parker",
+"MULHER",
+"LATIN"
+],
+[
+"Luke",
+"HOMEM",
+"POP"
+],
+[
+"Anníbal Páris",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Mark",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Rose Thompson",
+"MULHER",
+"POP"
+],
+[
+"Denver",
+"HOMEM",
+"R&B"
+],
+[
+"Harriet",
+"MULHER",
+"DANCE/ELECTRONIC"
+],
+[
+"Brandy",
+"MULHER",
+"R&B"
+],
+[
+"Rayna",
+"MULHER",
+"POP"
+],
+[
+"Helenna",
+"MULHER",
+"R&B"
+],
+[
+"Hector",
+"HOMEM",
+"LATIN"
+],
+[
+"Madeline",
+"MULHER",
+"POP"
+],
+[
+"Dagny",
+"MULHER",
+"POP"
+],
+[
+"Elettra",
+"MULHER",
+"ALTERNATIVE/ROCK"
+],
+[
+"MOON GIRLS",
+"GRUPO/DUO",
+"POP"
+],
+[
+"Jake Curtis",
+"HOMEM",
+"POP"
+],
+[
+"Angela",
+"MULHER",
+"POP"
+],
+[
+"Raphael Sparrow",
+"HOMEM",
+"LATIN"
+],
+[
+"Melissa",
+"MULHER",
+"LATIN"
+],
+[
+"RED",
+"HOMEM",
+"DANCE/ELECTRONIC"
+],
+[
+"Skorpion",
+"HOMEM",
+"LATIN"
+],
+[
+"The Rich White Lady",
+"MULHER",
+"RAP/HIP-HOP"
+],
+[
+"Clara Kant",
+"MULHER",
+"POP"
+],
+[
+"Paolo",
+"HOMEM",
+"LATIN"
+],
+[
+"Prince Spears",
+"HOMEM",
+"POP"
+],
+[
+"Samantha Cooper",
+"MULHER",
+"POP"
+],
+[
+"PussyOnFire!",
+"GRUPO/DUO",
+"R&B"
+],
+[
+"Destiny",
+"MULHER",
+"ALTERNATIVE/ROCK"
+],
+[
+"MAX",
+"HOMEM",
+"DANCE/ELECTRONIC"
+],
+[
+"BREMM",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"El Coyotte",
+"HOMEM",
+"POP"
+],
+[
+"KIM",
+"MULHER",
+"DANCE/ELECTRONIC"
+],
+[
+"Tyler",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Emma",
+"MULHER",
+"POP"
+],
+[
+"Loreena",
+"MULHER",
+"LATIN"
+],
+[
+"Steele",
+"MULHER",
+"R&B"
+],
+[
+"The Dutchess",
+"GRUPO/DUO",
+"POP"
+],
+[
+"Kevin J",
+"HOMEM",
+"LATIN"
+],
+[
+"Kendall",
+"MULHER",
+"DANCE/ELECTRONIC"
+],
+[
+"Karol Morris",
+"MULHER",
+"POP"
+],
+[
+"Aimê",
+"MULHER",
+"LATIN"
+],
+[
+"NineOff",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"A-Young",
+"MULHER",
+"POP"
+],
+[
+"Razing",
+"GRUPO/DUO",
+"DANCE/ELECTRONIC"
+],
+[
+"OVERDRIVE",
+"GRUPO/DUO",
+"ALTERNATIVE/ROCK"
+],
+[
+"Abigail",
+"MULHER",
+"R&B"
+],
+[
+"Faye",
+"MULHER",
+"RAP/HIP-HOP"
+],
+[
+"Solar",
+"MULHER",
+"LATIN"
+],
+[
+"Adam Fountaine",
+"HOMEM",
+"R&B"
+],
+[
+"Celeste Dereòn",
+"MULHER",
+"ALTERNATIVE/ROCK"
+],
+[
+"Zoe Lane",
+"MULHER",
+"POP"
+],
+[
+"Sa5m & Moon Girls",
+"",
+"POP"
+],
+[
+"Anna Persson",
+"MULHER",
+"POP"
+],
+[
+"DRAM",
+"HOMEM",
+"LATIN"
+],
+[
+"Anastacia",
+"MULHER",
+"POP"
+],
+[
+"KARINE",
+"MULHER",
+"ALTERNATIVE/ROCK"
+],
+[
+"David Monaé",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Elena",
+"MULHER",
+"R&B"
+],
+[
+"tainted / ratchet",
+"GRUPO/DUO",
+"POP"
+],
+[
+"Women",
+"GRUPO/DUO",
+"POP"
+],
+[
+"TheDarkInside",
+"GRUPO/DUO",
+"DANCE/ELECTRONIC"
+],
+[
+"Heather",
+"MULHER",
+"LATIN"
+],
+[
+"Otilia",
+"MULHER",
+"POP"
+],
+[
+"Purple Sheeps",
+"GRUPO/DUO",
+"ALTERNATIVE/ROCK"
+],
+[
+"Shania",
+"MULHER",
+"POP"
+],
+[
+"Illya",
+"MULHER",
+"LATIN"
+],
+[
+"RAWAK",
+"HOMEM",
+"POP"
+],
+[
+"MC Luan",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Hellen",
+"MULHER",
+"POP"
+],
+[
+"David R",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Vensen",
+"HOMEM",
+"POP"
+],
+[
+"Luna",
+"MULHER",
+"LATIN"
+],
+[
+"Skale-A-Ton",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Damita Banks",
+"MULHER",
+"POP"
+],
+[
+"Jessica Johnson",
+"MULHER",
+"POP"
+],
+[
+"Daniela Rubens",
+"MULHER",
+"POP"
+],
+[
+"Bernard Robinson",
+"HOMEM",
+"RAP/HIP-HOP"
+],
+[
+"Perpétua Puerto",
+"MULHER",
+"DANCE/ELECTRONIC"
+],
+[
+"Bo$$",
+"HOMEM",
+"DANCE/ELECTRONIC"
+],
+[
+"John Groff",
+"",
+""
+],
+[
+"YAN",
+"HOMEM",
+""
+],
+[
+"Saphire",
+"MULHER",
+"POP"
+],
+[
+"Vinícius Mendes",
+"HOMEM",
+""
+],
+[
+"Mc Tróia",
+"HOMEM",
+"POP"
+],
+[
+"Filhos de Jorge",
+"GRUPO/DUO",
+"RAP/HIP-HOP"
+],
+[
+"Victoria White",
+"MULHER",
+"R&B"
+],
+[
+"MokJoon",
+"HOMEM",
+"POP"
+],
+[
+"|808|",
+"GRUPO/DUO",
+"DANCE/ELECTRONIC"
+],
+[
+"Sant",
+"MULHER",
+""
+],
+[
+"Amélia",
+"MULHER",
+"POP"
+],
+[
+"Astrid Major",
+"MULHER",
+"RAP/HIP-HOP"
+],
+[
+"The Sweaty Service",
+"GRUPO/DUO",
+""
+],
+[
+"Dowayne",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Phoebe",
+"MULHER",
+"POP"
+],
+[
+"MANICC",
+"GRUPO/DUO",
+"POP"
+],
+[
+"EZRA",
+"HOMEM",
+"POP"
+],
+[
+"NAINEE",
+"MULHER",
+"POP"
+],
+[
+"Leona",
+"MULHER",
+"POP"
+],
+[
+"Cowboy Fresh",
+"HOMEM",
+"LATIN"
+],
+[
+"Hyun",
+"HOMEM",
+"POP"
+],
+[
+"SA5M & A-Young",
+"GRUPO/DUO",
+"POP"
+],
+[
+"Blair Sticker",
+"",
+"DANCE/ELECTRONIC"
+],
+[
+"Eduarda Papper",
+"MULHER",
+"POP"
+],
+[
+"Max Gorghan",
+"HOMEM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Sebastian",
+"HOMEM",
+"POP"
+],
+[
+"Peter Johnson",
+"",
+""
+],
+[
+"Brida",
+"MULHER",
+"POP"
+],
+[
+"ASTRoLUnAR",
+"",
+"DANCE/ELECTRONIC"
+],
+[
+"Hayley Wonderwall",
+"MULHER",
+"POP"
+],
+[
+"Amanda Brokne",
+"MULHER",
+"POP"
+],
+[
+"Alanis",
+"",
+""
+],
+[
+"Lexie Summers",
+"",
+"POP"
+],
+[
+"Ashley Spring",
+"MULHER",
+"POP"
+],
+[
+"Back Miller",
+"",
+"POP"
+],
+[
+"Zaira",
+"",
+""
+],
+[
+"Paris Godwin",
+"",
+"POP"
+],
+[
+"Nicholas Cook",
+"",
+"R&B"
+],
+[
+"Johny Slaver",
+"",
+""
+],
+[
+"YALA LA GRAND",
+"",
+""
+],
+[
+"Sparks",
+"",
+"R&B"
+],
+[
+"Perséfone Puerto",
+"",
+"LATIN"
+],
+[
+"Sphynx",
+"",
+""
+],
+[
+"Lisa O'Keeffe",
+"MULHER",
+"R&B"
+],
+[
+"Tori Bellini",
+"MULHER",
+"POP"
+],
+[
+"Guilherme Bhermes",
+"",
+"POP"
+]
+],
+"info": [
+[
+"|808|",
+"DANCE/ELECTRONIC"
+],
+[
+"A-Young",
+"POP"
+],
+[
+"Abigail",
+"R&B"
+],
+[
+"Adam Fountaine",
+"R&B"
+],
+[
+"Aimê",
+"LATIN"
+],
+[
+"Alexxa Hills",
+"DANCE/ELECTRONIC"
+],
+[
+"Amélia",
+"POP"
+],
+[
+"Anastacia",
+"POP"
+],
+[
+"Anna Persson",
+"POP"
+],
+[
+"Anne Gray",
+"POP"
+],
+[
+"Anníbal Páris",
+"RAP/HIP-HOP"
+],
+[
+"Astrid Major",
+"RAP/HIP-HOP"
+],
+[
+"Bernard Robinson",
+"RAP/HIP-HOP"
+],
+[
+"Bo$$",
+"DANCE/ELECTRONIC"
+],
+[
+"Brandy",
+"R&B"
+],
+[
+"BREMM",
+"ALTERNATIVE/ROCK"
+],
+[
+"Celeste Dereòn",
+"ALTERNATIVE/ROCK"
+],
+[
+"Clara Kant",
+"RAP/HIP-HOP"
+],
+[
+"Dagny",
+"POP"
+],
+[
+"Damita Banks",
+"POP"
+],
+[
+"Daniela Rubens",
+"POP"
+],
+[
+"David Monaé",
+"RAP/HIP-HOP"
+],
+[
+"David R",
+"RAP/HIP-HOP"
+],
+[
+"Denver",
+"R&B"
+],
+[
+"Destiny",
+"ALTERNATIVE/ROCK"
+],
+[
+"Dowayne",
+"ALTERNATIVE/ROCK"
+],
+[
+"DRAM",
+"LATIN"
+],
+[
+"El Coyotte",
+"POP"
+],
+[
+"Elena",
+"ALTERNATIVE/ROCK"
+],
+[
+"Elettra",
+"ALTERNATIVE/ROCK"
+],
+[
+"Emma",
+"POP"
+],
+[
+"EVA",
+"LATIN"
+],
+[
+"EZRA",
+"POP"
+],
+[
+"Faye",
+"RAP/HIP-HOP"
+],
+[
+"Filhos de Jorge",
+"RAP/HIP-HOP"
+],
+[
+"Harriet",
+"DANCE/ELECTRONIC"
+],
+[
+"Heather",
+"LATIN"
+],
+[
+"Hector",
+"LATIN"
+],
+[
+"Helenna",
+"R&B"
+],
+[
+"Hellen",
+"POP"
+],
+[
+"Illya",
+"LATIN"
+],
+[
+"Jake Curtis",
+"POP"
+],
+[
+"Jessica Johnson",
+"POP"
+],
+[
+"KARINE",
+"ALTERNATIVE/ROCK"
+],
+[
+"Karol Morris",
+"POP"
+],
+[
+"Kendall",
+"DANCE/ELECTRONIC"
+],
+[
+"Kevin J",
+"LATIN"
+],
+[
+"KIM",
+"DANCE/ELECTRONIC"
+],
+[
+"Kyeh",
+"LATIN"
+],
+[
+"Leona",
+"POP"
+],
+[
+"Louise",
+"R&B"
+],
+[
+"Luke",
+"POP"
+],
+[
+"Luna",
+"LATIN"
+],
+[
+"Madeline",
+"POP"
+],
+[
+"MANICC",
+"POP"
+],
+[
+"Marco",
+"POP"
+],
+[
+"Mark",
+"ALTERNATIVE/ROCK"
+],
+[
+"Matthew",
+"POP"
+],
+[
+"MAX",
+"DANCE/ELECTRONIC"
+],
+[
+"MC Luan",
+"ALTERNATIVE/ROCK"
+],
+[
+"Mc Tróia",
+"POP"
+],
+[
+"Melissa",
+"LATIN"
+],
+[
+"MokJoon",
+"POP"
+],
+[
+"MOON GIRLS",
+"POP"
+],
+[
+"N/A",
+"POP"
+],
+[
+"NAINEE",
+"POP"
+],
+[
+"Nathan",
+"RAP/HIP-HOP"
+],
+[
+"NineOff",
+"RAP/HIP-HOP"
+],
+[
+"Otilia",
+"POP"
+],
+[
+"Paolo",
+"LATIN"
+],
+[
+"Paul Carter",
+"ALTERNATIVE/ROCK"
+],
+[
+"Phoebe",
+"POP"
+],
+[
+"Prince Spears",
+"POP"
+],
+[
+"Purple Sheeps",
+"ALTERNATIVE/ROCK"
+],
+[
+"PussyOnFire!",
+"R&B"
+],
+[
+"Raphael Sparrow",
+"LATIN"
+],
+[
+"Raven",
+"POP"
+],
+[
+"RAWAK",
+"POP"
+],
+[
+"Rayna",
+"POP"
+],
+[
+"Razing",
+"DANCE/ELECTRONIC"
+],
+[
+"RED",
+"DANCE/ELECTRONIC"
+],
+[
+"Rose Thompson",
+"POP"
+],
+[
+"SA5M",
+"POP"
+],
+[
+"SA5M & A-Young",
+"R&B"
+],
+[
+"Sabine",
+"R&B"
+],
+[
+"Samantha Cooper",
+"POP"
+],
+[
+"Sant",
+""
+],
+[
+"Saphire",
+""
+],
+[
+"Shania",
+""
+],
+[
+"Skale-A-Ton",
+""
+],
+[
+"Skorpion",
+"LATIN"
+],
+[
+"Solar",
+"LATIN"
+],
+[
+"Steele",
+""
+],
+[
+"tainted / ratchet",
+""
+],
+[
+"TED",
+"POP"
+],
+[
+"The Dutchess",
+""
+],
+[
+"The Rich White Lady",
+""
+],
+[
+"The Sweaty Service",
+""
+],
+[
+"TheDarkInside",
+""
+],
+[
+"Toonya Parker",
+"LATIN"
+],
+[
+"Tyler",
+""
+],
+[
+"Various Artists",
+""
+],
+[
+"Vensen",
+""
+],
+[
+"Victoria White",
+""
+],
+[
+"Vinícius Mendes",
+""
+],
+[
+"Women",
+""
+],
+[
+"YAN",
+""
+],
+[
+"Yasmin",
+"R&B"
+],
+[
+"Loreena",
+""
+],
+[
+"Angela",
+"POP"
+],
+[
+"Kyeh Walker",
+"LATIN"
+],
+[
+"Zoe Lane",
+""
+],
+[
+"Sa5m & Moon Girls",
+""
+],
+[
+"Hyun",
+""
+],
+[
+"Blair Sticker",
+""
+],
+[
+"Eduarda Papper",
+""
+],
+[
+"OVERDRIVE",
+""
+],
+[
+"Perpétua Puerto",
+""
+],
+[
+"John Groff",
+""
+],
+[
+"808",
+""
+],
+[
+"Cowboy Fresh",
+""
+],
+[
+"Max Gorghan",
+""
+],
+[
+"Sebastian",
+""
+],
+[
+"Peter Johnson",
+""
+],
+[
+"Brida",
+""
+],
+[
+"ASTRoLUnAR",
+""
+],
+[
+"Hayley Wonderwall",
+""
+],
+[
+"Amanda Brokne",
+""
+],
+[
+"Ashley Spring",
+""
+],
+[
+"Paris Godwin",
+""
+],
+[
+"Lexie Summers",
+""
+],
+[
+"Back Miller",
+""
+],
+[
+"Zaira",
+""
+],
+[
+"Nicholas Cook",
+""
+],
+[
+"Johny Slaver",
+""
+],
+[
+"YALA LA GRAND",
+""
+]
+],
+"generos": {
+"ALTERNATIVE/ROCK": "dagny - karma,dagny - tired,dagny - casually lost,mark - 7am,dagny - was it worth it?,paul carter - director's cut,paul carter - end of an era.,paul carter - wrapped in red,emma - crying my name,paul carter - azure dream,paul carter - daybreak,paul carter - rainforest (feat. marco),paul carter - where it all started,paul carter - lion's den,paul carter - reputation,raven - black canary,zoe lane - slipknot,elettra - anywhere,hector - finding myself (broken),clara kant - hunger rmx (feat. matthew),paul carter - happy new year (end of an era version),paul carter - catnip",
+"DANCE/ELECTRONIC": "angela x red - cinder star,ted x max - blackout nights,red - after midnight (feat. rose thompson),alexxa hills - baddest of them all,alexxa hills - villain,alexxa hills - love castlevania,alexxa hills - maybe next time (feat. marco),alexxa hills - baddest of them all (remix) feat. ted,alexxa hills - meltdown",
+"LATIN": "skorpion - tal do skorpion,skorpion - tal do skorpion 2,toonya - make america latina again,loreena - americano,kyeh - natal35º,eva - hot lens 70mm,eva - adrenaline rush,eva & destiny - plastic western,eva - holy hollywoodia rmx (feat. bremm),loreena - ay! mama,loreena - ganas de venganza (feat. el coyotte),loreena - eres cruel,kyeh - blaspheme,kyeh - h-a-r-e-m,kyeh - obsessor,kyeh - kdla,kyeh x eva - h-a-r-e-m-r-m-x,eva - extraterrestre",
+"POP": "dagny - slut,angela - hot girls can cry,ted - prize of the year,marco - brand,ted - mind maze (feat. rayna),angela - watch me,ted - glass skin feat. rose thompson,angela - turn it louder!,raven - the fame (with paul carter),karol morris - guilty!,anne gray - chasing sunrises,luke - tous les garcons,raven - more than the heart could bear,ted x bremm - only option,rayna - girls night out,matthew - dungeon (feat. raven),rose thompson - showstopper,sa5m - supermodel,marco - haunting,rayna & paul carter - kids are alright,marco - magnum opus,marco - dawn,rayna - until dawn,raven - lucky strike,ted - simulacra,ted - soaked,ted x bremm - the next route,matthew - phantom,rose thompson - marilyn monroe,overdrive - hades,ted - capital,sa5m & moon girls - the summer i turned rover,ted - behind the curtains,rayna - out of the game,rayna - listen,marco - bottled rain,rayna - cotton candy girl,rayna - teenage rage (feat. alexxa hills),the dutchess - forever us,marco - ego's abdication,rayna - teenage rage,rayna - lady in tears,dagny - slut!,rayna - rayna - girls night out,rose thompson - britannica,rayna - rayna & paul carter - kids are alright,rose thompson - how to marry a millionaire (feat. raven),sa5m & sabine - nitro,rayna - rayna - lady in tears,sa5m & moon girls - coming of age ceremony,marco - marco - one man show,perpetua puerto - perpetual prison,marco - one man show,rose thompson - boy toy (feat. sabine & brandy),raven - santa emoji 🎅🏼,rayna - dance fever,rayna - cotton candy girl (live at anti tour),overdrive - medusa,rayna - rayna - listen,anne gray - molly,rayna - listen (live at anti tour),rayna - teenage rage (live at anti tour),rayna - rayna - teenage rage,rayna - rayna - cotton candy girl,matthew - drowned",
+"R&B": "adam fountaine - paper planes,raven - danny phantom rmx (feat. nathan),bremm & louise - storm,abigail - aligned in the light (feat. mark),abigail - i ask... (feat. raven),yasmin - light sky",
+"RAP/HIP-HOP": "annibal paris - i don’t know yet,annibal paris - airplane mode (feat. skorpion & raven),annibal paris - i don't know yet,annibal paris - narcisistic (feat. krøn),sabine - saudade do asfalto,sabine - never enough,annibal paris - ysl party (feat. sa5m),annibal paris - double tap (feat. karol morris)"
+}
+}

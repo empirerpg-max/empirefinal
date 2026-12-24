@@ -9,6 +9,7 @@
 // ignorasse o cadastro, uma apuração contaminaria a seguinte.
 //
 // Uso: bun test scripts/wrapped-congelado.test.ts
+import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import {
   CATEGORIAS,
@@ -20,6 +21,7 @@ import {
 import {
   apurarTudo,
   carregarCadastro,
+  carregarLinhasDoAno,
   filtroDoRecorte,
   linhasDeAlbuns,
   numeroDaPlanilha,
@@ -112,6 +114,29 @@ describe("linhas de álbum vindas da planilha", () => {
       titulo: "TED - Solivagant",
     });
     expect(r[0]!.valor).toBeCloseTo(45654.76292, 5);
+  });
+});
+
+describe("as datas, que existem em dois formatos", () => {
+  test("o banco guarda aaaa-mm-dd: a apuração tem de achar o ano mesmo assim", async () => {
+    // A consulta procurava "%/2026", formato da planilha. No banco não há barra
+    // nenhuma: os cinco charts de música sairiam vazios ao apurar.
+    const lite = new Database(":memory:");
+    lite.run("CREATE TABLE chart_semana (chart TEXT, data TEXT, pos INTEGER, titulo TEXT, valor INTEGER, genero TEXT)");
+    lite.run("INSERT INTO chart_semana VALUES ('SPOTIFY','2026-01-07',1,'TED - a',10,'POP'),('SPOTIFY','2025-12-31',1,'TED - velha',10,'POP')");
+    const db = { prepare: (sql: string) => ({ bind: (...p: never[]) => ({ all: async () => ({ results: lite.query(sql).all(...p) }) }) }) };
+    const r = await carregarLinhasDoAno(db as never, 2026);
+    // Sai no formato que o resto da apuração espera, o mesmo dos álbuns.
+    expect(r.map((l) => [l.data, l.titulo])).toEqual([["07/01/2026", "TED - a"]]);
+  });
+
+  test("as três semanas de álbum com data errada voltam para o lugar delas", () => {
+    // Fora de ordem, elas mudam quais são as seis primeiras semanas do álbum.
+    const r = linhasDeAlbuns(
+      ["23/0/2026", "30/07/2026", "12/08/2026", "28/07/2026"].map((d) => ["", d, "1", "TED - Solivagant", "1"]),
+      2026,
+    );
+    expect(r.map((l) => l.data)).toEqual(["23/06/2026", "30/06/2026", "11/08/2026", "28/07/2026"]);
   });
 });
 

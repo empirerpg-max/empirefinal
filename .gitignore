@@ -51,3 +51,6 @@ saida/*.mp4
 
 # Trechos de clipe cortados por scripts/cortar-clipes.ts (pesados; refazem sozinhos)
 video/public/categorias/
+
+# Semanas de chart baixadas por scripts/apurar-podios.ts
+.cache/

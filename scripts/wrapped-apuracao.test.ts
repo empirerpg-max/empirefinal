@@ -194,8 +194,9 @@ describe("categorias do Ano (Hot 100)", () => {
     const r = rankingDeObras(linhas, CHART_DO_ANO, CADASTRADOS, info);
     // 5x100 na janela + 60 (pos 4, ainda na janela) + 5 semanas de teto 60.
     expect(r[0]?.valor).toBe(500 + 60 + 60 * 5);
-    // As duas lideranças depois da janela não contam como nº1.
-    expect(r[0]?.detalhe).toContain("5x nº1");
+    // As duas lideranças depois da janela não rendem ponto de nº 1, mas
+    // aconteceram: o detalhe conta as sete, como quem abre o chart conta.
+    expect(r[0]?.detalhe).toContain("7x nº1");
   });
 
   test("artista do Ano conta só as 5 melhores músicas", () => {
@@ -394,5 +395,31 @@ describe("posição x volume", () => {
     // pedir "posicao" em qualquer outro chart devolvia zero.
     const r = rankingDeObras(regua, "SPOTIFY", CADASTRADOS, info, {}, "posicao");
     expect(r.every((i) => i.valor > 0)).toBe(true);
+  });
+});
+
+describe("empate se decide pelo que a tela mostra, nunca pela letra do nome", () => {
+  const semanas = (titulo: string, posicoes: number[], chart: LinhaAno["chart"]): LinhaAno[] =>
+    posicoes.map((pos, i) => ({ chart, data: `${String(i + 1).padStart(2, "0")}/01/2026`, pos, titulo }));
+
+  test("obra: quem ficou mais semanas em nº 1, depois no top 10", () => {
+    // 100 + 20 = 60 + 60: mesmos pontos, e só uma das duas liderou.
+    const linhas = [
+      ...semanas("Alfa - a", [4, 5], CHART_DO_ANO),
+      ...semanas("Zeta - z", [1, 30], CHART_DO_ANO),
+    ];
+    const r = rankingDeObras(linhas, CHART_DO_ANO, new Set(), new Map());
+    expect(r.map((i) => [i.rotulo, i.valor])).toEqual([["Zeta - z", 120], ["Alfa - a", 120]]);
+    expect(Object.keys(r[0]!).sort()).toEqual(["chave", "detalhe", "pos", "rotulo", "valor"]);
+  });
+
+  test("Rainha do Billboard 200: com os mesmos álbuns, vale quem ficou mais semanas", () => {
+    // Max Gorghan (5 álbuns, 66 semanas) saía à frente de Paul Carter (5, 233).
+    const linhas = [
+      ...semanas("Alfa - a", [10], "BILLBOARD 200"),
+      ...semanas("Zeta - z", [20, 21, 22], "BILLBOARD 200"),
+    ];
+    const r = rankingDePresenca(linhas, "BILLBOARD 200", new Set(), new Map(), "obras");
+    expect(r.map((i) => i.rotulo)).toEqual(["Zeta", "Alfa"]);
   });
 });

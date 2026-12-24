@@ -1,6 +1,6 @@
 // Uso: bun test scripts/categoria-texto.test.ts
 import { test, expect } from "bun:test";
-import { detalhes, unidadePorExtenso } from "../video/src/categoria/texto";
+import { detalhes, unidadeDe, unidadePorExtenso, valorNaTela } from "../video/src/categoria/texto";
 import { PODIOS } from "../video/src/categoria/podios-apurados";
 
 test("a abreviação da apuração vira frase", () => {
@@ -14,4 +14,23 @@ test("nenhum colocado das 21 categorias fica com abreviação na tela", () => {
   const ruins = PODIOS.flatMap((c) => c.recortes.flatMap((r) => r.itens.flatMap((i) => detalhes(i.detalhe))))
     .filter((d) => /sem\.|\dx /.test(d));
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
+});
+
+test("número grande sai como se fala, com a unidade certa", () => {
+  expect(valorNaTela(3_480_000_000, "streams")).toEqual({ numero: "3,48", unidade: "bilhões de streams" });
+  expect(valorNaTela(951_400_000, "views")).toEqual({ numero: "951,4", unidade: "milhões de views" });
+  expect(valorNaTela(1_000_000, "vendas")).toEqual({ numero: "1", unidade: "milhão de vendas" });
+  expect(valorNaTela(1240, "pts")).toEqual({ numero: "1.240", unidade: "pontos" });
+  expect(valorNaTela(294, "semanas")).toEqual({ numero: "294", unidade: "semanas" });
+});
+
+test("a obra é chamada pelo que ela é em cada chart", () => {
+  expect(unidadeDe("Rainha do Billboard 200")).toBe("álbuns");
+  expect(unidadeDe("Maior Catálogo do Hot 100")).toBe("músicas");
+  expect(unidadeDe("Maior Permanência em Álbuns")).toBe("semanas");
+  expect(unidadeDe("Álbum Mais Vendido")).toBe("vendas");
+  expect(detalhes("56 obras", "Artista do Ano")).toEqual(["56 músicas no chart"]);
+  expect(detalhes("5 obras", "Artista de Álbuns do Ano")).toEqual(["5 álbuns no chart"]);
+  expect(detalhes("1 obras", "Artista do YouTube no Ano")).toEqual(["1 clipe no chart"]);
+  expect(detalhes("294 semanas", "Rainha do Billboard 200")).toEqual(["294 semanas"]);
 });
