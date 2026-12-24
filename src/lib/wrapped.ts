@@ -5,7 +5,8 @@ export interface PodioWrapped {
   pos: number;
   rotulo: string;
   valor: number;
-  detalhe: string | null;
+  /** Mesmo formato do detalhe de `ItemWrapped`: as duas rotas entregam objeto. */
+  detalhe: { nota?: string } | null;
 }
 
 export interface RecorteWrapped {

@@ -160,6 +160,18 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --color-veu-midia: var(--veu-midia);
   --color-vidro-selo: var(--vidro-selo);
   --color-texto-sobre-midia: var(--texto-sobre-midia);
+  --color-wrapped-palco: var(--wrapped-palco);
+  --color-wrapped-palco-fundo: var(--wrapped-palco-fundo);
+  --color-wrapped-coral: var(--wrapped-coral);
+  --color-wrapped-violeta: var(--wrapped-violeta);
+  --color-wrapped-ambar: var(--wrapped-ambar);
+  --color-wrapped-verde: var(--wrapped-verde);
+  --color-wrapped-texto: var(--wrapped-texto);
+  --color-wrapped-texto-fraco: var(--wrapped-texto-fraco);
+  --color-wrapped-linha: var(--wrapped-linha);
+  --color-wrapped-texto-aba: var(--wrapped-texto-aba);
+  --color-wrapped-brilho: var(--wrapped-brilho);
+  --color-wrapped-aro: var(--wrapped-aro);
   --color-texto-sobre-destaque: var(--texto-sobre-destaque);
   --color-texto-sobre-ouro: var(--texto-sobre-ouro);
   --color-sobre-ambar: var(--sobre-ambar);
@@ -621,6 +633,29 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
      do trilho para o texto branco passar AA em qualquer imagem (conferido com foto branca no roteiro). */
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
+  /* --- Wrapped: o palco e os quatro acentos ---------------------------------
+     O Wrapped e um poster: o fundo dele nao muda com o tema, como uma capa de
+     album, entao estes valores sao iguais no escuro e no claro (mesma regra dos
+     tokens de sobre-midia). A moldura da tela em volta e que segue o tema.
+     Os valores sairam da medicao das 33 referencias com ffmpeg (ver
+     docs/wrapped/analise-ffmpeg-referencias.md): o palco e quase preto frio,
+     nunca #000, e cada categoria recebe UM acento, girando entre quatro
+     familias na proporcao 11/10/8/4 que as referencias usam. */
+  --wrapped-palco: #0c0e14;
+  --wrapped-palco-fundo: #07080c;
+  --wrapped-coral: #ed957f;
+  --wrapped-violeta: #a8a7fb;
+  --wrapped-ambar: #f7c242;
+  --wrapped-verde: #d5ed8f;
+  --wrapped-texto: #f9fdfe;
+  --wrapped-texto-fraco: #aab3c2;
+  --wrapped-linha: rgba(249, 253, 254, 0.16);
+  /* Texto dentro da aba clara da carta, onde o gradiente fica creme. */
+  --wrapped-texto-aba: #16131f;
+  /* O creme do topo do gradiente da carta e o aro metálico em volta da foto —
+     os dois detalhes que dão o ar holográfico das referências. */
+  --wrapped-brilho: #f4f6fb;
+  --wrapped-aro: rgba(249, 253, 254, 0.55);
   /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
      é a mesma nos dois temas, então este token também é. */
   --texto-sobre-destaque: #000000;
@@ -1073,6 +1108,29 @@ html.casca-beta :is(header, nav, aside, [role="dialog"]) :is(button, [role="butt
   --veu-midia: rgba(2, 6, 23, 0.92);
   --vidro-selo: rgba(2, 6, 23, 0.72);
   --texto-sobre-midia: #ffffff;
+  /* --- Wrapped: o palco e os quatro acentos ---------------------------------
+     O Wrapped e um poster: o fundo dele nao muda com o tema, como uma capa de
+     album, entao estes valores sao iguais no escuro e no claro (mesma regra dos
+     tokens de sobre-midia). A moldura da tela em volta e que segue o tema.
+     Os valores sairam da medicao das 33 referencias com ffmpeg (ver
+     docs/wrapped/analise-ffmpeg-referencias.md): o palco e quase preto frio,
+     nunca #000, e cada categoria recebe UM acento, girando entre quatro
+     familias na proporcao 11/10/8/4 que as referencias usam. */
+  --wrapped-palco: #0c0e14;
+  --wrapped-palco-fundo: #07080c;
+  --wrapped-coral: #ed957f;
+  --wrapped-violeta: #a8a7fb;
+  --wrapped-ambar: #f7c242;
+  --wrapped-verde: #d5ed8f;
+  --wrapped-texto: #f9fdfe;
+  --wrapped-texto-fraco: #aab3c2;
+  --wrapped-linha: rgba(249, 253, 254, 0.16);
+  /* Texto dentro da aba clara da carta, onde o gradiente fica creme. */
+  --wrapped-texto-aba: #16131f;
+  /* O creme do topo do gradiente da carta e o aro metálico em volta da foto —
+     os dois detalhes que dão o ar holográfico das referências. */
+  --wrapped-brilho: #f4f6fb;
+  --wrapped-aro: rgba(249, 253, 254, 0.55);
   /* Texto e ícone em cima da cor de marca (esmeralda, ouro): a cor de marca
      é a mesma nos dois temas, então este token também é. */
   --texto-sobre-destaque: #000000;

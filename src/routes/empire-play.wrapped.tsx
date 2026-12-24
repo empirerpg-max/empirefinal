@@ -3,12 +3,28 @@
 // A edição é apurada e congelada no servidor (ver backend/src/services/wrapped),
 // então esta tela só lê. Enquanto o dono não libera, o jogador vê "em breve" e
 // o admin vê a prévia com um aviso — é o que permite conferir antes de soltar.
+//
+// O visual segue as 33 referências que o dono trouxe, medidas em
+// docs/wrapped/analise-ffmpeg-referencias.md. O que vem de lá, e por quê:
+//
+//   · cada categoria recebe UM acento, girando entre quatro famílias — é o
+//     mecanismo central da identidade, não enfeite (ver Wrapped/acentos.ts);
+//   · o conteúdo vive num palco quase preto com aurora e grão, igual nos dois
+//     temas, como a capa de um álbum: é mídia, e mídia não muda de cor quando
+//     o tema muda (regra 3 do CLAUDE.md). A moldura em volta segue o tema;
+//   · colocação é número solto, nunca medalha em círculo;
+//   · o campeão de cada categoria aparece como carta inclinada, com as
+//     proporções do componente de referência.
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Award, Loader2, Lock, Play, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2, Lock, Play } from "lucide-react";
 import { createPortal } from "react-dom";
 import { ScrollRow } from "@/components/ScrollRow";
 import { TelaPlaylist } from "@/components/EmpirePlay/TelaPlaylist";
+import { CartaWrapped, type MetricaCarta } from "@/components/Wrapped/CartaWrapped";
+import { ListaWrapped } from "@/components/Wrapped/ListaWrapped";
+import { Palco } from "@/components/Wrapped/Palco";
+import { acentoDaCena, TEXTO_ACENTO, type FamiliaAcento } from "@/components/Wrapped/acentos";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { haptic } from "@/lib/telegram";
@@ -19,6 +35,8 @@ import {
   type CategoriaWrapped,
   type EdicaoWrapped,
   type ItemWrapped,
+  type MedidaWrapped,
+  type PodioWrapped,
 } from "@/lib/wrapped";
 
 export const Route = createFileRoute("/empire-play/wrapped")({
@@ -28,21 +46,29 @@ export const Route = createFileRoute("/empire-play/wrapped")({
 /** Anos que a aba oferece. Entra um por ano, do mais novo para o mais velho. */
 const ANOS = [2026] as const;
 
-/** Medalha do pódio: ouro no primeiro, e os outros dois só com a posição. */
-function Medalha({ pos }: { pos: number }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 grid place-items-center size-6 rounded-full text-[11px] font-black tabular-nums",
-        pos === 1 ? "bg-ouro text-texto-sobre-ouro" : "bg-superficie-3 text-texto-secundario-4",
-      )}
-    >
-      {pos}
-    </span>
-  );
+/** O que o número de cada medida quer dizer, em uma palavra. */
+const ROTULO_DA_MEDIDA: Record<MedidaWrapped, string> = {
+  posicao: "Pontos",
+  volume: "No ano",
+  presenca: "Total",
+};
+
+/**
+ * As semanas que a nota da apuração já traz ("47 sem., 19 no top 10, 3× nº1").
+ * Vira a segunda métrica da carta quando existe; quando não, a carta mostra uma
+ * só, que é como as referências fazem nas cenas de dado único.
+ */
+function semanasDaNota(nota: string | null | undefined): MetricaCarta | null {
+  const m = /(\d+)\s*sem/.exec(nota ?? "");
+  return m ? { rotulo: "Semanas", valor: m[1] } : null;
 }
 
-/** Lista completa de uma categoria, por cima da grade (voltar fecha só ela). */
+function metricasDoCampeao(p: PodioWrapped, medida: MedidaWrapped): MetricaCarta[] {
+  const principal = { rotulo: ROTULO_DA_MEDIDA[medida], valor: numeroDoPremio(p.valor, medida) };
+  const semanas = semanasDaNota(p.detalhe?.nota);
+  return semanas ? [principal, semanas] : [principal];
+}
+
 /**
  * A playlist do pódio, por cima da folha da categoria.
  *
@@ -59,14 +85,67 @@ function CamadaPlaylist({ id, aoFechar }: { id: string; aoFechar: () => void }) 
   return createPortal(<TelaPlaylist id={id} onFechar={() => fechar()} />, document.body);
 }
 
+/** A cena de uma categoria na vitrine: palco com acento próprio e o pódio. */
+function CenaCategoria({
+  categoria,
+  acento,
+  aoAbrir,
+}: {
+  categoria: CategoriaWrapped;
+  acento: FamiliaAcento;
+  aoAbrir: () => void;
+}) {
+  const campeao = categoria.podio[0];
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.selection();
+        aoAbrir();
+      }}
+      className="min-w-0 text-left"
+    >
+      <Palco acento={acento} className="h-full rounded-3xl">
+        <div className="p-4">
+          <p className={cn("text-sm font-black leading-tight", TEXTO_ACENTO[acento])}>
+            {categoria.rotulo}
+          </p>
+          {campeao ? (
+            <p className="mt-2 [overflow-wrap:anywhere] text-xl font-black leading-[1.08] tracking-[-0.025em] text-wrapped-texto">
+              {campeao.rotulo}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm text-wrapped-texto-fraco">
+              Ninguém pontuou nesta categoria.
+            </p>
+          )}
+          <div className="mt-3">
+            <ListaWrapped
+              acento={acento}
+              compacta
+              linhas={categoria.podio.slice(1).map((p) => ({
+                pos: p.pos,
+                titulo: p.rotulo,
+                valor: numeroDoPremio(p.valor, categoria.medida),
+              }))}
+            />
+          </div>
+        </div>
+      </Palco>
+    </button>
+  );
+}
+
 function FolhaCategoria({
   ano,
   categoria,
+  acento,
   liberada,
   aoFechar,
 }: {
   ano: number;
   categoria: CategoriaWrapped;
+  acento: FamiliaAcento;
   /** Só edição liberada vira playlist; antes disso o pódio é só leitura. */
   liberada: boolean;
   aoFechar: () => void;
@@ -77,6 +156,7 @@ function FolhaCategoria({
   const [itens, setItens] = useState<ItemWrapped[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const medida = categoria.medida;
+  const campeao = itens?.[0];
 
   useEffect(() => {
     let vivo = true;
@@ -96,97 +176,110 @@ function FolhaCategoria({
   }, [ano, categoria.id, recorte]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-folha overflow-y-auto">
-      <div className="mx-auto max-w-3xl px-4 py-5">
-        <div className="flex items-start gap-3 mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              haptic.selection();
-              fechar();
-            }}
-            aria-label="Voltar"
-            className="shrink-0 grid place-items-center size-9 rounded-full bg-superficie-1 hover:bg-superficie-2 text-texto-principal"
-          >
-            <ArrowLeft className="size-4" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-black text-texto-principal leading-tight">{categoria.rotulo}</h2>
-            <p className="text-xs text-texto-secundario-4 mt-0.5">{categoria.explica}</p>
-          </div>
-          {/* Artista e álbum não tocam: artista não é faixa e álbum não tem áudio. */}
-          {liberada && categoria.tipo === "musica" && !!itens?.length && (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-wrapped-palco-fundo">
+      <Palco acento={acento} className="min-h-full">
+        <div className="mx-auto max-w-3xl px-4 py-5">
+          <div className="mb-4 flex items-start gap-3">
             <button
               type="button"
               onClick={() => {
                 haptic.selection();
-                setTocando(`wrapped:${ano}:${categoria.id}:${recorte}`);
+                fechar();
               }}
-              className="shrink-0 min-w-0 flex items-center gap-1.5 px-3 py-2 rounded-full bg-fundo-esmeralda-500 text-texto-sobre-destaque text-[11px] font-black uppercase tracking-wider"
+              aria-label="Voltar"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-wrapped-texto/10 text-wrapped-texto hover:bg-wrapped-texto/20"
             >
-              <Play className="size-3 shrink-0" fill="currentColor" />
-              <span className="truncate">Tocar</span>
+              <ArrowLeft className="size-4" />
             </button>
-          )}
-        </div>
-
-        {categoria.recortes.length > 1 && (
-          <ScrollRow rotulo={`Recortes de ${categoria.rotulo}`} selecionado={recorte} className="mb-4">
-            {categoria.recortes.map((r) => (
+            <div className="min-w-0 flex-1">
+              <h2 className={cn("text-lg font-black leading-tight", TEXTO_ACENTO[acento])}>
+                {categoria.rotulo}
+              </h2>
+              <p className="mt-0.5 text-xs text-wrapped-texto-fraco">{categoria.explica}</p>
+            </div>
+            {/* Artista e álbum não tocam: artista não é faixa e álbum não tem áudio. */}
+            {liberada && categoria.tipo === "musica" && !!itens?.length && (
               <button
-                key={r.recorte}
                 type="button"
-                data-scroll-item={r.recorte}
                 onClick={() => {
                   haptic.selection();
-                  setRecorte(r.recorte);
+                  setTocando(`wrapped:${ano}:${categoria.id}:${recorte}`);
                 }}
-                className={cn(
-                  "shrink-0 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-colors",
-                  r.recorte === recorte
-                    ? "bg-fundo-esmeralda-500 text-texto-sobre-destaque"
-                    : "bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4",
-                )}
+                className="flex min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-wrapped-texto px-3.5 py-2 text-xs font-black text-wrapped-palco"
               >
-                {r.rotulo}
+                <Play className="size-3 shrink-0" fill="currentColor" />
+                <span className="truncate">Tocar</span>
               </button>
-            ))}
-          </ScrollRow>
-        )}
-
-        {erro && <p className="text-sm text-destructive py-6">{erro}</p>}
-        {!erro && itens === null && (
-          <div className="flex items-center gap-2 text-texto-secundario-4 py-10 justify-center">
-            <Loader2 className="size-4 animate-spin" /> <span className="text-sm">Carregando…</span>
+            )}
           </div>
-        )}
-        {itens?.length === 0 && (
-          <p className="text-sm text-texto-secundario-4 py-10 text-center">
-            Ninguém pontuou neste recorte.
-          </p>
-        )}
 
-        {tocando && <CamadaPlaylist id={tocando} aoFechar={() => setTocando(null)} />}
+          {categoria.recortes.length > 1 && (
+            <ScrollRow rotulo={`Recortes de ${categoria.rotulo}`} selecionado={recorte} className="mb-4">
+              {categoria.recortes.map((r) => (
+                <button
+                  key={r.recorte}
+                  type="button"
+                  data-scroll-item={r.recorte}
+                  onClick={() => {
+                    haptic.selection();
+                    setRecorte(r.recorte);
+                  }}
+                  className={cn(
+                    "shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors",
+                    r.recorte === recorte
+                      ? "bg-wrapped-texto text-wrapped-palco"
+                      : "bg-wrapped-texto/10 text-wrapped-texto-fraco hover:bg-wrapped-texto/20",
+                  )}
+                >
+                  {r.rotulo}
+                </button>
+              ))}
+            </ScrollRow>
+          )}
 
-        <ol className="divide-y divide-linha">
-          {itens?.map((i) => (
-            <li key={`${i.pos}-${i.chave}`} className="flex items-center gap-3 py-2.5">
-              <span className="shrink-0 w-7 text-right text-xs font-black tabular-nums text-texto-secundario-4">
-                {i.pos}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-texto-principal truncate">{i.rotulo}</p>
-                {i.detalhe?.nota && (
-                  <p className="text-[11px] text-texto-secundario-4 truncate">{i.detalhe.nota}</p>
-                )}
+          {erro && <p className="py-6 text-sm text-wrapped-coral">{erro}</p>}
+          {!erro && itens === null && (
+            <div className="flex justify-center gap-2 py-10 text-wrapped-texto-fraco">
+              <Loader2 className="size-4 animate-spin" /> <span className="text-sm">Carregando…</span>
+            </div>
+          )}
+          {itens?.length === 0 && (
+            <p className="py-10 text-center text-sm text-wrapped-texto-fraco">
+              Ninguém pontuou neste recorte.
+            </p>
+          )}
+
+          {/* O campeão vem primeiro e vem grande, como nas cenas de referência:
+              a carta, e só depois do 2º lugar começa a lista. */}
+          {campeao && (
+            <div className="mb-6 flex justify-center pt-2">
+              <div className="w-full max-w-[18rem]">
+                <CartaWrapped
+                  acento={acento}
+                  ano={ano}
+                  nome={campeao.rotulo}
+                  colocacao="1º lugar"
+                  metricas={metricasDoCampeao(campeao, medida)}
+                />
               </div>
-              <span className="shrink-0 text-xs font-black tabular-nums text-texto-principal">
-                {numeroDoPremio(i.valor, medida)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
+            </div>
+          )}
+
+          {!!itens?.length && (
+            <ListaWrapped
+              acento={acento}
+              linhas={itens.slice(1).map((i) => ({
+                pos: i.pos,
+                titulo: i.rotulo,
+                nota: i.detalhe?.nota ?? null,
+                valor: numeroDoPremio(i.valor, medida),
+              }))}
+            />
+          )}
+
+          {tocando && <CamadaPlaylist id={tocando} aoFechar={() => setTocando(null)} />}
+        </div>
+      </Palco>
     </div>
   );
 }
@@ -196,20 +289,17 @@ function WrappedPagina() {
   const [ano, setAno] = useState<number>(ANOS[0]);
   const [edicao, setEdicao] = useState<EdicaoWrapped | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [aberta, setAberta] = useState<CategoriaWrapped | null>(null);
+  const [aberta, setAberta] = useState<{ cat: CategoriaWrapped; acento: FamiliaAcento } | null>(null);
   const [trabalhando, setTrabalhando] = useState<string | null>(null);
 
-  const carregar = useCallback(
-    (qual: number) => {
-      setEdicao(null);
-      setErro(null);
-      return wrappedApi
-        .edicao(qual)
-        .then(setEdicao)
-        .catch((e: Error) => setErro(e.message));
-    },
-    [],
-  );
+  const carregar = useCallback((qual: number) => {
+    setEdicao(null);
+    setErro(null);
+    return wrappedApi
+      .edicao(qual)
+      .then(setEdicao)
+      .catch((e: Error) => setErro(e.message));
+  }, []);
 
   useEffect(() => {
     void carregar(ano);
@@ -227,44 +317,52 @@ function WrappedPagina() {
     }
   };
 
+  const destaque = edicao?.categorias[0];
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-5">
-      <header className="mb-5">
-        <p className="text-[10px] uppercase tracking-widest text-texto-secundario font-black">Catálogo</p>
-        <h1 className="flex items-center gap-2 text-2xl font-black text-texto-principal leading-tight">
-          <Sparkles className="size-5 shrink-0 text-ouro" />
-          <span className="min-w-0">Wrapped Empire</span>
-        </h1>
-        <p className="text-xs text-texto-secundario-4 mt-1">
-          Os maiores destaques do ano nos charts do Empire.
-        </p>
-      </header>
+      {/* A capa: o ano é o herói, como o número nas cenas de referência. */}
+      <Palco acento="coral" className="mb-5 rounded-3xl">
+        <div className="px-5 py-7">
+          <h1 className="text-sm font-black text-wrapped-coral">
+            Wrapped Empire{" "}
+            <span className="block text-[4.2rem] leading-[0.86] tracking-[-0.045em] tabular-nums text-wrapped-texto">
+              {ano}
+            </span>
+          </h1>
+          <p className="mt-3 max-w-[32ch] text-sm text-wrapped-texto-fraco">
+            O ano inteiro nos charts do Empire, categoria por categoria.
+          </p>
+        </div>
+      </Palco>
 
-      <ScrollRow rotulo="Anos do Wrapped" selecionado={String(ano)} className="mb-5">
-        {ANOS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            data-scroll-item={String(a)}
-            onClick={() => {
-              haptic.selection();
-              setAno(a);
-            }}
-            className={cn(
-              "shrink-0 px-4 py-2 rounded-xl text-sm font-black tabular-nums whitespace-nowrap transition-colors",
-              a === ano
-                ? "bg-fundo-esmeralda-500 text-texto-sobre-destaque"
-                : "bg-superficie-1 hover:bg-superficie-2 text-texto-secundario-4",
-            )}
-          >
-            {a}
-          </button>
-        ))}
-      </ScrollRow>
+      {ANOS.length > 1 && (
+        <ScrollRow rotulo="Anos do Wrapped" selecionado={String(ano)} className="mb-5">
+          {ANOS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              data-scroll-item={String(a)}
+              onClick={() => {
+                haptic.selection();
+                setAno(a);
+              }}
+              className={cn(
+                "shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-black tabular-nums transition-colors",
+                a === ano
+                  ? "bg-fundo-esmeralda-500 text-texto-sobre-destaque"
+                  : "bg-superficie-1 text-texto-secundario-4 hover:bg-superficie-2",
+              )}
+            >
+              {a}
+            </button>
+          ))}
+        </ScrollRow>
+      )}
 
       {ehAdmin && (
         <div className="mb-5 rounded-2xl border border-linha bg-superficie-1 p-3">
-          <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario mb-2">
+          <p className="mb-2 text-[11px] font-black uppercase tracking-wider text-texto-secundario">
             Administração
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -272,7 +370,7 @@ function WrappedPagina() {
               type="button"
               disabled={trabalhando !== null}
               onClick={() => void acao("apurar", () => wrappedApi.apurar(ano))}
-              className="min-w-0 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider bg-superficie-2 hover:bg-superficie-3 text-texto-principal disabled:opacity-50"
+              className="min-w-0 rounded-xl bg-superficie-2 px-3 py-2 text-[11px] font-black uppercase tracking-wider text-texto-principal hover:bg-superficie-3 disabled:opacity-50"
             >
               {trabalhando === "apurar" ? "Apurando…" : `Apurar ${ano}`}
             </button>
@@ -282,9 +380,9 @@ function WrappedPagina() {
                 disabled={trabalhando !== null}
                 onClick={() => void acao("liberar", () => wrappedApi.liberar(ano, !edicao.liberada))}
                 className={cn(
-                  "min-w-0 px-3 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider disabled:opacity-50",
+                  "min-w-0 rounded-xl px-3 py-2 text-[11px] font-black uppercase tracking-wider disabled:opacity-50",
                   edicao.liberada
-                    ? "bg-superficie-2 hover:bg-superficie-3 text-texto-principal"
+                    ? "bg-superficie-2 text-texto-principal hover:bg-superficie-3"
                     : "bg-fundo-esmeralda-500 text-texto-sobre-destaque",
                 )}
               >
@@ -307,19 +405,18 @@ function WrappedPagina() {
         </p>
       )}
 
-      {erro && <p className="text-sm text-destructive py-6">{erro}</p>}
+      {erro && <p className="py-6 text-sm text-destructive">{erro}</p>}
 
       {!erro && !edicao && (
-        <div className="flex items-center gap-2 text-texto-secundario-4 py-14 justify-center">
+        <div className="flex items-center justify-center gap-2 py-14 text-texto-secundario-4">
           <Loader2 className="size-4 animate-spin" /> <span className="text-sm">Carregando…</span>
         </div>
       )}
 
       {edicao && edicao.categorias.length === 0 && (
         <div className="py-14 text-center">
-          <Award className="size-8 mx-auto text-texto-secundario-2 mb-3" />
           <p className="text-sm font-bold text-texto-principal">O Wrapped {ano} ainda não saiu.</p>
-          <p className="text-xs text-texto-secundario-4 mt-1">
+          <p className="mt-1 text-xs text-texto-secundario-4">
             {edicao.estado === "inexistente"
               ? "Nenhuma edição foi apurada para este ano."
               : "A edição está pronta e será liberada em breve."}
@@ -327,51 +424,76 @@ function WrappedPagina() {
         </div>
       )}
 
+      {/* A primeira categoria é a maior do ano, e aparece como carta — o resto
+          vem em cenas menores. Hierarquia, não vinte cartões iguais. */}
+      {destaque?.podio[0] && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.selection();
+            setAberta({ cat: destaque, acento: acentoDaCena(0) });
+          }}
+          className="mb-5 block w-full text-left"
+        >
+          <Palco acento={acentoDaCena(0)} className="rounded-3xl">
+            <div className="flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center">
+              <div className="w-full max-w-[14rem] shrink-0">
+                <CartaWrapped
+                  acento={acentoDaCena(0)}
+                  ano={ano}
+                  nome={destaque.podio[0].rotulo}
+                  colocacao="1º lugar"
+                  metricas={metricasDoCampeao(destaque.podio[0], destaque.medida)}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={cn(
+                    "text-sm font-black",
+                    TEXTO_ACENTO[acentoDaCena(0)],
+                  )}
+                >
+                  {destaque.rotulo}
+                </p>
+                <p className="mt-1 text-sm text-wrapped-texto-fraco">{destaque.explica}</p>
+                <div className="mt-3">
+                  <ListaWrapped
+                    acento={acentoDaCena(0)}
+                    linhas={destaque.podio.map((p) => ({
+                      pos: p.pos,
+                      titulo: p.rotulo,
+                      nota: p.detalhe?.nota ?? null,
+                      valor: numeroDoPremio(p.valor, destaque.medida),
+                    }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </Palco>
+        </button>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
-        {edicao?.categorias.map((c) => {
-          const medida = c.medida;
+        {edicao?.categorias.slice(1).map((c, i) => {
+          const acento = acentoDaCena(i + 1);
           return (
-            <button
+            <CenaCategoria
               key={c.id}
-              type="button"
-              onClick={() => {
-                haptic.selection();
-                setAberta(c);
-              }}
-              className="min-w-0 text-left rounded-2xl border border-linha bg-superficie-1 hover:bg-superficie-2 transition-colors p-3.5"
-            >
-              <p className="text-[11px] font-black uppercase tracking-wider text-texto-secundario truncate">
-                {c.rotulo}
-              </p>
-              <ul className="mt-2.5 space-y-1.5">
-                {c.podio.map((p) => (
-                  <li key={p.pos} className="flex items-center gap-2">
-                    <Medalha pos={p.pos} />
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate",
-                        p.pos === 1
-                          ? "text-sm font-black text-texto-principal"
-                          : "text-xs text-texto-secundario-4",
-                      )}
-                    >
-                      {p.rotulo}
-                    </span>
-                    <span className="shrink-0 text-[11px] font-black tabular-nums text-texto-secundario-4">
-                      {numeroDoPremio(p.valor, medida)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </button>
+              categoria={c}
+              acento={acento}
+              aoAbrir={() => setAberta({ cat: c, acento })}
+            />
           );
         })}
       </div>
 
+      <div className="h-24" aria-hidden />
+
       {aberta && (
         <FolhaCategoria
           ano={ano}
-          categoria={aberta}
+          categoria={aberta.cat}
+          acento={aberta.acento}
           liberada={!!edicao?.liberada}
           aoFechar={() => setAberta(null)}
         />

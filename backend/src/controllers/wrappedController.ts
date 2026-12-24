@@ -63,6 +63,22 @@ async function quemPede(request: Request): Promise<string> {
  * liberada, só admin vê o resultado — o estado em si é público, para a tela
  * poder dizer "em breve" sem inventar.
  */
+/**
+ * O `detalhe` guardado, como objeto.
+ *
+ * Linha com JSON quebrado não pode derrubar a edição inteira — uma nota
+ * ilegível vale menos que as outras vinte categorias. Devolve null e segue.
+ */
+export function lerDetalhe(bruto: string | null | undefined): { nota?: string } | null {
+  if (!bruto) return null;
+  try {
+    const v = JSON.parse(bruto) as unknown;
+    return v && typeof v === "object" ? (v as { nota?: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function wrappedController(request: Request): Promise<Response> {
   const db = getCatalogoDb();
   if (!db) return json({ success: false, error: "Catálogo indisponível." }, 503);
@@ -94,7 +110,7 @@ export async function wrappedController(request: Request): Promise<Response> {
       recortes: recortesDe(c).map((r) => ({ recorte: r, rotulo: rotuloDoRecorte(r) })),
       podio: podios
         .filter((p) => p.categoria === c.id)
-        .map((p) => ({ pos: p.pos, rotulo: p.rotulo, valor: p.valor, detalhe: p.detalhe })),
+        .map((p) => ({ pos: p.pos, rotulo: p.rotulo, valor: p.valor, detalhe: lerDetalhe(p.detalhe) })),
     }));
     return json({
       success: true,
@@ -142,7 +158,7 @@ export async function wrappedCategoriaController(request: Request): Promise<Resp
         chave: i.chave,
         rotulo: i.rotulo,
         valor: i.valor,
-        detalhe: i.detalhe ? (JSON.parse(i.detalhe) as unknown) : null,
+        detalhe: lerDetalhe(i.detalhe),
       })),
     });
   } catch (erro) {

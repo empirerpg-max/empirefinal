@@ -98,15 +98,32 @@ for (const tema of ['escuro', 'claro']) {
       const m = String(c).match(/[\d.]+\s*\)$/);
       return m ? Math.min(1, parseFloat(m[0])) : 1;
     };
+    // As paradas de cor de um gradiente, se o elemento tiver um.
+    //
+    // Sem isto a medição mente: `backgroundColor` de um elemento pintado com
+    // `background-image: linear-gradient(...)` é transparente, então a pilha
+    // atravessa o gradiente como se ele não existisse e compara o texto com a
+    // camada lá de baixo. Foi assim que a carta do Wrapped, com texto escuro
+    // perfeitamente legível sobre a aba creme, apareceu como 1,05:1.
+    //
+    // O gradiente entra como VÁRIOS fundos possíveis, e o texto tem de passar
+    // contra todos: o pior ponto do gradiente é o que vale.
+    const paradas = (el) => {
+      const img = getComputedStyle(el).backgroundImage;
+      if (!img || img === 'none' || !/gradient/.test(img)) return [];
+      return (img.match(/rgba?\([^)]*\)/g) || []).filter((c) => alpha(c) > 0.5);
+    };
     const camadas = (el) => {
       const pilha = [];
       for (let e = el; e; e = e.parentElement) {
+        const grad = paradas(e);
+        if (grad.length) return { pilha, grad };
         const c = getComputedStyle(e).backgroundColor;
         const a = alpha(c);
         if (a > 0) pilha.push({ cor: c, a });
         if (a >= 1) break;
       }
-      return pilha;
+      return { pilha, grad: [] };
     };
     const out = [];
     for (const el of document.querySelectorAll('h1, h2, h3, p, span, button, li')) {
@@ -114,7 +131,8 @@ for (const tema of ['escuro', 'claro']) {
       if (!txt || txt.length > 60 || el.children.length) continue;
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || s.opacity === '0') continue;
-      out.push({ txt: txt.slice(0, 32), cor: s.color, pilha: camadas(el), tam: parseFloat(s.fontSize), peso: Number(s.fontWeight) });
+      const { pilha, grad } = camadas(el);
+      out.push({ txt: txt.slice(0, 32), cor: s.color, pilha, grad, tam: parseFloat(s.fontSize), peso: Number(s.fontWeight) });
       if (out.length >= 60) break;
     }
     return out;
@@ -129,7 +147,9 @@ for (const tema of ['escuro', 'claro']) {
       const al = pilha[i].a;
       fundo = fundo.map((v, k) => Math.round(c[k] * al + v * (1 - al)));
     }
-    const r = contraste(paraRgb(a.cor), fundo);
+    // Com gradiente, o texto é medido contra cada parada de cor e vale a pior.
+    const fundos = a.grad?.length ? a.grad.map(paraRgb) : [fundo];
+    const r = Math.min(...fundos.map((f) => contraste(paraRgb(a.cor), f)));
     const grande = a.tam >= 24 || (a.tam >= 18.66 && a.peso >= 700);
     const minimo = grande ? 3 : 4.5;
     // "EMPIRE HUB" no topo é a marca na casca, não desta tela.
@@ -181,6 +201,19 @@ for (const tema of ['escuro', 'claro']) {
   const proprios = erros.filter((e) => !/telegram\.org|ERR_TUNNEL_CONNECTION_FAILED/.test(e));
   if (proprios.length) falhas.push(`${tema}: ${proprios.length} erro(s) no console`);
 
+  // `fullPage` não basta nesta casca: quem rola é um container interno, e o
+  // documento tem sempre a altura do viewport — a captura saía cortada no
+  // primeiro dobra, sem nenhuma das cenas de categoria. Crescer o viewport até
+  // a altura do que rola é o que faz a captura mostrar a tela inteira.
+  const alturaReal = await pg.evaluate(() => {
+    let maior = document.documentElement.scrollHeight;
+    for (const el of document.querySelectorAll('*')) {
+      if (/auto|scroll/.test(getComputedStyle(el).overflowY)) maior = Math.max(maior, el.scrollHeight);
+    }
+    return Math.min(maior + 40, 12000);
+  });
+  await pg.setViewportSize({ width: 390, height: alturaReal });
+  await pg.waitForTimeout(400);
   await pg.screenshot({ path: `${SAIDA}/wrapped-${tema}.png`, fullPage: true });
   await ctx.close();
 }
