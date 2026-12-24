@@ -2782,3 +2782,38 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
   `scripts/navegador/wrapped-auditoria.mjs`. Lembrar que o modo claro **só vale
   no Beta** (`temaEfetivo` força escuro na versão anterior) e que a classe do
   tema vai no `<html>` **e** no `<body>`.
+
+### Aprendizados de processo — identidade do Wrapped (24/12)
+
+**`palettegen` mente se não desligar a cor reservada.** Sem
+`reserve_transparent=0` o filtro guarda uma entrada `#00ff00` que não existe na
+imagem. Medindo as 33 referências, as 33 "tinham" acento verde puro — resultado
+falso que custou uma rodada inteira. Virou nota em
+`docs/wrapped/analise-ffmpeg-referencias.md`.
+
+**Medição de contraste cega a gradiente acusa o que está certo.** O auditor lia
+`backgroundColor`, que é transparente num elemento pintado com
+`background-image: linear-gradient(...)`: a pilha atravessava o gradiente e
+comparava o texto com a camada lá de baixo. A carta do Wrapped, com texto
+escuro perfeitamente legível sobre a aba creme, apareceu como 1,05:1 — e, pior,
+escondeu o que era falha de verdade no meio de sete falsos positivos.
+`scripts/navegador/wrapped-auditoria.mjs` agora lê as paradas do gradiente e
+exige que o texto passe contra **todas**. Quem escrever auditoria nova de cor
+começa daí.
+
+**`fullPage` não basta nesta casca.** Quem rola é um container interno, então o
+documento tem sempre a altura do viewport e a captura saía cortada no primeiro
+dobra — nenhuma das cenas de categoria aparecia, e eu quase concluí que não
+estavam renderizando. O auditor agora cresce o viewport até a altura do que
+rola antes de capturar.
+
+**Fidelidade proporcional precisa de piso.** Reproduzir as medidas de um
+protótipo em `cqw` é o jeito certo de ser fiel em qualquer largura, mas a
+referência era de 1080px e a peça no celular tem 224px: 2,9cqw virou 6,5px.
+Texto pequeno de peça escalável vai com `max(<piso>, <proporção>)`.
+
+**Dois caminhos entregando o mesmo campo em formatos diferentes é bug
+esperando.** A rota da categoria parseava o `detalhe`, a da edição mandava a
+string do banco; enquanto nenhuma tela mostrava aquele campo, ninguém viu. A
+cena nova exibiu, e o JSON cru foi parar na tela do jogador. Travado em
+`scripts/wrapped-detalhe.test.ts`.
