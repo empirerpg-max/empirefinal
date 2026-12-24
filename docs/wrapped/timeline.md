@@ -41,5 +41,6 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
   (`SEXO_DECIDIDO`, em `edicao.ts`), mas o certo é gravar no cadastro.
 - Datas erradas na planilha de álbuns: `23/0/2026`, `30/07/2026` e `12/08/2026`.
   A apuração já corrige; o filtro de semanas do app ainda mostra as erradas.
-- 2026 está encerrado (dono, 24/12). A última semana que conta é 23/12; chart
+- Os DADOS de 2026 estão encerrados (dono, 24/12); o envio de performances segue
+  até 28/12, às 21h. A última semana que conta é 23/12; chart
   publicado depois não entra na apuração (`ENCERRADO_EM`, em `edicao.ts`).
