@@ -34,9 +34,25 @@ export const MarDeCartas: React.FC<{
   avanco?: number;
   /** A carta do meio, a que se abre. */
   central?: React.ReactNode;
-}> = ({ avanco = 0, central }) => (
+  /**
+   * Quanta luz bate no campo, de 0 a 1.
+   *
+   * As cartas têm gradiente claro por desenho, e um campo delas no escuro
+   * acendia a cena inteira: a abertura marcava 63 de luminância média quando a
+   * referência abre em 43, e escurecer a aurora não mexia nisso porque não era
+   * ela que iluminava. Na referência os objetos do primeiro ato são caixas
+   * cinza-escuras — coisas mal iluminadas, ao longe. É o que isto faz.
+   */
+  luz?: number;
+}> = ({ avanco = 0, central, luz = 1 }) => (
   <AbsoluteFill style={{ perspective: 1400, perspectiveOrigin: "50% 48%" }}>
-    <AbsoluteFill style={{ transformStyle: "preserve-3d", transform: `translateZ(${avanco * 620}px)` }}>
+    <AbsoluteFill
+      style={{
+        transformStyle: "preserve-3d",
+        transform: `translateZ(${avanco * 620}px)`,
+        filter: `brightness(${0.18 + luz * 0.82})`,
+      }}
+    >
       {CAMPO.map((c, i) => (
         <div
           key={c.nome}

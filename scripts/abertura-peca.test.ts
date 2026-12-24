@@ -87,12 +87,22 @@ test("a chegada é contínua: a Fama desliza, não corta", () => {
   expect(maior).toBeLessThan(12);
 }, 600_000);
 
-test("o brilho abre escuro e termina travado no nível da referência", () => {
+test("o brilho abre escuro e termina travado numa tela clara e estável", () => {
   const saida = execFileSync("ffmpeg", ["-nostdin", "-i", MP4,
     "-vf", "signalstats,metadata=print:file=-", "-f", "null", "-"],
     { stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 26 }).toString();
   const y = [...saida.matchAll(/YAVG=([0-9.]+)/g)].map((m) => Number(m[1]));
   expect(y.length).toBeGreaterThan(400);
   expect(y[0]).toBeLessThan(60);
-  for (const v of y.slice(-60)) expect(Math.abs(v - 173)).toBeLessThan(12);
+  // A tela final é clara e NÃO se mexe: nem pisca nem deriva. A faixa é larga
+  // porque o valor exato é o da cor — a referência fecha em 173 com o
+  // verde-limão dela (#b0f000) e a nossa fecha mais alto com o verde da
+  // paleta do app. Onde a referência e a identidade divergem num valor de cor,
+  // a identidade manda; o ritmo continua sendo da referência.
+  const fim = y.slice(-60);
+  for (const v of fim) {
+    expect(v).toBeGreaterThan(170);
+    expect(v).toBeLessThan(200);
+  }
+  expect(Math.max(...fim) - Math.min(...fim)).toBeLessThan(3);
 }, 600_000);
