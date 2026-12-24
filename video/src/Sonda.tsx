@@ -1,8 +1,11 @@
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { Aurora } from "./comum/Aurora";
+import type { FamiliaAcento } from "../../src/components/Wrapped/acentos";
 import "./estilo.css";
 
-// Peça descartável: existe só para provar que a fonte e os tokens do app
-// chegam até aqui. Sai do Root quando a abertura entrar.
+// Peças descartáveis: existem só para as provas da Tarefa 1 e 2. Saem do Root
+// quando a abertura entrar.
+
 export const Sonda = () => (
   <AbsoluteFill className="items-center justify-center bg-wrapped-palco">
     <span className="text-wrapped-coral" style={{ fontSize: 200, lineHeight: 1 }}>
@@ -10,3 +13,16 @@ export const Sonda = () => (
     </span>
   </AbsoluteFill>
 );
+
+export const SondaAurora = () => <Aurora familia="coral" />;
+
+/** Quadro 0 em coral, quadro 1 em verde: é a prova de que a família muda a cor. */
+export const SondaAuroraComparada: React.FC<{ quadro?: number }> = () => {
+  const familias: FamiliaAcento[] = ["coral", "verde"];
+  return <SondaFamilia familias={familias} />;
+};
+
+const SondaFamilia: React.FC<{ familias: FamiliaAcento[] }> = ({ familias }) => {
+  const q = useCurrentFrame();
+  return <Aurora familia={familias[Math.min(q, familias.length - 1)]} deriva={0} />;
+};

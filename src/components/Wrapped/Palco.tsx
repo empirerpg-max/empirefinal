@@ -26,16 +26,8 @@
 // uma faixa grande demais engole o cartão. Fixa em 88px, a arte aparece em
 // qualquer peça e o conteúdo sempre tem onde começar — quem reserva esse
 // espaço é cada peça, com o padding de topo.
-import { type FamiliaAcento } from "./acentos";
+import { GIRO_ACENTO, type FamiliaAcento } from "./acentos";
 import { cn } from "@/lib/utils";
-
-/** Quanto girar o matiz da arte base (que nasce na família coral/violeta). */
-const GIRO: Record<FamiliaAcento, number> = {
-  coral: 0,
-  violeta: 42,
-  ambar: 196,
-  verde: 272,
-};
 
 // O grão das referências, em turbulência SVG: fecha as faixas do gradiente e
 // tira o ar de degradê liso. Fica em CSS, e não na imagem, para não borrar
@@ -59,7 +51,7 @@ export function Aurora({
         className="absolute left-0 top-0 h-[88px] w-full bg-cover bg-center opacity-[0.95]"
         style={{
           backgroundImage: "url(/wrapped/aurora.webp)",
-          filter: `hue-rotate(${GIRO[acento]}deg)`,
+          filter: `hue-rotate(${GIRO_ACENTO[acento]}deg)`,
           // A aurora vive em cima e tem de acabar ANTES do texto. A medição por
           // faixa deu Y 85–94 no terço de cima e 53–62 onde o texto mora: nas
           // referências nenhum texto cai sobre a parte clara. Deixá-la cobrir a

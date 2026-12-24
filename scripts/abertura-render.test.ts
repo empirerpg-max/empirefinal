@@ -62,3 +62,50 @@ test("a palavra é desenhada em Geist, não na fonte do sistema", async () => {
   expect(max - min + 1).toBeGreaterThan(520);
   expect(max - min + 1).toBeLessThan(700);
 }, 300_000);
+
+// --- Aurora ---------------------------------------------------------------
+//
+// O plano pedia um teste de loop. A aurora não desliza (ver o ruling no
+// ledger), então o que se prova é a propriedade que o loop existia para
+// garantir: nada salta entre dois quadros vizinhos. E que a família de cor
+// realmente muda a cor, que é como cada corte da abertura se faz.
+
+function renderizarQuadros(composicao: string, quadros: number[]) {
+  const dir = mkdtempSync(join(tmpdir(), "aurora-"));
+  return quadros.map((q) => {
+    const saida = join(dir, `q${q}.png`);
+    execFileSync("npx", ["remotion", "still", "src/index.ts", composicao, saida, "--frame", String(q)],
+      { cwd: VIDEO, stdio: "pipe" });
+    return execFileSync("ffmpeg", ["-v", "error", "-i", saida, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+      { maxBuffer: 1 << 28 });
+  });
+}
+
+const distancia = (a: Buffer, b: Buffer) => {
+  let s = 0;
+  for (let i = 0; i < a.length; i += 999) s += Math.abs(a[i] - b[i]);
+  return s / Math.ceil(a.length / 999);
+};
+
+test("a aurora pinta cor, não um retângulo escuro", async () => {
+  const [q] = renderizarQuadros("SondaAurora", [30]);
+  let vivos = 0;
+  for (let i = 0; i < q.length; i += 300) {
+    const [r, g, b] = [q[i], q[i + 1], q[i + 2]];
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 40) vivos++;
+  }
+  expect(vivos / Math.ceil(q.length / 300)).toBeGreaterThan(0.3);
+}, 300_000);
+
+test("a família de cor muda a cor do fundo", async () => {
+  const [coral, verde] = renderizarQuadros("SondaAuroraComparada", [0, 1]);
+  expect(distancia(coral, verde)).toBeGreaterThan(8);
+}, 300_000);
+
+test("nenhum par de quadros vizinhos salta", async () => {
+  const [a, b, c] = renderizarQuadros("SondaAurora", [30, 31, 32]);
+  // Uma deriva lenta mexe pouco de um quadro para o outro. Um salto — emenda
+  // de loop, troca de imagem — passaria de longe destes valores.
+  expect(distancia(a, b)).toBeLessThan(2);
+  expect(distancia(b, c)).toBeLessThan(2);
+}, 300_000);

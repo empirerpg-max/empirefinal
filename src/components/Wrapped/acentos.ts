@@ -50,3 +50,18 @@ const RODA: FamiliaAcento[] = [
 export function acentoDaCena(i: number): FamiliaAcento {
   return RODA[((i % RODA.length) + RODA.length) % RODA.length];
 }
+
+/**
+ * Quanto girar o matiz da arte da aurora, que nasce na família coral.
+ *
+ * Mora aqui, e não no Palco, porque é dado e não componente: as peças de vídeo
+ * (`video/`) precisam destes ângulos e importá-los daqui não arrasta React nem
+ * Tailwind junto. Um valor só, num lugar só — repetir os ângulos no vídeo é o
+ * jeito conhecido de a identidade divergir da tela com o tempo.
+ */
+export const GIRO_ACENTO: Record<FamiliaAcento, number> = {
+  coral: 0,
+  violeta: 42,
+  ambar: 196,
+  verde: 272,
+};
