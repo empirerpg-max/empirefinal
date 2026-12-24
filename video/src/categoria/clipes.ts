@@ -74,7 +74,8 @@ export const CLIPES: Record<string, Clipe> = {
 export const ARTISTAS: Record<string, string[]> = {
   TED: ["ted-capital", "ted-simulacra", "ted-the-protagonist", "ted-prize-of-the-year"],
   "Paul Carter": ["paul-carter-end-of-an-era", "paul-carter-directors-cut", "paul-carter-lions-den"],
-  Raven: ["raven-lucky-strike", "raven-the-fame", "raven-black-canary", "raven-relic"],
+  // Sem "THE FAME": nele o Paul Carter aparece mais que ela, e aqui o prêmio é dela.
+  Raven: ["raven-lucky-strike", "raven-relic", "raven-black-canary", "raven-relic"],
   Marco: ["marco-home", "marco-haunting"],
   Angela: ["angela-jukebox-lover", "angela-hot-girls-can-cry", "angela-turn-it-louder"],
   EVA: ["eva-breaking-frame", "eva-hot-lens-70mm", "eva-adrenaline-rush"],
