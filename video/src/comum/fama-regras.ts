@@ -33,6 +33,29 @@ export const ALTURA_MAXIMA: Record<Acao, number> = {
   "esticar-e-partir": 251,
 };
 
+/**
+ * Altura do QUADRO de cada sequência, em pixels do arquivo.
+ *
+ * Existe porque o símbolo não ocupa o quadro todo, e não ocupa a mesma fração
+ * em todas: numa ação ele tem 752 de 857, no líquido 251 de 960, porque ali o
+ * quadro reserva o espaço para onde ele vai se esticar. Sem converter, a mesma
+ * `altura` pedida daria um símbolo de 526 px numa sequência e de 65 px na
+ * outra — a Fama encolheria ao mudar de ação, no meio da peça.
+ */
+export const ALTURA_QUADRO: Record<Acao, number> = {
+  dormir: 857,
+  susto: 857,
+  sorrir: 857,
+  piscar: 857,
+  esticar: 960,
+  "esticar-e-partir": 960,
+};
+
+/** De quanto a imagem precisa ser, para o símbolo ter a altura pedida. */
+export function alturaDaImagem(acao: Acao, alturaDoSimbolo: number): number {
+  return alturaDoSimbolo * (ALTURA_QUADRO[acao] / ALTURA_MAXIMA[acao]);
+}
+
 /** Recusa o que estragaria a peça em silêncio. Lança com o motivo. */
 export function validarFama(acao: Acao, de: number, ate: number, altura: number): void {
   const total = QUADROS[acao];

@@ -1,31 +1,43 @@
-import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
+import { AbsoluteFill, interpolate } from "remotion";
 import { Fama } from "../comum/Fama";
-import { QUADROS } from "../comum/fama-regras";
+import { QUADROS, type Acao } from "../comum/fama-regras";
 
 /**
- * A chegada: a Fama já voltou a ser o logo e desliza para a esquerda, abrindo
- * espaço para o nome.
+ * A chegada: a Fama já voltou a ser o logo, sorri, pisca e desliza para a
+ * esquerda, abrindo espaço para o nome.
  *
  * O fundo é o `--wrapped-violeta` do app, sem cor nova: ele tem brilho Y=173,
  * que é exatamente onde a referência trava no fim. A cor da marca já estava no
  * ponto.
  *
- * A divisão em duas colunas não é estética: um logo centralizado nunca
- * preencheria um quadro 16:9, e foi "abrir espaço ao lado" que deu a
- * composição.
+ * `deslize` vai de 0 (a Fama no centro, sem nome) a 1 (ela à esquerda, o nome
+ * ao lado). É um parâmetro, e não duas peças, porque o deslize precisa ser
+ * contínuo: cortar do centro para o lado é exatamente o que a referência não
+ * faz na parte final.
  */
-export const Chegada: React.FC<{ data: string; desliza?: boolean }> = ({ data, desliza = true }) => {
-  const quadro = useCurrentFrame();
-  const entrada = desliza ? interpolate(quadro, [0, 25], [0, 1], { extrapolateRight: "clamp" }) : 1;
+export const Chegada: React.FC<{
+  data: string;
+  deslize?: number;
+  acao?: Acao;
+  de?: number;
+  ate?: number;
+}> = ({ data, deslize = 1, acao = "piscar", de = QUADROS.piscar - 1, ate = QUADROS.piscar - 1 }) => {
+  // No centro, a Fama ocupa a largura toda; deslizando, ela recua para a
+  // coluna da esquerda. A largura do bloco dela é o que a move.
+  const largura = interpolate(deslize, [0, 1], [100, 34]);
+  const texto = interpolate(deslize, [0.45, 1], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
 
   return (
     <AbsoluteFill className="flex-row items-center bg-wrapped-violeta">
-      <div className="flex w-[34%] items-center justify-end pr-[3%]">
-        <Fama acao="piscar" de={QUADROS.piscar - 1} ate={QUADROS.piscar - 1} altura={520} />
+      <div className="flex items-center justify-end pr-[3%]" style={{ width: `${largura}%` }}>
+        <Fama acao={acao} de={de} ate={ate} altura={520} />
       </div>
       <div
         className="flex w-[52%] flex-col justify-center gap-2"
-        style={{ opacity: entrada, transform: `translateX(${(1 - entrada) * -40}px)` }}
+        style={{ opacity: texto, transform: `translateX(${(1 - texto) * -40}px)` }}
       >
         <span className="text-wrapped-palco" style={{ fontSize: 86, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>
           Wrapped Empire

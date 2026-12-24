@@ -130,3 +130,27 @@ test("a Fama tem fundo transparente, não um retângulo", async () => {
   for (let i = meio; i < meio + 1920 * 3 && !achou; i += 3) if (cor(q, i) !== "#ff00ff") achou = true;
   expect(achou).toBe(true);
 }, 300_000);
+
+test("altura é a altura do símbolo, igual em qualquer sequência", async () => {
+  // O quadro de uma ação é 514×857 com o símbolo a 752px; o de líquido é
+  // 540×960 com ele a 251px, porque ali o quadro reserva o espaço do esticão.
+  // Se `altura` valesse para a imagem, a mesma altura daria um símbolo de 526px
+  // numa e de 65px na outra — a Fama encolheria ao mudar de ação.
+  const [acao, liquido] = renderizarQuadros("SondaAlturas", [0, 1]);
+  const medir = (q: Buffer) => {
+    let cima = -1, baixo = -1;
+    for (let y = 0; y < 1080; y++) {
+      let tem = false;
+      for (let x = 0; x < 1920 && !tem; x += 4) if (cor(q, (y * 1920 + x) * 3) !== "#ff00ff") tem = true;
+      if (tem) { if (cima < 0) cima = y; baixo = y; }
+    }
+    return baixo - cima;
+  };
+  const a = medir(acao), b = medir(liquido);
+  // 200 px: cabe nas duas sem ampliar nenhuma. (Pedir 300 é recusado pelo
+  // próprio componente, porque o líquido só tem 251 px de símbolo — a
+  // validação pegou este teste quando ele pedia demais.)
+  expect(a).toBeGreaterThan(185);
+  expect(a).toBeLessThan(215);
+  expect(Math.abs(a - b)).toBeLessThan(18);
+}, 300_000);

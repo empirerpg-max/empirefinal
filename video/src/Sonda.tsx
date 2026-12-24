@@ -34,3 +34,13 @@ export const SondaFama = () => (
     <Fama acao="sorrir" altura={600} />
   </AbsoluteFill>
 );
+
+/** A mesma altura pedida em duas sequências de quadro diferente. */
+export const SondaAlturas = () => {
+  const q = useCurrentFrame();
+  return (
+    <AbsoluteFill className="items-center justify-center" style={{ backgroundColor: "#ff00ff" }}>
+      <Fama acao={q === 0 ? "sorrir" : "esticar"} de={0} ate={0} altura={200} />
+    </AbsoluteFill>
+  );
+};

@@ -8,7 +8,7 @@
 //
 // Uso: bun test scripts/fama-video.test.ts
 import { test, expect } from "bun:test";
-import { validarFama, QUADROS, ALTURA_MAXIMA } from "../video/src/comum/fama-regras";
+import { validarFama, alturaDaImagem, QUADROS, ALTURA_MAXIMA } from "../video/src/comum/fama-regras";
 
 test("as seis ações da abertura têm a contagem de quadros medida do pacote", () => {
   expect(QUADROS).toEqual({
@@ -42,4 +42,10 @@ test("a mesma altura que é demais no líquido passa numa ação", () => {
 
 test("faixa invertida é erro", () => {
   expect(() => validarFama("sorrir", 30, 10, 400)).toThrow();
+});
+
+test("a conversão de altura leva em conta a fração que o símbolo ocupa", () => {
+  // Numa ação o símbolo é 752 de 857; no líquido, 251 de 960.
+  expect(Math.round(alturaDaImagem("sorrir", 200))).toBe(228);
+  expect(Math.round(alturaDaImagem("esticar", 200))).toBe(765);
 });

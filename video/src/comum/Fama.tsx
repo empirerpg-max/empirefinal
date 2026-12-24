@@ -1,5 +1,5 @@
 import { Img, staticFile, useCurrentFrame, useVideoConfig, interpolate } from "remotion";
-import { validarFama, QUADROS, type Acao } from "./fama-regras";
+import { validarFama, alturaDaImagem, QUADROS, type Acao } from "./fama-regras";
 
 /**
  * A Fama tocando uma faixa de uma das suas sequências.
@@ -20,7 +20,11 @@ export const Fama: React.FC<{
   acao: Acao;
   de?: number;
   ate?: number;
-  /** Altura em pixels de tela. Recusa o que ampliaria a sequência. */
+  /**
+   * Altura do SÍMBOLO em pixels de tela — não a da imagem. É assim porque o
+   * símbolo ocupa frações diferentes do quadro em cada sequência; pedir a
+   * altura da imagem faria a Fama encolher ao mudar de ação.
+   */
   altura: number;
   className?: string;
 }> = ({ acao, de = 0, ate = QUADROS[acao] - 1, altura, className }) => {
@@ -38,7 +42,7 @@ export const Fama: React.FC<{
   return (
     <Img
       src={staticFile(`fama/${acao}/${String(indice).padStart(3, "0")}.webp`)}
-      style={{ height: altura, width: "auto" }}
+      style={{ height: alturaDaImagem(acao, altura), width: "auto" }}
       className={className}
     />
   );

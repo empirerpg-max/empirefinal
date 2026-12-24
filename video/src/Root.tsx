@@ -1,6 +1,8 @@
 import { Composition } from "remotion";
-import { Sonda, SondaAurora, SondaAuroraComparada, SondaFama } from "./Sonda";
+import { Sonda, SondaAurora, SondaAuroraComparada, SondaFama, SondaAlturas } from "./Sonda";
 import { Chegada } from "./abertura/Chegada";
+import { Abertura } from "./abertura/Abertura";
+import { TOTAL } from "./abertura/fases";
 
 export const RemotionRoot = () => (
   <>
@@ -12,6 +14,16 @@ export const RemotionRoot = () => (
       id="Chegada"
       component={Chegada}
       durationInFrames={75}
+      fps={30}
+      width={1920}
+      height={1080}
+      defaultProps={{ data: "31 de dezembro de 2026" }}
+    />
+    <Composition id="SondaAlturas" component={SondaAlturas} durationInFrames={2} fps={30} width={1920} height={1080} />
+    <Composition
+      id="Abertura"
+      component={Abertura}
+      durationInFrames={TOTAL}
       fps={30}
       width={1920}
       height={1080}
