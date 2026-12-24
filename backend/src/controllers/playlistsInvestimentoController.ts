@@ -215,7 +215,13 @@ export async function iniciarInvestimentoController(request: Request): Promise<R
     return jsonResponse({ ok: false, error: "Essa música não pertence a esse artista." }, 403);
   }
 
-  const rows = await googleSheetsService.registrosCharts.readValues(SHEET);
+  let rows: string[][];
+  try {
+    rows = await googleSheetsService.registrosCharts.readValues(SHEET);
+  } catch (err) {
+    console.warn(`[playlistsInvestimento] Falha ao ler "${SHEET}" (iniciar):`, err);
+    return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
+  }
 
   // Idempotência: se esse artista+música já tem uma linha reservada e
   // ainda sem nenhuma playlist escolhida, reaproveita ela ao invés de
@@ -253,8 +259,19 @@ export async function iniciarInvestimentoController(request: Request): Promise<R
   await googleSheetsService.registrosCharts.updateValues(SHEET, `C${linhaLivre}`, [[artista]]);
   await googleSheetsService.registrosCharts.updateValues(SHEET, `E${linhaLivre}`, [[musica]]);
 
-  const confirmacao = await googleSheetsService.registrosCharts.readValues(SHEET, `A${linhaLivre}:O${linhaLivre}`);
-  const row = confirmacao?.[0] || [];
+  // Só v4 (sem GViz, que ignora o range). Se a releitura falhar, a reserva
+  // já foi gravada: tentar de novo cai na idempotência acima e reaproveita.
+  let row: string[];
+  try {
+    const confirmacao = await googleSheetsService.registrosCharts.readValuesFresh(
+      SHEET,
+      `A${linhaLivre}:O${linhaLivre}`,
+    );
+    row = confirmacao?.[0] || [];
+  } catch (err) {
+    console.warn(`[playlistsInvestimento] Releitura da reserva (linha ${linhaLivre}) falhou:`, err);
+    return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
+  }
   if (normalizeComparison(row[COL.ARTISTA]) !== normalizeComparison(artista)) {
     return jsonResponse(
       { ok: false, error: "A linha foi ocupada por outro jogador ao mesmo tempo, tenta de novo." },
@@ -263,6 +280,40 @@ export async function iniciarInvestimentoController(request: Request): Promise<R
   }
 
   return jsonResponse({ ok: true, linha: linhaLivre, investimento: rowToInvestimento(row, linhaLivre) });
+}
+
+// 01/12: jogadores viam "Erro interno no servidor." ao escolher playlist. A
+// leitura da linha (`A{n}:O{n}`) ia direto ao Google a cada clique; sob
+// cota de leituras por minuto esgotada a API v4 falha, o fallback GViz dessa
+// planilha devolve 401 (não é pública) e a exceção escapava do controller
+// (500 genérico). Além disso, quando o fallback GViz funciona ele IGNORA o
+// range e devolve a aba inteira — a "linha" lida seria a linha 1.
+//
+// Agora: a conferência de dono usa a aba inteira (mesma leitura, com cache,
+// que a tela acabou de fazer em GET /api/ponto/playlists), a releitura pós-
+// escrita é só v4 (readValuesFresh) e, se falhar, não derruba o pedido — a
+// escrita já foi feita, então devolvemos a linha com a célula trocada.
+const MSG_PLANILHA_OCUPADA =
+  "A planilha está ocupada agora (muita gente usando). Espera alguns segundos e tenta de novo.";
+
+async function lerLinhaDaAba(linha: number): Promise<string[] | null> {
+  try {
+    const rows = await googleSheetsService.registrosCharts.readValues(SHEET);
+    return rows[linha - 1] || [];
+  } catch (err) {
+    console.warn(`[playlistsInvestimento] Falha ao ler "${SHEET}" (linha ${linha}):`, err);
+    return null;
+  }
+}
+
+async function releLinhaAposEscrita(linha: number, fallback: string[]): Promise<string[]> {
+  try {
+    const confirmacao = await googleSheetsService.registrosCharts.readValuesFresh(SHEET, `A${linha}:O${linha}`);
+    return confirmacao?.[0] || fallback;
+  } catch (err) {
+    console.warn(`[playlistsInvestimento] Releitura da linha ${linha} falhou (escrita já feita):`, err);
+    return fallback;
+  }
 }
 
 /**
@@ -293,18 +344,20 @@ export async function investirPlaylistController(request: Request): Promise<Resp
   const artistNames = await getArtistNamesForOwner(telegramId);
   const normArtistNames = new Set(artistNames.map(normalizeComparison));
 
-  const rowCells = await googleSheetsService.registrosCharts.readValues(SHEET, `A${linha}:O${linha}`);
-  const row = rowCells?.[0] || [];
+  const row = await lerLinhaDaAba(linha);
+  if (!row) return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
   const artistaDaLinha = normalizeText(row[COL.ARTISTA]);
   if (!artistaDaLinha || !normArtistNames.has(normalizeComparison(artistaDaLinha))) {
     return jsonResponse({ ok: false, error: "Essa linha não pertence a um artista seu." }, 403);
   }
 
   const colLetter = colIndexToA1Letter(config.col);
-  await googleSheetsService.registrosCharts.updateValues(SHEET, `${colLetter}${linha}`, [[playlist]]);
+  const gravou = await googleSheetsService.registrosCharts.updateValues(SHEET, `${colLetter}${linha}`, [[playlist]]);
+  if (!gravou) return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
 
-  const confirmacao = await googleSheetsService.registrosCharts.readValues(SHEET, `A${linha}:O${linha}`);
-  const rowAtualizada = confirmacao?.[0] || [];
+  const esperada = [...row];
+  esperada[config.col] = playlist;
+  const rowAtualizada = await releLinhaAposEscrita(linha, esperada);
 
   await somarPrestigio({ telegramId }, "playlist").catch(() => {});
 
@@ -331,21 +384,23 @@ export async function limparInvestimentoController(request: Request): Promise<Re
   const artistNames = await getArtistNamesForOwner(telegramId);
   const normArtistNames = new Set(artistNames.map(normalizeComparison));
 
-  const rowCells = await googleSheetsService.registrosCharts.readValues(SHEET, `A${linha}:O${linha}`);
-  const row = rowCells?.[0] || [];
+  const row = await lerLinhaDaAba(linha);
+  if (!row) return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
   const artistaDaLinha = normalizeText(row[COL.ARTISTA]);
   if (!artistaDaLinha || !normArtistNames.has(normalizeComparison(artistaDaLinha))) {
     return jsonResponse({ ok: false, error: "Essa linha não pertence a um artista seu." }, 403);
   }
 
-  await Promise.all(
+  const gravacoes = await Promise.all(
     [COL.SPOTIFY, COL.APPLE, COL.YOUTUBE].map((col) =>
       googleSheetsService.registrosCharts.updateValues(SHEET, `${colIndexToA1Letter(col)}${linha}`, [[""]]),
     ),
   );
+  if (gravacoes.some((ok) => !ok)) return jsonResponse({ ok: false, error: MSG_PLANILHA_OCUPADA }, 503);
 
-  const confirmacao = await googleSheetsService.registrosCharts.readValues(SHEET, `A${linha}:O${linha}`);
-  const rowAtualizada = confirmacao?.[0] || [];
+  const esperada = [...row];
+  for (const col of [COL.SPOTIFY, COL.APPLE, COL.YOUTUBE]) esperada[col] = "";
+  const rowAtualizada = await releLinhaAposEscrita(linha, esperada);
 
   return jsonResponse({ ok: true, investimento: rowToInvestimento(rowAtualizada, linha) });
 }
