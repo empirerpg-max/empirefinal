@@ -17,21 +17,32 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] Tela, prévia só para admin, botão de liberar e de recolher (no branch)
 - [x] Apuração corrigida: do jeito que estava, os charts de música sairiam vazios
 - [x] No ar em 24/12, só para administradores. Para o jogador a aba nem aparece
-- [ ] Dono toca em "Apurar 2026" na aba Wrapped; depois comparar com os pódios
+- [x] Apurado e comparado com os pódios: 73 artistas, nenhuma diferença
 - [ ] Dono valida o Wrapped geral
 - [x] Wrapped individual ("Ver como"): o jogador escolhe um artista dele e vê o ano dele, em telas cheias.
       Sai da mesma apuração (tabela `wrapped_artista`): depois de publicar, apertar **Apurar 2026** uma vez para montar.
       Dados em `backend/src/services/wrapped/individual.ts`, roteiro das telas em `src/lib/wrappedIndividual.ts`.
-      Falta desenhar.
+- [x] Compartilhar e baixar cada tela do "Ver como" (no branch, falta publicar)
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto
 
-- [x] Abertura (v3)
+- [x] Abertura nova (28 s), com trilha original: `video/src/despertar/`. Refazer do zero:
+      `scripts/corredor-clipes.sh`, `scripts/abertura-mosaico.sh`, `python3 scripts/abertura-trilha.py x.wav`
+      (loudnorm a −15 para `video/public/abertura/trilha.m4a`) e `bun scripts/render-premiacao.ts abertura`.
+      A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
 - [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
 - [x] Encerramento (34,7 s), contado dos pódios
+- [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
+- [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)
 - [ ] Montagem final na ordem do programa
+
+## 3b. Divulgação
+
+- [x] Vídeo em pé que explica o Wrapped (1 min 03 s): `video/src/explica/`. Telas por
+      `scripts/explica-telas.mjs`, som por `scripts/explica-trilha.sh`, render com o grupo `explica`.
+      Artista e números de exemplo, para não entregar o ano de ninguém.
 
 ## 4. Playlists do Wrapped no Catálogo
 
