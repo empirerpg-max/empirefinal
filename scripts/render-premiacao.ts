@@ -3,7 +3,8 @@
 //   bun scripts/render-premiacao.ts                     as 21 categorias, pulando as prontas
 //   bun scripts/render-premiacao.ts "Artista do Ano"    só essa, de novo
 //   bun scripts/render-premiacao.ts performances        um anúncio por nome de performers.ts
-//   bun scripts/render-premiacao.ts encerramento        o final
+//   bun scripts/render-premiacao.ts encerramento        o quadro dos vencedores
+//   bun scripts/render-premiacao.ts corredor            o final: o corredor com todos os clipes
 //   ... --quadros 60,300                                só imagens, para conferir
 //
 // Sai em saida/premiacao/: NN-categoria.mp4, performance-N-artista.mp4 e encerramento.mp4.
@@ -11,7 +12,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
-import { dadosDaPerformance, dadosDoEncerramento } from "../video/src/cerimonia";
+import { dadosDaPerformance, dadosDoCorredor, dadosDoEncerramento } from "../video/src/cerimonia";
 import { PERFORMERS } from "../video/src/performance/performers";
 
 const RAIZ = join(import.meta.dir, "..");
@@ -34,8 +35,9 @@ interface Peca { composicao: string; dados: unknown; base: string; q: string }
 const categorias = CATEGORIAS.map((c, i) => ({ grupo: c.categoria, composicao: "Categoria", dados: daCategoria(c.categoria, "Geral"), base: `${String(i + 1).padStart(2, "0")}-${arquivo(c.categoria)}` }));
 const performances = PERFORMERS.map((p, i) => ({ grupo: "performances", composicao: "Performance", dados: dadosDaPerformance(p), base: `performance-${i + 1}-${arquivo(p.artista)}` }));
 const final = { grupo: "encerramento", composicao: "Encerramento", dados: dadosDoEncerramento(), base: "encerramento" };
+const corredor = { grupo: "corredor", composicao: "Corredor", dados: dadosDoCorredor(), base: "corredor" };
 const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }), base: "modelo-performance" };
-const todas = [...categorias, ...performances, final, modelo];
+const todas = [...categorias, ...performances, final, corredor, modelo];
 const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo)) : categorias;
 const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p));
 if (semPeca.length) {

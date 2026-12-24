@@ -1,6 +1,8 @@
 // Monta o que o anúncio de performance e o encerramento recebem.
 import { CLIPES } from "./categoria/clipes";
 import CORTADOS from "./categoria/clipes-cortados.json";
+import type { DadosDoCorredor } from "./corredor/Corredor";
+import { elenco } from "./corredor/elenco";
 import type { DadosDoEncerramento } from "./encerramento/Encerramento";
 import { vencedores } from "./encerramento/vencedores";
 import type { DadosDaPerformance } from "./performance/Performance";
@@ -22,3 +24,8 @@ export const dadosDoEncerramento = (): DadosDoEncerramento => ({
   chamada: "Até 2027",
   trilha: "categorias/trilha-final.m4a",
 });
+
+export const dadosDoCorredor = (): DadosDoCorredor => {
+  const { paredes, fundo } = elenco();
+  return { paredes: paredes.map((p) => ({ ...p, proporcao: telaDe(p.nome)?.proporcao ?? 16 / 9 })), fundo, chamada: "Até 2027", trilha: "corredor/trilha.m4a" };
+};
