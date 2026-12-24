@@ -2817,3 +2817,35 @@ esperando.** A rota da categoria parseava o `detalhe`, a da edição mandava a
 string do banco; enquanto nenhuma tela mostrava aquele campo, ninguém viu. A
 cena nova exibiu, e o JSON cru foi parar na tela do jogador. Travado em
 `scripts/wrapped-detalhe.test.ts`.
+
+### Aprendizados de processo — a aurora e a medição de contraste (24/12)
+
+**Medir contraste pelo CSS não funciona, e falha de três jeitos diferentes.**
+A conferência do Wrapped tentou deduzir o fundo subindo pela árvore e lendo
+`backgroundColor`. Isso erra quando o fundo é um gradiente (a cor computada é
+transparente), erra quando é uma imagem (não há cor para ler) e erra feio
+quando o elemento que pinta o fundo **não é ancestral do texto** — a aurora do
+Wrapped é um irmão do conteúdo, então nenhuma subida pela árvore a encontra.
+Com essa dedução, texto coral em cima da banda coral da aurora passava como se
+estivesse sobre o preto do palco.
+
+`scripts/navegador/wrapped-auditoria.mjs` agora mede **no pixel**: esconde todo
+o texto, tira uma foto, e compara com a foto normal. O que mudou entre as duas é
+letra; o que não mudou é fundo. Só vale o fundo a até três pixels de alguma
+letra — medir a caixa inteira acusa o que está certo, porque a caixa de um texto
+girado dentro de um cartão inclinado é um retângulo folgado que pega o fundo dos
+dois lados. É a medição a copiar em qualquer conferência de cor nova.
+
+**Toda checagem nova precisa de um teste de controle.** A primeira versão da
+medição por pixel deu "zero falhas" — e estava morta: o detector de fundo por
+imagem nunca encontrava a aurora. Só apareceu porque, em vez de comemorar o
+zero, voltei a tela ao estado errado de propósito para ver se acusava. Não
+acusou. Checagem que passa sem nunca ter reprovado nada é pior que nenhuma, por
+dar confiança falsa. Agora o roteiro é: quebrar de propósito, ver acusar,
+consertar, ver passar.
+
+**Campo procedural que satura vira mancha chapada.** Vale para qualquer fundo
+gerado: onde o valor é cortado no 0 ou no 255 a derivada vira zero, e nasce uma
+área lisa que parece erro de renderização. A faixa do campo tem de caber na
+rampa com folga — e encolher demais mata o alcance junto. Detalhes e os números
+em `docs/wrapped/analise-ffmpeg-referencias.md`, seção 4b.
