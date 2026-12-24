@@ -95,10 +95,10 @@ const Pontos: React.FC<{ t: number }> = ({ t }) => {
       <Titulo t={t} l1="Cada semana" l2="vale pontos" tam={126} />
       <div style={{ position: "absolute", left: 72, right: 72, top: 560, height: ALTO * 6 }}>
         {R.FAIXAS.map(([rotulo, pts], i) => {
-          const entra = mola(t - 0.55 - i * 0.07, 10, 1);
+          const entra = mola(t - 0.15 - i * 0.07, 10, 1);
           const acesa = feitos === i + 1 ? 1 : 0;
           return (
-            <div key={rotulo} style={{ position: "absolute", left: 0, right: 0, top: (5 - i) * ALTO, height: ALTO - 14, borderRadius: 34, paddingLeft: 176, paddingRight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", background: acesa ? ESCURO : "rgb(12 14 20 / 0.11)", color: acesa ? cor("violeta") : ESCURO, opacity: passo(t, 0.55 + i * 0.07, 0.7 + i * 0.07), transform: `translateY(${(1 - entra) * 90}px)`, letterSpacing: "-0.035em" }}>
+            <div key={rotulo} style={{ position: "absolute", left: 0, right: 0, top: (5 - i) * ALTO, height: ALTO - 14, borderRadius: 34, paddingLeft: 176, paddingRight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", background: acesa ? ESCURO : "rgb(12 14 20 / 0.11)", color: acesa ? cor("violeta") : ESCURO, opacity: passo(t, 0.15 + i * 0.07, 0.3 + i * 0.07), transform: `translateY(${(1 - entra) * 90}px)`, letterSpacing: "-0.035em" }}>
               <span style={{ fontSize: 52, fontWeight: 700 }}>{rotulo}</span>
               <span style={{ fontSize: 78, fontWeight: 900 }}>{pts}</span>
             </div>
@@ -126,10 +126,10 @@ const Categorias: React.FC<{ t: number }> = ({ t }) => {
   return (
     <AbsoluteFill style={{ color: ESCURO }}>
       <div style={{ position: "absolute", left: 60, top: 190, fontSize: 470, fontWeight: 900, letterSpacing: "-0.075em", lineHeight: 0.9 }}>
-        <Sobe t={t} de={0.15} >{NOMES.length}</Sobe>
+        <Sobe t={t} de={-0.1}>{NOMES.length}</Sobe>
       </div>
       <div style={{ position: "absolute", right: 72, top: 635, fontSize: 126, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 1 }}>
-        <Sobe t={t} de={0.35}>categorias</Sobe>
+        <Sobe t={t} de={0.05}>categorias</Sobe>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, top: 800, height: 960, overflow: "hidden", opacity: passo(t, 0.5, 0.8), maskImage: "linear-gradient(transparent, #000 30%, #000 70%, transparent)", WebkitMaskImage: "linear-gradient(transparent, #000 30%, #000 70%, transparent)" }}>
         {Array.from({ length: lista.length + 10 }, (_, k) => {
@@ -153,10 +153,10 @@ const Categorias: React.FC<{ t: number }> = ({ t }) => {
 const ALTA = 372;
 /** Uma caixinha: a tampa gira na dobradiça e mostra a posição. */
 const Caixa: React.FC<{ t: number; i: number; x: number; y: number; lado: number; pos: number; capa: number }> = ({ t, i, x, y, lado, pos, capa }) => {
-  const entra = mola(t - 0.45 - i * 0.08, 9, 1);
+  const entra = mola(t - 0.1 - i * 0.07, 9, 1);
   const abre = mola(t - R.ABRE(i), 7, 0.86);
   return (
-    <div style={{ position: "absolute", left: x, top: y, width: lado, height: ALTA, perspective: 1500, opacity: passo(t, 0.45 + i * 0.08, 0.6 + i * 0.08), transform: `translateY(${(1 - entra) * 160}px)` }}>
+    <div style={{ position: "absolute", left: x, top: y, width: lado, height: ALTA, perspective: 1500, opacity: passo(t, 0.1 + i * 0.07, 0.25 + i * 0.07), transform: `translateY(${(1 - entra) * 160}px)` }}>
       <div style={{ position: "absolute", inset: 0, borderRadius: 44, overflow: "hidden", boxShadow: "inset 0 0 0 3px rgb(249 253 254 / 0.16)" }}>
         <Img src={staticFile(`explica/capas/${capa}.jpg`)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", filter: `brightness(${0.35 + 0.5 * prender(abre)})`, transform: `scale(${1.25 - 0.15 * prender(abre)})` }} />
         <div style={{ position: "absolute", left: 30, bottom: 20, fontSize: 150, fontWeight: 900, letterSpacing: "-0.06em", lineHeight: 1 }}>{pos}º</div>
@@ -171,7 +171,7 @@ const Caixa: React.FC<{ t: number; i: number; x: number; y: number; lado: number
 const Cerimonia: React.FC<{ t: number }> = ({ t }) => {
   const lado = 288;
   const luz = mola(t - R.UM_BRILHA, 5, 1) * (0.86 + 0.14 * Math.sin(t * 3.1));
-  const entra = mola(t - 0.85, 9, 1);
+  const entra = mola(t - 0.45, 9, 1);
   return (
     <AbsoluteFill style={{ background: ESCURO, color: CLARO }}>
       <Aurora t={t} giro={42} altura={760} forca={0.62} />
@@ -180,7 +180,7 @@ const Cerimonia: React.FC<{ t: number }> = ({ t }) => {
         <Caixa key={pos} t={t} i={i} pos={pos} capa={i + 1} lado={lado} x={72 + (i % 2) * (lado + 26)} y={580 + Math.floor(i / 2) * (ALTA + 26)} />
       ))}
       {/* O primeiro lugar fica fechado: só a luz escapa pelas frestas. */}
-      <div style={{ position: "absolute", left: 72 + 2 * (lado + 26), top: 580, width: 308, height: ALTA * 2 + 26, opacity: passo(t, 0.85, 1), transform: `translateY(${(1 - entra) * 160}px) scale(${1 + luz * 0.015})` }}>
+      <div style={{ position: "absolute", left: 72 + 2 * (lado + 26), top: 580, width: 308, height: ALTA * 2 + 26, opacity: passo(t, 0.45, 0.6), transform: `translateY(${(1 - entra) * 160}px) scale(${1 + luz * 0.015})` }}>
         <div style={{ position: "absolute", inset: -90, borderRadius: 130, background: cor("ambar"), filter: "blur(70px)", opacity: luz * 0.42 }} />
         <div style={{ position: "absolute", inset: -5, borderRadius: 49, background: cor("ambar"), opacity: luz }} />
         <div style={{ position: "absolute", inset: 0, borderRadius: 44, background: "linear-gradient(150deg, #2b2e3d, #171922 62%, #11131b)", boxShadow: "inset 0 0 0 3px rgb(249 253 254 / 0.12)", display: "grid", placeItems: "center", fontSize: 330, fontWeight: 900, letterSpacing: "-0.05em", color: `color-mix(in oklab, ${cor("ambar")} ${Math.round(prender(luz) * 100)}%, rgb(249 253 254 / 0.3))` }}>
@@ -214,7 +214,7 @@ const Ano: React.FC<{ t: number }> = ({ t }) => {
         <Inunda key={c.tela} t={t} de={c.de} origem={[x, 1070]} fundo={cor(c.cor)} />
       ))}
       <Titulo t={t} l1="Depois, o ano" l2="do seu artista" tam={124} />
-      <Celular t={t} de={0.15} x={x} y={1125} rotY={giro} escala={0.95}>
+      <Celular t={t} de={-0.2} x={x} y={1125} rotY={giro} escala={0.95}>
         {R.TELAS.map((c, i) => {
           const prox = R.TELAS[i + 1];
           if (t < c.de || (prox && t > prox.de + 0.7)) return null;
@@ -249,16 +249,16 @@ const DESTINOS = ["Social", "Instagram", "WhatsApp", "ou só baixa"];
 const Posta: React.FC<{ t: number }> = ({ t }) => {
   const voa = mola(t - R.VOA, 5.5, 1);
   // Do lugar da prévia na folha até a frente do quadro.
-  const l = 218 + (556 - 218) * voa;
+  const l = 332 + (556 - 332) * voa;
   return (
     <AbsoluteFill style={{ color: ESCURO }}>
       <Titulo t={t} l1="Posta onde" l2="você quiser" tam={136} />
-      <Celular t={t} de={0.05} x={540 - voa * 960} y={1125 + voa * 90} rotY={-10 + voa * 34} rotZ={-voa * 9} escala={0.95}>
+      <Celular t={t} de={-0.2} x={540 - voa * 960} y={1125 + voa * 90} rotY={-10 + voa * 34} rotZ={-voa * 9} escala={0.95}>
         <Tela nome="folha" k={1} sai={0} />
         <Dedo t={t} em={R.TOQUE_NO_BOTAO} x={195} y={722} />
       </Celular>
       {t > R.VOA - 0.05 && (
-        <Img src={staticFile("explica/stories.png")} style={{ position: "absolute", left: 545 - voa * 5 - l / 2, top: 952 + voa * 62 - (l * 16) / 18, width: l, height: (l * 16) / 9, borderRadius: 26 + voa * 22, transform: `rotate(${voa * 3 + Math.sin(t * 1.2) * 0.8}deg)`, boxShadow: `0 ${60 * voa}px ${90 * voa}px -20px rgb(7 8 12 / 0.65)` }} />
+        <Img src={staticFile("explica/stories.png")} style={{ position: "absolute", left: 540 - l / 2, top: 1147 - voa * 133 - (l * 16) / 18, width: l, height: (l * 16) / 9, borderRadius: 26 + voa * 22, transform: `rotate(${voa * 3 + Math.sin(t * 1.2) * 0.8}deg)`, boxShadow: `0 ${60 * voa}px ${90 * voa}px -20px rgb(7 8 12 / 0.65)` }} />
       )}
       <div style={{ position: "absolute", left: 60, right: 60, top: 1565, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20 }}>
         {DESTINOS.map((d, i) => (

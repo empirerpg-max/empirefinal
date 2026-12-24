@@ -10,6 +10,8 @@ import { TOTAL as TOTAL_PERFORMANCE } from "./performance/tempos";
 import { Encerramento } from "./encerramento/Encerramento";
 import { roteiroDoEncerramento } from "./encerramento/tempos";
 import { dadosDaPerformance, dadosDoCorredor, dadosDoEncerramento } from "./cerimonia";
+import { Despertar } from "./despertar/Despertar";
+import { DURACAO as DURACAO_ABERTURA } from "./despertar/roteiro";
 import { Explica } from "./explica/Explica";
 import { DURACAO as DURACAO_EXPLICA } from "./explica/roteiro";
 import { Corredor } from "./corredor/Corredor";
@@ -78,6 +80,7 @@ export const RemotionRoot = () => (
           durationInFrames: roteiroDoEncerramento(props.dados.vencedores.map((v) => v.premios.length)).total,
         })}
       />
+      <Composition id="Despertar" component={Despertar} durationInFrames={DURACAO_ABERTURA * 30} fps={30} width={1920} height={1080} />
       <Composition id="Explica" component={Explica} durationInFrames={DURACAO_EXPLICA * 30} fps={30} width={1080} height={1920} />
       <Composition id="Corredor" component={Corredor} durationInFrames={TOTAL_CORREDOR} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDoCorredor() }} />
     </>

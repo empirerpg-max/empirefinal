@@ -14,7 +14,7 @@ export const Sobe: React.FC<{ t: number; de: number; children: ReactNode; style?
 );
 
 /** Duas linhas desencontradas: uma na margem esquerda, outra na direita. */
-export const Titulo: React.FC<{ t: number; de?: number; topo?: number; tam?: number; l1: string; l2: string }> = ({ t, de = 0.25, topo = 205, tam = 132, l1, l2 }) => (
+export const Titulo: React.FC<{ t: number; de?: number; topo?: number; tam?: number; l1: string; l2: string }> = ({ t, de = -0.08, topo = 205, tam = 132, l1, l2 }) => (
   <div style={{ position: "absolute", left: 72, right: 72, top: topo, fontSize: tam, ...TITULO }}>
     <Sobe t={t} de={de}>{l1}</Sobe>
     <Sobe t={t} de={de + 0.18} style={{ textAlign: "right" }}>{l2}</Sobe>

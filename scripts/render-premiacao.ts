@@ -5,6 +5,7 @@
 //   bun scripts/render-premiacao.ts performances        um anúncio por nome de performers.ts
 //   bun scripts/render-premiacao.ts encerramento        o quadro dos vencedores
 //   bun scripts/render-premiacao.ts corredor            o final: o corredor com todos os clipes
+//   bun scripts/render-premiacao.ts abertura            a abertura da noite
 //   bun scripts/render-premiacao.ts explica             o vídeo em pé que explica o Wrapped
 //   ... --quadros 60,300                                só imagens, para conferir
 //
@@ -38,8 +39,9 @@ const performances = PERFORMERS.map((p, i) => ({ grupo: "performances", composic
 const final = { grupo: "encerramento", composicao: "Encerramento", dados: dadosDoEncerramento(), base: "encerramento" };
 const corredor = { grupo: "corredor", composicao: "Corredor", dados: dadosDoCorredor(), base: "corredor" };
 const explica = { grupo: "explica", composicao: "Explica", dados: null, base: "explica-wrapped-9x16" };
+const abertura = { grupo: "abertura", composicao: "Despertar", dados: null, base: "abertura" };
 const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }), base: "modelo-performance" };
-const todas = [...categorias, ...performances, final, corredor, explica, modelo];
+const todas = [...categorias, ...performances, final, corredor, abertura, explica, modelo];
 const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo)) : categorias;
 const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p));
 if (semPeca.length) {
