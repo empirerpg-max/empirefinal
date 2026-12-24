@@ -1,293 +1,402 @@
-import { AbsoluteFill, Sequence, Loop, useCurrentFrame, interpolate } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame, interpolate } from "remotion";
 import { Cena } from "../cena/Cena";
 import { MarDeCartas, Raios } from "../cena/MarDeCartas";
 import { Fama } from "../comum/Fama";
 import { CartaWrapped } from "../../../src/components/Wrapped/CartaWrapped";
 import { acentoDaCena } from "../../../src/components/Wrapped/acentos";
+import { Estilhacos, Impacto, Inundacao, LinhasVelocidade, Varredura } from "../motion/pecas";
+import { Grao, TipoCinetica, Visor } from "../motion/textura";
+import { kf, mola, passo, trilha } from "../motion/curvas";
 import { noElenco } from "./elenco";
 import { FASES, TOTAL } from "./fases";
 
-// A abertura inteira: o ritmo medido da referência do prêmio, com o nosso
-// material.
+// A abertura.
 //
-// Da referência vem a FORMA: um campo de objetos em perspectiva com um marcado
-// no meio, a câmera entra, o mascote sai com raios, rajada de cortes, estouro,
-// e a tela final chapada com ele ao centro e a data no pé.
+// A primeira montagem acertou o ritmo e errou tudo o mais: 29 cortes secos
+// entre quadros parados. A regra que faltava, do kit de motion graphics que o
+// dono trouxe, é esta: **transição é objeto, não corte**. Uma cena entrega a
+// seguinte por uma forma que atravessa — uma faixa que varre, uma cor que
+// inunda, um impacto que estoura. Corte seco só no tempo forte, no máximo duas
+// vezes na peça inteira.
 //
-// Da nossa identidade vem a MATÉRIA: as cartas do Wrapped no lugar das caixas,
-// a aurora como moldura e não como fundo, a luminância na faixa estreita das 33
-// referências, um acento por bloco.
+// E a outra, que é a mais dura: **nenhuma cena fica parada**. Não existe
+// quadro desta peça em que nada se mexa; onde não há evento, a câmera anda.
 //
-// Duas coisas governam a montagem, e as duas vêm da medição:
-//
-// 1. Os cortes são do FUNDO e da CENA, nunca da Fama. Ela corre contínua por
-//    baixo de todas as rajadas. É o que separa esta peça de um clipe de
-//    cortes: o que corta é o cenário, e o personagem atravessa.
-// 2. O primeiro ato não tem corte nenhum por quase cinco segundos, e mesmo
-//    assim o cenário muda por inteiro. Lá a mudança é de movimento: a câmera
-//    entra no campo. Resolver isso com um corte seria perder o que faz a
-//    explosão do meio valer.
+// A tabela de FASES continua governando QUANDO as coisas acontecem — ela veio
+// de medir a referência e está certa. O que mudou foi o COMO: cada virada que
+// ela marca agora é resolvida por uma peça de movimento.
 
-type Trecho = { de: number; dur: number; cena: number };
+type Virada = { de: number; dur: number; n: number };
 
-function trechos(): Trecho[] {
+function viradas(): Virada[] {
   const cortes = FASES.flatMap((f) => f.cortes).sort((a, b) => a - b);
   const inicios = [0, ...cortes.filter((c) => c > 0)];
   return inicios.map((de, i) => ({
     de,
     dur: (i + 1 < inicios.length ? inicios[i + 1] : TOTAL) - de,
-    cena: i,
+    n: i,
   }));
 }
 
-/** O brilho que a fase pede, de 0 a 1. */
-function luzNoQuadro(quadro: number): number {
-  const fase = FASES.find((f) => quadro >= f.de && quadro <= f.ate) ?? FASES[0];
-  const y = interpolate(quadro, [fase.de, fase.ate], fase.brilho, {
+function luzNoQuadro(q: number): number {
+  const fase = FASES.find((f) => q >= f.de && q <= f.ate) ?? FASES[0];
+  const y = interpolate(q, [fase.de, fase.ate], fase.brilho, {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  // As 33 referências vivem entre 47 e 97 numa escala de 255. A curva medida
-  // da referência de vídeo vai bem além disso no fim; aqui ela é trazida para
-  // a faixa, porque é a faixa que deixa cortar rápido sem dar flash no olho.
   return Math.min(1, Math.max(0, (y - 30) / 150));
 }
 
 export const Abertura: React.FC<{ data: string }> = ({ data }) => (
   <AbsoluteFill className="bg-wrapped-palco-fundo">
-    {/* ATO 1 — o campo. Sem corte: a câmera entra. */}
-    <Sequence durationInFrames={146}>
+    <EmpurraoDeCamera>
+    <Sequence durationInFrames={150}>
       <Campo />
     </Sequence>
 
-    {/* ATO 2 — ela sai, e a cena passa a cortar. */}
-    <Sequence from={146} durationInFrames={278 - 146}>
+    <Sequence from={146} durationInFrames={282 - 146}>
       <Rajadas />
     </Sequence>
 
-    {/* O estouro: entra em um quadro e sai esmaecendo. Esmaecendo porque a
-        referência não tem corte nenhum entre o estouro e o q272 — um corte na
-        volta seria um corte a mais, que a tabela não declara. */}
-    <Sequence from={249} durationInFrames={16}>
-      <Estouro />
+    {/* O estouro, e a inundação que entrega a chegada. A cor que cresce JÁ É o
+        fundo da última cena: a passagem acontece sem corte. */}
+    <Sequence from={249} durationInFrames={TOTAL - 249}>
+      <Impacto de={0} duracao={9} cor="var(--wrapped-brilho)" />
+      <Estilhacos de={2} duracao={26} cores={["var(--wrapped-ambar)", "var(--wrapped-coral)", "var(--wrapped-texto)"]} quantos={40} />
+    </Sequence>
+    <Sequence from={262} durationInFrames={TOTAL - 262}>
+      <Inundacao de={0} duracao={22} cor="var(--wrapped-verde)" origem={[50, 54]}>
+        <Chegada data={data} />
+      </Inundacao>
     </Sequence>
 
-    {/* ATO 3 — a chegada. Daqui ao fim não há corte. */}
-    <Sequence from={278} durationInFrames={TOTAL - 278}>
-      <Chegada data={data} />
-    </Sequence>
+    </EmpurraoDeCamera>
+
+    {/* O acabamento corre por cima de tudo, do primeiro quadro ao último — e
+        fora do empurrão, porque um visor que se mexe com a câmera não é um
+        visor. */}
+    <Grao />
+    <Visor cena={1} de={4} rotulo="ABERTURA" />
   </AbsoluteFill>
 );
 
-/** O mar de cartas, com a câmera entrando e a carta do ano no meio. */
-const Campo: React.FC = () => {
-  const quadro = useCurrentFrame();
-  const avanco = interpolate(quadro, [0, 145], [0, 0.86], { extrapolateRight: "clamp" });
-  return (
-    <Cena familia="violeta" avanco={0.04 + avanco * 0.2} luz={luzNoQuadro(quadro) * 0.62} rodape="EMPIRE HUB">
-      <MarDeCartas
-        avanco={avanco}
-        luz={interpolate(avanco, [0, 1], [0.1, 0.62])}
-        central={
-          <CartaWrapped
-            acento="coral"
-            nome="2026"
-            metricas={[{ rotulo: "A cerimônia", valor: "começa" }]}
-            colocacao={1}
-            ano="2026"
-          />
-        }
-      />
-      <Loop durationInFrames={72}>
-        <AbsoluteFill className="items-center justify-center">
-          <Fama acao="dormir" altura={interpolate(avanco, [0, 1], [60, 210])} />
-        </AbsoluteFill>
-      </Loop>
-    </Cena>
-  );
-};
-
 /**
- * As rajadas: cada corte é outra cena, e cada cena nomeia alguém do ano.
+ * O empurrão que corre por baixo da peça inteira, do primeiro quadro ao
+ * último, e que nunca para.
  *
- * Os nomes são os do catálogo, apurados do chart (ver `elenco.ts`). Numa peça
- * que celebra o ano, nome inventado é mentira sobre o próprio ano.
+ * Um editor nunca deixa um plano 100% imóvel: mesmo uma cena "parada" tem um
+ * push-in lento. Sem ele, um quadro sai idêntico ao anterior e a peça lê como
+ * imagem exibida, não como imagem filmada.
  */
-const Rajadas: React.FC = () => {
-  const inicio = 146;
+const EmpurraoDeCamera: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const q = useCurrentFrame();
   return (
-    <AbsoluteFill>
-      {trechos()
-        .filter((t) => t.de >= inicio && t.de < 278)
-        .map((t) => (
-          <Sequence key={t.de} from={t.de - inicio} durationInFrames={t.dur}>
-            <UmaRajada quadroAbsoluto={t.de} cena={t.cena} />
-          </Sequence>
-        ))}
-      {/* A Fama atravessa as rajadas inteira, sem corte. Ela corre num plano
-          próprio, deslocada do centro: no meio ela cobria o nome do artista
-          das cenas com carta, e as duas coisas brigavam. */}
-      <Sequence durationInFrames={10}>
-        <Dela acao="susto" de={0} ate={9} altura={460} />
-      </Sequence>
-      <Sequence from={10} durationInFrames={34}>
-        <Dela acao="susto" de={10} ate={43} altura={420} />
-      </Sequence>
-      <Sequence from={44} durationInFrames={23}>
-        <Dela acao="esticar" de={20} ate={42} altura={248} />
-      </Sequence>
-      <Sequence from={67} durationInFrames={36}>
-        <Dela acao="esticar-e-partir" de={60} ate={95} altura={248} />
-      </Sequence>
-      <Sequence from={109} durationInFrames={23}>
-        <Dela acao="esticar-e-partir" de={140} ate={162} altura={248} />
-      </Sequence>
+    <AbsoluteFill
+      style={{
+        // Vai e volta devagar, sem nunca ficar onde estava.
+        transform: `scale(${1 + 0.014 * (1 + Math.sin(q / 47))}) translate(${Math.sin(q / 61) * 0.5}%, ${Math.cos(q / 53) * 0.4}%)`,
+        transformOrigin: "50% 48%",
+      }}
+    >
+      {children}
     </AbsoluteFill>
   );
 };
 
-const Dela: React.FC<{ acao: Parameters<typeof Fama>[0]["acao"]; de: number; ate: number; altura: number }> = (p) => (
-  <AbsoluteFill className="items-center justify-center" style={{ paddingLeft: "34%" }}>
-    <Fama {...p} />
-  </AbsoluteFill>
-);
-
-const UmaRajada: React.FC<{ quadroAbsoluto: number; cena: number }> = ({ quadroAbsoluto, cena }) => {
-  const e = noElenco(cena * 7);
-  const familia = acentoDaCena(cena);
-  const luz = luzNoQuadro(quadroAbsoluto);
-  // Carta e nome alternam a CADA corte, e o nome muda de canto. Com dois
-  // cortes seguidos de texto no mesmo lugar, só as letras trocavam e a tela
-  // quase não mudava — onze cortes ficaram abaixo do piso de diferença. Um
-  // corte que não muda a tela não é um corte.
-  const comCarta = cena % 2 === 0;
-  const canto = cena % 3; // 0 em cima à esquerda, 1 embaixo, 2 à direita
+/**
+ * O campo de cartas, com a câmera entrando.
+ *
+ * Nada corta aqui por cinco segundos — e mesmo assim o quadro nunca para: a
+ * câmera avança, o campo gira de leve, a Fama respira e as partículas passam.
+ * É o ato que prova que movimento e corte são coisas diferentes.
+ */
+const Campo: React.FC = () => {
+  const q = useCurrentFrame();
+  // Começa quase parada, ganha velocidade e dispara no fim: é a aproximação da
+  // referência, onde a câmera "cai" dentro da caixa nos últimos quadros.
+  // Acelera do primeiro quadro ao ultimo, sem patamar: e a queda dentro da
+  // carta. `kf` ficaria errada aqui porque para em cada quadro-chave.
+  const avanco = 0.05 + Math.pow(q / 149, 1.75) * 1.16;
+  const giro = trilha(-1.2, [[0, -4.2, 3], [2.4, 3.1, 5], [4, -1, 7]])(q / 30);
   return (
-    <Cena familia={familia} avanco={0.45} luz={luz} rodape="EMPIRE HUB">
-      <AbsoluteFill style={{ opacity: 0.5 }}>
-        <Raios cor={`var(--wrapped-${familia})`} quantos={24} alcance={1400} giro={cena * 11} origem={comCarta ? [50, 50] : [canto === 2 ? 22 : 78, canto === 1 ? 28 : 72]} />
-      </AbsoluteFill>
-      {comCarta ? (
-        <AbsoluteFill className="items-center justify-center" style={{ paddingRight: "32%" }}>
-          <div style={{ width: 440, containerType: "inline-size", transform: `rotate(${(cena % 5) - 2}deg)` }}>
-            <CartaWrapped
-              acento={familia}
-              nome={e.artista}
-              metricas={[
-                { rotulo: "Pico", valor: `#${e.pico}` },
-                { rotulo: "Semanas", valor: String(e.semanas) },
-              ]}
-              colocacao={(cena % 12) + 1}
-              ano="2026"
-            />
-          </div>
+    <AbsoluteFill>
+      <Cena familia="violeta" avanco={0.04 + avanco * 0.2} luz={luzNoQuadro(q) * 0.62} rodape="">
+        <AbsoluteFill style={{ transform: `rotate(${giro}deg) scale(${1 + avanco * 0.12})` }}>
+          <MarDeCartas
+            avanco={avanco}
+            luz={interpolate(avanco, [0, 1], [0.1, 0.66])}
+            central={
+              <CartaWrapped
+                acento="coral"
+                nome="2026"
+                metricas={[{ rotulo: "A cerimônia", valor: "começa" }]}
+                colocacao={1}
+                ano="2026"
+              />
+            }
+          />
         </AbsoluteFill>
-      ) : (
-        <div
-          className="flex h-full flex-col"
-          style={{
-            justifyContent: canto === 1 ? "flex-end" : canto === 2 ? "center" : "flex-start",
-            alignItems: canto === 2 ? "flex-end" : "flex-start",
-            textAlign: canto === 2 ? "right" : "left",
-            paddingBottom: canto === 1 ? "9%" : 0,
-            paddingTop: canto === 0 ? "7%" : 0,
-          }}
+        {/* As partículas de antecipação: a referência as usa desde o q12. */}
+        <Estilhacos de={34} duracao={28} cores={["var(--wrapped-texto)"]} quantos={12} origem={[50, 46]} />
+        <Estilhacos de={96} duracao={30} cores={["var(--wrapped-texto)"]} quantos={14} origem={[50, 44]} />
+        {/* O jato: o evento que avisa, dez quadros antes, que a carta vai abrir. */}
+        <AbsoluteFill
+          className="items-center justify-center"
+          style={{ opacity: passo(q, 118, 132) * (1 - passo(q, 140, 150)) }}
         >
-          <span className={`text-wrapped-${familia}`} style={{ fontSize: canto === 2 ? 96 : 126, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 0.95 }}>
-            {e.artista}
-          </span>
-          <span className="text-wrapped-texto" style={{ fontSize: 56, fontWeight: 600, letterSpacing: "-0.02em" }}>
-            {e.obra}
-          </span>
-          <span className="text-wrapped-texto-fraco" style={{ fontSize: 30, marginTop: 14, letterSpacing: "0.08em" }}>
-            PICO #{e.pico} · {e.semanas} SEMANAS
-          </span>
-        </div>
-      )}
+          <div
+            className="bg-wrapped-texto"
+            style={{
+              width: 26,
+              height: `${mola((q - 118) / 30, 9, 0.95) * 70}%`,
+              marginBottom: "28%",
+              filter: "blur(5px)",
+              opacity: 0.7,
+            }}
+          />
+        </AbsoluteFill>
+        <AbsoluteFill style={{ opacity: passo(q, 120, 146) * 0.5 }}>
+          <LinhasVelocidade forca={0.5} passoDoTempo={q} />
+        </AbsoluteFill>
+      </Cena>
+    </AbsoluteFill>
+  );
+};
+
+/** As rajadas: um artista por virada, cada passagem feita por uma forma. */
+const Rajadas: React.FC = () => {
+  const inicio = 146;
+  return (
+    <AbsoluteFill>
+      {viradas()
+        .filter((v) => v.de >= inicio && v.de < 282)
+        .map((v, idx) => (
+          <Sequence key={v.de} from={v.de - inicio} durationInFrames={v.dur + 4}>
+            <UmaVirada quadroAbsoluto={v.de} n={v.n} primeira={idx === 0} dura={v.dur} />
+          </Sequence>
+        ))}
+
+      {/* A Fama atravessa inteira, sem corte, e nunca no mesmo lugar: ela
+          anda pelo quadro enquanto o cenário troca por baixo. */}
+      <Dela />
+    </AbsoluteFill>
+  );
+};
+
+const Dela: React.FC = () => {
+  const q = useCurrentFrame();
+  const x = trilha(0, [[0, 8, 9, 0.66], [0.8, 22, 8, 0.7]])(q / 30);
+  // Ela sobe e sai pelo topo, como o troféu da referência.
+  const y = trilha(14, [[0, -4, 7, 0.68], [0.9, -46, 6, 0.9]])(q / 30);
+  // Ela sai, cresce, estica e vai embora pelo alto: 42 quadros ao todo, e
+  // depois a rajada corre sem ela.
+  const trechos: [number, number, Parameters<typeof Fama>[0]["acao"], number, number, number][] = [
+    [0, 11, "susto", 0, 10, 520],
+    [11, 14, "susto", 11, 24, 470],
+    [25, 17, "esticar-e-partir", 44, 92, 240],
+  ];
+  return (
+    <AbsoluteFill style={{ transform: `translate(${x}%, ${y}%)` }}>
+      {trechos.map(([de, dur, acao, a, b, altura]) => (
+        <Sequence key={de} from={de} durationInFrames={dur}>
+          <AbsoluteFill className="items-center justify-center">
+            <Fama acao={acao} de={a} ate={b} altura={altura} />
+          </AbsoluteFill>
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
+};
+
+const UmaVirada: React.FC<{ quadroAbsoluto: number; n: number; primeira: boolean; dura: number }> = ({
+  quadroAbsoluto,
+  n,
+  primeira,
+  dura,
+}) => {
+  const q = useCurrentFrame();
+  const e = noElenco(n * 7);
+  const familia = acentoDaCena(n);
+  const luz = luzNoQuadro(quadroAbsoluto);
+  const comCarta = n % 2 === 0;
+  const canto = n % 3;
+  // Um trecho de dois quadros não cabe uma entrada de cinco. Onde o corte é
+  // mais rápido que a animação, o conteúdo entra pronto.
+  const relampago = dura <= 5;
+  // A cena inteira deriva o tempo todo: escala e posição nunca ficam onde
+  // estavam no quadro anterior. É o que impede o slide.
+  const deriva = q / 30;
+  const escala = 1.04 + deriva * (comCarta ? 0.1 : 0.16);
+  const desloca = (n % 2 ? -1 : 1) * deriva * (comCarta ? 3.2 : 1.1);
+
+  const conteudo = (
+    <Cena familia={familia} avanco={0.45} luz={luz} rodape="">
+      <AbsoluteFill style={{ opacity: 0.5, transform: `rotate(${deriva * 7}deg)` }}>
+        <Raios cor={`var(--wrapped-${familia})`} quantos={24} alcance={1400} giro={n * 11} origem={comCarta ? [50, 50] : [canto === 2 ? 22 : 78, canto === 1 ? 28 : 72]} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${escala}) translateX(${desloca}%)` }}>
+        {comCarta ? (
+          <AbsoluteFill className="items-center justify-center" style={{ paddingRight: "32%" }}>
+            <div
+              style={{
+                width: 440,
+                containerType: "inline-size",
+                transform: `rotate(${(n % 5) - 2 + deriva * 2.5}deg) scale(${relampago ? 1 + deriva * 0.3 : 0.86 + mola(q / 30, 16, 0.6) * 0.16})`,
+              }}
+            >
+              <CartaWrapped
+                acento={familia}
+                nome={e.artista}
+                metricas={[
+                  { rotulo: "Pico", valor: `#${e.pico}` },
+                  { rotulo: "Semanas", valor: String(e.semanas) },
+                ]}
+                colocacao={(n % 12) + 1}
+                ano="2026"
+              />
+            </div>
+          </AbsoluteFill>
+        ) : (
+          <div
+            className="flex h-full flex-col"
+            style={{
+              justifyContent: canto === 1 ? "flex-end" : canto === 2 ? "center" : "flex-start",
+              alignItems: canto === 2 ? "flex-end" : "flex-start",
+              paddingBottom: canto === 1 ? "9%" : 0,
+              paddingTop: canto === 0 ? "7%" : 0,
+              // Margem segura: a deriva empurra a cena, e sem isto o nome do
+              // artista saía pela borda. Nome de artista cortado é erro, não
+              // estilo.
+              paddingLeft: "8%",
+              paddingRight: "8%",
+            }}
+          >
+            <TipoCinetica
+              texto={e.artista}
+              de={relampago ? -40 : 0}
+              escada={relampago ? 0 : 1.6}
+              className={`text-wrapped-${familia}`}
+              style={{ fontSize: canto === 2 ? 96 : 126, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 0.95 }}
+            />
+            <TipoCinetica
+              texto={e.obra}
+              de={relampago ? -40 : 2}
+              escada={relampago ? 0 : 1.1}
+              className="text-wrapped-texto"
+              style={{ fontSize: 56, fontWeight: 600, letterSpacing: "-0.02em" }}
+            />
+            <span
+              className="text-wrapped-texto-fraco"
+              style={{ fontSize: 30, marginTop: 14, letterSpacing: "0.08em", opacity: relampago ? 1 : passo(q, 4, 9) }}
+            >
+              PICO #{e.pico} · {e.semanas} SEMANAS
+            </span>
+          </div>
+        )}
+      </AbsoluteFill>
+      <AbsoluteFill style={{ opacity: 0.2 }}>
+        <LinhasVelocidade forca={0.5} passoDoTempo={quadroAbsoluto + q} cor={`var(--wrapped-${familia})`} />
+      </AbsoluteFill>
     </Cena>
   );
-};
 
-const Estouro: React.FC = () => {
-  const q = useCurrentFrame();
+  // A passagem. A primeira virada é a única da peça que estoura: é a saída da
+  // carta, e a referência também usa um impacto ali. Todas as outras passam
+  // por uma faixa que varre levando a cena nova consigo.
+  if (primeira) {
+    return (
+      <AbsoluteFill>
+        {conteudo}
+        <Impacto de={0} duracao={8} cor="var(--wrapped-brilho)" />
+        <Estilhacos de={1} duracao={22} cores={["var(--wrapped-coral)", "var(--wrapped-ambar)", "var(--wrapped-texto)"]} quantos={34} />
+      </AbsoluteFill>
+    );
+  }
+  if (relampago) return conteudo;
   return (
-    <AbsoluteFill
-      className="bg-wrapped-ambar"
-      style={{ opacity: interpolate(q, [0, 4, 15], [1, 1, 0], { extrapolateRight: "clamp" }) }}
-    />
+    <AbsoluteFill>
+      <Varredura de={0} duracao={4} cor={`var(--wrapped-${familia})`} angulo={n % 2 ? 16 : -16}>
+        {conteudo}
+      </Varredura>
+    </AbsoluteFill>
   );
 };
 
-/**
- * A chegada: a tela chapada no verde-limão, ela ao centro, o nome e a data.
- *
- * Ela sorri, pisca e só então o nome entra — foi o que o dono pediu. Nada de
- * corte daqui ao fim.
- *
- * O contorno escuro na Fama não é enfeite: ela é violeta (#957af8) e, sobre
- * qualquer fundo claro da paleta, o contraste fica entre 1,4 e 3,0 — some.
- */
+/** A chegada. Daqui ao fim não há corte — e também não há quadro parado. */
 const Chegada: React.FC<{ data: string }> = ({ data }) => {
   const q = useCurrentFrame();
-  const texto = interpolate(q, [87, 112], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const recuo = interpolate(q, [87, 112], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const acao = q < 48 ? "sorrir" : "piscar";
-  const quadroDela = q < 48 ? q : Math.min(38, q - 48);
+  const texto = passo(q, 58, 84);
+  const recuo = mola((q - 58) / 30, 12, 0.72);
+  const acao = q < 40 ? "sorrir" : "piscar";
+  const quadroDela = q < 40 ? Math.min(47, 18 + q) : Math.min(38, (q - 40) % 39);
 
   return (
-    <AbsoluteFill className="bg-wrapped-verde overflow-hidden">
-      <AbsoluteFill style={{ opacity: 0.16 }}>
+    <AbsoluteFill className="overflow-hidden">
+      <AbsoluteFill style={{ opacity: 0.16, transform: `rotate(${q * 0.06}deg) scale(1.3)` }}>
         <Raios cor="var(--wrapped-palco)" quantos={30} alcance={1500} />
       </AbsoluteFill>
       {[
         { x: -40, y: -30, g: -18 }, { x: -43, y: 30, g: 11 },
         { x: -27, y: 34, g: 19 }, { x: -24, y: -35, g: -9 },
-      ].map((c, i) => (
-        <div
-          key={`${c.x}-${c.y}`}
-          className="absolute left-1/2 top-1/2"
-          style={{
-            transform:
-              `translate(-50%,-50%) translate(${c.x}vw, ${c.y}vh) rotate(${c.g}deg) ` +
-              `scale(${interpolate(q, [0, 40], [0.7, 1], { extrapolateRight: "clamp" })})`,
-            width: 220,
-            containerType: "inline-size",
-            filter: "drop-shadow(0 10px 24px rgb(0 0 0 / 0.3))",
-          }}
-        >
-          <CartaWrapped
-            acento="violeta"
-            nome={noElenco(i).artista}
-            metricas={[{ rotulo: "Pico", valor: `#${noElenco(i).pico}` }]}
-            colocacao={i + 1}
-            ano="2026"
-          />
-        </div>
-      ))}
+      ].map((c, i) => {
+        const entra = mola((q - 4 - i * 3) / 30, 13, 0.58);
+        return (
+          <div
+            key={`${c.x}-${c.y}`}
+            className="absolute left-1/2 top-1/2"
+            style={{
+              transform:
+                `translate(-50%,-50%) translate(${c.x}vw, ${c.y}vh) ` +
+                `rotate(${c.g + Math.sin((q + i * 20) / 26) * 2.4}deg) scale(${0.3 + entra * 0.7})`,
+              width: 220,
+              containerType: "inline-size",
+              filter: "drop-shadow(0 10px 24px rgb(0 0 0 / 0.3))",
+            }}
+          >
+            <CartaWrapped
+              acento="violeta"
+              nome={noElenco(i).artista}
+              metricas={[{ rotulo: "Pico", valor: `#${noElenco(i).pico}` }]}
+              colocacao={i + 1}
+              ano="2026"
+            />
+          </div>
+        );
+      })}
       <AbsoluteFill
         className="items-center justify-center"
-        style={{ transform: `translateX(${recuo * -24}%)`, paddingTop: "4%" }}
+        style={{
+          transform: `translateX(${recuo * -24}%) scale(${0.82 + mola(q / 30, 11, 0.64) * 0.18})`,
+          paddingTop: "4%",
+        }}
       >
         <div style={{ filter: CONTORNO }}>
-          {/* de === ate fixa o quadro: a Fama interpola entre os dois pela
-              duração da cena, então pedir o mesmo nos dois congela ali. É
-              assim, e não com uma <Sequence> de um quadro, que mostraria a
-              Fama só no primeiro quadro da chegada inteira. */}
           <Fama acao={acao} de={quadroDela} ate={quadroDela} altura={480} />
         </div>
       </AbsoluteFill>
       <div
-        className="absolute right-[8%] top-1/2 flex -translate-y-1/2 flex-col"
-        style={{ opacity: texto, transform: `translateY(-50%) translateX(${(1 - texto) * 40}px)` }}
+        className="absolute right-[8%] top-1/2 flex -translate-y-1/2 flex-col items-end"
+        style={{ opacity: texto }}
       >
-        <span className="text-wrapped-palco" style={{ fontSize: 56, fontWeight: 700, letterSpacing: "0.08em" }}>
-          WRAPPED EMPIRE
-        </span>
-        <span className="text-wrapped-palco" style={{ fontSize: 230, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 0.84 }}>
-          2026
-        </span>
+        <TipoCinetica
+          texto="WRAPPED EMPIRE"
+          de={58}
+          escada={0.9}
+          className="text-wrapped-palco"
+          style={{ fontSize: 56, fontWeight: 700, letterSpacing: "0.08em" }}
+        />
+        <TipoCinetica
+          texto="2026"
+          de={66}
+          escada={2.4}
+          className="text-wrapped-palco"
+          style={{ fontSize: 230, fontWeight: 800, letterSpacing: "-0.05em", lineHeight: 0.84 }}
+        />
       </div>
-      <div className="absolute inset-x-0 bottom-[5%] flex items-center justify-center gap-5">
+      <div
+        className="absolute inset-x-0 bottom-[5%] flex items-center justify-center gap-5"
+        style={{ opacity: passo(q, 84, 100) }}
+      >
         <span className="text-wrapped-palco" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "0.2em" }}>
           EMPIRE HUB
         </span>
