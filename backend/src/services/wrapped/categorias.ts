@@ -2,7 +2,7 @@
 // que rótulo. Vive separado da apuração porque a tela também precisa dos
 // rótulos, e porque o id é contrato: uma vez gravado em `wrapped_resultado` e
 // usado numa playlist, não muda mais.
-import { CHART_DO_ANO, type ChartWrapped, type Presenca, type Sexo } from "./apuracao";
+import { CHART_DO_ANO, type ChartWrapped, type Medida, type Presenca, type Sexo } from "./apuracao";
 
 /** O que a linha do resultado representa. */
 export type TipoItem = "musica" | "album" | "artista";
@@ -13,8 +13,8 @@ export interface Categoria {
   rotulo: string;
   chart: ChartWrapped;
   tipo: TipoItem;
-  /** Volume do chart, curva do Hot 100, ou contagem de presença. */
-  medida: "valor" | "presenca";
+  /** Posição no chart (o prêmio), volume absoluto (o recorde) ou presença. */
+  medida: Medida | "presenca";
   presenca?: Presenca;
   /** Quantos colocados a categoria guarda. */
   topo: number;
@@ -25,117 +25,166 @@ export interface Categoria {
 const OBRA = 100;
 const ARTISTA = 50;
 
-/** Famílias de obra e de artista, uma por chart. */
-export const CATEGORIAS: readonly Categoria[] = [
+/**
+ * As 21 famílias, em três grupos, cada uma medindo o que o nome dela promete.
+ *
+ * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
+ *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
+ *    concentração do chart, 14 — somar unidades premiaria quem estourou quando a
+ *    régua era grande. A posição é a única medida comparável entre semanas, e é
+ *    o critério que o dono já havia escolhido para o Hot 100. Ver
+ *    `docs/wrapped/peso-da-semana.md`.
+ * 2. **"Mais Ouvida/Vista/Vendida"** (5): ordenadas por volume absoluto. É o
+ *    recorde, não o prêmio — e é onde o número grande deve brilhar (o
+ *    *Hot Lens 70mm* e os seus 3,48 bilhões de streams; o *FOLLIA*, que a
+ *    posição tira do pódio de álbuns porque vendeu muito em poucas semanas).
+ *    Não existe para o Hot 100, cujo "valor" semanal varia 70 vezes.
+ * 3. **Presença** (4): contagem de obras e de semanas, onde o tamanho do
+ *    catálogo e o tempo de casa são o próprio mérito.
+ */
+const PRINCIPAIS: ReadonlyArray<{
+  chart: ChartWrapped;
+  obra: { id: string; rotulo: string; tipo: TipoItem; explica: string };
+  artista: { id: string; rotulo: string; explica: string };
+}> = [
   {
-    id: "musica-do-ano",
-    rotulo: "Música do Ano",
     chart: CHART_DO_ANO,
-    tipo: "musica",
-    medida: "valor",
-    topo: OBRA,
-    explica:
-      "Soma da corrida da música no Hot 100: cada semana vale pela posição, com impulso nas primeiras seis aparições.",
+    obra: {
+      id: "musica-do-ano",
+      rotulo: "Música do Ano",
+      tipo: "musica",
+      explica:
+        "A corrida da música no Hot 100: cada semana vale pela posição, com impulso nas primeiras seis aparições.",
+    },
+    artista: {
+      id: "artista-do-ano",
+      rotulo: "Artista do Ano",
+      explica: "As cinco melhores músicas do artista no Hot 100, para o catálogo grande não atropelar o hit.",
+    },
   },
   {
-    id: "artista-do-ano",
-    rotulo: "Artista do Ano",
-    chart: CHART_DO_ANO,
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "As cinco melhores músicas do artista no Hot 100, para o catálogo grande não atropelar o hit.",
+    chart: "SPOTIFY",
+    obra: {
+      id: "spotify-musica",
+      rotulo: "Música do Spotify no Ano",
+      tipo: "musica",
+      explica: "A corrida da música no chart do Spotify, semana a semana, pela posição que ela ocupou.",
+    },
+    artista: {
+      id: "spotify-artista",
+      rotulo: "Artista do Spotify no Ano",
+      explica: "As cinco melhores corridas do artista no chart do Spotify.",
+    },
   },
   {
-    id: "spotify-musica",
+    chart: "APPLE MUSIC",
+    obra: {
+      id: "apple-musica",
+      rotulo: "Música do Apple Music no Ano",
+      tipo: "musica",
+      explica: "A corrida da música no chart do Apple Music, semana a semana, pela posição que ela ocupou.",
+    },
+    artista: {
+      id: "apple-artista",
+      rotulo: "Artista do Apple Music no Ano",
+      explica: "As cinco melhores corridas do artista no chart do Apple Music.",
+    },
+  },
+  {
+    chart: "YOUTUBE",
+    obra: {
+      id: "youtube-video",
+      rotulo: "Vídeo do Ano",
+      tipo: "musica",
+      explica: "A corrida do clipe no chart do YouTube, semana a semana, pela posição que ele ocupou.",
+    },
+    artista: {
+      id: "youtube-artista",
+      rotulo: "Artista do YouTube no Ano",
+      explica: "As cinco melhores corridas do artista no chart do YouTube.",
+    },
+  },
+  {
+    chart: "DIGITAL SALES",
+    obra: {
+      id: "digital-musica",
+      rotulo: "Música de Digital Sales no Ano",
+      tipo: "musica",
+      explica: "A corrida da música no chart de Digital Sales, semana a semana, pela posição que ela ocupou.",
+    },
+    artista: {
+      id: "digital-artista",
+      rotulo: "Artista de Digital Sales no Ano",
+      explica: "As cinco melhores corridas do artista no chart de Digital Sales.",
+    },
+  },
+  {
+    chart: "BILLBOARD 200",
+    obra: {
+      id: "album-do-ano",
+      rotulo: "Álbum do Ano",
+      tipo: "album",
+      explica: "A corrida do álbum no Billboard 200, semana a semana, pela posição que ele ocupou.",
+    },
+    artista: {
+      id: "album-artista",
+      rotulo: "Artista de Álbuns do Ano",
+      explica: "As cinco melhores corridas de álbum do artista no Billboard 200.",
+    },
+  },
+];
+
+/** Volume absoluto: o recorde do ano, onde o número grande aparece. */
+const VOLUME: ReadonlyArray<{
+  id: string;
+  rotulo: string;
+  chart: ChartWrapped;
+  tipo: TipoItem;
+  explica: string;
+}> = [
+  {
+    id: "spotify-volume",
     rotulo: "Música Mais Ouvida do Spotify",
     chart: "SPOTIFY",
     tipo: "musica",
-    medida: "valor",
-    topo: OBRA,
-    explica: "Streams somados no Spotify durante o ano.",
+    explica: "Streams somados no Spotify ao longo do ano, em número absoluto.",
   },
   {
-    id: "spotify-artista",
-    rotulo: "Artista Mais Ouvido do Spotify",
-    chart: "SPOTIFY",
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "Streams somados de tudo que o artista colocou no Spotify.",
-  },
-  {
-    id: "apple-musica",
+    id: "apple-volume",
     rotulo: "Música Mais Ouvida do Apple Music",
     chart: "APPLE MUSIC",
     tipo: "musica",
-    medida: "valor",
-    topo: OBRA,
-    explica: "Streams somados no Apple Music durante o ano.",
+    explica: "Streams somados no Apple Music ao longo do ano, em número absoluto.",
   },
   {
-    id: "apple-artista",
-    rotulo: "Artista Mais Ouvido do Apple Music",
-    chart: "APPLE MUSIC",
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "Streams somados de tudo que o artista colocou no Apple Music.",
-  },
-  {
-    id: "youtube-video",
+    id: "youtube-volume",
     rotulo: "Vídeo Mais Visto do YouTube",
     chart: "YOUTUBE",
     tipo: "musica",
-    medida: "valor",
-    topo: OBRA,
-    explica: "Views somadas no YouTube durante o ano.",
+    explica: "Views somadas no YouTube ao longo do ano, em número absoluto.",
   },
   {
-    id: "youtube-artista",
-    rotulo: "Artista Mais Visto do YouTube",
-    chart: "YOUTUBE",
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "Views somadas de todos os clipes do artista.",
-  },
-  {
-    id: "digital-musica",
+    id: "digital-volume",
     rotulo: "Música Mais Vendida em Digital Sales",
     chart: "DIGITAL SALES",
     tipo: "musica",
-    medida: "valor",
-    topo: OBRA,
-    explica: "Unidades vendidas no ano em Digital Sales.",
+    explica: "Unidades vendidas em Digital Sales ao longo do ano, em número absoluto.",
   },
   {
-    id: "digital-artista",
-    rotulo: "Artista Que Mais Vendeu em Digital Sales",
-    chart: "DIGITAL SALES",
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "Unidades vendidas somadas de tudo que o artista lançou.",
-  },
-  {
-    id: "album-do-ano",
-    rotulo: "Álbum do Ano",
+    id: "album-volume",
+    rotulo: "Álbum Mais Vendido",
     chart: "BILLBOARD 200",
     tipo: "album",
-    medida: "valor",
-    topo: OBRA,
-    explica: "Unidades equivalentes de álbum somadas no Billboard 200.",
+    explica: "Unidades equivalentes de álbum somadas no Billboard 200, em número absoluto.",
   },
-  {
-    id: "album-artista",
-    rotulo: "Artista Que Mais Vendeu Álbuns",
-    chart: "BILLBOARD 200",
-    tipo: "artista",
-    medida: "valor",
-    topo: ARTISTA,
-    explica: "Unidades de álbum somadas de toda a discografia do artista no ano.",
-  },
+];
+
+export const CATEGORIAS: readonly Categoria[] = [
+  ...PRINCIPAIS.flatMap((p): Categoria[] => [
+    { ...p.obra, chart: p.chart, medida: "posicao", topo: OBRA },
+    { ...p.artista, chart: p.chart, tipo: "artista", medida: "posicao", topo: ARTISTA },
+  ]),
+  ...VOLUME.map((v): Categoria => ({ ...v, medida: "volume", topo: OBRA })),
   // Presença: aqui o tamanho do catálogo e o tempo de casa são o mérito.
   {
     id: "albuns-distintos",

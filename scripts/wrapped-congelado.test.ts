@@ -32,6 +32,23 @@ describe("catálogo de categorias", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  test("as 21 famílias, em três grupos que medem o que o nome promete", () => {
+    const conta = (m: string) => CATEGORIAS.filter((c) => c.medida === m).length;
+    expect(CATEGORIAS).toHaveLength(21);
+    expect(conta("posicao")).toBe(12); // o prêmio: 6 charts x obra/artista
+    expect(conta("volume")).toBe(5); //  o recorde: um por chart de volume
+    expect(conta("presenca")).toBe(4);
+    // Volume não existe para o Hot 100: o "valor" semanal dele varia 70 vezes.
+    expect(CATEGORIAS.filter((c) => c.medida === "volume").map((c) => c.chart)).not.toContain(
+      "BILLBOARD HOT 100",
+    );
+    // Nome e critério têm de combinar: "Mais Ouvida" é volume, "do Ano" é posição.
+    for (const c of CATEGORIAS) {
+      if (/Mais (Ouvida|Visto|Vendida|Vendido)/.test(c.rotulo)) expect(c.medida).toBe("volume");
+      if (/do Ano$/.test(c.rotulo)) expect(c.medida).not.toBe("volume");
+    }
+  });
+
   test("toda categoria tem rótulo, explicação e profundidade", () => {
     for (const c of CATEGORIAS) {
       expect(c.rotulo.length).toBeGreaterThan(3);

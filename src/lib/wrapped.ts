@@ -13,11 +13,15 @@ export interface RecorteWrapped {
   rotulo: string;
 }
 
+/** Como a categoria ordena, e portanto como o número dela se escreve. */
+export type MedidaWrapped = "posicao" | "volume" | "presenca";
+
 export interface CategoriaWrapped {
   id: string;
   rotulo: string;
   explica: string;
   tipo: "musica" | "album" | "artista";
+  medida: MedidaWrapped;
   recortes: RecorteWrapped[];
   podio: PodioWrapped[];
 }
@@ -77,23 +81,14 @@ export const wrappedApi = {
 };
 
 /**
- * Número do jeito que a cerimônia fala: sem fração (unidade de álbum tem, mas
- * ninguém anuncia "2.185.374 vírgula 139") e abreviado quando é grande.
+ * Número do jeito que a cerimônia fala. Pontos e contagens saem inteiros; só o
+ * volume é abreviado, porque é onde moram os bilhões.
  */
-export function numeroDoPremio(valor: number, tipo: "pontos" | "volume"): string {
+export function numeroDoPremio(valor: number, medida: MedidaWrapped): string {
   const n = Math.round(valor);
-  if (tipo === "pontos" || n < 1_000_000) return n.toLocaleString("pt-BR");
-  if (n < 1_000_000_000) return `${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  if (medida !== "volume" || n < 1_000_000) return n.toLocaleString("pt-BR");
+  if (n < 1_000_000_000) {
+    return `${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  }
   return `${(n / 1_000_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} bi`;
 }
-
-/** O Hot 100 dá pontos; todo o resto dá volume (streams, vendas, views). */
-export const medidaDaCategoria = (id: string): "pontos" | "volume" =>
-  id === "musica-do-ano" ||
-  id === "artista-do-ano" ||
-  id === "albuns-distintos" ||
-  id === "albuns-permanencia" ||
-  id === "hot-obras" ||
-  id === "hot-permanencia"
-    ? "pontos"
-    : "volume";

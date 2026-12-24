@@ -178,7 +178,7 @@ function colocados(
     return rankingDePresenca(linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
   }
   const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
-  return fn(linhas, cat.chart, cadastrados, info, filtro);
+  return fn(linhas, cat.chart, cadastrados, info, filtro, cat.medida);
 }
 
 /** Apura todas as categorias em todos os recortes. Puro: não toca no banco. */

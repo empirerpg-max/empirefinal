@@ -13,6 +13,7 @@ import {
   rankingDeArtistas,
   membrosDaDupla,
   normalizarSexo,
+  medidaPadrao,
   rankingDeObras,
   rankingDePresenca,
   unificarGrafia,
@@ -341,5 +342,57 @@ describe("ranking por presença", () => {
     const r = rankingDePresenca(sujas, "BILLBOARD 200", CADASTRADOS, info, "semanas");
     expect(r.map((i) => i.rotulo)).toEqual(["SA5M"]);
     expect(r[0]?.valor).toBe(2);
+  });
+});
+
+describe("posição x volume", () => {
+  // Por que existe: a escala de volume de uma semana varia até 49 vezes ao longo
+  // do ano e a concentração do chart, 14 — somar unidades premia quem estourou
+  // quando a régua era grande. A posição é comparável entre semanas.
+  // Ver docs/wrapped/peso-da-semana.md.
+  const regua: LinhaAno[] = [
+    // "Cara": a semana em que o chart inteiro valia muito.
+    { chart: "SPOTIFY", data: "11/02/2026", pos: 1, titulo: "TED - cara", valor: 499_000_000 },
+    { chart: "SPOTIFY", data: "24/02/2026", pos: 1, titulo: "TED - cara", valor: 480_000_000 },
+    // "Barata": nº 1 também, mas dentro do buraco de maio a julho.
+    { chart: "SPOTIFY", data: "09/06/2026", pos: 1, titulo: "Raven - barata", valor: 13_000_000 },
+    { chart: "SPOTIFY", data: "16/06/2026", pos: 1, titulo: "Raven - barata", valor: 12_000_000 },
+    { chart: "SPOTIFY", data: "23/06/2026", pos: 1, titulo: "Raven - barata", valor: 11_000_000 },
+    { chart: "SPOTIFY", data: "30/06/2026", pos: 1, titulo: "Raven - barata", valor: 10_000_000 },
+  ];
+
+  test("no volume, duas semanas em nº 1 valem mais que quatro", () => {
+    const r = rankingDeObras(regua, "SPOTIFY", CADASTRADOS, info, {}, "volume");
+    expect(r.map((i) => i.rotulo)).toEqual(["TED - cara", "Raven - barata"]);
+    expect(r[0]?.valor).toBe(979_000_000);
+  });
+
+  test("na posição, quatro semanas em nº 1 valem mais que duas", () => {
+    const r = rankingDeObras(regua, "SPOTIFY", CADASTRADOS, info, {}, "posicao");
+    expect(r.map((i) => i.rotulo)).toEqual(["Raven - barata", "TED - cara"]);
+    // O detalhe é o que a cerimônia anuncia, não o número de streams.
+    expect(r[0]?.detalhe).toBe("4 sem., 4 no top 10, 4x nº1");
+  });
+
+  test("o artista segue a medida da categoria", () => {
+    const porVolume = rankingDeArtistas(regua, "SPOTIFY", CADASTRADOS, info, {}, "volume");
+    expect(porVolume[0]?.rotulo).toBe("TED");
+    const porPosicao = rankingDeArtistas(regua, "SPOTIFY", CADASTRADOS, info, {}, "posicao");
+    expect(porPosicao[0]?.rotulo).toBe("Raven");
+  });
+
+  test("a medida padrão de cada chart", () => {
+    // O Hot 100 nunca teve volume comparável; o default dos demais é o
+    // comportamento antigo, e quem decide é o catálogo de categorias.
+    expect(medidaPadrao(CHART_DO_ANO)).toBe("posicao");
+    expect(medidaPadrao("SPOTIFY")).toBe("volume");
+    expect(medidaPadrao("BILLBOARD 200")).toBe("volume");
+  });
+
+  test("a corrida é guardada em todo chart, não só no Hot 100", () => {
+    // Era o bloqueio: juntarObras só preenchia `corrida` no Hot 100, então
+    // pedir "posicao" em qualquer outro chart devolvia zero.
+    const r = rankingDeObras(regua, "SPOTIFY", CADASTRADOS, info, {}, "posicao");
+    expect(r.every((i) => i.valor > 0)).toBe(true);
   });
 });

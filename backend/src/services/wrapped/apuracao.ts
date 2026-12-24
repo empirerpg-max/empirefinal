@@ -48,6 +48,17 @@ export interface InfoArtista {
   genero?: string;
 }
 
+/**
+ * Como a categoria ordena. "posicao" soma a corrida no chart (imune à mudança
+ * de régua entre semanas); "volume" soma as unidades do ano (streams, vendas,
+ * views) e é o que a família "Maior Volume do Ano" mede.
+ */
+export type Medida = "posicao" | "volume";
+
+/** O Hot 100 nunca teve volume comparável; os demais ganharam a posição depois. */
+export const medidaPadrao = (chart: ChartWrapped): Medida =>
+  chart === CHART_DO_ANO ? "posicao" : "volume";
+
 export interface Colocado {
   pos: number;
   /** Identidade estável: chaveMusica da obra ou semAcentoMaiusculo do artista. */
@@ -224,7 +235,12 @@ interface Obra {
   chave: string;
   titulo: string;
   soma: number;
-  /** Posições do Hot 100 em ordem cronológica. */
+  /**
+   * Posições da obra naquele chart, em ordem cronológica. Existe para TODOS os
+   * charts, não só o Hot 100: a escala de volume de uma semana varia até 49
+   * vezes ao longo do ano (e a concentração, 14), então a posição é a única
+   * medida comparável entre semanas. Ver docs/wrapped/peso-da-semana.md.
+   */
   corrida: Array<{ ordem: string; pos: number }>;
   /** Semanas distintas da obra naquele chart. */
   semanas: number;
@@ -276,8 +292,8 @@ function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<strin
     }
     if (!o.genero && l.genero) o.genero = l.genero.trim().toUpperCase();
     o.semanas += 1;
-    if (l.chart === CHART_DO_ANO) o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos });
-    else o.soma += Math.max(0, l.valor ?? 0);
+    o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos });
+    o.soma += Math.max(0, l.valor ?? 0);
   }
   for (const o of obras.values()) o.corrida.sort((a, b) => a.ordem.localeCompare(b.ordem));
   return obras;
@@ -317,6 +333,7 @@ export function rankingDeObras(
   cadastrados: ReadonlySet<string>,
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
+  medida: Medida = medidaPadrao(chart),
 ): Colocado[] {
   const obras = obrasDoChart(linhas, chart, cadastrados);
   const itens: Array<Omit<Colocado, "pos">> = [];
@@ -324,13 +341,17 @@ export function rankingDeObras(
     const r = recorteDaObra(o, info, cadastrados);
     if (filtro.sexo && r.sexo !== filtro.sexo) continue;
     if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
-    if (chart === CHART_DO_ANO) {
+    if (medida === "posicao") {
       const { pontos, n1Validos } = pontosDaCorrida(o.corrida.map((c) => c.pos));
+      const noTopo = o.corrida.filter((c) => c.pos <= 10).length;
       itens.push({
         chave: o.chave,
         rotulo: o.titulo,
         valor: pontos,
-        detalhe: `${o.corrida.length} sem.${n1Validos ? `, ${n1Validos}x nº1` : ""}`,
+        // O que a cerimônia anuncia: não "2,57 bilhões", e sim a corrida.
+        detalhe: `${o.corrida.length} sem.${noTopo ? `, ${noTopo} no top 10` : ""}${
+          n1Validos ? `, ${n1Validos}x nº1` : ""
+        }`,
       });
     } else {
       itens.push({ chave: o.chave, rotulo: o.titulo, valor: o.soma });
@@ -350,12 +371,13 @@ export function rankingDeArtistas(
   cadastrados: ReadonlySet<string>,
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
+  medida: Medida = medidaPadrao(chart),
 ): Colocado[] {
   const obras = obrasDoChart(linhas, chart, cadastrados);
   const porArtista = new Map<string, { rotulo: string; valores: number[]; obras: number }>();
   for (const o of obras.values()) {
     const valor =
-      chart === CHART_DO_ANO ? pontosDaCorrida(o.corrida.map((c) => c.pos)).pontos : o.soma;
+      medida === "posicao" ? pontosDaCorrida(o.corrida.map((c) => c.pos)).pontos : o.soma;
     if (valor <= 0) continue;
     for (const credito of o.donos) {
       // Fora da categoria Banda, a dupla cadastrada é aberta nos membros: em
@@ -381,10 +403,10 @@ export function rankingDeArtistas(
     const sexo =
       dados?.sexo ?? (membrosDaDupla(a.rotulo, cadastrados).length ? "BANDA" : undefined);
     if (filtro.sexo && sexo !== filtro.sexo) continue;
+    // Com a posição, vale o teto de 5 obras: o catálogo grande não atropela o
+    // hit. No volume, a soma é inteira — é o recorde do ano, não o prêmio.
     const valor =
-      chart === CHART_DO_ANO
-        ? pontosDoArtista(a.valores)
-        : a.valores.reduce((s, v) => s + v, 0);
+      medida === "posicao" ? pontosDoArtista(a.valores) : a.valores.reduce((s, v) => s + v, 0);
     itens.push({ chave, rotulo: a.rotulo, valor, detalhe: `${a.obras} obras` });
   }
   return ordenar(itens, TOPO_ARTISTA);

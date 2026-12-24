@@ -88,6 +88,9 @@ export async function wrappedController(request: Request): Promise<Response> {
       rotulo: c.rotulo,
       explica: c.explica,
       tipo: c.tipo,
+      // A tela formata pela medida: posição e presença são números pequenos e
+      // inteiros; volume é abreviado em milhões e bilhões.
+      medida: c.medida,
       recortes: recortesDe(c).map((r) => ({ recorte: r, rotulo: rotuloDoRecorte(r) })),
       podio: podios
         .filter((p) => p.categoria === c.id)
@@ -132,7 +135,7 @@ export async function wrappedCategoriaController(request: Request): Promise<Resp
     return json({
       success: true,
       ano,
-      categoria: { id: cat.id, rotulo: cat.rotulo, explica: cat.explica, tipo: cat.tipo },
+      categoria: { id: cat.id, rotulo: cat.rotulo, explica: cat.explica, tipo: cat.tipo, medida: cat.medida },
       recorte: { recorte, rotulo: rotuloDoRecorte(recorte) },
       itens: itens.map((i) => ({
         pos: i.pos,

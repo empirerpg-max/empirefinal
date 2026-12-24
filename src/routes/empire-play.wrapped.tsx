@@ -12,7 +12,6 @@ import { useIsAdmin } from "@/hooks/useJogador";
 import { haptic } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import {
-  medidaDaCategoria,
   numeroDoPremio,
   wrappedApi,
   type CategoriaWrapped,
@@ -55,7 +54,7 @@ function FolhaCategoria({
   const [recorte, setRecorte] = useState("geral");
   const [itens, setItens] = useState<ItemWrapped[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const medida = medidaDaCategoria(categoria.id);
+  const medida = categoria.medida;
 
   useEffect(() => {
     let vivo = true;
@@ -292,7 +291,7 @@ function WrappedPagina() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {edicao?.categorias.map((c) => {
-          const medida = medidaDaCategoria(c.id);
+          const medida = c.medida;
           return (
             <button
               key={c.id}
