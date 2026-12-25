@@ -377,6 +377,8 @@ function ordenar(itens: Candidato[], topo: number): Colocado[] {
     .map(({ desempate: _, ...i }, n) => ({ ...i, pos: n + 1 }));
 }
 
+const contado = (n: number, um: string): string => `${n} ${um}${n === 1 ? "" : "s"}`;
+
 export interface Filtro {
   sexo?: Sexo;
   genero?: string;
@@ -470,7 +472,7 @@ export function rankingDeArtistas(
       medida === "posicao" ? pontosDoArtista(a.valores) : a.valores.reduce((s, v) => s + v, 0);
     // Empatou nas cinco melhores: vale quem tem a melhor obra, depois a segunda.
     const desempate = [...a.valores].sort((x, y) => y - x).slice(0, 5);
-    itens.push({ chave, rotulo: a.rotulo, valor, desempate, detalhe: `${a.obras} obras` });
+    itens.push({ chave, rotulo: a.rotulo, valor, desempate, detalhe: contado(a.obras, "obra") });
   }
   return ordenar(itens, TOPO_ARTISTA);
 }
@@ -529,7 +531,7 @@ export function rankingDePresenca(
       rotulo: a.rotulo,
       valor: modo === "obras" ? a.obras : a.semanas,
       desempate: [modo === "obras" ? a.semanas : a.obras],
-      detalhe: modo === "obras" ? `${a.semanas} semanas` : `${a.obras} obras`,
+      detalhe: modo === "obras" ? contado(a.semanas, "semana") : contado(a.obras, "obra"),
     });
   }
   return ordenar(itens, TOPO_ARTISTA);

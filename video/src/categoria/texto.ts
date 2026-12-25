@@ -37,6 +37,6 @@ export function detalhes(d: string, categoria = ""): string[] {
   const [um, varios] = obraDe(categoria);
   return d.split(/,\s+/).filter(Boolean).map((p) =>
     p.replace(/^(\d+) sem\.?$/, (_, n) => `${n} ${n === "1" ? "semana" : "semanas"}`)
-      .replace(/^(\d+) obras$/, (_, n) => `${n} ${n === "1" ? um : varios} no chart`)
+      .replace(/^(\d+) obras?$/, (_, n) => `${n} ${n === "1" ? um : varios} no chart`)
       .replace(/^(\d+)x nº\s?1$/, (_, n) => `${n} ${n === "1" ? "vez" : "vezes"} nº 1`));
 }

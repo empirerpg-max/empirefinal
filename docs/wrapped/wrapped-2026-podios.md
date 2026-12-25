@@ -156,8 +156,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | SA5M & Moon Girls | 430 · 3 obras |
 | 2 | OVERDRIVE | 240 · 2 obras |
-| 3 | The Dutchess | 160 · 1 obras |
-| 4 | tainted / ratchet | 140 · 1 obras |
+| 3 | The Dutchess | 160 · 1 obra |
+| 4 | tainted / ratchet | 140 · 1 obra |
 | 5 | MOON GIRLS | 130 · 8 obras |
 
 ## Música do Spotify no Ano
@@ -304,9 +304,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | SA5M & Moon Girls | 630 · 2 obras |
 | 2 | OVERDRIVE | 490 · 2 obras |
-| 3 | tainted / ratchet | 140 · 1 obras |
-| 4 | The Dutchess | 120 · 1 obras |
-| 5 | MOON GIRLS | 10 · 1 obras |
+| 3 | tainted / ratchet | 140 · 1 obra |
+| 4 | The Dutchess | 120 · 1 obra |
+| 5 | MOON GIRLS | 10 · 1 obra |
 
 ## Música do Apple Music no Ano
 
@@ -452,9 +452,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | SA5M & Moon Girls | 440 · 3 obras |
 | 2 | OVERDRIVE | 400 · 3 obras |
-| 3 | |808| | 280 · 1 obras |
-| 4 | The Dutchess | 260 · 1 obras |
-| 5 | tainted / ratchet | 130 · 1 obras |
+| 3 | |808| | 280 · 1 obra |
+| 4 | The Dutchess | 260 · 1 obra |
+| 5 | tainted / ratchet | 130 · 1 obra |
 
 ## Vídeo do Ano
 
@@ -600,8 +600,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | SA5M & Moon Girls | 800 · 2 obras |
 | 2 | OVERDRIVE | 570 · 2 obras |
-| 3 | tainted / ratchet | 140 · 1 obras |
-| 4 | MOON GIRLS | 20 · 1 obras |
+| 3 | tainted / ratchet | 140 · 1 obra |
+| 4 | MOON GIRLS | 20 · 1 obra |
 
 ## Música de Digital Sales no Ano
 
@@ -748,8 +748,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | MOON GIRLS | 480 · 8 obras |
 | 2 | SA5M & Moon Girls | 270 · 3 obras |
 | 3 | OVERDRIVE | 210 · 2 obras |
-| 4 | The Dutchess | 140 · 1 obras |
-| 5 | tainted / ratchet | 120 · 1 obras |
+| 4 | The Dutchess | 140 · 1 obra |
+| 5 | tainted / ratchet | 120 · 1 obra |
 
 ## Álbum do Ano
 
@@ -891,10 +891,10 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | SA5M & Moon Girls | 1.060 · 1 obras |
-| 2 | OVERDRIVE | 1.020 · 1 obras |
-| 3 | MOON GIRLS | 1.000 · 1 obras |
-| 4 | The Dutchess | 140 · 1 obras |
+| 1 | SA5M & Moon Girls | 1.060 · 1 obra |
+| 2 | OVERDRIVE | 1.020 · 1 obra |
+| 3 | MOON GIRLS | 1.000 · 1 obra |
+| 4 | The Dutchess | 140 · 1 obra |
 
 # Os recordes de volume — ordenados pelo número absoluto
 

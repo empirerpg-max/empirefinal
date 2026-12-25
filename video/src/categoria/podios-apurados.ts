@@ -490,13 +490,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "The Dutchess",
             "valor": 160,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 4,
             "rotulo": "tainted / ratchet",
             "valor": 140,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 5,
@@ -992,19 +992,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "tainted / ratchet",
             "valor": 140,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 4,
             "rotulo": "The Dutchess",
             "valor": 120,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 5,
             "rotulo": "MOON GIRLS",
             "valor": 10,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           }
         ]
       }
@@ -1494,19 +1494,19 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "|808|",
             "valor": 280,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 4,
             "rotulo": "The Dutchess",
             "valor": 260,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 5,
             "rotulo": "tainted / ratchet",
             "valor": 130,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           }
         ]
       }
@@ -1996,13 +1996,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "tainted / ratchet",
             "valor": 140,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 4,
             "rotulo": "MOON GIRLS",
             "valor": 20,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           }
         ]
       }
@@ -2498,13 +2498,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 4,
             "rotulo": "The Dutchess",
             "valor": 140,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 5,
             "rotulo": "tainted / ratchet",
             "valor": 120,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           }
         ]
       }
@@ -2970,25 +2970,25 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 1,
             "rotulo": "SA5M & Moon Girls",
             "valor": 1060,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 2,
             "rotulo": "OVERDRIVE",
             "valor": 1020,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 3,
             "rotulo": "MOON GIRLS",
             "valor": 1000,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           },
           {
             "pos": 4,
             "rotulo": "The Dutchess",
             "valor": 140,
-            "detalhe": "1 obras"
+            "detalhe": "1 obra"
           }
         ]
       }
