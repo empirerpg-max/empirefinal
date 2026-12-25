@@ -6,7 +6,7 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 
 - [x] Modelo aprovado pelo dono (Música do Ano)
 - [x] Pódios conferidos contra os charts do app (`bun scripts/apurar-podios.ts`)
-- [x] Clipe escolhido para todo colocado do Geral, nas 21 categorias
+- [x] Clipe escolhido para todo colocado do Geral, nas 22 categorias
 - [x] Obra que trocou de nome no ano conta uma vez (25/12): `NOME_ATUAL`, em `apuracao.ts`. O Solivagant é um
       álbum só (decisão do dono), e com isso o TED leva o Álbum do Ano. `apurar-podios.ts` acusa caso novo sozinho.
 - [ ] Refazer os 18 vídeos em que mudou posição ou número (só 01, 09 e 19 valem como estavam), o encerramento e o corredor

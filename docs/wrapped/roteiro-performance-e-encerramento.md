@@ -18,14 +18,14 @@ O fim é a deixa: a performance começa de dentro da caixa, sem corte seco.
 Para usar: uma linha por nome em `video/src/performance/performers.ts`, depois
 `bun scripts/render-premiacao.ts performances`.
 
-## Encerramento (34,7 s)
+## Encerramento (35 s)
 
 | Tempo | O que se vê |
 |---|---|
-| 0 a 2,8 s | O quadro da noite apagado. "21 categorias, 6 vencedores" |
+| 0 a 2,8 s | O quadro da noite apagado. "22 categorias, 6 vencedores" |
 | 2,8 a 24,7 s | A câmera vai de um vencedor ao outro, de quem levou 1 até quem levou 8. Cada palco tem um vidro por prêmio, e eles acendem um a um |
 | 24,7 a 27,5 s | Recua e mostra a sala inteira acesa |
-| 27,5 a 34,7 s | "Wrapped Empire 2026", "Até 2027". A Fama pisca, como na abertura, fecha o olho e a luz apaga junto |
+| 27,5 a 35 s | "Wrapped Empire 2026", "Até 2027". A Fama pisca, como na abertura, fecha o olho e a luz apaga junto |
 
 A trilha é a música do ano, a partir da ponte: o último refrão entra quando a
 câmera chega ao TED, quem levou mais (`scripts/cerimonia-trilha.sh`). Se os
