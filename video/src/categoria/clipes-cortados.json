@@ -200,11 +200,41 @@
   "rayna-paul-carter-kids-are-alright-b": {
     "w": 1280,
     "h": 544,
-    "de": 223.5
+    "de": 120.77
   },
   "ted-prize-of-the-year-b": {
     "w": 1920,
     "h": 720,
     "de": 192.33
+  },
+  "rose-thompson-marilyn-monroe-c": {
+    "w": 1784,
+    "h": 1080,
+    "de": 117.2
+  },
+  "rose-thompson-marilyn-monroe-b": {
+    "w": 1784,
+    "h": 1080,
+    "de": 66.6
+  },
+  "eva-hot-lens-70mm-b": {
+    "w": 1920,
+    "h": 1080,
+    "de": 49.37
+  },
+  "eva-hot-lens-70mm-c": {
+    "w": 1920,
+    "h": 1080,
+    "de": 177.93
+  },
+  "ted-prize-of-the-year-c": {
+    "w": 1920,
+    "h": 720,
+    "de": 118
+  },
+  "annibal-paris-bad-friend-c": {
+    "w": 3840,
+    "h": 1688,
+    "de": 174.77
   }
 }

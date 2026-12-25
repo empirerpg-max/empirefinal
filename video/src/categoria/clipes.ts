@@ -79,11 +79,11 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "eva-hot-lens-70mm-b": { clipe: "eva-hot-lens-70mm", categoria: "Vídeo Mais Visto do YouTube", de: 49.37 },
   "rose-thompson-marilyn-monroe-b": { clipe: "rose-thompson-marilyn-monroe", categoria: "Vídeo Mais Visto do YouTube", de: 66.6 },
   "ted-prize-of-the-year-b": { clipe: "ted-prize-of-the-year", categoria: "Vídeo Mais Visto do YouTube", de: 192.33 },
-  "rayna-paul-carter-kids-are-alright-b": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Vídeo Mais Visto do YouTube", de: 223.5 },
+  "rayna-paul-carter-kids-are-alright-b": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Vídeo Mais Visto do YouTube", de: 120.77 },
   "eva-hot-lens-70mm-c": { clipe: "eva-hot-lens-70mm", categoria: "Música Mais Vendida em Digital Sales", de: 177.93 },
   "rose-thompson-marilyn-monroe-c": { clipe: "rose-thompson-marilyn-monroe", categoria: "Música Mais Vendida em Digital Sales", de: 117.2 },
   "ted-prize-of-the-year-c": { clipe: "ted-prize-of-the-year", categoria: "Música Mais Vendida em Digital Sales", de: 118 },
-  "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 174.77 },
+  "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 133 },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
