@@ -12,9 +12,11 @@ export interface Categoria {
   id: string;
   rotulo: string;
   chart: ChartWrapped;
+  /** Só na estreia: os charts somados, quando é mais de um. */
+  charts?: readonly ChartWrapped[];
   tipo: TipoItem;
-  /** Posição no chart (o prêmio), volume absoluto (o recorde) ou presença. */
-  medida: Medida | "presenca";
+  /** Posição no chart (o prêmio), volume absoluto (o recorde), presença ou a primeira semana do single. */
+  medida: Medida | "presenca" | "estreia";
   presenca?: Presenca;
   /** Conta só obra lançada no ano da edição (ver lancamentos.ts). */
   soLancamentos?: boolean;
@@ -28,7 +30,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 21 famílias, em três grupos, cada uma medindo o que o nome dela promete.
+ * As 26 famílias, em quatro grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -41,8 +43,10 @@ const ARTISTA = 50;
  *    *Hot Lens 70mm* e os seus 3,48 bilhões de streams; o *FOLLIA*, que a
  *    posição tira do pódio de álbuns porque vendeu muito em poucas semanas).
  *    Não existe para o Hot 100, cujo "valor" semanal varia 70 vezes.
- * 3. **Presença** (4): contagem de obras e de semanas, onde o tamanho do
+ * 3. **Presença** (5): contagem de obras e de semanas, onde o tamanho do
  *    catálogo e o tempo de casa são o próprio mérito.
+ * 4. **Estreia** (4): streams ou views do single na primeira semana dele, contada
+ *    da semana em que virou single (ver singles.ts).
  */
 const PRINCIPAIS: ReadonlyArray<{
   chart: ChartWrapped;
@@ -240,6 +244,43 @@ export const CATEGORIAS: readonly Categoria[] = [
     soLancamentos: true,
     topo: ARTISTA,
     explica: "Quantos álbuns lançados em 2026 o artista colocou no Billboard 200.",
+  },
+  {
+    id: "spotify-estreia",
+    rotulo: "Melhor Estreia no Spotify",
+    chart: "SPOTIFY",
+    tipo: "musica",
+    medida: "estreia",
+    topo: OBRA,
+    explica: "Streams do single na primeira semana dele no Spotify, contada de quando a música virou single.",
+  },
+  {
+    id: "apple-estreia",
+    rotulo: "Melhor Estreia no Apple Music",
+    chart: "APPLE MUSIC",
+    tipo: "musica",
+    medida: "estreia",
+    topo: OBRA,
+    explica: "Streams do single na primeira semana dele no Apple Music, contada de quando a música virou single.",
+  },
+  {
+    id: "youtube-estreia",
+    rotulo: "Melhor Estreia no YouTube",
+    chart: "YOUTUBE",
+    tipo: "musica",
+    medida: "estreia",
+    topo: OBRA,
+    explica: "Views do clipe do single na primeira semana dele no chart do YouTube.",
+  },
+  {
+    id: "streaming-estreia",
+    rotulo: "Melhor Estreia em Streaming",
+    chart: "SPOTIFY",
+    charts: ["SPOTIFY", "APPLE MUSIC"],
+    tipo: "musica",
+    medida: "estreia",
+    topo: OBRA,
+    explica: "Streams do single na primeira semana dele, com Spotify e Apple Music somados.",
   },
 ];
 

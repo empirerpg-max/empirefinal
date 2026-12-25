@@ -7,6 +7,7 @@
 // janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
 import type { AnoDoArtista } from "./individual";
 import { soLancamentos } from "./lancamentos";
+import { estreiasDoAno } from "./singles";
 import type { D1DatabaseLike } from "../catalogoDbService";
 import { consultar } from "../chartsD1/repo";
 import { semAcentoMaiusculo } from "../chartsD1/artistas";
@@ -14,6 +15,7 @@ import {
   CHART_DO_ANO,
   normalizarSexo,
   rankingDeArtistas,
+  rankingDeEstreias,
   rankingDeObras,
   rankingDePresenca,
   type ChartWrapped,
@@ -209,6 +211,9 @@ function colocados(
   const filtro = filtroDoRecorte(recorte);
   if (cat.medida === "presenca") {
     return rankingDePresenca(cat.soLancamentos ? soLancamentos(linhas) : linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
+  }
+  if (cat.medida === "estreia") {
+    return rankingDeEstreias(linhas, cat.charts ?? [cat.chart], cadastrados, info, estreiasDoAno(linhas[0]?.data.slice(-4) ?? ""), filtro);
   }
   const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
   return fn(linhas, cat.chart, cadastrados, info, filtro, cat.medida);

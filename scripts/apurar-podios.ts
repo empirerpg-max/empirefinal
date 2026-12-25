@@ -115,7 +115,7 @@ const novo = readFileSync(DOC, "utf8").split("\n").flatMap((l) => {
   const colocados = resultado.filter((x) => x.categoria === cat && rotuloDoRecorte(x.recorte) === recorte);
   const i = colocados[pos - 1];
   if (!i) return [];
-  const volume = CATEGORIAS.find((x) => x.id === cat)!.medida === "volume";
+  const volume = ["volume", "estreia"].includes(CATEGORIAS.find((x) => x.id === cat)!.medida);
   const nota = i.detalhe ? ` · ${(JSON.parse(i.detalhe) as { nota: string }).nota}` : "";
   const nova = `| ${pos} | ${i.rotulo} | ${volume ? valorNoDocumento(i.valor) : i.valor.toLocaleString("pt-BR")}${nota} |`;
   if (nova !== l) mudou.push(`${cat}/${recorte}\n  - ${l}\n  + ${nova}`);

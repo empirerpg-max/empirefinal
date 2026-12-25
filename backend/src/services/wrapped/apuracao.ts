@@ -284,7 +284,7 @@ export interface Obra {
    * vezes ao longo do ano (e a concentração, 14), então a posição é a única
    * medida comparável entre semanas. Ver docs/wrapped/peso-da-semana.md.
    */
-  corrida: Array<{ ordem: string; pos: number }>;
+  corrida: Array<{ ordem: string; pos: number; valor: number }>;
   /** Semanas distintas da obra naquele chart. */
   semanas: number;
   genero: string;
@@ -335,8 +335,9 @@ function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<strin
     }
     if (!o.genero && l.genero) o.genero = l.genero.trim().toUpperCase();
     o.semanas += 1;
-    o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos });
-    o.soma += Math.max(0, l.valor ?? 0);
+    const valor = Math.max(0, l.valor ?? 0);
+    o.corrida.push({ ordem: ordemDaData(l.data), pos: l.pos, valor });
+    o.soma += valor;
   }
   for (const o of obras.values()) o.corrida.sort((a, b) => a.ordem.localeCompare(b.ordem));
   return obras;
@@ -475,6 +476,51 @@ export function rankingDeArtistas(
     itens.push({ chave, rotulo: a.rotulo, valor, desempate, detalhe: contado(a.obras, "obra") });
   }
   return ordenar(itens, TOPO_ARTISTA);
+}
+
+const NOME_DO_CHART: Partial<Record<ChartWrapped, string>> = { SPOTIFY: "Spotify", "APPLE MUSIC": "Apple Music" };
+
+/**
+ * Ranking de estreias: quanto cada single fez na primeira semana dele como
+ * single. `semanas` diz quando cada um virou single (ver singles.ts); a estreia
+ * num chart é a primeira semana dele ali a partir dessa. Com mais de um chart,
+ * soma a mesma semana em todos.
+ */
+export function rankingDeEstreias(
+  linhas: readonly LinhaAno[],
+  charts: readonly ChartWrapped[],
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  semanas: ReadonlyMap<string, string>,
+  filtro: Filtro = {},
+): Colocado[] {
+  const itens: Candidato[] = [];
+  for (const [chave, single] of semanas) {
+    const corridas = charts.flatMap((chart) => {
+      const obra = obrasDoChart(linhas, chart, cadastrados).get(chave);
+      return obra ? [{ chart, obra }] : [];
+    });
+    const semana = corridas.flatMap(({ obra }) => obra.corrida.map((c) => c.ordem).filter((o) => o >= single)).sort()[0];
+    if (!semana) continue;
+    const { obra } = corridas[0]!;
+    const r = recorteDaObra(obra, info, cadastrados);
+    if (filtro.sexo && r.sexo !== filtro.sexo) continue;
+    if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
+    const partes = corridas.flatMap(({ chart, obra: o }) => o.corrida.filter((c) => c.ordem === semana).map((c) => ({ chart, ...c })));
+    const quando = `semana de ${semana.slice(8)}/${semana.slice(5, 7)}`;
+    const mi = (n: number) => `${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+    itens.push({
+      chave,
+      rotulo: obra.titulo,
+      valor: partes.reduce((s, p) => s + p.valor, 0),
+      desempate: partes.map((p) => -p.pos),
+      detalhe:
+        charts.length > 1
+          ? [...partes.map((p) => `${mi(p.valor)} no ${NOME_DO_CHART[p.chart] ?? p.chart}`), quando].join(", ")
+          : `nº ${partes[0]!.pos}, ${quando}`,
+    });
+  }
+  return ordenar(itens, TOPO_OBRA);
 }
 
 /** O que se conta em rankingDePresenca. */

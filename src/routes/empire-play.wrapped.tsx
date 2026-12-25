@@ -53,6 +53,7 @@ const ROTULO_DA_MEDIDA: Record<MedidaWrapped, string> = {
   posicao: "Pontos",
   volume: "No ano",
   presenca: "Total",
+  estreia: "Na estreia",
 };
 
 /**

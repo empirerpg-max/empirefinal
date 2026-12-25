@@ -4954,5 +4954,1124 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         ]
       }
     ]
+  },
+  {
+    "categoria": "Melhor Estreia no Spotify",
+    "criterio": "Streams do single na primeira semana dele no Spotify, contada de quando a música virou single.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 494600000,
+            "detalhe": "nº 1, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 484900000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 257600000,
+            "detalhe": "nº 1, semana de 20/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 222800000,
+            "detalhe": "nº 3, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 201100000,
+            "detalhe": "nº 6, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 494600000,
+            "detalhe": "nº 1, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 484900000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 257600000,
+            "detalhe": "nº 1, semana de 20/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 222800000,
+            "detalhe": "nº 3, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 201100000,
+            "detalhe": "nº 6, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 180600000,
+            "detalhe": "nº 7, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Matthew - Phantom",
+            "valor": 147600000,
+            "detalhe": "nº 6, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 137200000,
+            "detalhe": "nº 10, semana de 16/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 100900000,
+            "detalhe": "nº 13, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 93440000,
+            "detalhe": "nº 12, semana de 28/10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 39960000,
+            "detalhe": "nº 23, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 494600000,
+            "detalhe": "nº 1, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 257600000,
+            "detalhe": "nº 1, semana de 20/01"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 222800000,
+            "detalhe": "nº 3, semana de 11/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 201100000,
+            "detalhe": "nº 6, semana de 16/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Matthew - Phantom",
+            "valor": 147600000,
+            "detalhe": "nº 6, semana de 18/03"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 484900000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - BAHIA",
+            "valor": 115600000,
+            "detalhe": "nº 10, semana de 23/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 113200000,
+            "detalhe": "nº 4, semana de 11/08"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 100900000,
+            "detalhe": "nº 13, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 89760000,
+            "detalhe": "nº 7, semana de 04/02"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 72160000,
+            "detalhe": "nº 16, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 107900000,
+            "detalhe": "nº 1, semana de 14/07"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 87450000,
+            "detalhe": "nº 17, semana de 23/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 72180000,
+            "detalhe": "nº 15, semana de 09/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 25920000,
+            "detalhe": "nº 23, semana de 04/11"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 137200000,
+            "detalhe": "nº 10, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 93440000,
+            "detalhe": "nº 12, semana de 28/10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 89280000,
+            "detalhe": "nº 4, semana de 07/04"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Fuorilegge [GTA VI Soundtrack]",
+            "valor": 80680000,
+            "detalhe": "nº 17, semana de 23/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 74120000,
+            "detalhe": "nº 14, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 180600000,
+            "detalhe": "nº 7, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 86410000,
+            "detalhe": "nº 15, semana de 23/12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Melhor Estreia no Apple Music",
+    "criterio": "Streams do single na primeira semana dele no Apple Music, contada de quando a música virou single.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 34380000,
+            "detalhe": "nº 2, semana de 25/11"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 31250000,
+            "detalhe": "nº 3, semana de 25/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Amanda Brokne - Core",
+            "valor": 27500000,
+            "detalhe": "nº 4, semana de 25/11"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela - Man I Need",
+            "valor": 20780000,
+            "detalhe": "nº 5, semana de 02/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna - Dancing With A Stranger",
+            "valor": 20380000,
+            "detalhe": "nº 6, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 34380000,
+            "detalhe": "nº 2, semana de 25/11"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 31250000,
+            "detalhe": "nº 3, semana de 25/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Amanda Brokne - Core",
+            "valor": 27500000,
+            "detalhe": "nº 4, semana de 25/11"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela - Man I Need",
+            "valor": 20780000,
+            "detalhe": "nº 5, semana de 02/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna - Dancing With A Stranger",
+            "valor": 20380000,
+            "detalhe": "nº 6, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Housewarm",
+            "valor": 15710000,
+            "detalhe": "nº 10, semana de 30/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Hyun - Ducati",
+            "valor": 14130000,
+            "detalhe": "nº 6, semana de 18/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sebastian - Don't Look Back In Anger",
+            "valor": 14060000,
+            "detalhe": "nº 8, semana de 09/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 13630000,
+            "detalhe": "nº 6, semana de 09/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Kyeh - CLOSE",
+            "valor": 13280000,
+            "detalhe": "nº 10, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 1870000,
+            "detalhe": "nº 33, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 34380000,
+            "detalhe": "nº 2, semana de 25/11"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 31250000,
+            "detalhe": "nº 3, semana de 25/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Amanda Brokne - Core",
+            "valor": 27500000,
+            "detalhe": "nº 4, semana de 25/11"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela - Man I Need",
+            "valor": 20780000,
+            "detalhe": "nº 5, semana de 02/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna - Dancing With A Stranger",
+            "valor": 20380000,
+            "detalhe": "nº 6, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Loreena - Alerta Rojo",
+            "valor": 19150000,
+            "detalhe": "nº 3, semana de 07/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Loreena - Mi Nombre En Su Boca",
+            "valor": 14670000,
+            "detalhe": "nº 4, semana de 09/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 9950000,
+            "detalhe": "nº 1, semana de 11/08"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 8370000,
+            "detalhe": "nº 4, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Loreena - Yo Tambien Caí",
+            "valor": 7810000,
+            "detalhe": "nº 1, semana de 14/07"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 9480000,
+            "detalhe": "nº 19, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 12750000,
+            "detalhe": "nº 1, semana de 23/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 12630000,
+            "detalhe": "nº 10, semana de 04/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 10210000,
+            "detalhe": "nº 17, semana de 09/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 2830000,
+            "detalhe": "nº 2, semana de 14/07"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 10160000,
+            "detalhe": "nº 6, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 10090000,
+            "detalhe": "nº 15, semana de 07/10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Mark & Anne Gray - Sailing (from The Odyssey Soundtrack)",
+            "valor": 4840000,
+            "detalhe": "nº 4, semana de 28/07"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 1690000,
+            "detalhe": "nº 21, semana de 28/10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Fuorilegge [GTA VI Soundtrack]",
+            "valor": 1350000,
+            "detalhe": "nº 36, semana de 16/12"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 12390000,
+            "detalhe": "nº 4, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 8750000,
+            "detalhe": "nº 17, semana de 23/12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Melhor Estreia no YouTube",
+    "criterio": "Views do clipe do single na primeira semana dele no chart do YouTube.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 248700000,
+            "detalhe": "nº 2, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 246600000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 136700000,
+            "detalhe": "nº 1, semana de 27/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 114500000,
+            "detalhe": "nº 5, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 104700000,
+            "detalhe": "nº 6, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 248700000,
+            "detalhe": "nº 2, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 246600000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 136700000,
+            "detalhe": "nº 1, semana de 27/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 114500000,
+            "detalhe": "nº 5, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 104700000,
+            "detalhe": "nº 6, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 97610000,
+            "detalhe": "nº 7, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "KYEH X LOREENA - Garoto Do Carnaval",
+            "valor": 84930000,
+            "detalhe": "nº 6, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 81690000,
+            "detalhe": "nº 3, semana de 04/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 81510000,
+            "detalhe": "nº 7, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Matthew - Phantom",
+            "valor": 76310000,
+            "detalhe": "nº 7, semana de 18/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 15080000,
+            "detalhe": "nº 18, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 248700000,
+            "detalhe": "nº 2, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 136700000,
+            "detalhe": "nº 1, semana de 27/01"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 114500000,
+            "detalhe": "nº 5, semana de 11/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 104700000,
+            "detalhe": "nº 6, semana de 16/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "KYEH X LOREENA - Garoto Do Carnaval",
+            "valor": 84930000,
+            "detalhe": "nº 6, semana de 11/02"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 246600000,
+            "detalhe": "nº 1, semana de 11/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 81690000,
+            "detalhe": "nº 3, semana de 04/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 81510000,
+            "detalhe": "nº 7, semana de 11/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA - BAHIA",
+            "valor": 61370000,
+            "detalhe": "nº 11, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 60630000,
+            "detalhe": "nº 5, semana de 11/08"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 59900000,
+            "detalhe": "nº 1, semana de 21/07"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 40680000,
+            "detalhe": "nº 10, semana de 30/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 11300000,
+            "detalhe": "nº 22, semana de 04/11"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 74370000,
+            "detalhe": "nº 11, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Mark & Anne Gray - Sailing (from The Odyssey Soundtrack)",
+            "valor": 45120000,
+            "detalhe": "nº 7, semana de 04/08"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 45110000,
+            "detalhe": "nº 4, semana de 07/04"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 30040000,
+            "detalhe": "nº 9, semana de 09/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 27180000,
+            "detalhe": "nº 13, semana de 28/10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 97610000,
+            "detalhe": "nº 7, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 27300000,
+            "detalhe": "nº 13, semana de 23/12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Melhor Estreia em Streaming",
+    "criterio": "Streams do single na primeira semana dele, com Spotify e Apple Music somados.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 492400000,
+            "detalhe": "484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 262900000,
+            "detalhe": "257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 228600000,
+            "detalhe": "222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 208100000,
+            "detalhe": "201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 492400000,
+            "detalhe": "484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 262900000,
+            "detalhe": "257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 228600000,
+            "detalhe": "222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 208100000,
+            "detalhe": "201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 193000000,
+            "detalhe": "180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Matthew - Phantom",
+            "valor": 152600000,
+            "detalhe": "147,6 mi no Spotify, 5 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 147300000,
+            "detalhe": "137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 109300000,
+            "detalhe": "100,9 mi no Spotify, 8,4 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 107000000,
+            "detalhe": "93,4 mi no Spotify, 13,6 mi no Apple Music, semana de 09/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 1870000,
+            "detalhe": "1,9 mi no Apple Music, semana de 02/12"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 262900000,
+            "detalhe": "257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 228600000,
+            "detalhe": "222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rose Thompson - Boulangerie",
+            "valor": 208100000,
+            "detalhe": "201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 152900000,
+            "detalhe": "118,5 mi no Spotify, 34,4 mi no Apple Music, semana de 25/11"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 492400000,
+            "detalhe": "484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - BAHIA",
+            "valor": 122100000,
+            "detalhe": "115,6 mi no Spotify, 6,6 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 109300000,
+            "detalhe": "100,9 mi no Spotify, 8,4 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 93540000,
+            "detalhe": "89,8 mi no Spotify, 3,8 mi no Apple Music, semana de 04/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 86560000,
+            "detalhe": "76,6 mi no Spotify, 10 mi no Apple Music, semana de 11/08"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 81640000,
+            "detalhe": "72,2 mi no Spotify, 9,5 mi no Apple Music, semana de 09/12"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 110800000,
+            "detalhe": "107,9 mi no Spotify, 2,8 mi no Apple Music, semana de 14/07"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 100200000,
+            "detalhe": "87,5 mi no Spotify, 12,7 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 82380000,
+            "detalhe": "72,2 mi no Spotify, 10,2 mi no Apple Music, semana de 09/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 38550000,
+            "detalhe": "25,9 mi no Spotify, 12,6 mi no Apple Music, semana de 04/11"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 147300000,
+            "detalhe": "137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 95120000,
+            "detalhe": "93,4 mi no Spotify, 1,7 mi no Apple Music, semana de 28/10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 90010000,
+            "detalhe": "89,3 mi no Spotify, 0,7 mi no Apple Music, semana de 07/04"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - Reputation",
+            "valor": 64940000,
+            "detalhe": "64,5 mi no Spotify, 0,5 mi no Apple Music, semana de 07/04"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark & Anne Gray - Sailing (from The Odyssey Soundtrack)",
+            "valor": 40230000,
+            "detalhe": "35,4 mi no Spotify, 4,8 mi no Apple Music, semana de 28/07"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 193000000,
+            "detalhe": "180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 95160000,
+            "detalhe": "86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12"
+          }
+        ]
+      }
+    ]
   }
 ];
