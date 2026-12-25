@@ -24,7 +24,7 @@ export function unidadeDe(categoria: string): string {
 /** 3480000000 streams → "3,48" + "bilhões de streams"; 1240 pts → "1.240" + "pontos". */
 export function valorNaTela(valor: number, unidade: string): { numero: string; unidade: string } {
   const nome = unidadePorExtenso(unidade);
-  const br = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const br = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
   for (const [escala, um, varios] of [[1e9, "bilhão", "bilhões"], [1e6, "milhão", "milhões"]] as const)
     if (valor >= escala) {
       const n = valor / escala;

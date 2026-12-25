@@ -1,6 +1,6 @@
 # Wrapped Empire 2026: revisão dos resultados, categoria por categoria
 
-Refiz as 22 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 110 colocados bateram, na posição e no número.**
+Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 190 colocados bateram, na posição e no número.**
 
 - **Período:** 49 semanas, de 07/01 a 23/12/2026.
 - **Pontos por posição na semana:** 1º vale 100; 2º e 3º, 80; 4º ao 10º, 60; 11º ao 20º, 40; 21º ao 50º, 20; 51º ao 100º, 10.
@@ -343,13 +343,248 @@ Refiz as 22 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 5 | Paul Carter | 1 | 37 | Judas's Last Words (7th Anniversary Edition) 37 |
 | 6 (fora) | Raven | 1 | 33 | Losing is the new Winning! 33 |
 
+## As estreias: a primeira semana de um single
+
+### 23. Melhor Estreia no Spotify
+
+**O que mede:** Streams (ou views) da música na primeira semana dela no chart, contada a partir da semana em que virou single.
+
+**Leitura:** Marilyn Monroe ficou 9,7 milhões acima de Hot Lens 70mm. As duas estrearam em 1º lugar.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 494,6 mi | nº 1, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 484,9 mi | nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 257,6 mi | nº 1, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 222,8 mi | nº 3, semana de 11/02 |
+| 5 | Rose Thompson - Boulangerie | 201,1 mi | nº 6, semana de 16/09 |
+
+### 24. Melhor Estreia no Apple Music
+
+**O que mede:** Streams (ou views) da música na primeira semana dela no chart, contada a partir da semana em que virou single.
+
+**Leitura:** É a única das quatro com um pódio próprio: as cinco estreias são de 25/11 e 02/12. Fuorilegge ficou fora: estreou em 16/12 com 1,3 milhão e só na segunda semana fez 37,2 milhões.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Brida - Al-la-al-larme | 34,38 mi | nº 2, semana de 25/11 |
+| 2 | Eduarda Papper - Theatrical | 31,25 mi | nº 3, semana de 25/11 |
+| 3 | Amanda Brokne - Core | 27,5 mi | nº 4, semana de 25/11 |
+| 4 | Angela - Man I Need | 20,78 mi | nº 5, semana de 02/12 |
+| 5 | Rayna - Dancing With A Stranger | 20,38 mi | nº 6, semana de 02/12 |
+
+### 25. Melhor Estreia no YouTube
+
+**O que mede:** Streams (ou views) da música na primeira semana dela no chart, contada a partir da semana em que virou single.
+
+**Leitura:** Mesma ordem do Spotify, com a disputa ainda mais apertada: 2,1 milhões separam Marilyn Monroe de Hot Lens 70mm.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 248,7 mi | nº 2, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 246,6 mi | nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 136,7 mi | nº 1, semana de 27/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 114,5 mi | nº 5, semana de 11/02 |
+| 5 | Rose Thompson - Boulangerie | 104,7 mi | nº 6, semana de 16/09 |
+
+### 26. Melhor Estreia em Streaming
+
+**O que mede:** Spotify e Apple Music somados, na semana de estreia.
+
+**Leitura:** O Spotify pesa quase tudo na soma, por isso o pódio repete o dele. A linha de cada um mostra as duas parcelas.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi | 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 492,4 mi | 484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02 |
+| 3 | TED - Prize of the Year | 262,9 mi | 257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi | 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
+| 5 | Rose Thompson - Boulangerie | 208,1 mi | 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
+
+## Lado A: janeiro a junho (24 semanas)
+
+### 27. Hino do Lado A
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Hot 100.
+
+**Leitura:** TED passa RELIC por 50 pontos, com 24 semanas contra 14. RELIC teve menos tempo: chegou no meio do semestre.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | TED - Prize of the Year | 1.010 | 24 sem., 16 no top 10, 3x nº1 |
+| 2 | Raven - RELIC | 960 | 14 sem., 12 no top 10, 2x nº1 |
+| 3 | EVA - Hot Lens 70mm | 850 | 21 sem., 13 no top 10, 4x nº1 |
+| 4 | Paul Carter - Lion's Den | 840 | 12 sem., 12 no top 10, 2x nº1 |
+| 5 | Angela - Hot Girls Can Cry | 770 | 24 sem., 13 no top 10 |
+
+### 28. Icon do Lado A
+
+**O que mede:** As 5 melhores músicas do artista no Hot 100 do semestre.
+
+**Leitura:** TED: Prize of the Year 1.010 + Only Option 730 + The Protagonist 540 + SIMULACRA 440 + Mind Maze 370. Paul Carter: Lion's Den 840 + Kids Are Alright 670 + end of an era. 480 + director's cut 450 + Reputation 390. Raven: RELIC 960 + Lucky Strike 490 + More than the heart could bear 470 + THE FAME 330 + ABUELA 280. EVA: Hot Lens 70mm 850 + Plastic Western 520 + Adrenaline Rush 400 + Holy Hollywoodia RMX 280 + Breaking Frame 230. Angela: Hot Girls Can Cry 770 + Jukebox Lover 510 + Cinder Star 300 + Masked 250 + Turn It Louder! 120. A 6ª foi Rayna, com 1.920.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | TED | 3.090 | 38 músicas |
+| 2 | Paul Carter | 2.830 | 47 músicas |
+| 3 | Raven | 2.530 | 46 músicas |
+| 4 | EVA | 2.280 | 16 músicas |
+| 5 | Angela | 1.950 | 9 músicas |
+
+### 29. No Repeat do Lado A
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Billboard 200.
+
+**Leitura:** O Solivagant e o The Next Route contam como um álbum só, como você decidiu.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | TED - Solivagant: The Next Route | 1.360 | 24 sem., 22 no top 10, 1x nº1 |
+| 2 | EVA - HollyWouldn't | 1.320 | 24 sem., 18 no top 10, 2x nº1 |
+| 3 | Rayna - Lasso | 1.240 | 17 sem., 17 no top 10, 4x nº1 |
+| 4 | Raven - The Mirage Lodge | 1.200 | 24 sem., 15 no top 10, 1x nº1 |
+| 5 | Paul Carter - end of an era. | 1.160 | 24 sem., 12 no top 10, 1x nº1 |
+
+### 30. Parou Tudo do Lado A
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. YouTube.
+
+**Leitura:** EVA e TED empatam em 1.160. O desempate é por semanas em 1º: 6 da EVA, 2 do TED.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 1.160 | 19 sem., 17 no top 10, 6x nº1 |
+| 2 | TED - Prize of the Year | 1.160 | 21 sem., 18 no top 10, 2x nº1 |
+| 3 | Rose Thompson - Marilyn Monroe | 1.060 | 15 sem., 15 no top 10, 7x nº1 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 980 | 19 sem., 16 no top 10 |
+| 5 | Matthew - Phantom | 960 | 15 sem., 15 no top 10 |
+
+### 31. Chiclete do Lado A
+
+**O que mede:** Streams somados no Spotify, de janeiro a junho.
+
+**Leitura:** TED e Rose ficaram a 1,4 milhão um do outro (2.407,2 contra 2.405,8 milhões). Só aqui o vídeo mostra três casas, para ninguém ler como empate.
+
+| | | Streams |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 3,17 bi |
+| 2 | TED - Prize of the Year | 2,407 bi |
+| 3 | Rose Thompson - Marilyn Monroe | 2,406 bi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
+| 5 | TED x BREMM - Only Option | 1,46 bi |
+
+### 32. Crush do Lado A
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Apple Music.
+
+**Leitura:** THE FAME passou 16 das 24 semanas em 1º. Dagny é a única com duas músicas no mesmo pódio.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Raven - THE FAME (with Paul Carter) | 1.640 | 24 sem., 23 no top 10, 16x nº1 |
+| 2 | Angela - Jukebox Lover feat. Tyler | 1.260 | 24 sem., 20 no top 10 |
+| 3 | Dagny - SLUT! | 1.160 | 24 sem., 21 no top 10, 3x nº1 |
+| 4 | Skorpion - TAL DO SKORPION | 1.020 | 24 sem., 18 no top 10 |
+| 5 | Dagny - KARMA | 900 | 24 sem., 10 no top 10 |
+
+## Lado B: julho a dezembro (25 semanas)
+
+### 33. Hino do Lado B
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Hot 100.
+
+**Leitura:** Nenhum nome do Lado A se repete. BackstreetBoy, do Hyun, ficou em 6º, com 660.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Marco - Home | 890 | 19 sem., 7 no top 10, 4x nº1 |
+| 2 | Alexxa Hills - deal with it | 770 | 18 sem., 7 no top 10, 4x nº1 |
+| 3 | Anníbal Páris - Bad Friend | 720 | 15 sem., 7 no top 10, 3x nº1 |
+| 4 | Samantha Cooper - CURSED BLESSED | 700 | 17 sem., 6 no top 10 |
+| 5 | COWBOY FRESH - Y Ahora Ves | 690 | 19 sem., 6 no top 10, 1x nº1 |
+
+### 34. Icon do Lado B
+
+**O que mede:** As 5 melhores músicas do artista no Hot 100 do semestre.
+
+**Leitura:** Alexxa Hills: deal with it 770 + Dance Till You Die 490 + fast & furious 420 + baddest of them all 350 + villain 320. Marco: Home 890 + Housewarm 460 + Arthur Morgan 370 + magnum opus 240 + Brand 220. TED: nostalgic traveller 540 + Prize of the Year 480 + Only Option 340 + The Protagonist 330 + oliver 260. Samantha Cooper: CURSED BLESSED 700 + FUCKED UP 640 + IT'S OVER 420 + THE CURE 70 + SOMETHING BETWEEN US 70. Rayna: who would i be without you 610 + I Am Hollywood 420 + Kids Are Alright 280 + Dancing With A Stranger 280 + In Honor Of... 220. O 6º foi Max Gorghan, com 1.730.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Alexxa Hills | 2.350 | 40 músicas |
+| 2 | Marco | 2.180 | 29 músicas |
+| 3 | TED | 1.950 | 56 músicas |
+| 4 | Samantha Cooper | 1.900 | 21 músicas |
+| 5 | Rayna | 1.810 | 52 músicas |
+
+### 35. No Repeat do Lado B
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Billboard 200.
+
+**Leitura:** Solivagant é o único álbum nos dois lados do ano. Raven empata em 1.100 com Judas's Last Words, do Paul Carter, e fica com o 5º por ter uma semana em 1º.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 1.300 | 25 sem., 15 no top 10, 3x nº1 |
+| 2 | TED - Solivagant: The Next Route | 1.240 | 25 sem., 18 no top 10, 1x nº1 |
+| 3 | Marco - NeuroDance | 1.220 | 25 sem., 20 no top 10, 1x nº1 |
+| 4 | Loreena - LoReina | 1.160 | 25 sem., 17 no top 10 |
+| 5 | Raven - Losing is the new Winning! | 1.100 | 25 sem., 7 no top 10, 1x nº1 |
+
+### 36. Parou Tudo do Lado B
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. YouTube.
+
+**Leitura:** SA5M e Cowboy Fresh empatam em 770; WISDOM TOOTH leva por duas semanas em 1º. **deal with it** está sem tipo no cadastro e conta desde 14/07, quando entrou no chart.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Marco - Home | 970 | 22 sem., 8 no top 10, 2x nº1 |
+| 2 | Alexxa Hills - deal with it | 860 | 23 sem., 6 no top 10, 5x nº1 |
+| 3 | Anníbal Páris - Bad Friend | 800 | 15 sem., 7 no top 10, 3x nº1 |
+| 4 | SA5M - WISDOM TOOTH | 770 | 17 sem., 6 no top 10, 2x nº1 |
+| 5 | COWBOY FRESH - Y Ahora Ves | 770 | 20 sem., 6 no top 10 |
+
+### 37. Chiclete do Lado B
+
+**O que mede:** Streams somados no Spotify, de julho a dezembro.
+
+**Leitura:** Do 1º ao 5º são 250 milhões de streams. BackstreetBoy ficou em 6º, com 1,37 bi.
+
+| | | Streams |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 1,67 bi |
+| 2 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
+| 3 | Marco - Home | 1,52 bi |
+| 4 | SA5M - WISDOM TOOTH | 1,44 bi |
+| 5 | Eduarda Papper - Theatrical | 1,42 bi |
+
+### 38. Crush do Lado B
+
+**O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Apple Music.
+
+**Leitura:** Quatro músicas empatam em 640: SLUT!, Dance Till You Die, deal with it e THE FAME, que ficou em 6º. O desempate olha semanas em 1º, depois top 10, depois semanas no chart.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Marco - Home | 770 | 21 sem., 8 no top 10 |
+| 2 | Hyun - BackstreetBoy | 690 | 16 sem., 9 no top 10, 1x nº1 |
+| 3 | Dagny - SLUT! | 640 | 24 sem., 7 no top 10, 4x nº1 |
+| 4 | Alexxa Hills - Dance Till You Die | 640 | 14 sem., 7 no top 10, 1x nº1 |
+| 5 | Alexxa Hills - deal with it | 640 | 12 sem., 7 no top 10, 1x nº1 |
+
 ## Quem levou quantos
 
 | Artista | Prêmios |
 |---|---|
-| TED | 9 |
-| Raven | 4 |
-| EVA | 4 |
+| TED | 12 |
+| EVA | 6 |
+| Raven | 5 |
+| Rose Thompson | 3 |
+| Marco | 3 |
 | SA5M | 2 |
 | Rayna | 2 |
+| Alexxa Hills | 2 |
 | Max Gorghan | 1 |
+| Brida | 1 |
+| Anníbal Páris | 1 |

@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 import { ABERTO, LAMINAS, SAI, TOTAL as TOTAL_PERFORMANCE, vidroDaLamina } from "../video/src/performance/tempos";
 import { PERFORMERS, clipeDoPerformer } from "../video/src/performance/performers";
-import { CLIPES } from "../video/src/categoria/clipes";
+import { CLIPES, duraDoClipe } from "../video/src/categoria/clipes";
 import { dadosDoEncerramento } from "../video/src/cerimonia";
 import { cameraEm, grade, roteiroDoEncerramento } from "../video/src/encerramento/tempos";
 import { vencedores } from "../video/src/encerramento/vencedores";

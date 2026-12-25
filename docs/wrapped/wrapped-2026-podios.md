@@ -958,8 +958,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 3,48 bi |
 | 2 | COWBOY FRESH - Y Ahora Ves | 1,27 bi |
-| 3 | Skorpion - TAL DO SKORPION 2 | 1,26 bi |
-| 4 | Skorpion, SOLAR & Destiny - RIO | 1,26 bi |
+| 3 | Skorpion - TAL DO SKORPION 2 | 1,264 bi |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 1,258 bi |
 | 5 | EVA & Destiny - Plastic Western | 894,7 mi |
 
 **R&B**
@@ -1250,8 +1250,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | tainted / ratchet - FIGHT SONG | 3,03 mi |
 | 2 | MOON GIRLS - TIC-TAC | 1,69 mi |
-| 3 | MOON GIRLS - DOWNDOWNDOWN | 1,48 mi |
-| 4 | MOON GIRLS - HOWLING ABYSS (feat. Anne Gray) | 1,48 mi |
+| 3 | MOON GIRLS - DOWNDOWNDOWN | 1,485 mi |
+| 4 | MOON GIRLS - HOWLING ABYSS (feat. Anne Gray) | 1,484 mi |
 | 5 | SA5M & Moon Girls - The summer i turned rover | 1,28 mi |
 
 **POP**
@@ -1363,8 +1363,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rayna - Lasso | 2,19 mi |
 | 2 | Emma - SANTISSIMA | 1,87 mi |
-| 3 | TED - Solivagant: The Next Route | 1,85 mi |
-| 4 | Marco - NeuroDance | 1,85 mi |
+| 3 | TED - Solivagant: The Next Route | 1,854 mi |
+| 4 | Marco - NeuroDance | 1,851 mi |
 | 5 | Rayna - In Honor of Music and Life Itself | 1,72 mi |
 
 **LATIN**
@@ -2214,8 +2214,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 3,17 bi |
-| 2 | TED - Prize of the Year | 2,41 bi |
-| 3 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 2 | TED - Prize of the Year | 2,407 bi |
+| 3 | Rose Thompson - Marilyn Monroe | 2,406 bi |
 | 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
 | 5 | TED x BREMM - Only Option | 1,46 bi |
 
@@ -2224,8 +2224,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 3,17 bi |
-| 2 | TED - Prize of the Year | 2,41 bi |
-| 3 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 2 | TED - Prize of the Year | 2,407 bi |
+| 3 | Rose Thompson - Marilyn Monroe | 2,406 bi |
 | 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
 | 5 | TED x BREMM - Only Option | 1,46 bi |
 
@@ -2253,8 +2253,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | TED - Prize of the Year | 2,41 bi |
-| 2 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 1 | TED - Prize of the Year | 2,407 bi |
+| 2 | Rose Thompson - Marilyn Monroe | 2,406 bi |
 | 3 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
 | 4 | TED x BREMM - Only Option | 1,46 bi |
 | 5 | Angela - Hot Girls Can Cry | 1,32 bi |

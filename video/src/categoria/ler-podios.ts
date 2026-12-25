@@ -59,12 +59,17 @@ function numero(texto: string): number {
   return Math.round((Number(limpo) || 0) * escala);
 }
 
-/** O caminho de volta: 3479848247 → "3,48 bi", com casas para não empatar na tela. */
-export function valorNoDocumento(n: number): string {
+/** O caminho de volta: 3479848247 → "3,48 bi", com casas para não empatar na tela com quem está ao lado. */
+export function valorNoDocumento(n: number, ...vizinhos: number[]): string {
+  let extra = 0;
+  while (extra < 4 && vizinhos.some((v) => Math.round(v) !== Math.round(n) && valorComCasas(v, extra) === valorComCasas(n, extra))) extra++;
+  return valorComCasas(n, extra);
+}
+function valorComCasas(n: number, extra: number): string {
   for (const [sigla, escala] of [["bi", 1e9], ["mi", 1e6]] as const)
     if (n >= escala) {
       const v = n / escala;
-      return `${v.toLocaleString("pt-BR", { maximumFractionDigits: v < 100 ? 2 : 1 })} ${sigla}`;
+      return `${v.toLocaleString("pt-BR", { maximumFractionDigits: (v < 100 ? 2 : 1) + extra })} ${sigla}`;
     }
   return Math.round(n).toLocaleString("pt-BR");
 }

@@ -3191,13 +3191,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 1260000000,
+            "valor": 1264000000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 1260000000,
+            "valor": 1258000000,
             "detalhe": ""
           },
           {
@@ -4189,13 +4189,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "MOON GIRLS - DOWNDOWNDOWN",
-            "valor": 1480000,
+            "valor": 1485000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "MOON GIRLS - HOWLING ABYSS (feat. Anne Gray)",
-            "valor": 1480000,
+            "valor": 1484000,
             "detalhe": ""
           },
           {
@@ -4574,13 +4574,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "TED - Solivagant: The Next Route",
-            "valor": 1850000,
+            "valor": 1854000,
             "detalhe": ""
           },
           {
             "pos": 4,
             "rotulo": "Marco - NeuroDance",
-            "valor": 1850000,
+            "valor": 1851000,
             "detalhe": ""
           },
           {
@@ -7262,13 +7262,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2410000000,
+            "valor": 2407000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2410000000,
+            "valor": 2406000000,
             "detalhe": ""
           },
           {
@@ -7297,13 +7297,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2410000000,
+            "valor": 2407000000,
             "detalhe": ""
           },
           {
             "pos": 3,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2410000000,
+            "valor": 2406000000,
             "detalhe": ""
           },
           {
@@ -7396,13 +7396,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "TED - Prize of the Year",
-            "valor": 2410000000,
+            "valor": 2407000000,
             "detalhe": ""
           },
           {
             "pos": 2,
             "rotulo": "Rose Thompson - Marilyn Monroe",
-            "valor": 2410000000,
+            "valor": 2406000000,
             "detalhe": ""
           },
           {

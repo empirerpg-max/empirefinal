@@ -16,6 +16,16 @@ test("nenhum colocado das 38 categorias fica com abreviação na tela", () => {
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
 });
 
+test("dois colocados só mostram o mesmo número quando empataram", () => {
+  for (const c of PODIOS)
+    for (const r of c.recortes)
+      r.itens.slice(1).forEach((i, k) => {
+        const antes = r.itens[k]!;
+        const u = unidadeDe(c.categoria);
+        if (i.valor > 1e6) expect([c.categoria, r.recorte, i.rotulo, valorNaTela(i.valor, u).numero]).not.toEqual([c.categoria, r.recorte, i.rotulo, valorNaTela(antes.valor, u).numero]);
+      });
+});
+
 test("número grande sai como se fala, com a unidade certa", () => {
   expect(valorNaTela(3_480_000_000, "streams")).toEqual({ numero: "3,48", unidade: "bilhões de streams" });
   expect(valorNaTela(951_400_000, "views")).toEqual({ numero: "951,4", unidade: "milhões de views" });

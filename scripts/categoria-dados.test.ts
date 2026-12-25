@@ -1,8 +1,8 @@
-// Prova que as 22 categorias da premiação saem dos pódios sem ninguém digitar.
+// Prova que as 38 categorias da premiação saem dos pódios sem ninguém digitar.
 //
 // Os pódios já foram apurados pelo código do app, de 28.160 linhas de chart, e
 // estão escritos em docs/wrapped/wrapped-2026-podios.md. Transcrever isso à mão
-// para dentro do vídeo seria 22 categorias × 4 recortes × 5 posições = 420
+// para dentro do vídeo seriam 38 categorias, 286 recortes e 1366 colocados:
 // linhas copiadas, cada uma com um nome, um número e um detalhe — e um erro de
 // digitação numa delas credita a música errada a alguém numa cerimônia.
 //

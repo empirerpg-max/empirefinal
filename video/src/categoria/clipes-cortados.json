@@ -366,5 +366,25 @@
     "w": 1280,
     "h": 720,
     "de": 59
+  },
+  "sa5m-wisdom-tooth": {
+    "w": 1920,
+    "h": 888,
+    "de": 142
+  },
+  "raven-more-than-the-heart-could-bear": {
+    "w": 1920,
+    "h": 1080,
+    "de": 92.55
+  },
+  "alexxa-hills-dance-till-you-die": {
+    "w": 1800,
+    "h": 1080,
+    "de": 75
+  },
+  "cowboy-fresh-y-ahora-ves": {
+    "w": 1920,
+    "h": 1080,
+    "de": 24
   }
 }
