@@ -10,7 +10,7 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
 - [x] Obra que trocou de nome no ano conta uma vez (25/12): `NOME_ATUAL`, em `apuracao.ts`. O Solivagant é um
       álbum só (decisão do dono), e com isso o TED leva o Álbum do Ano. `apurar-podios.ts` acusa caso novo sozinho.
 - [ ] Refazer os 18 vídeos em que mudou posição ou número (só 01, 09 e 19 valem como estavam), o encerramento e o corredor
-- [ ] Publicar a correção e apertar **Apurar 2026** de novo no app
+- [x] Correção no ar e apurada de novo em 25/12: os 138 recortes (682 colocados) iguais aos pódios, 73 artistas
 - [ ] Dono assiste e diz quais trechos trocar
 - [x] Som dos clipes confirmado pelo dono (24/12): EVA, TED e Rayna ficam com o som do próprio clipe
 - Lista de tudo o que já saiu: `docs/wrapped/entrega.md` (`bun scripts/montar-entrega.ts`)
