@@ -10,10 +10,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chaveMusica } from "../backend/src/services/chartsD1/artistas";
-import type { LinhaAno } from "../backend/src/services/wrapped/apuracao";
+import { linhasValidas, type LinhaAno } from "../backend/src/services/wrapped/apuracao";
 import { CATEGORIAS, rotuloDoRecorte } from "../backend/src/services/wrapped/categorias";
 import { apurarTudo, carregarCadastro, linhasDeAlbuns } from "../backend/src/services/wrapped/edicao";
 import { valorNoDocumento } from "../video/src/categoria/ler-podios";
+import { nomesTrocados } from "./wrapped/nomes-trocados";
 
 const ANO = 2026;
 const RAIZ = join(import.meta.dir, "..");
@@ -92,6 +93,8 @@ const { cadastrados, info } = await carregarCadastro({
   prepare: (sql: string) => ({ bind: () => ({ all: async () => ({ results: tabela(sql) }) }) }),
 } as never);
 const resultado = apurarTudo(linhas, cadastrados, info);
+const trocados = nomesTrocados(linhasValidas(linhas, cadastrados));
+if (trocados.length) console.log(`ATENÇÃO, parecem a mesma obra com dois nomes (ver NOME_ATUAL na apuração):\n  ${trocados.join("\n  ")}`);
 
 // Troca só as linhas de pódio; o texto do documento fica como está.
 let cat = "";

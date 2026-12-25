@@ -103,15 +103,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 720,
-            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 730,
+            "detalhe": "34 sem., 7 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Skorpion - TAL DO SKORPION",
+            "rotulo": "Anníbal Páris - Bad Friend",
             "valor": 720,
-            "detalhe": "41 sem., 3 no top 10"
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
           }
         ]
       },
@@ -202,21 +202,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 730,
+            "detalhe": "34 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
             "rotulo": "Skorpion - TAL DO SKORPION",
             "valor": 720,
             "detalhe": "41 sem., 3 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "COWBOY FRESH - Y Ahora Ves",
             "valor": 690,
             "detalhe": "19 sem., 6 no top 10, 1x nº1"
-          },
-          {
-            "pos": 5,
-            "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 650,
-            "detalhe": "36 sem., 3 no top 10"
           }
         ]
       },
@@ -378,7 +378,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Paul Carter",
-            "valor": 3400,
+            "valor": 3450,
             "detalhe": "47 obras"
           },
           {
@@ -391,7 +391,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 4,
             "rotulo": "Marco",
             "valor": 2930,
-            "detalhe": "30 obras"
+            "detalhe": "29 obras"
           },
           {
             "pos": 5,
@@ -431,8 +431,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Rayna",
-            "valor": 2650,
-            "detalhe": "71 obras"
+            "valor": 2770,
+            "detalhe": "64 obras"
           }
         ]
       },
@@ -442,20 +442,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter",
-            "valor": 3400,
+            "valor": 3450,
             "detalhe": "47 obras"
           },
           {
             "pos": 2,
             "rotulo": "Marco",
             "valor": 2930,
-            "detalhe": "30 obras"
+            "detalhe": "29 obras"
           },
           {
             "pos": 3,
             "rotulo": "Skorpion",
-            "valor": 2220,
-            "detalhe": "4 obras"
+            "valor": 2210,
+            "detalhe": "3 obras"
           },
           {
             "pos": 4,
@@ -535,15 +535,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Raven - RELIC",
-            "valor": 1260,
-            "detalhe": "29 sem., 14 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1330,
+            "detalhe": "34 sem., 18 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1240,
-            "detalhe": "27 sem., 18 no top 10"
+            "rotulo": "Raven - RELIC",
+            "valor": 1260,
+            "detalhe": "29 sem., 14 no top 10, 2x nº1"
           }
         ]
       },
@@ -570,15 +570,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Raven - RELIC",
-            "valor": 1260,
-            "detalhe": "29 sem., 14 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1330,
+            "detalhe": "34 sem., 18 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1240,
-            "detalhe": "27 sem., 18 no top 10"
+            "rotulo": "Raven - RELIC",
+            "valor": 1260,
+            "detalhe": "29 sem., 14 no top 10, 2x nº1"
           }
         ]
       },
@@ -605,15 +605,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 1000,
-            "detalhe": "32 sem., 4 no top 10"
-          },
-          {
-            "pos": 5,
             "rotulo": "Marco - Home",
             "valor": 920,
             "detalhe": "20 sem., 8 no top 10, 3x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Luke - tous les garçons",
+            "valor": 920,
+            "detalhe": "45 sem., 2 no top 10"
           }
         ]
       },
@@ -669,15 +669,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Raven - RELIC",
-            "valor": 1260,
-            "detalhe": "29 sem., 14 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1330,
+            "detalhe": "34 sem., 18 no top 10"
           },
           {
             "pos": 4,
-            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1240,
-            "detalhe": "27 sem., 18 no top 10"
+            "rotulo": "Raven - RELIC",
+            "valor": 1260,
+            "detalhe": "29 sem., 14 no top 10, 2x nº1"
           },
           {
             "pos": 5,
@@ -704,15 +704,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 1000,
-            "detalhe": "32 sem., 4 no top 10"
-          },
-          {
-            "pos": 4,
             "rotulo": "EVA & Destiny - Plastic Western",
             "valor": 920,
             "detalhe": "40 sem., 6 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 900,
+            "detalhe": "35 sem., 7 no top 10"
           },
           {
             "pos": 5,
@@ -880,20 +880,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Paul Carter",
-            "valor": 4250,
+            "valor": 4340,
             "detalhe": "30 obras"
           },
           {
             "pos": 3,
-            "rotulo": "EVA",
-            "valor": 4120,
-            "detalhe": "19 obras"
+            "rotulo": "Rayna",
+            "valor": 4310,
+            "detalhe": "62 obras"
           },
           {
             "pos": 4,
-            "rotulo": "Rayna",
-            "valor": 4100,
-            "detalhe": "66 obras"
+            "rotulo": "EVA",
+            "valor": 4120,
+            "detalhe": "19 obras"
           },
           {
             "pos": 5,
@@ -914,15 +914,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "EVA",
-            "valor": 4120,
-            "detalhe": "19 obras"
+            "rotulo": "Rayna",
+            "valor": 4310,
+            "detalhe": "62 obras"
           },
           {
             "pos": 3,
-            "rotulo": "Rayna",
-            "valor": 4100,
-            "detalhe": "66 obras"
+            "rotulo": "EVA",
+            "valor": 4120,
+            "detalhe": "19 obras"
           },
           {
             "pos": 4,
@@ -944,20 +944,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter",
-            "valor": 4250,
+            "valor": 4340,
             "detalhe": "30 obras"
           },
           {
             "pos": 2,
             "rotulo": "Marco",
             "valor": 3140,
-            "detalhe": "28 obras"
+            "detalhe": "27 obras"
           },
           {
             "pos": 3,
             "rotulo": "Skorpion",
-            "valor": 2820,
-            "detalhe": "4 obras"
+            "valor": 2540,
+            "detalhe": "3 obras"
           },
           {
             "pos": 4,
@@ -968,8 +968,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Anníbal Páris",
-            "valor": 2140,
-            "detalhe": "22 obras"
+            "valor": 2200,
+            "detalhe": "21 obras"
           }
         ]
       },
@@ -1031,15 +1031,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Skorpion - TAL DO SKORPION",
-            "valor": 1290,
-            "detalhe": "48 sem., 21 no top 10"
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1430,
+            "detalhe": "48 sem., 28 no top 10, 7x nº1"
           },
           {
             "pos": 4,
-            "rotulo": "Dagny - SLUT",
-            "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 4x nº1"
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 1290,
+            "detalhe": "48 sem., 21 no top 10"
           },
           {
             "pos": 5,
@@ -1066,9 +1066,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Dagny - SLUT",
-            "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 4x nº1"
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1430,
+            "detalhe": "48 sem., 28 no top 10, 7x nº1"
           },
           {
             "pos": 4,
@@ -1171,9 +1171,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Dagny - SLUT",
-            "valor": 1240,
-            "detalhe": "29 sem., 25 no top 10, 4x nº1"
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1430,
+            "detalhe": "48 sem., 28 no top 10, 7x nº1"
           },
           {
             "pos": 4,
@@ -1335,8 +1335,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Anníbal Páris - I Don't Know Yet",
-            "valor": 660,
-            "detalhe": "36 sem., 1 no top 10"
+            "valor": 460,
+            "detalhe": "45 sem., 1 no top 10"
           },
           {
             "pos": 2,
@@ -1387,15 +1387,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Angela",
-            "valor": 3600,
-            "detalhe": "11 obras"
+            "rotulo": "Dagny",
+            "valor": 3690,
+            "detalhe": "15 obras"
           },
           {
             "pos": 4,
-            "rotulo": "Dagny",
-            "valor": 3550,
-            "detalhe": "16 obras"
+            "rotulo": "Angela",
+            "valor": 3600,
+            "detalhe": "11 obras"
           },
           {
             "pos": 5,
@@ -1422,15 +1422,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Angela",
-            "valor": 3600,
-            "detalhe": "11 obras"
+            "rotulo": "Dagny",
+            "valor": 3690,
+            "detalhe": "15 obras"
           },
           {
             "pos": 4,
-            "rotulo": "Dagny",
-            "valor": 3550,
-            "detalhe": "16 obras"
+            "rotulo": "Angela",
+            "valor": 3600,
+            "detalhe": "11 obras"
           },
           {
             "pos": 5,
@@ -1453,12 +1453,12 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 2,
             "rotulo": "Skorpion",
             "valor": 2350,
-            "detalhe": "4 obras"
+            "detalhe": "3 obras"
           },
           {
             "pos": 3,
             "rotulo": "Paul Carter",
-            "valor": 2190,
+            "valor": 2200,
             "detalhe": "25 obras"
           },
           {
@@ -1545,9 +1545,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Paul Carter - Lion's Den",
-            "valor": 1350,
-            "detalhe": "37 sem., 15 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1450,
+            "detalhe": "44 sem., 19 no top 10"
           }
         ]
       },
@@ -1574,15 +1574,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Raven - RELIC",
-            "valor": 1310,
-            "detalhe": "33 sem., 14 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1450,
+            "detalhe": "44 sem., 19 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Angela - Hot Girls Can Cry",
-            "valor": 1280,
-            "detalhe": "46 sem., 17 no top 10, 1x nº1"
+            "rotulo": "Raven - RELIC",
+            "valor": 1310,
+            "detalhe": "33 sem., 14 no top 10, 2x nº1"
           }
         ]
       },
@@ -1615,9 +1615,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Marco - Home",
-            "valor": 970,
-            "detalhe": "22 sem., 8 no top 10, 2x nº1"
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 1010,
+            "detalhe": "44 sem., 7 no top 10"
           }
         ]
       },
@@ -1679,15 +1679,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Raven - RELIC",
-            "valor": 1310,
-            "detalhe": "33 sem., 14 no top 10, 2x nº1"
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1450,
+            "detalhe": "44 sem., 19 no top 10"
           },
           {
             "pos": 5,
-            "rotulo": "Angela - Hot Girls Can Cry",
-            "valor": 1280,
-            "detalhe": "46 sem., 17 no top 10, 1x nº1"
+            "rotulo": "Raven - RELIC",
+            "valor": 1310,
+            "detalhe": "33 sem., 14 no top 10, 2x nº1"
           }
         ]
       },
@@ -1715,8 +1715,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 890,
-            "detalhe": "42 sem., 5 no top 10"
+            "valor": 1010,
+            "detalhe": "44 sem., 7 no top 10"
           },
           {
             "pos": 5,
@@ -1860,9 +1860,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Anníbal Páris - YSL Party (feat. SA5M)",
-            "valor": 410,
-            "detalhe": "41 sem."
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 490,
+            "detalhe": "49 sem."
           }
         ]
       }
@@ -1884,20 +1884,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Paul Carter",
-            "valor": 4600,
+            "valor": 4830,
             "detalhe": "27 obras"
           },
           {
             "pos": 3,
-            "rotulo": "EVA",
-            "valor": 4480,
-            "detalhe": "14 obras"
+            "rotulo": "Rayna",
+            "valor": 4570,
+            "detalhe": "13 obras"
           },
           {
             "pos": 4,
-            "rotulo": "Rayna",
-            "valor": 4200,
-            "detalhe": "19 obras"
+            "rotulo": "EVA",
+            "valor": 4480,
+            "detalhe": "14 obras"
           },
           {
             "pos": 5,
@@ -1918,15 +1918,15 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "EVA",
-            "valor": 4480,
-            "detalhe": "14 obras"
+            "rotulo": "Rayna",
+            "valor": 4570,
+            "detalhe": "13 obras"
           },
           {
             "pos": 3,
-            "rotulo": "Rayna",
-            "valor": 4200,
-            "detalhe": "19 obras"
+            "rotulo": "EVA",
+            "valor": 4480,
+            "detalhe": "14 obras"
           },
           {
             "pos": 4,
@@ -1948,20 +1948,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter",
-            "valor": 4600,
+            "valor": 4830,
             "detalhe": "27 obras"
           },
           {
             "pos": 2,
             "rotulo": "Marco",
             "valor": 3430,
-            "detalhe": "17 obras"
+            "detalhe": "16 obras"
           },
           {
             "pos": 3,
             "rotulo": "Skorpion",
             "valor": 2960,
-            "detalhe": "4 obras"
+            "detalhe": "3 obras"
           },
           {
             "pos": 4,
@@ -1972,8 +1972,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Anníbal Páris",
-            "valor": 2740,
-            "detalhe": "10 obras"
+            "valor": 2820,
+            "detalhe": "9 obras"
           }
         ]
       },
@@ -2216,9 +2216,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 580,
-            "detalhe": "31 sem., 6 no top 10"
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 670,
+            "detalhe": "28 sem., 7 no top 10"
           }
         ]
       },
@@ -2380,7 +2380,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Paul Carter",
-            "valor": 3640,
+            "valor": 3690,
             "detalhe": "47 obras"
           },
           {
@@ -2392,8 +2392,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Rayna",
-            "valor": 2770,
-            "detalhe": "68 obras"
+            "valor": 2870,
+            "detalhe": "63 obras"
           },
           {
             "pos": 5,
@@ -2421,8 +2421,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "Rayna",
-            "valor": 2770,
-            "detalhe": "68 obras"
+            "valor": 2870,
+            "detalhe": "63 obras"
           },
           {
             "pos": 4,
@@ -2444,20 +2444,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Paul Carter",
-            "valor": 3640,
+            "valor": 3690,
             "detalhe": "47 obras"
           },
           {
             "pos": 2,
             "rotulo": "Marco",
             "valor": 2710,
-            "detalhe": "29 obras"
+            "detalhe": "28 obras"
           },
           {
             "pos": 3,
             "rotulo": "Skorpion",
             "valor": 2060,
-            "detalhe": "4 obras"
+            "detalhe": "3 obras"
           },
           {
             "pos": 4,
@@ -2519,33 +2519,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 2360,
+            "detalhe": "49 sem., 40 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 2180,
             "detalhe": "49 sem., 25 no top 10, 3x nº1"
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
             "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Marco - NeuroDance",
             "valor": 2120,
             "detalhe": "45 sem., 37 no top 10, 3x nº1"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
             "valor": 2060,
             "detalhe": "37 sem., 18 no top 10, 4x nº1"
-          },
-          {
-            "pos": 5,
-            "rotulo": "Angela - ANGELA",
-            "valor": 1920,
-            "detalhe": "49 sem., 21 no top 10"
           }
         ]
       },
@@ -2554,33 +2554,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 2360,
+            "detalhe": "49 sem., 40 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 2180,
             "detalhe": "49 sem., 25 no top 10, 3x nº1"
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
             "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Angela - ANGELA",
             "valor": 1920,
             "detalhe": "49 sem., 21 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Rose Thompson - Gentleman Prefer Blondes",
             "valor": 1880,
             "detalhe": "49 sem., 23 no top 10"
-          },
-          {
-            "pos": 5,
-            "rotulo": "TED - Solivagant: The Next Route",
-            "valor": 1840,
-            "detalhe": "41 sem., 32 no top 10, 1x nº1"
           }
         ]
       },
@@ -2653,33 +2653,33 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 2360,
+            "detalhe": "49 sem., 40 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
             "rotulo": "Rayna - Lasso",
             "valor": 2160,
             "detalhe": "42 sem., 26 no top 10, 5x nº1"
           },
           {
-            "pos": 2,
+            "pos": 3,
             "rotulo": "Marco - NeuroDance",
             "valor": 2120,
             "detalhe": "45 sem., 37 no top 10, 3x nº1"
           },
           {
-            "pos": 3,
+            "pos": 4,
             "rotulo": "Angela - ANGELA",
             "valor": 1920,
             "detalhe": "49 sem., 21 no top 10"
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Rose Thompson - Gentleman Prefer Blondes",
             "valor": 1880,
             "detalhe": "49 sem., 23 no top 10"
-          },
-          {
-            "pos": 5,
-            "rotulo": "TED - Solivagant: The Next Route",
-            "valor": 1840,
-            "detalhe": "41 sem., 32 no top 10, 1x nº1"
           }
         ]
       },
@@ -2694,9 +2694,9 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Loreena - LoReeina",
-            "valor": 1480,
-            "detalhe": "32 sem., 26 no top 10, 1x nº1"
+            "rotulo": "Loreena - LoReina",
+            "valor": 1700,
+            "detalhe": "43 sem., 29 no top 10, 1x nº1"
           },
           {
             "pos": 3,
@@ -2882,8 +2882,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "TED",
-            "valor": 4280,
-            "detalhe": "5 obras"
+            "valor": 4200,
+            "detalhe": "4 obras"
           },
           {
             "pos": 5,
@@ -2911,8 +2911,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "TED",
-            "valor": 4280,
-            "detalhe": "5 obras"
+            "valor": 4200,
+            "detalhe": "4 obras"
           },
           {
             "pos": 4,
@@ -3028,7 +3028,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 5,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1610000000,
+            "valor": 1630000000,
             "detalhe": ""
           }
         ]
@@ -3057,7 +3057,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1610000000,
+            "valor": 1630000000,
             "detalhe": ""
           },
           {
@@ -3156,7 +3156,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 1610000000,
+            "valor": 1630000000,
             "detalhe": ""
           },
           {
@@ -3196,14 +3196,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "EVA & Destiny - Plastic Western",
-            "valor": 894700000,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 1260000000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Cowboy Fresh - El Baile de los Muertos",
-            "valor": 873600000,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 894700000,
             "detalhe": ""
           }
         ]
@@ -3365,14 +3365,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356300000,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 429300000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Dagny - SLUT",
-            "valor": 330800000,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 356300000,
             "detalhe": ""
           },
           {
@@ -3400,14 +3400,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356300000,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 429300000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Dagny - SLUT",
-            "valor": 330800000,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 356300000,
             "detalhe": ""
           },
           {
@@ -3505,14 +3505,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Angela - Jukebox Lover feat. Tyler",
-            "valor": 356300000,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 429300000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Dagny - SLUT",
-            "valor": 330800000,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 356300000,
             "detalhe": ""
           },
           {
@@ -3553,7 +3553,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 82630000,
+            "valor": 95940000,
             "detalhe": ""
           },
           {
@@ -3680,14 +3680,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
-            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
-            "valor": 29990000,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 30670000,
             "detalhe": ""
           },
           {
             "pos": 3,
-            "rotulo": "Anníbal Páris - I Don't Know Yet",
-            "valor": 25670000,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 29990000,
             "detalhe": ""
           },
           {
@@ -3734,13 +3734,13 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951400000,
+            "valor": 969700000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "TED x BREMM - Only Option",
-            "valor": 904900000,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 927000000,
             "detalhe": ""
           }
         ]
@@ -3769,7 +3769,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951400000,
+            "valor": 969700000,
             "detalhe": ""
           },
           {
@@ -3785,14 +3785,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         "itens": [
           {
             "pos": 1,
-            "rotulo": "Marco - Home",
-            "valor": 877700000,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 927000000,
             "detalhe": ""
           },
           {
             "pos": 2,
-            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 752600000,
+            "rotulo": "Marco - Home",
+            "valor": 877700000,
             "detalhe": ""
           },
           {
@@ -3868,7 +3868,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 3,
             "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 951400000,
+            "valor": 969700000,
             "detalhe": ""
           },
           {
@@ -3897,7 +3897,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 2,
             "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 752600000,
+            "valor": 927000000,
             "detalhe": ""
           },
           {
@@ -4054,8 +4054,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
-            "valor": 82060000,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 88780000,
             "detalhe": ""
           }
         ]
@@ -4089,14 +4089,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Anníbal Páris - Bad Friend",
-            "valor": 17350000,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 17400000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17300000,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 17350000,
             "detalhe": ""
           }
         ]
@@ -4124,14 +4124,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 4,
-            "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17300000,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 17400000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 17170000,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 17300000,
             "detalhe": ""
           }
         ]
@@ -4165,8 +4165,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 13480000,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 14210000,
             "detalhe": ""
           }
         ]
@@ -4223,14 +4223,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Samantha Cooper - CURSED BLESSED",
-            "valor": 17300000,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 17400000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
-            "valor": 17170000,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 17300000,
             "detalhe": ""
           },
           {
@@ -4258,14 +4258,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Skorpion - TAL DO SKORPION 2",
-            "valor": 13480000,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 14210000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
-            "valor": 10120000,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 13480000,
             "detalhe": ""
           },
           {
@@ -4451,7 +4451,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 5,
-            "rotulo": "Marco - NeuroDance",
+            "rotulo": "TED - Solivagant: The Next Route",
             "valor": 1850000,
             "detalhe": ""
           }
@@ -4474,20 +4474,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1850000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
             "rotulo": "Rayna - In Honor of Music and Life Itself",
             "valor": 1720000,
             "detalhe": ""
           },
           {
-            "pos": 4,
+            "pos": 5,
             "rotulo": "Samantha Cooper - WELL, IT’S OVER",
             "valor": 1650000,
-            "detalhe": ""
-          },
-          {
-            "pos": 5,
-            "rotulo": "EVA - HollyWouldn't",
-            "valor": 1360000,
             "detalhe": ""
           }
         ]
@@ -4573,20 +4573,20 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Marco - NeuroDance",
+            "rotulo": "TED - Solivagant: The Next Route",
             "valor": 1850000,
             "detalhe": ""
           },
           {
             "pos": 4,
-            "rotulo": "Rayna - In Honor of Music and Life Itself",
-            "valor": 1720000,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1850000,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "Samantha Cooper - WELL, IT’S OVER",
-            "valor": 1650000,
+            "rotulo": "Rayna - In Honor of Music and Life Itself",
+            "valor": 1720000,
             "detalhe": ""
           }
         ]
@@ -4602,26 +4602,26 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 2,
+            "rotulo": "Loreena - LoReina",
+            "valor": 1420000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
             "rotulo": "EVA - HollyWouldn't",
             "valor": 1360000,
             "detalhe": ""
           },
           {
-            "pos": 3,
-            "rotulo": "Loreena - LoReeina",
-            "valor": 1340000,
-            "detalhe": ""
-          },
-          {
             "pos": 4,
-            "rotulo": "Loreena - LoReina",
-            "valor": 83250,
+            "rotulo": "EVA - MERCURIO",
+            "valor": 43805,
             "detalhe": ""
           },
           {
             "pos": 5,
-            "rotulo": "EVA - MERCURIO",
-            "valor": 43805,
+            "rotulo": "Hector - HOME/CHURCH",
+            "valor": 4008,
             "detalhe": ""
           }
         ]
@@ -4771,21 +4771,21 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           },
           {
             "pos": 3,
-            "rotulo": "Alexxa Hills",
-            "valor": 6,
-            "detalhe": "141 semanas"
-          },
-          {
-            "pos": 4,
             "rotulo": "Paul Carter",
             "valor": 5,
             "detalhe": "233 semanas"
           },
           {
-            "pos": 5,
+            "pos": 4,
             "rotulo": "Raven",
             "valor": 5,
             "detalhe": "229 semanas"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills",
+            "valor": 5,
+            "detalhe": "140 semanas"
           }
         ]
       }
@@ -4842,7 +4842,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 1,
             "rotulo": "Rayna",
-            "valor": 71,
+            "valor": 64,
             "detalhe": "452 semanas"
           },
           {
@@ -4855,7 +4855,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 3,
             "rotulo": "Paul Carter",
             "valor": 47,
-            "detalhe": "348 semanas"
+            "detalhe": "353 semanas"
           },
           {
             "pos": 4,
@@ -4890,7 +4890,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "pos": 2,
             "rotulo": "Rayna",
             "valor": 452,
-            "detalhe": "71 obras"
+            "detalhe": "64 obras"
           },
           {
             "pos": 3,
@@ -4901,14 +4901,14 @@ export const PODIOS: CategoriaDaPremiacao[] = [
           {
             "pos": 4,
             "rotulo": "Paul Carter",
-            "valor": 348,
+            "valor": 353,
             "detalhe": "47 obras"
           },
           {
             "pos": 5,
             "rotulo": "Marco",
             "valor": 266,
-            "detalhe": "30 obras"
+            "detalhe": "29 obras"
           }
         ]
       }

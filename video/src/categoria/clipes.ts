@@ -36,13 +36,15 @@ export const CLIPES: Record<string, Clipe> = {
   "raven-the-fame": { titulo: "Raven - THE FAME (with Paul Carter)", id: "1ZNfCd0t_Fu7zjgslSRUu9GX32F4Rqa_I" },
   "angela-jukebox-lover": { titulo: "Angela - Jukebox Lover", id: "1WcBmLnKANJeKfkJzfD_N-26c3Mca_xVL" },
   "skorpion-tal-do-skorpion": { titulo: "Skorpion - TAL DO SKORPION", id: "1AMBgHdyIw1f7ueaV1PZLucJXUPCt1gUk" },
-  "dagny-slut": { titulo: "Dagny - Slut", id: "1RZNFcXTzVZFHMpGluDiIllyuESMGYel-" },
+  "dagny-slut": { titulo: "Dagny - SLUT!", id: "1RZNFcXTzVZFHMpGluDiIllyuESMGYel-" },
   "dagny-karma": { titulo: "Dagny - KARMA", id: "1QPubqGJEXPCIKWaFHwoyGF4fSm3uGsSH", foto: 10 },
   "matthew-phantom": { titulo: "Matthew - Phantom", id: "1XP3g16cTsXxTShMWieqahN_CkwWFDHbX" },
   "annibal-paris-bad-friend": { titulo: "Anníbal Páris - Bad Friend (Official Music Video)", id: "1--_uq_7TJc3h51gnvMqNn64-gv92rG9g" },
   "ted-bremm-only-option": { titulo: "TED x BREMM - ONLY OPTION", id: "1seeeesLKAkXqz9N4O3mZdQ0jjpVAKJIR" },
   "samantha-cooper-cursed-blessed": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo" },
+  "skorpion-rio": { titulo: "Skorpion, Solar & Destiny - RIO", id: "1cjIJXkKe_pCeLclOr24FzXAxJMWVIPGH", de: 17.9 },
   // Álbuns
+  "ted-clown-rodeo": { titulo: "TED - Clown Rodeo", id: "1N9ZgQ8oUCnae-PPGEwNmANfJsobCMcXx", de: 50, album: "TED - Solivagant: The Next Route" },
   "eva-adrenaline-rush": { titulo: "EVA - Adrenaline Rush", id: "1KZSsgLKfc9uinVu7dcdnIMpwJoD1iprD", album: "EVA - HollyWouldn't", foto: 1 },
   "rayna-boys": { titulo: "Rayna - Boys (Starring Raven)", id: "17o58uME7FG0cjM8ow47BpFkCFfveAyQS", de: 164, foto: 1.8, album: "Rayna - Lasso" },
   "marco-haunting": { titulo: "Marco - Haunting", id: "1pOOa9f1o_S8w4L1zBJejj5Ys3Oo5dgHE", album: "Marco - NeuroDance", foto: 8 },
@@ -83,6 +85,7 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "eva-hot-lens-70mm-c": { clipe: "eva-hot-lens-70mm", categoria: "Música Mais Vendida em Digital Sales", de: 177.93 },
   "rose-thompson-marilyn-monroe-c": { clipe: "rose-thompson-marilyn-monroe", categoria: "Música Mais Vendida em Digital Sales", de: 117.2 },
   "ted-prize-of-the-year-c": { clipe: "ted-prize-of-the-year", categoria: "Música Mais Vendida em Digital Sales", de: 118 },
+  "rayna-paul-carter-kids-are-alright-c": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Música Mais Vendida em Digital Sales", de: 257.93 },
   "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 133 },
 };
 

@@ -12,6 +12,7 @@ import {
   principais,
   rankingDeArtistas,
   membrosDaDupla,
+  nomeDaObra,
   normalizarSexo,
   medidaPadrao,
   rankingDeObras,
@@ -421,5 +422,51 @@ describe("empate se decide pelo que a tela mostra, nunca pela letra do nome", ()
     ];
     const r = rankingDePresenca(linhas, "BILLBOARD 200", new Set(), new Map(), "obras");
     expect(r.map((i) => i.rotulo)).toEqual(["Zeta", "Alfa"]);
+  });
+});
+
+describe("obra que mudou de nome no meio do ano conta uma vez", () => {
+  // Erro de 25/12: "SLUT" e "SLUT!" viravam duas músicas, e a Dagny perdia o 2º
+  // lugar do Apple Music para uma música que vendeu menos que as duas juntas.
+  const titulos = (linhas: LinhaAno[]) => linhasValidas(linhas, CADASTRADOS).map((l) => l.titulo);
+
+  test("o nome do artista repetido no título sai", () => {
+    expect(nomeDaObra("Rayna - Rayna & Paul Carter - Kids Are Alright")).toBe("Rayna & Paul Carter - Kids Are Alright");
+    expect(nomeDaObra("Marco - Marco - One Man Show")).toBe("Marco - One Man Show");
+    // Quem se chama parecido, ou canta uma música com hífen, fica como está.
+    expect(nomeDaObra("Rayna - Raynaldo - Azul")).toBe("Rayna - Raynaldo - Azul");
+    expect(nomeDaObra("TED - Prize of the Year")).toBe("TED - Prize of the Year");
+  });
+
+  test("cada troca de nome conhecida cai no nome atual", () => {
+    expect(nomeDaObra("TED - Solivagant")).toBe("TED - Solivagant: The Next Route");
+    expect(nomeDaObra("Dagny - SLUT")).toBe("Dagny - SLUT!");
+    expect(nomeDaObra("Skorpion & Solar - RIO")).toBe("Skorpion, SOLAR & Destiny - RIO");
+    expect(nomeDaObra("Anníbal Páris - I Don’t Know Yet")).toBe("Anníbal Páris - I Don't Know Yet");
+    expect(nomeDaObra("ACT PRINCIPAL - Lighthouse")).toBe("Amanda Brokne - Lighthouse");
+    expect(nomeDaObra("Cowboy Fresh - Troublemaker")).toBe("Amanda Brokne - Troublemaker");
+  });
+
+  test("versão que esteve no chart junto com a outra continua separada", () => {
+    for (const t of ["Dagny - JULY (MTV 00's Version)", "Alexxa Hills - villain", "Rayna - Teenage Rage (feat. Alexxa Hills)"])
+      expect(nomeDaObra(t)).toBe(t);
+  });
+
+  test("as semanas dos dois nomes somam numa obra só", () => {
+    const linhas = [
+      ...vol("TED - Solivagant", [["03/03/2026", 5, 100]]),
+      ...vol("TED - Solivagant: The Next Route", [["11/03/2026", 2, 250]]),
+    ];
+    expect(titulos(linhas)).toEqual(Array(2).fill("TED - Solivagant: The Next Route"));
+    const r = rankingDeObras(linhas, "SPOTIFY", CADASTRADOS, info);
+    expect(r.map((x) => [x.rotulo, x.valor])).toEqual([["TED - Solivagant: The Next Route", 350]]);
+  });
+
+  test("os dois nomes na mesma semana valem uma semana só, a melhor", () => {
+    const linhas = [
+      ...hot("Rayna - Boys", [["02/09/2026", 40]]),
+      ...hot("Rayna - Rayna - Boys", [["02/09/2026", 12]]),
+    ];
+    expect(linhasValidas(linhas, CADASTRADOS).map((l) => l.pos)).toEqual([12]);
   });
 });

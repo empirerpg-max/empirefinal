@@ -43,8 +43,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Paul Carter - Lion's Den | 1.130 · 28 sem., 14 no top 10, 2x nº1 |
 | 2 | Marco - Home | 890 · 19 sem., 7 no top 10, 4x nº1 |
 | 3 | Skorpion - TAL DO SKORPION 2 | 760 · 32 sem., 7 no top 10 |
-| 4 | Anníbal Páris - Bad Friend | 720 · 15 sem., 7 no top 10, 3x nº1 |
-| 5 | Skorpion - TAL DO SKORPION | 720 · 41 sem., 3 no top 10 |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 730 · 34 sem., 7 no top 10 |
+| 5 | Anníbal Páris - Bad Friend | 720 · 15 sem., 7 no top 10, 3x nº1 |
 
 **Banda**
 
@@ -72,9 +72,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 1.020 · 38 sem., 17 no top 10, 4x nº1 |
 | 2 | Skorpion - TAL DO SKORPION 2 | 760 · 32 sem., 7 no top 10 |
-| 3 | Skorpion - TAL DO SKORPION | 720 · 41 sem., 3 no top 10 |
-| 4 | COWBOY FRESH - Y Ahora Ves | 690 · 19 sem., 6 no top 10, 1x nº1 |
-| 5 | EVA & Destiny - Plastic Western | 650 · 36 sem., 3 no top 10 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 730 · 34 sem., 7 no top 10 |
+| 4 | Skorpion - TAL DO SKORPION | 720 · 41 sem., 3 no top 10 |
+| 5 | COWBOY FRESH - Y Ahora Ves | 690 · 19 sem., 6 no top 10, 1x nº1 |
 
 **R&B**
 
@@ -125,9 +125,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 4.090 · 56 obras |
-| 2 | Paul Carter | 3.400 · 47 obras |
+| 2 | Paul Carter | 3.450 · 47 obras |
 | 3 | Raven | 3.100 · 46 obras |
-| 4 | Marco | 2.930 · 30 obras |
+| 4 | Marco | 2.930 · 29 obras |
 | 5 | Angela | 2.910 · 11 obras |
 
 **Feminino**
@@ -138,15 +138,15 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Raven | 3.100 · 46 obras |
 | 3 | Angela | 2.910 · 11 obras |
 | 4 | EVA | 2.830 · 23 obras |
-| 5 | Rayna | 2.650 · 71 obras |
+| 5 | Rayna | 2.770 · 64 obras |
 
 **Masculino**
 
 | | | |
 |---|---|---|
-| 1 | Paul Carter | 3.400 · 47 obras |
-| 2 | Marco | 2.930 · 30 obras |
-| 3 | Skorpion | 2.220 · 4 obras |
+| 1 | Paul Carter | 3.450 · 47 obras |
+| 2 | Marco | 2.930 · 29 obras |
+| 3 | Skorpion | 2.210 · 3 obras |
 | 4 | BREMM | 1.790 · 3 obras |
 | 5 | Max Gorghan | 1.730 · 33 obras |
 
@@ -171,8 +171,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | TED - Prize of the Year | 1.790 · 49 sem., 24 no top 10, 3x nº1 |
 | 2 | EVA - Hot Lens 70mm | 1.690 · 40 sem., 20 no top 10, 4x nº1 |
 | 3 | Rose Thompson - Marilyn Monroe | 1.680 · 32 sem., 20 no top 10, 10x nº1 |
-| 4 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
-| 5 | Rayna & Paul Carter - Kids Are Alright | 1.240 · 27 sem., 18 no top 10 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1.330 · 34 sem., 18 no top 10 |
+| 5 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
 
 **Feminino**
 
@@ -181,8 +181,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | TED - Prize of the Year | 1.790 · 49 sem., 24 no top 10, 3x nº1 |
 | 2 | EVA - Hot Lens 70mm | 1.690 · 40 sem., 20 no top 10, 4x nº1 |
 | 3 | Rose Thompson - Marilyn Monroe | 1.680 · 32 sem., 20 no top 10, 10x nº1 |
-| 4 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
-| 5 | Rayna & Paul Carter - Kids Are Alright | 1.240 · 27 sem., 18 no top 10 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1.330 · 34 sem., 18 no top 10 |
+| 5 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
 
 **Masculino**
 
@@ -191,8 +191,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Paul Carter - Lion's Den | 1.220 · 28 sem., 15 no top 10, 2x nº1 |
 | 2 | Matthew - Phantom | 1.100 · 37 sem., 13 no top 10 |
 | 3 | Skorpion - TAL DO SKORPION 2 | 1.000 · 38 sem., 7 no top 10 |
-| 4 | Skorpion, SOLAR & Destiny - RIO | 1.000 · 32 sem., 4 no top 10 |
-| 5 | Marco - Home | 920 · 20 sem., 8 no top 10, 3x nº1 |
+| 4 | Marco - Home | 920 · 20 sem., 8 no top 10, 3x nº1 |
+| 5 | Luke - tous les garçons | 920 · 45 sem., 2 no top 10 |
 
 **Banda**
 
@@ -210,8 +210,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | TED - Prize of the Year | 1.790 · 49 sem., 24 no top 10, 3x nº1 |
 | 2 | Rose Thompson - Marilyn Monroe | 1.680 · 32 sem., 20 no top 10, 10x nº1 |
-| 3 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
-| 4 | Rayna & Paul Carter - Kids Are Alright | 1.240 · 27 sem., 18 no top 10 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 1.330 · 34 sem., 18 no top 10 |
+| 4 | Raven - RELIC | 1.260 · 29 sem., 14 no top 10, 2x nº1 |
 | 5 | Angela - Hot Girls Can Cry | 1.180 · 38 sem., 17 no top 10, 1x nº1 |
 
 **LATIN**
@@ -220,8 +220,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 1.690 · 40 sem., 20 no top 10, 4x nº1 |
 | 2 | Skorpion - TAL DO SKORPION 2 | 1.000 · 38 sem., 7 no top 10 |
-| 3 | Skorpion, SOLAR & Destiny - RIO | 1.000 · 32 sem., 4 no top 10 |
-| 4 | EVA & Destiny - Plastic Western | 920 · 40 sem., 6 no top 10 |
+| 3 | EVA & Destiny - Plastic Western | 920 · 40 sem., 6 no top 10 |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 900 · 35 sem., 7 no top 10 |
 | 5 | EVA - Adrenaline Rush | 740 · 39 sem., 1 no top 10 |
 
 **R&B**
@@ -273,9 +273,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 5.120 · 55 obras |
-| 2 | Paul Carter | 4.250 · 30 obras |
-| 3 | EVA | 4.120 · 19 obras |
-| 4 | Rayna | 4.100 · 66 obras |
+| 2 | Paul Carter | 4.340 · 30 obras |
+| 3 | Rayna | 4.310 · 62 obras |
+| 4 | EVA | 4.120 · 19 obras |
 | 5 | Rose Thompson | 3.640 · 21 obras |
 
 **Feminino**
@@ -283,8 +283,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 5.120 · 55 obras |
-| 2 | EVA | 4.120 · 19 obras |
-| 3 | Rayna | 4.100 · 66 obras |
+| 2 | Rayna | 4.310 · 62 obras |
+| 3 | EVA | 4.120 · 19 obras |
 | 4 | Rose Thompson | 3.640 · 21 obras |
 | 5 | Raven | 3.280 · 31 obras |
 
@@ -292,11 +292,11 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Paul Carter | 4.250 · 30 obras |
-| 2 | Marco | 3.140 · 28 obras |
-| 3 | Skorpion | 2.820 · 4 obras |
+| 1 | Paul Carter | 4.340 · 30 obras |
+| 2 | Marco | 3.140 · 27 obras |
+| 3 | Skorpion | 2.540 · 3 obras |
 | 4 | BREMM | 2.270 · 3 obras |
-| 5 | Anníbal Páris | 2.140 · 22 obras |
+| 5 | Anníbal Páris | 2.200 · 21 obras |
 
 **Banda**
 
@@ -318,8 +318,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 2.040 · 49 sem., 26 no top 10, 17x nº1 |
 | 2 | Angela - Jukebox Lover feat. Tyler | 1.570 · 46 sem., 24 no top 10 |
-| 3 | Skorpion - TAL DO SKORPION | 1.290 · 48 sem., 21 no top 10 |
-| 4 | Dagny - SLUT | 1.240 · 29 sem., 25 no top 10, 4x nº1 |
+| 3 | Dagny - SLUT! | 1.430 · 48 sem., 28 no top 10, 7x nº1 |
+| 4 | Skorpion - TAL DO SKORPION | 1.290 · 48 sem., 21 no top 10 |
 | 5 | Dagny - KARMA | 1.060 · 34 sem., 11 no top 10 |
 
 **Feminino**
@@ -328,7 +328,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 2.040 · 49 sem., 26 no top 10, 17x nº1 |
 | 2 | Angela - Jukebox Lover feat. Tyler | 1.570 · 46 sem., 24 no top 10 |
-| 3 | Dagny - SLUT | 1.240 · 29 sem., 25 no top 10, 4x nº1 |
+| 3 | Dagny - SLUT! | 1.430 · 48 sem., 28 no top 10, 7x nº1 |
 | 4 | Dagny - KARMA | 1.060 · 34 sem., 11 no top 10 |
 | 5 | TED - Mind Maze (feat. Rayna) | 1.030 · 47 sem., 10 no top 10 |
 
@@ -358,7 +358,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 2.040 · 49 sem., 26 no top 10, 17x nº1 |
 | 2 | Angela - Jukebox Lover feat. Tyler | 1.570 · 46 sem., 24 no top 10 |
-| 3 | Dagny - SLUT | 1.240 · 29 sem., 25 no top 10, 4x nº1 |
+| 3 | Dagny - SLUT! | 1.430 · 48 sem., 28 no top 10, 7x nº1 |
 | 4 | TED - Mind Maze (feat. Rayna) | 1.030 · 47 sem., 10 no top 10 |
 | 5 | TED - The Protagonist | 970 · 41 sem., 10 no top 10 |
 
@@ -406,7 +406,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Anníbal Páris - I Don't Know Yet | 660 · 36 sem., 1 no top 10 |
+| 1 | Anníbal Páris - I Don't Know Yet | 460 · 45 sem., 1 no top 10 |
 | 2 | Anníbal Páris - Bad Friend | 450 · 14 sem., 4 no top 10 |
 | 3 | Tyler - Happy Face (feat. Luke) | 440 · 44 sem. |
 | 4 | Nathan - FANTASY | 410 · 41 sem. |
@@ -422,8 +422,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven | 4.130 · 22 obras |
 | 2 | TED | 4.000 · 55 obras |
-| 3 | Angela | 3.600 · 11 obras |
-| 4 | Dagny | 3.550 · 16 obras |
+| 3 | Dagny | 3.690 · 15 obras |
+| 4 | Angela | 3.600 · 11 obras |
 | 5 | Alexxa Hills | 2.500 · 42 obras |
 
 **Feminino**
@@ -432,8 +432,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven | 4.130 · 22 obras |
 | 2 | TED | 4.000 · 55 obras |
-| 3 | Angela | 3.600 · 11 obras |
-| 4 | Dagny | 3.550 · 16 obras |
+| 3 | Dagny | 3.690 · 15 obras |
+| 4 | Angela | 3.600 · 11 obras |
 | 5 | Alexxa Hills | 2.500 · 42 obras |
 
 **Masculino**
@@ -441,8 +441,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | Marco | 2.430 · 29 obras |
-| 2 | Skorpion | 2.350 · 4 obras |
-| 3 | Paul Carter | 2.190 · 25 obras |
+| 2 | Skorpion | 2.350 · 3 obras |
+| 3 | Paul Carter | 2.200 · 25 obras |
 | 4 | Kyeh | 1.800 · 45 obras |
 | 5 | Prince Spears | 1.690 · 4 obras |
 
@@ -468,7 +468,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Rose Thompson - Marilyn Monroe | 1.760 · 40 sem., 20 no top 10, 8x nº1 |
 | 3 | TED - Prize of the Year | 1.730 · 46 sem., 22 no top 10, 2x nº1 |
 | 4 | Matthew - Phantom | 1.490 · 40 sem., 16 no top 10 |
-| 5 | Paul Carter - Lion's Den | 1.350 · 37 sem., 15 no top 10, 2x nº1 |
+| 5 | Rayna & Paul Carter - Kids Are Alright | 1.450 · 44 sem., 19 no top 10 |
 
 **Feminino**
 
@@ -477,8 +477,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 1.810 · 44 sem., 22 no top 10, 6x nº1 |
 | 2 | Rose Thompson - Marilyn Monroe | 1.760 · 40 sem., 20 no top 10, 8x nº1 |
 | 3 | TED - Prize of the Year | 1.730 · 46 sem., 22 no top 10, 2x nº1 |
-| 4 | Raven - RELIC | 1.310 · 33 sem., 14 no top 10, 2x nº1 |
-| 5 | Angela - Hot Girls Can Cry | 1.280 · 46 sem., 17 no top 10, 1x nº1 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1.450 · 44 sem., 19 no top 10 |
+| 5 | Raven - RELIC | 1.310 · 33 sem., 14 no top 10, 2x nº1 |
 
 **Masculino**
 
@@ -488,7 +488,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Paul Carter - Lion's Den | 1.350 · 37 sem., 15 no top 10, 2x nº1 |
 | 3 | Skorpion - TAL DO SKORPION | 1.070 · 49 sem., 3 no top 10 |
 | 4 | Paul Carter - director's cut | 1.050 · 49 sem., 2 no top 10 |
-| 5 | Marco - Home | 970 · 22 sem., 8 no top 10, 2x nº1 |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 1.010 · 44 sem., 7 no top 10 |
 
 **Banda**
 
@@ -507,8 +507,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Rose Thompson - Marilyn Monroe | 1.760 · 40 sem., 20 no top 10, 8x nº1 |
 | 2 | TED - Prize of the Year | 1.730 · 46 sem., 22 no top 10, 2x nº1 |
 | 3 | Matthew - Phantom | 1.490 · 40 sem., 16 no top 10 |
-| 4 | Raven - RELIC | 1.310 · 33 sem., 14 no top 10, 2x nº1 |
-| 5 | Angela - Hot Girls Can Cry | 1.280 · 46 sem., 17 no top 10, 1x nº1 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1.450 · 44 sem., 19 no top 10 |
+| 5 | Raven - RELIC | 1.310 · 33 sem., 14 no top 10, 2x nº1 |
 
 **LATIN**
 
@@ -517,7 +517,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 1.810 · 44 sem., 22 no top 10, 6x nº1 |
 | 2 | Skorpion - TAL DO SKORPION | 1.070 · 49 sem., 3 no top 10 |
 | 3 | EVA & Destiny - Plastic Western | 1.060 · 49 sem., 7 no top 10 |
-| 4 | Skorpion, SOLAR & Destiny - RIO | 890 · 42 sem., 5 no top 10 |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 1.010 · 44 sem., 7 no top 10 |
 | 5 | Skorpion - TAL DO SKORPION 2 | 880 · 37 sem., 5 no top 10 |
 
 **R&B**
@@ -558,7 +558,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 770 · 49 sem. |
 | 3 | Sabine - Saudade do Asfalto | 700 · 41 sem., 1 no top 10 |
 | 4 | Sabine - Never Enough | 550 · 49 sem. |
-| 5 | Anníbal Páris - YSL Party (feat. SA5M) | 410 · 41 sem. |
+| 5 | Anníbal Páris - I Don't Know Yet | 490 · 49 sem. |
 
 ## Artista do YouTube no Ano
 
@@ -569,9 +569,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 5.380 · 21 obras |
-| 2 | Paul Carter | 4.600 · 27 obras |
-| 3 | EVA | 4.480 · 14 obras |
-| 4 | Rayna | 4.200 · 19 obras |
+| 2 | Paul Carter | 4.830 · 27 obras |
+| 3 | Rayna | 4.570 · 13 obras |
+| 4 | EVA | 4.480 · 14 obras |
 | 5 | Rose Thompson | 4.110 · 9 obras |
 
 **Feminino**
@@ -579,8 +579,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 5.380 · 21 obras |
-| 2 | EVA | 4.480 · 14 obras |
-| 3 | Rayna | 4.200 · 19 obras |
+| 2 | Rayna | 4.570 · 13 obras |
+| 3 | EVA | 4.480 · 14 obras |
 | 4 | Rose Thompson | 4.110 · 9 obras |
 | 5 | Raven | 3.910 · 21 obras |
 
@@ -588,11 +588,11 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Paul Carter | 4.600 · 27 obras |
-| 2 | Marco | 3.430 · 17 obras |
-| 3 | Skorpion | 2.960 · 4 obras |
+| 1 | Paul Carter | 4.830 · 27 obras |
+| 2 | Marco | 3.430 · 16 obras |
+| 3 | Skorpion | 2.960 · 3 obras |
 | 4 | Matthew | 2.860 · 6 obras |
-| 5 | Anníbal Páris | 2.740 · 10 obras |
+| 5 | Anníbal Páris | 2.820 · 9 obras |
 
 **Banda**
 
@@ -665,7 +665,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | COWBOY FRESH - Y Ahora Ves | 700 · 19 sem., 6 no top 10, 1x nº1 |
 | 3 | Skorpion - TAL DO SKORPION 2 | 700 · 26 sem., 7 no top 10 |
 | 4 | Skorpion - TAL DO SKORPION | 690 · 36 sem., 3 no top 10 |
-| 5 | EVA & Destiny - Plastic Western | 580 · 31 sem., 6 no top 10 |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 670 · 28 sem., 7 no top 10 |
 
 **R&B**
 
@@ -716,9 +716,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 3.800 · 56 obras |
-| 2 | Paul Carter | 3.640 · 47 obras |
+| 2 | Paul Carter | 3.690 · 47 obras |
 | 3 | Raven | 3.530 · 46 obras |
-| 4 | Rayna | 2.770 · 68 obras |
+| 4 | Rayna | 2.870 · 63 obras |
 | 5 | Angela | 2.750 · 11 obras |
 
 **Feminino**
@@ -727,7 +727,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | TED | 3.800 · 56 obras |
 | 2 | Raven | 3.530 · 46 obras |
-| 3 | Rayna | 2.770 · 68 obras |
+| 3 | Rayna | 2.870 · 63 obras |
 | 4 | Angela | 2.750 · 11 obras |
 | 5 | EVA | 2.550 · 28 obras |
 
@@ -735,9 +735,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Paul Carter | 3.640 · 47 obras |
-| 2 | Marco | 2.710 · 29 obras |
-| 3 | Skorpion | 2.060 · 4 obras |
+| 1 | Paul Carter | 3.690 · 47 obras |
+| 2 | Marco | 2.710 · 28 obras |
+| 3 | Skorpion | 2.060 · 3 obras |
 | 4 | Cowboy Fresh | 1.740 · 13 obras |
 | 5 | Max Gorghan | 1.660 · 33 obras |
 
@@ -759,21 +759,21 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | EVA - HollyWouldn't | 2.180 · 49 sem., 25 no top 10, 3x nº1 |
-| 2 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
-| 3 | Marco - NeuroDance | 2.120 · 45 sem., 37 no top 10, 3x nº1 |
-| 4 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 2.060 · 37 sem., 18 no top 10, 4x nº1 |
-| 5 | Angela - ANGELA | 1.920 · 49 sem., 21 no top 10 |
+| 1 | TED - Solivagant: The Next Route | 2.360 · 49 sem., 40 no top 10, 2x nº1 |
+| 2 | EVA - HollyWouldn't | 2.180 · 49 sem., 25 no top 10, 3x nº1 |
+| 3 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
+| 4 | Marco - NeuroDance | 2.120 · 45 sem., 37 no top 10, 3x nº1 |
+| 5 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 2.060 · 37 sem., 18 no top 10, 4x nº1 |
 
 **Feminino**
 
 | | | |
 |---|---|---|
-| 1 | EVA - HollyWouldn't | 2.180 · 49 sem., 25 no top 10, 3x nº1 |
-| 2 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
-| 3 | Angela - ANGELA | 1.920 · 49 sem., 21 no top 10 |
-| 4 | Rose Thompson - Gentleman Prefer Blondes | 1.880 · 49 sem., 23 no top 10 |
-| 5 | TED - Solivagant: The Next Route | 1.840 · 41 sem., 32 no top 10, 1x nº1 |
+| 1 | TED - Solivagant: The Next Route | 2.360 · 49 sem., 40 no top 10, 2x nº1 |
+| 2 | EVA - HollyWouldn't | 2.180 · 49 sem., 25 no top 10, 3x nº1 |
+| 3 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
+| 4 | Angela - ANGELA | 1.920 · 49 sem., 21 no top 10 |
+| 5 | Rose Thompson - Gentleman Prefer Blondes | 1.880 · 49 sem., 23 no top 10 |
 
 **Masculino**
 
@@ -798,18 +798,18 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
-| 2 | Marco - NeuroDance | 2.120 · 45 sem., 37 no top 10, 3x nº1 |
-| 3 | Angela - ANGELA | 1.920 · 49 sem., 21 no top 10 |
-| 4 | Rose Thompson - Gentleman Prefer Blondes | 1.880 · 49 sem., 23 no top 10 |
-| 5 | TED - Solivagant: The Next Route | 1.840 · 41 sem., 32 no top 10, 1x nº1 |
+| 1 | TED - Solivagant: The Next Route | 2.360 · 49 sem., 40 no top 10, 2x nº1 |
+| 2 | Rayna - Lasso | 2.160 · 42 sem., 26 no top 10, 5x nº1 |
+| 3 | Marco - NeuroDance | 2.120 · 45 sem., 37 no top 10, 3x nº1 |
+| 4 | Angela - ANGELA | 1.920 · 49 sem., 21 no top 10 |
+| 5 | Rose Thompson - Gentleman Prefer Blondes | 1.880 · 49 sem., 23 no top 10 |
 
 **LATIN**
 
 | | | |
 |---|---|---|
 | 1 | EVA - HollyWouldn't | 2.180 · 49 sem., 25 no top 10, 3x nº1 |
-| 2 | Loreena - LoReeina | 1.480 · 32 sem., 26 no top 10, 1x nº1 |
+| 2 | Loreena - LoReina | 1.700 · 43 sem., 29 no top 10, 1x nº1 |
 | 3 | EVA - MERCURIO | 1.020 · 49 sem. |
 | 4 | Hector - HOME/CHURCH | 950 · 49 sem. |
 | 5 | EVA - Fruto Proibido (EP) | 850 · 49 sem. |
@@ -864,7 +864,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Raven | 7.480 · 5 obras |
 | 2 | Paul Carter | 6.700 · 5 obras |
 | 3 | Rayna | 6.050 · 6 obras |
-| 4 | TED | 4.280 · 5 obras |
+| 4 | TED | 4.200 · 4 obras |
 | 5 | EVA | 4.050 · 3 obras |
 
 **Feminino**
@@ -873,7 +873,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Raven | 7.480 · 5 obras |
 | 2 | Rayna | 6.050 · 6 obras |
-| 3 | TED | 4.280 · 5 obras |
+| 3 | TED | 4.200 · 4 obras |
 | 4 | EVA | 4.050 · 3 obras |
 | 5 | SA5M | 3.920 · 11 obras |
 
@@ -910,7 +910,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Rose Thompson - Marilyn Monroe | 2,58 bi |
 | 3 | TED - Prize of the Year | 2,57 bi |
 | 4 | Anníbal Páris - Bad Friend | 1,67 bi |
-| 5 | Rayna & Paul Carter - Kids Are Alright | 1,61 bi |
+| 5 | Rayna & Paul Carter - Kids Are Alright | 1,63 bi |
 
 **Feminino**
 
@@ -919,7 +919,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 3,48 bi |
 | 2 | Rose Thompson - Marilyn Monroe | 2,58 bi |
 | 3 | TED - Prize of the Year | 2,57 bi |
-| 4 | Rayna & Paul Carter - Kids Are Alright | 1,61 bi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1,63 bi |
 | 5 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
 
 **Masculino**
@@ -948,7 +948,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rose Thompson - Marilyn Monroe | 2,58 bi |
 | 2 | TED - Prize of the Year | 2,57 bi |
-| 3 | Rayna & Paul Carter - Kids Are Alright | 1,61 bi |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 1,63 bi |
 | 4 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
 | 5 | Marco - Home | 1,52 bi |
 
@@ -959,8 +959,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 3,48 bi |
 | 2 | COWBOY FRESH - Y Ahora Ves | 1,27 bi |
 | 3 | Skorpion - TAL DO SKORPION 2 | 1,26 bi |
-| 4 | EVA & Destiny - Plastic Western | 894,7 mi |
-| 5 | Cowboy Fresh - El Baile de los Muertos | 873,6 mi |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 1,26 bi |
+| 5 | EVA & Destiny - Plastic Western | 894,7 mi |
 
 **R&B**
 
@@ -1011,8 +1011,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 514,6 mi |
-| 2 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
-| 3 | Dagny - SLUT | 330,8 mi |
+| 2 | Dagny - SLUT! | 429,3 mi |
+| 3 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
 | 4 | Skorpion - TAL DO SKORPION | 284,9 mi |
 | 5 | Dagny - KARMA | 268,6 mi |
 
@@ -1021,8 +1021,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 514,6 mi |
-| 2 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
-| 3 | Dagny - SLUT | 330,8 mi |
+| 2 | Dagny - SLUT! | 429,3 mi |
+| 3 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
 | 4 | Dagny - KARMA | 268,6 mi |
 | 5 | Raven - danny phantom RMX (feat. Nathan) | 217,1 mi |
 
@@ -1051,8 +1051,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | Raven - THE FAME (with Paul Carter) | 514,6 mi |
-| 2 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
-| 3 | Dagny - SLUT | 330,8 mi |
+| 2 | Dagny - SLUT! | 429,3 mi |
+| 3 | Angela - Jukebox Lover feat. Tyler | 356,3 mi |
 | 4 | Eduarda Papper - Theatrical | 182,9 mi |
 | 5 | Hyun - BackstreetBoy | 164,7 mi |
 
@@ -1063,7 +1063,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Skorpion - TAL DO SKORPION | 284,9 mi |
 | 2 | COWBOY FRESH - Y Ahora Ves | 110 mi |
 | 3 | Skorpion - TAL DO SKORPION 2 | 108,2 mi |
-| 4 | Skorpion, SOLAR & Destiny - RIO | 82,63 mi |
+| 4 | Skorpion, SOLAR & Destiny - RIO | 95,94 mi |
 | 5 | EVA - Hot Lens 70mm | 58,77 mi |
 
 **R&B**
@@ -1101,8 +1101,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | Anníbal Páris - Bad Friend | 90,24 mi |
-| 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 29,99 mi |
-| 3 | Anníbal Páris - I Don't Know Yet | 25,67 mi |
+| 2 | Anníbal Páris - I Don't Know Yet | 30,67 mi |
+| 3 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 29,99 mi |
 | 4 | Tyler - Happy Face (feat. Luke) | 25,38 mi |
 | 5 | Nathan - FANTASY | 22,52 mi |
 
@@ -1117,8 +1117,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 2,12 bi |
 | 2 | Rose Thompson - Marilyn Monroe | 1,62 bi |
 | 3 | TED - Prize of the Year | 1,35 bi |
-| 4 | Rayna & Paul Carter - Kids Are Alright | 951,4 mi |
-| 5 | TED x BREMM - Only Option | 904,9 mi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 969,7 mi |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 927 mi |
 
 **Feminino**
 
@@ -1127,15 +1127,15 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 2,12 bi |
 | 2 | Rose Thompson - Marilyn Monroe | 1,62 bi |
 | 3 | TED - Prize of the Year | 1,35 bi |
-| 4 | Rayna & Paul Carter - Kids Are Alright | 951,4 mi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 969,7 mi |
 | 5 | TED x BREMM - Only Option | 904,9 mi |
 
 **Masculino**
 
 | | | |
 |---|---|---|
-| 1 | Marco - Home | 877,7 mi |
-| 2 | Skorpion, SOLAR & Destiny - RIO | 752,6 mi |
+| 1 | Skorpion, SOLAR & Destiny - RIO | 927 mi |
+| 2 | Marco - Home | 877,7 mi |
 | 3 | Matthew - Phantom | 750,3 mi |
 | 4 | COWBOY FRESH - Y Ahora Ves | 740,7 mi |
 | 5 | Anníbal Páris - Bad Friend | 688,5 mi |
@@ -1156,7 +1156,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rose Thompson - Marilyn Monroe | 1,62 bi |
 | 2 | TED - Prize of the Year | 1,35 bi |
-| 3 | Rayna & Paul Carter - Kids Are Alright | 951,4 mi |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 969,7 mi |
 | 4 | TED x BREMM - Only Option | 904,9 mi |
 | 5 | Marco - Home | 877,7 mi |
 
@@ -1165,7 +1165,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 2,12 bi |
-| 2 | Skorpion, SOLAR & Destiny - RIO | 752,6 mi |
+| 2 | Skorpion, SOLAR & Destiny - RIO | 927 mi |
 | 3 | COWBOY FRESH - Y Ahora Ves | 740,7 mi |
 | 4 | Skorpion - TAL DO SKORPION 2 | 649,4 mi |
 | 5 | EVA & Destiny - Plastic Western | 494,7 mi |
@@ -1208,7 +1208,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Sabine - Saudade do Asfalto | 188,4 mi |
 | 3 | Sabine - Never Enough | 181,6 mi |
 | 4 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 166,5 mi |
-| 5 | Anníbal Páris - Double Tap (feat. Karol Morris) | 82,06 mi |
+| 5 | Anníbal Páris - I Don't Know Yet | 88,78 mi |
 
 ## Música Mais Vendida em Digital Sales
 
@@ -1221,8 +1221,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 36,38 mi |
 | 2 | Rose Thompson - Marilyn Monroe | 27,4 mi |
 | 3 | TED - Prize of the Year | 27,24 mi |
-| 4 | Anníbal Páris - Bad Friend | 17,35 mi |
-| 5 | Samantha Cooper - CURSED BLESSED | 17,3 mi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 17,4 mi |
+| 5 | Anníbal Páris - Bad Friend | 17,35 mi |
 
 **Feminino**
 
@@ -1231,8 +1231,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | EVA - Hot Lens 70mm | 36,38 mi |
 | 2 | Rose Thompson - Marilyn Monroe | 27,4 mi |
 | 3 | TED - Prize of the Year | 27,24 mi |
-| 4 | Samantha Cooper - CURSED BLESSED | 17,3 mi |
-| 5 | Rayna & Paul Carter - Kids Are Alright | 17,17 mi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 17,4 mi |
+| 5 | Samantha Cooper - CURSED BLESSED | 17,3 mi |
 
 **Masculino**
 
@@ -1242,7 +1242,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Marco - Home | 16,62 mi |
 | 3 | Hyun - BackstreetBoy | 15,18 mi |
 | 4 | COWBOY FRESH - Y Ahora Ves | 14,85 mi |
-| 5 | Skorpion - TAL DO SKORPION 2 | 13,48 mi |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 14,21 mi |
 
 **Banda**
 
@@ -1260,8 +1260,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rose Thompson - Marilyn Monroe | 27,4 mi |
 | 2 | TED - Prize of the Year | 27,24 mi |
-| 3 | Samantha Cooper - CURSED BLESSED | 17,3 mi |
-| 4 | Rayna & Paul Carter - Kids Are Alright | 17,17 mi |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 17,4 mi |
+| 4 | Samantha Cooper - CURSED BLESSED | 17,3 mi |
 | 5 | TED x BREMM - Only Option | 16,78 mi |
 
 **LATIN**
@@ -1270,8 +1270,8 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | EVA - Hot Lens 70mm | 36,38 mi |
 | 2 | COWBOY FRESH - Y Ahora Ves | 14,85 mi |
-| 3 | Skorpion - TAL DO SKORPION 2 | 13,48 mi |
-| 4 | Skorpion, SOLAR & Destiny - RIO | 10,12 mi |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 14,21 mi |
+| 4 | Skorpion - TAL DO SKORPION 2 | 13,48 mi |
 | 5 | EVA & Destiny - Plastic Western | 9,44 mi |
 
 **R&B**
@@ -1326,7 +1326,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 2 | Rayna - Lasso | 2,19 mi |
 | 3 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 2,04 mi |
 | 4 | Emma - SANTISSIMA | 1,87 mi |
-| 5 | Marco - NeuroDance | 1,85 mi |
+| 5 | TED - Solivagant: The Next Route | 1,85 mi |
 
 **Feminino**
 
@@ -1334,9 +1334,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rayna - Lasso | 2,19 mi |
 | 2 | Emma - SANTISSIMA | 1,87 mi |
-| 3 | Rayna - In Honor of Music and Life Itself | 1,72 mi |
-| 4 | Samantha Cooper - WELL, IT’S OVER | 1,65 mi |
-| 5 | EVA - HollyWouldn't | 1,36 mi |
+| 3 | TED - Solivagant: The Next Route | 1,85 mi |
+| 4 | Rayna - In Honor of Music and Life Itself | 1,72 mi |
+| 5 | Samantha Cooper - WELL, IT’S OVER | 1,65 mi |
 
 **Masculino**
 
@@ -1363,19 +1363,19 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Rayna - Lasso | 2,19 mi |
 | 2 | Emma - SANTISSIMA | 1,87 mi |
-| 3 | Marco - NeuroDance | 1,85 mi |
-| 4 | Rayna - In Honor of Music and Life Itself | 1,72 mi |
-| 5 | Samantha Cooper - WELL, IT’S OVER | 1,65 mi |
+| 3 | TED - Solivagant: The Next Route | 1,85 mi |
+| 4 | Marco - NeuroDance | 1,85 mi |
+| 5 | Rayna - In Honor of Music and Life Itself | 1,72 mi |
 
 **LATIN**
 
 | | | |
 |---|---|---|
 | 1 | Cowboy Fresh - DERBY | 1,71 mi |
-| 2 | EVA - HollyWouldn't | 1,36 mi |
-| 3 | Loreena - LoReeina | 1,34 mi |
-| 4 | Loreena - LoReina | 83.250 |
-| 5 | EVA - MERCURIO | 43.805 |
+| 2 | Loreena - LoReina | 1,42 mi |
+| 3 | EVA - HollyWouldn't | 1,36 mi |
+| 4 | EVA - MERCURIO | 43.805 |
+| 5 | Hector - HOME/CHURCH | 4.008 |
 
 **R&B**
 
@@ -1426,9 +1426,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | SA5M | 11 · 294 semanas |
 | 2 | Rayna | 6 · 214 semanas |
-| 3 | Alexxa Hills | 6 · 141 semanas |
-| 4 | Paul Carter | 5 · 233 semanas |
-| 5 | Raven | 5 · 229 semanas |
+| 3 | Paul Carter | 5 · 233 semanas |
+| 4 | Raven | 5 · 229 semanas |
+| 5 | Alexxa Hills | 5 · 140 semanas |
 
 ## Maior Permanência em Álbuns
 
@@ -1452,9 +1452,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
-| 1 | Rayna | 71 · 452 semanas |
+| 1 | Rayna | 64 · 452 semanas |
 | 2 | TED | 56 · 620 semanas |
-| 3 | Paul Carter | 47 · 348 semanas |
+| 3 | Paul Carter | 47 · 353 semanas |
 | 4 | Raven | 46 · 354 semanas |
 | 5 | Kyeh | 45 · 164 semanas |
 
@@ -1467,7 +1467,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | | | |
 |---|---|---|
 | 1 | TED | 620 · 56 obras |
-| 2 | Rayna | 452 · 71 obras |
+| 2 | Rayna | 452 · 64 obras |
 | 3 | Raven | 354 · 46 obras |
-| 4 | Paul Carter | 348 · 47 obras |
-| 5 | Marco | 266 · 30 obras |
+| 4 | Paul Carter | 353 · 47 obras |
+| 5 | Marco | 266 · 29 obras |

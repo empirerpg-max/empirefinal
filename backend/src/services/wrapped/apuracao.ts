@@ -94,6 +94,42 @@ export const GRAFIAS = new Map<string, string>([
   ["COWBOY FRESH", "Cowboy Fresh"],
 ]);
 
+/**
+ * A mesma obra que mudou de nome nos charts no meio do ano: nome antigo → nome
+ * atual. Sem isto as semanas de um nome não somam com as do outro, e a obra
+ * perde posição para quem vendeu menos (25/12: "SLUT" e "SLUT!").
+ *
+ * Só entra aqui troca de nome comprovada: o acumulado do nome novo continua de
+ * onde o antigo parou, ou o catálogo tem uma obra só. Remix, ao vivo e edição que dividiu
+ * o chart com a original são obras diferentes. Quem acha caso novo é
+ * `bun scripts/apurar-podios.ts`.
+ */
+const NOME_ATUAL = new Map<string, string>(
+  [
+    // Decisão do dono (25/12): é um álbum só.
+    ["TED - Solivagant", "TED - Solivagant: The Next Route"],
+    ["Loreena - LoReeina", "Loreena - LoReina"],
+    ["Alexxa Hills - villain [deluxe edition]", "Alexxa Hills - villain (deluxe edition)"],
+    ["Dagny - SLUT", "Dagny - SLUT!"],
+    ["Skorpion & Solar - RIO", "Skorpion, SOLAR & Destiny - RIO"],
+    ["Anníbal Páris - I Don’t Know Yet", "Anníbal Páris - I Don't Know Yet"],
+    ["Rayna - God's Creation (feat. Paul Carter)", "Rayna - God's Creation"],
+    ["ACT PRINCIPAL - Lighthouse", "Amanda Brokne - Lighthouse"],
+    // Creditada ao artista errado por quatro semanas (caso de 22/12).
+    ["Cowboy Fresh - Troublemaker", "Amanda Brokne - Troublemaker"],
+  ].map(([antes, agora]) => [chaveMusica(antes!), agora!]),
+);
+
+/** O nome que vale para a obra, sem o artista repetido e sem o nome antigo. */
+export function nomeDaObra(titulo: string): string {
+  const t = (titulo ?? "").trim();
+  // "Rayna - Rayna & Paul Carter - Kids Are Alright": o crédito entrou duas vezes.
+  const [artista, segundo, ...resto] = t.split(" - ");
+  const repetido = resto.length > 0 && (segundo === artista || segundo!.startsWith(`${artista} & `));
+  const limpo = repetido ? [segundo, ...resto].join(" - ") : t;
+  return NOME_ATUAL.get(chaveMusica(limpo)) ?? limpo;
+}
+
 /** Conta como obra, mas não dá ponto a artista nenhum. */
 const SEM_DONO = new Set(["VARIOUS ARTISTS"]);
 
@@ -218,9 +254,10 @@ export function linhasValidas(
 
 function calcularValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): LinhaAno[] {
   const vistas = new Set<string>();
+  const naSemana = new Map<string, number>();
   const saida: LinhaAno[] = [];
   for (const l of linhas) {
-    const titulo = (l.titulo ?? "").trim();
+    const titulo = nomeDaObra(l.titulo);
     if (!titulo || ehLinhaDeTeste(titulo)) continue;
     const donos = principais(titulo, cadastrados);
     // Obra cujo único crédito é artista banido não entra nem como obra.
@@ -228,7 +265,11 @@ function calcularValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<s
     const id = `${l.chart}|${l.data}|${l.pos}`;
     if (vistas.has(id)) continue;
     vistas.add(id);
-    saida.push({ ...l, titulo });
+    // Os dois nomes na mesma semana são uma semana só: fica a melhor posição.
+    const semana = `${l.chart}|${l.data}|${chaveMusica(titulo)}`;
+    const antes = naSemana.get(semana);
+    if (antes === undefined) naSemana.set(semana, saida.push({ ...l, titulo }) - 1);
+    else if (l.pos < saida[antes]!.pos) saida[antes] = { ...l, titulo };
   }
   return saida;
 }
