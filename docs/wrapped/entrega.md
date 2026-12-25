@@ -34,7 +34,7 @@ Gerado por `bun scripts/montar-entrega.ts`.
 | 20 | 19. Maior Permanência em Álbuns | `2-categoria-19-maior-permanencia-em-albuns.mp4` | pronto | 39 MB |
 | 21 | 20. Maior Catálogo do Hot 100 | `2-categoria-20-maior-catalogo-do-hot-100.mp4` | pronto | 37 MB |
 | 22 | 21. Maior Permanência no Hot 100 | `2-categoria-21-maior-permanencia-no-hot-100.mp4` | pronto | 30 MB |
-| 23 | 22. Rainha do Billboard 200 | `2-categoria-22-rainha-do-billboard-200.mp4` | falta renderizar |  |
+| 23 | 22. Rainha do Billboard 200 | `2-categoria-22-rainha-do-billboard-200.mp4` | pronto | 31 MB |
 
 ## 3. Performances
 
