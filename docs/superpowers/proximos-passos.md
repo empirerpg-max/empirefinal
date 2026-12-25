@@ -48,6 +48,13 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
 <!-- 71 a 75: entrega 4a da fase 8. -->
+77. **Resultado se confere com um segundo programa.** A apuração do Wrapped tinha testes verdes e
+    contava em dobro obra que mudou de nome no ano. A conta refeita à parte, lendo os charts brutos
+    sem importar nada do app, confirma as 22 categorias em segundos. Antes de juntar dois nomes
+    parecidos, comparar o acumulado: "Mirage Lodge" e "Mirage Lounge" são dois álbuns.
+76. **O que depende da contagem precisa de teste.** Uma categoria a mais mudou trilha, roteiro,
+    texto e vídeo de divulgação. `scripts/trilhas-em-dia.test.ts` acusa a trilha; o texto do critério
+    sai de um arquivo só (`apurar-podios.ts` copia o do app).
 75. **"Corpo igual ao de hoje" se confere contra o main de HOJE, antes de fechar.** Na 4a o main
     ganhou dois campos obrigatórios no POST do modal (`2e615dc2`) enquanto a tela nova era
     construída. O ramo passava em tudo, o git juntava sem conflito, e a tela nova não publicaria
