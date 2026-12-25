@@ -11,7 +11,7 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
       álbum só (decisão do dono), e com isso o TED leva o Álbum do Ano. `apurar-podios.ts` acusa caso novo sozinho.
 - [x] 25/12: refeitos e enviados um a um os 22 vídeos de categoria, o encerramento, o corredor e o 9:16
 - [x] Resultados conferidos com uma conta à parte: `docs/wrapped/revisao-dos-resultados.md`
-- [ ] Dono confirma os quatro pontos da revisão (Solivagant, The Next Route, LoReina, edições especiais)
+- [x] Dono confirmou em 25/12 os quatro pontos da revisão, mantidos como estão nos vídeos (Solivagant, The Next Route, LoReina, edições especiais)
 - [x] Correção no ar e apurada de novo em 25/12: os 138 recortes (682 colocados) iguais aos pódios, 73 artistas
 - [ ] Dono assiste e diz quais trechos trocar
 - [x] Som dos clipes confirmado pelo dono (24/12): EVA, TED e Rayna ficam com o som do próprio clipe

@@ -163,7 +163,7 @@ Refiz as 22 categorias do zero, direto nas linhas dos charts, sem usar o código
 
 **O que mede:** A corrida do álbum no Billboard 200. Conta o desempenho em 2026, não a data de lançamento.
 
-**Leitura:** Solivagant e The Next Route contam como um álbum só, como você decidiu: 49 semanas, 40 no top 10. **Ponto para você confirmar:** o Solivagant saiu em 10/09/2025. Aqui isso é permitido, porque a categoria mede o ano no chart. Se a regra fosse só lançamento de 2026, o vencedor seria Rayna, com Lasso.
+**Leitura:** Solivagant e The Next Route contam como um álbum só, como você decidiu: 49 semanas, 40 no top 10. **Confirmado pelo dono em 25/12:** o Solivagant saiu em 10/09/2025. Aqui isso é permitido, porque a categoria mede o ano no chart. Se a regra fosse só lançamento de 2026, o vencedor seria Rayna, com Lasso.
 
 | | | Pontos | Semanas | No top 10 | Em 1º |
 |---|---|---|---|---|---|
@@ -332,7 +332,7 @@ Refiz as 22 categorias do zero, direto nas linhas dos charts, sem usar o código
 
 **O que mede:** Quantos álbuns lançados em 2026 o artista colocou no Billboard 200. Empate se decide pelas semanas no chart.
 
-**Leitura:** Rayna vence com Lasso, In Honor of Music and Life Itself e AFTERPARTY. Marco, Loreena e Paul Carter têm um cada, e a ordem é pelas semanas. **Três pontos para você confirmar:** (1) edição especial, deluxe e remix contam como lançamento; sem eles Rayna continua em 1º. (2) O LoReina está na planilha como 27/10/2025, mas estreou no chart em 24/02/2026 com venda de lançamento, então contei como 2026. (3) Deixei o Solivagant de fora por ser de 2025. Se você contar o The Next Route, de março, como lançamento, TED vai a 2 álbuns e passa o Max no 2º lugar.
+**Leitura:** Rayna vence com Lasso, In Honor of Music and Life Itself e AFTERPARTY. Marco, Loreena e Paul Carter têm um cada, e a ordem é pelas semanas. **Três pontos confirmados pelo dono em 25/12:** (1) edição especial, deluxe e remix contam como lançamento; sem eles Rayna continua em 1º. (2) O LoReina está na planilha como 27/10/2025, mas estreou no chart em 24/02/2026 com venda de lançamento, então contei como 2026. (3) Deixei o Solivagant de fora por ser de 2025. Se você contar o The Next Route, de março, como lançamento, TED vai a 2 álbuns e passa o Max no 2º lugar.
 
 | | | Álbuns | Semanas | Quais (semanas) |
 |---|---|---|---|---|
