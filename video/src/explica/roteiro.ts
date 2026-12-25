@@ -3,6 +3,8 @@
 // (scripts/explica-trilha.sh) leem daqui, então o som nunca sai do lugar.
 //
 // O molde é o do vídeo de lançamento do Social (docs/sessoes/2026-12-22-roteiro-video.md).
+import { PODIOS } from "../categoria/podios-apurados";
+
 export const FPS = 30;
 
 export const CENAS = { gancho: 0, semanas: 4.4, pontos: 12, categorias: 21, cerimonia: 28.4, ano: 37.4, posta: 50.4, fim: 58 } as const;
@@ -28,6 +30,7 @@ export const LINHA_DO_CHART = (i: number) => 0.9 + i * 0.62;
 export const SOMA = 5.6;
 export const DEGRAU = (i: number) => 1.5 + i * 0.72;
 export const TAMBEM = 6.3;
+export const N_CATEGORIAS = PODIOS.length;
 export const CATEGORIA_PARA = 5.6;
 const GIRA = 0.6;
 const FREIO = 2.6;
@@ -64,7 +67,7 @@ export function efeitos(): Array<[number, string, number, number]> {
   em("semanas", SOMA, "impacto", 0.4);
   for (let i = 0; i < FAIXAS.length; i++) em("pontos", DEGRAU(i), `nota${i}`, 0.34);
   em("pontos", TAMBEM, "batida", 0.36);
-  for (let i = 1; i < 21; i++) em("categorias", passaEm(i, 21) - (i === 20 ? 0.02 : 0), "catraca", 0.3, i % 2 ? 0.2 : -0.2);
+  for (let i = 1; i < N_CATEGORIAS; i++) em("categorias", passaEm(i, N_CATEGORIAS) - (i === N_CATEGORIAS - 1 ? 0.02 : 0), "catraca", 0.3, i % 2 ? 0.2 : -0.2);
   em("categorias", CATEGORIA_PARA, "impacto", 0.4);
   for (let i = 0; i < 4; i++) em("cerimonia", ABRE(i), "tampa", 0.5, i % 2 ? 0.4 : -0.4);
   em("cerimonia", UM_BRILHA - 1.1, "subida", 0.3);

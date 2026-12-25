@@ -43,7 +43,7 @@ const RODA: FamiliaAcento[] = [
  * O acento da cena de índice `i`.
  *
  * Vai pela posição, e não por um hash do id, porque a proporção medida só se
- * cumpre andando pela roda em ordem: espalhar 21 ids por hash entrega qualquer
+ * cumpre andando pela roda em ordem: espalhar 22 ids por hash entrega qualquer
  * mistura, e foi o que aconteceu na primeira tentativa — verde, que é 4 em 33
  * nas referências, caiu logo na categoria de abertura.
  */

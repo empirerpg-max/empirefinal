@@ -53,7 +53,7 @@ export const RemotionRoot = () => (
         <Composition id="SondaMundo" component={SondaMundo} durationInFrames={5} fps={30} width={1920} height={1080} />
           <Composition id="AberturaV2" component={AberturaV2} durationInFrames={TOTAL_V2} fps={30} width={1920} height={1080} defaultProps={{ data: "31 de dezembro de 2026" }} />
           {/* O anúncio de categoria. Uma composição por categoria da premiação
-          seria vinte e uma entradas no menu; esta recebe qual delas mostrar,
+          seria vinte e duas entradas no menu; esta recebe qual delas mostrar,
           e o render de todas é um laço no script. */}
       <Composition
         id="Categoria"

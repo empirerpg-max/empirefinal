@@ -1,6 +1,6 @@
 // Renderiza a premiação, um arquivo por peça.
 //
-//   bun scripts/render-premiacao.ts                     as 21 categorias, pulando as prontas
+//   bun scripts/render-premiacao.ts                     todas as categorias, pulando as prontas
 //   bun scripts/render-premiacao.ts "Artista do Ano"    só essa, de novo
 //   bun scripts/render-premiacao.ts performances        um anúncio por nome de performers.ts
 //   bun scripts/render-premiacao.ts encerramento        o quadro dos vencedores

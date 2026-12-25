@@ -29,6 +29,8 @@ Atualizado em 24/12/2026. Marque aqui a cada etapa concluída.
       Dados em `backend/src/services/wrapped/individual.ts`, roteiro das telas em `src/lib/wrappedIndividual.ts`.
 - [x] Compartilhar cada tela do "Ver como" no Social do app, ou baixar. No ar em 24/12
 - [x] Erro "This promise was created by a request that has since ended": corrigido e no ar em 24/12
+- [x] 25/12: Rainha do Billboard 200 conta só álbum lançado em 2026; nasce Maior Catálogo do Billboard 200 (22 categorias)
+- [ ] Publicar as 22 categorias e o dono apertar **Apurar 2026** de novo
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto

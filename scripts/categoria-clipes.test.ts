@@ -14,7 +14,7 @@ const limpo = (t: string) =>
   chaveMusica(t).replace(/\s*[([].*$/, "").replace(/\s*(feat\.|ft\.).*$/, "").trim();
 const GERAIS = PODIOS.map((c) => ({ c, itens: c.recortes.find((r) => r.recorte === "Geral")!.itens }));
 
-test("todo colocado do Geral tem clipe, nas 21 categorias", () => {
+test("todo colocado do Geral tem clipe, em todas as categorias", () => {
   const sem = GERAIS.flatMap(({ c, itens }) => itens.filter((i) => !clipeDe(c.categoria, i.rotulo)).map((i) => `${c.categoria}: ${i.rotulo}`));
   expect(sem).toEqual([]);
 });

@@ -45,10 +45,10 @@ test("um pódio de um só é cartela, respiro e o primeiro", () => {
   expect(roteiroDaCategoria(1).map((b) => b.pos)).toEqual([0, -1, 1]);
 });
 
-test("as 21 categorias cabem no que a cerimônia comporta", () => {
-  // 21 × 1 min 16 s. O número está aqui para a decisão de cortar categorias
+test("as 22 categorias cabem no que a cerimônia comporta", () => {
+  // 22 × 1 min 16 s. O número está aqui para a decisão de cortar categorias
   // ser tomada antes de alguém gravar vídeo, não depois.
-  const total = (21 * duracaoDaCategoria(5)) / FPS;
-  expect(Math.round(total)).toBe(1596);
-  expect(Math.round(total / 60)).toBe(27);
+  const total = (22 * duracaoDaCategoria(5)) / FPS;
+  expect(Math.round(total)).toBe(1672);
+  expect(Math.round(total / 60)).toBe(28);
 });

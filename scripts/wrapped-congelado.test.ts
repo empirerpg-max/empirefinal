@@ -35,12 +35,12 @@ describe("catálogo de categorias", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("as 21 famílias, em três grupos que medem o que o nome promete", () => {
+  test("as 22 famílias, em três grupos que medem o que o nome promete", () => {
     const conta = (m: string) => CATEGORIAS.filter((c) => c.medida === m).length;
-    expect(CATEGORIAS).toHaveLength(21);
+    expect(CATEGORIAS).toHaveLength(22);
     expect(conta("posicao")).toBe(12); // o prêmio: 6 charts x obra/artista
     expect(conta("volume")).toBe(5); //  o recorde: um por chart de volume
-    expect(conta("presenca")).toBe(4);
+    expect(conta("presenca")).toBe(5);
     // Volume não existe para o Hot 100: o "valor" semanal dele varia 70 vezes.
     expect(CATEGORIAS.filter((c) => c.medida === "volume").map((c) => c.chart)).not.toContain(
       "BILLBOARD HOT 100",

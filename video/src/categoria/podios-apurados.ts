@@ -4751,8 +4751,8 @@ export const PODIOS: CategoriaDaPremiacao[] = [
     ]
   },
   {
-    "categoria": "Rainha do Billboard 200",
-    "criterio": "Quantos álbuns diferentes o artista colocou no Billboard 200 ao longo do ano.",
+    "categoria": "Maior Catálogo do Billboard 200",
+    "criterio": "Quantos álbuns diferentes, novos e antigos, o artista colocou no Billboard 200 ao longo do ano.",
     "recortes": [
       {
         "recorte": "Geral",
@@ -4909,6 +4909,47 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "rotulo": "Marco",
             "valor": 266,
             "detalhe": "29 obras"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Rainha do Billboard 200",
+    "criterio": "Quantos álbuns lançados em 2026 o artista colocou no Billboard 200.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rayna",
+            "valor": 3,
+            "detalhe": "67 semanas"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan",
+            "valor": 2,
+            "detalhe": "24 semanas"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Marco",
+            "valor": 1,
+            "detalhe": "45 semanas"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Loreena",
+            "valor": 1,
+            "detalhe": "43 semanas"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter",
+            "valor": 1,
+            "detalhe": "37 semanas"
           }
         ]
       }

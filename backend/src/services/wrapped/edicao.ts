@@ -6,6 +6,7 @@
 // faria o resultado mudar sozinho se alguém corrigisse uma linha de chart em
 // janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
 import type { AnoDoArtista } from "./individual";
+import { soLancamentos } from "./lancamentos";
 import type { D1DatabaseLike } from "../catalogoDbService";
 import { consultar } from "../chartsD1/repo";
 import { semAcentoMaiusculo } from "../chartsD1/artistas";
@@ -207,7 +208,7 @@ function colocados(
 ): Colocado[] {
   const filtro = filtroDoRecorte(recorte);
   if (cat.medida === "presenca") {
-    return rankingDePresenca(linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
+    return rankingDePresenca(cat.soLancamentos ? soLancamentos(linhas) : linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
   }
   const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
   return fn(linhas, cat.chart, cadastrados, info, filtro, cat.medida);

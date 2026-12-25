@@ -68,6 +68,7 @@ export const CLIPES: Record<string, Clipe> = {
   "alexxa-hills-deal-with-it": { titulo: "Alexxa Hills - deal with it", id: "1TrcLGfoV_m8fZ8sw_s3CXjZJxUKCTgXY" },
   "sa5m-capitalism": { titulo: "SA5M - Capitalism", id: "1MEncq7lukde6dzTTpARvgtSJiAysHtmn", aparece: 5.9 },
   "sa5m-bimbofication": { titulo: "SA5M - Bimbofication", id: "1NKwyg0wpuCxhxPsP2i-2GpK2ac5vwvzk" },
+  "loreena-el-nino": { titulo: "Loreena - El Niño", id: "1OWlhyJrACATEjEHdumh2-g5EZNSgDhHh", foto: 5 },
   "kyeh-obsessor": { titulo: "KYEH - Obsessor", id: "1p8D5NiJUzDLHhjsmIOmm1GPGfyMB-6qC" },
   "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },
 };
@@ -87,6 +88,7 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "ted-prize-of-the-year-c": { clipe: "ted-prize-of-the-year", categoria: "Música Mais Vendida em Digital Sales", de: 118 },
   "rayna-paul-carter-kids-are-alright-c": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Música Mais Vendida em Digital Sales", de: 257.93 },
   "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 133 },
+  "max-gorghan-follia-b": { clipe: "max-gorghan-follia", categoria: "Rainha do Billboard 200", de: 266, foto: 2 },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
@@ -108,6 +110,8 @@ export const ARTISTAS: Record<string, string[]> = {
   "Alexxa Hills": ["alexxa-hills-villain", "alexxa-hills-deal-with-it"],
   SA5M: ["sa5m-capitalism", "sa5m-bimbofication"],
   Kyeh: ["kyeh-obsessor", "kyeh-kdla"],
+  "Max Gorghan": ["max-gorghan-follia"],
+  Loreena: ["loreena-el-nino"],
 };
 
 /** O nome da obra sem participação, versão nem caixa: só para achar o clipe. */

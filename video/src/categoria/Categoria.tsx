@@ -9,7 +9,7 @@ import { Fio, Imagem, Sobe, luz, lugar, poster } from "./pecas";
 import { detalhes, valorNaTela } from "./texto";
 import { fundoDeVidro, raioDoVidro, sombraDaCaixa } from "./vidro";
 
-// O anúncio de uma categoria: a contagem do 5º ao 1º. Serve às 21 categorias.
+// O anúncio de uma categoria: a contagem do 5º ao 1º. Serve a todas as categorias.
 //
 // Da referência B vem o PALCO: a imagem enche a caixa, o título mora em cima
 // dela, as miniaturas cavalgam a borda de baixo e algo rompe a borda de cima

@@ -273,8 +273,12 @@ errado, seria mentira.
 
 Entram na **cerimônia oficial**, não nas extras.
 
-- **Rainha do Billboard 200**: mais álbuns distintos no chart no ano. Em 2026,
-  **SA5M com 11**, contra 6 de Rayna e Alexxa Hills — quase o dobro do segundo.
+- **Rainha do Billboard 200** (`albuns-lancados`): mais álbuns **lançados no ano**
+  no chart. Em 2026, **Rayna com 3**. Desde 25/12: até ali contava o catálogo
+  inteiro, e 7 dos 11 álbuns da SA5M eram antigos. A lista de lançamentos mora em
+  `backend/src/services/wrapped/lancamentos.ts`; edição nova precisa da dela.
+- **Maior Catálogo do Billboard 200** (`albuns-distintos`): mais álbuns distintos
+  no chart no ano, novos e antigos. Em 2026, **SA5M com 11**, contra 6 de Rayna e Alexxa Hills — quase o dobro do segundo.
 - **Maior Permanência em Álbuns**: soma das semanas de todos os álbuns do
   artista no Billboard 200. Em 2026, **SA5M com 294**, contra 233 de Paul
   Carter. Quatro álbuns dela ficaram as 49 semanas do ano.

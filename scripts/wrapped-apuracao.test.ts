@@ -414,7 +414,7 @@ describe("empate se decide pelo que a tela mostra, nunca pela letra do nome", ()
     expect(Object.keys(r[0]!).sort()).toEqual(["chave", "detalhe", "pos", "rotulo", "valor"]);
   });
 
-  test("Rainha do Billboard 200: com os mesmos álbuns, vale quem ficou mais semanas", () => {
+  test("Catálogo do Billboard 200: com os mesmos álbuns, vale quem ficou mais semanas", () => {
     // Max Gorghan (5 álbuns, 66 semanas) saía à frente de Paul Carter (5, 233).
     const linhas = [
       ...semanas("Alfa - a", [10], "BILLBOARD 200"),

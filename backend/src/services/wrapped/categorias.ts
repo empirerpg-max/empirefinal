@@ -16,6 +16,8 @@ export interface Categoria {
   /** Posição no chart (o prêmio), volume absoluto (o recorde) ou presença. */
   medida: Medida | "presenca";
   presenca?: Presenca;
+  /** Conta só obra lançada no ano da edição (ver lancamentos.ts). */
+  soLancamentos?: boolean;
   /** Quantos colocados a categoria guarda. */
   topo: number;
   /** Uma linha sobre o que a categoria mede, para a tela e o roteiro. */
@@ -189,13 +191,13 @@ export const CATEGORIAS: readonly Categoria[] = [
   // Presença: aqui o tamanho do catálogo e o tempo de casa são o mérito.
   {
     id: "albuns-distintos",
-    rotulo: "Rainha do Billboard 200",
+    rotulo: "Maior Catálogo do Billboard 200",
     chart: "BILLBOARD 200",
     tipo: "artista",
     medida: "presenca",
     presenca: "obras",
     topo: ARTISTA,
-    explica: "Quantos álbuns diferentes o artista colocou no Billboard 200 ao longo do ano.",
+    explica: "Quantos álbuns diferentes, novos e antigos, o artista colocou no Billboard 200 ao longo do ano.",
   },
   {
     id: "albuns-permanencia",
@@ -226,6 +228,18 @@ export const CATEGORIAS: readonly Categoria[] = [
     presenca: "semanas",
     topo: ARTISTA,
     explica: "Semanas somadas de todas as músicas do artista no Hot 100.",
+  },
+  // No fim da lista: a ordem numera os vídeos da cerimônia.
+  {
+    id: "albuns-lancados",
+    rotulo: "Rainha do Billboard 200",
+    chart: "BILLBOARD 200",
+    tipo: "artista",
+    medida: "presenca",
+    presenca: "obras",
+    soLancamentos: true,
+    topo: ARTISTA,
+    explica: "Quantos álbuns lançados em 2026 o artista colocou no Billboard 200.",
   },
 ];
 

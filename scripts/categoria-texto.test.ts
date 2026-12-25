@@ -10,7 +10,7 @@ test("a abreviação da apuração vira frase", () => {
   expect(unidadePorExtenso("pts")).toBe("pontos");
 });
 
-test("nenhum colocado das 21 categorias fica com abreviação na tela", () => {
+test("nenhum colocado das 22 categorias fica com abreviação na tela", () => {
   const ruins = PODIOS.flatMap((c) => c.recortes.flatMap((r) => r.itens.flatMap((i) => detalhes(i.detalhe))))
     .filter((d) => /sem\.|\dx /.test(d));
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
@@ -26,6 +26,7 @@ test("número grande sai como se fala, com a unidade certa", () => {
 
 test("a obra é chamada pelo que ela é em cada chart", () => {
   expect(unidadeDe("Rainha do Billboard 200")).toBe("álbuns");
+  expect(unidadeDe("Maior Catálogo do Billboard 200")).toBe("álbuns");
   expect(unidadeDe("Maior Catálogo do Hot 100")).toBe("músicas");
   expect(unidadeDe("Maior Permanência em Álbuns")).toBe("semanas");
   expect(unidadeDe("Álbum Mais Vendido")).toBe("vendas");

@@ -1416,9 +1416,9 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 # Presença — catálogo e tempo de casa
 
-## Rainha do Billboard 200
+## Maior Catálogo do Billboard 200
 
-*Quantos álbuns diferentes o artista colocou no Billboard 200 ao longo do ano.*
+*Quantos álbuns diferentes, novos e antigos, o artista colocou no Billboard 200 ao longo do ano.*
 
 **Geral**
 
@@ -1471,3 +1471,17 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 3 | Raven | 354 · 46 obras |
 | 4 | Paul Carter | 353 · 47 obras |
 | 5 | Marco | 266 · 29 obras |
+
+## Rainha do Billboard 200
+
+*Quantos álbuns lançados em 2026 o artista colocou no Billboard 200.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rayna | 3 · 67 semanas |
+| 2 | Max Gorghan | 2 · 24 semanas |
+| 3 | Marco | 1 · 45 semanas |
+| 4 | Loreena | 1 · 43 semanas |
+| 5 | Paul Carter | 1 · 37 semanas |
