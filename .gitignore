@@ -63,3 +63,4 @@ video/public/abertura/
 # Telas do vídeo que explica o Wrapped (scripts/explica-telas.mjs)
 video/public/explica/
 __pycache__/
+saida/antigas/

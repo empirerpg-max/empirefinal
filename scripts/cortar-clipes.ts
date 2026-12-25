@@ -5,7 +5,7 @@
 // Uso: bun scripts/cortar-clipes.ts [--refazer]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { CLIPES, duraDoClipe } from "../video/src/categoria/clipes";
+import { CLIPES, duraDoClipe, TRECHOS, type Clipe } from "../video/src/categoria/clipes";
 
 const PASTA = new URL("../video/public/categorias/", import.meta.url).pathname;
 const REGISTRO = `${PASTA}cortes.json`;
@@ -14,6 +14,7 @@ const MIDIA = "https://tanstack-start-app.empirerpg-forum.workers.dev/api/media/
 // A cor do clipe como luz: borrado até sobrar só a mancha, com um grão fino para
 // o degradê não riscar em faixas.
 const LUZ = "scale=48:27,gblur=sigma=5,scale=1280:720:flags=bicubic,gblur=sigma=40,noise=alls=3:allf=t";
+const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto }])) };
 const refazer = process.argv.includes("--refazer");
 mkdirSync(PASTA, { recursive: true });
 const ler = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});
@@ -60,19 +61,19 @@ async function fotografar(nome: string, segundo: number) {
 }
 
 async function cortar(nome: string) {
-  const { id, de: marcado, legenda = 0, foto = 4 } = CLIPES[nome]!;
+  const { id, de: marcado, legenda = 0, foto = 4 } = pecas[nome]!;
   // Sobra 1,5 s: o clipe continua tocando enquanto a caixa dele sai de cena.
   const dura = duraDoClipe(nome) + 1.5;
   const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}`;
   if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) {
     // Trocar só a foto não pede para cortar o clipe de novo.
-    if (CLIPES[nome]!.foto !== undefined) await fotografar(nome, foto);
+    if (pecas[nome]!.foto !== undefined) await fotografar(nome, foto);
     return `pulado   ${nome}`;
   }
   const bruto = `${PASTA}${nome}.bruto.mp4`;
   // Baixa inteiro e corta aqui. Cortar pela rede levava minutos: o ffmpeg pula
   // entre som e imagem, e cada pulo é um pedido novo. Inteiro leva segundos.
-  const inteiro = `${tmpdir()}/clipe-${id}.mp4`;
+  const inteiro = `${tmpdir()}/clipe-${nome}.mp4`;
   const baixa = Bun.spawn(["curl", "-sSf", "--retry", "3", "-o", inteiro, MIDIA + id]);
   if ((await baixa.exited) !== 0) throw new Error(`não baixou o clipe ${id}`);
   const de = marcado ?? (await escolherTrecho(inteiro, dura));
@@ -99,7 +100,7 @@ async function cortar(nome: string) {
 }
 
 // Quatro por vez: cada clipe tem centenas de MB e o corte usa o processador todo.
-const fila = Object.keys(CLIPES);
+const fila = Object.keys(pecas);
 let falhou = false;
 await Promise.all(
   Array.from({ length: 4 }, async () => {

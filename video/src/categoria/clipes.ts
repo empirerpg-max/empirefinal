@@ -70,6 +70,26 @@ export const CLIPES: Record<string, Clipe> = {
   "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },
 };
 
+/**
+ * Outro pedaço de um clipe que já está em CLIPES, só para uma categoria. As de
+ * Spotify, YouTube e Digital Sales têm quase o mesmo pódio: com o mesmo trecho,
+ * a plateia veria a mesma cena três vezes (pedido do dono, 24/12).
+ */
+export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number }> = {
+  "eva-hot-lens-70mm-b": { clipe: "eva-hot-lens-70mm", categoria: "Vídeo Mais Visto do YouTube", de: 49.37 },
+  "rose-thompson-marilyn-monroe-b": { clipe: "rose-thompson-marilyn-monroe", categoria: "Vídeo Mais Visto do YouTube", de: 66.6 },
+  "ted-prize-of-the-year-b": { clipe: "ted-prize-of-the-year", categoria: "Vídeo Mais Visto do YouTube", de: 192.33 },
+  "rayna-paul-carter-kids-are-alright-b": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Vídeo Mais Visto do YouTube", de: 223.5 },
+  "eva-hot-lens-70mm-c": { clipe: "eva-hot-lens-70mm", categoria: "Música Mais Vendida em Digital Sales", de: 177.93 },
+  "rose-thompson-marilyn-monroe-c": { clipe: "rose-thompson-marilyn-monroe", categoria: "Música Mais Vendida em Digital Sales", de: 117.2 },
+  "ted-prize-of-the-year-c": { clipe: "ted-prize-of-the-year", categoria: "Música Mais Vendida em Digital Sales", de: 118 },
+  "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 174.77 },
+};
+
+/** O pedaço do clipe que toca nesta categoria. */
+export const trechoDe = (categoria: string, clipe: string): string =>
+  Object.keys(TRECHOS).find((n) => TRECHOS[n]!.clipe === clipe && TRECHOS[n]!.categoria === categoria) ?? clipe;
+
 /** Em que ordem os clipes de cada artista entram, categoria a categoria. */
 export const ARTISTAS: Record<string, string[]> = {
   TED: ["ted-capital", "ted-simulacra", "ted-the-protagonist", "ted-prize-of-the-year"],
@@ -102,6 +122,9 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 
 /** Quanto o trecho dura: quem abre alguma categoria em 1º precisa dos 30 s. */
 export function duraDoClipe(nome: string): number {
-  const lidera = PODIOS.some((c) => c.recortes.some((r) => r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo) === nome));
+  const extra = TRECHOS[nome];
+  const lidera = PODIOS.some(
+    (c) => (!extra || extra.categoria === c.categoria) && c.recortes.some((r) => r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo) === (extra?.clipe ?? nome)),
+  );
   return lidera ? 30 : 10;
 }

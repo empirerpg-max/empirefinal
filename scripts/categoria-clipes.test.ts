@@ -4,7 +4,9 @@
 //
 // Uso: bun test scripts/categoria-clipes.test.ts
 import { expect, test } from "bun:test";
-import { CLIPES, clipeDe } from "../video/src/categoria/clipes";
+import { CLIPES, TRECHOS, clipeDe } from "../video/src/categoria/clipes";
+import CORTADOS from "../video/src/categoria/clipes-cortados.json";
+import { daCategoria } from "../video/src/categoria/dados";
 import { PODIOS } from "../video/src/categoria/podios-apurados";
 import { chaveMusica, semAcentoMaiusculo } from "../backend/src/services/chartsD1/artistas";
 
@@ -34,4 +36,19 @@ test("na mesma categoria ninguém divide clipe, e nenhum id está repetido", () 
   }
   const ids = Object.values(CLIPES).map((x) => x.id);
   expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("as três categorias de mesmo pódio (13, 15 e 16) não repetem trecho de clipe", () => {
+  const iguais = ["Música Mais Ouvida do Spotify", "Vídeo Mais Visto do YouTube", "Música Mais Vendida em Digital Sales"];
+  const tocam = iguais.flatMap((c) =>
+    daCategoria(c).itens.map((i) => {
+      const nome = i.clipe!.nome;
+      const de = TRECHOS[nome]?.de ?? (CORTADOS as Record<string, { de?: number }>)[nome]!.de ?? CLIPES[nome]!.de!;
+      return { nome, base: TRECHOS[nome]?.clipe ?? nome, de, ate: de + (i.pos === 1 ? 31.5 : 11.5) };
+    }),
+  );
+  const batem = tocam.flatMap((a, i) => tocam.slice(i + 1).filter((b) => a.base === b.base && a.de < b.ate && b.de < a.ate).map((b) => `${a.nome} x ${b.nome}`));
+  expect(batem).toEqual([]);
+  // Trecho extra é sempre do clipe do próprio colocado.
+  for (const c of iguais) for (const i of daCategoria(c).itens) if (TRECHOS[i.clipe!.nome]) expect(TRECHOS[i.clipe!.nome]!.clipe).toBe(clipeDe(c, i.rotulo)!);
 });
