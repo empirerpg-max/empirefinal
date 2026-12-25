@@ -96,7 +96,7 @@ const resultado = apurarTudo(linhas, cadastrados, info);
 const trocados = nomesTrocados(linhasValidas(linhas, cadastrados));
 if (trocados.length) console.log(`ATENÇÃO, parecem a mesma obra com dois nomes (ver NOME_ATUAL na apuração):\n  ${trocados.join("\n  ")}`);
 
-// Troca só as linhas de pódio; o texto do documento fica como está.
+// Troca as linhas de pódio e a frase do critério, que é a do app; o resto do texto fica como está.
 let cat = "";
 let recorte = "";
 const mudou: string[] = [];
@@ -105,6 +105,11 @@ const novo = readFileSync(DOC, "utf8").split("\n").flatMap((l) => {
   if (c) cat = CATEGORIAS.find((x) => x.rotulo === c[1])?.id ?? "";
   const r = l.match(/^\*\*(.+?)\*\*\s*$/);
   if (r) recorte = r[1]!;
+  if (cat && /^\*[^*].+\*\s*$/.test(l)) {
+    const frase = `*${CATEGORIAS.find((x) => x.id === cat)!.explica}*`;
+    if (frase !== l) mudou.push(`${cat}\n  - ${l}\n  + ${frase}`);
+    return [frase];
+  }
   const pos = Number(l.match(/^\| (\d+) \|/)?.[1]);
   if (!cat || !pos) return [l];
   const colocados = resultado.filter((x) => x.categoria === cat && rotuloDoRecorte(x.recorte) === recorte);

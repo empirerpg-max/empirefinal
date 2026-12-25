@@ -175,7 +175,8 @@ const VOLUME: ReadonlyArray<{
     rotulo: "Álbum Mais Vendido",
     chart: "BILLBOARD 200",
     tipo: "album",
-    explica: "Unidades equivalentes de álbum somadas no Billboard 200, em número absoluto.",
+    // Com o ano escrito: álbum lançado antes tem total de vendas maior que este (pedido do dono, 25/12). Trocar em 2027.
+    explica: "Unidades equivalentes de álbum somadas no Billboard 200 ao longo de 2026.",
   },
 ];
 

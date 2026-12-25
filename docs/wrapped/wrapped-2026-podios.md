@@ -1316,7 +1316,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 ## Álbum Mais Vendido
 
-*Unidades equivalentes de álbum somadas no Billboard 200, em número absoluto.*
+*Unidades equivalentes de álbum somadas no Billboard 200 ao longo de 2026.*
 
 **Geral**
 

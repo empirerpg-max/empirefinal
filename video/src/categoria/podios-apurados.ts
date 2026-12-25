@@ -4420,7 +4420,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
   },
   {
     "categoria": "Álbum Mais Vendido",
-    "criterio": "Unidades equivalentes de álbum somadas no Billboard 200, em número absoluto.",
+    "criterio": "Unidades equivalentes de álbum somadas no Billboard 200 ao longo de 2026.",
     "recortes": [
       {
         "recorte": "Geral",
