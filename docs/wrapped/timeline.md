@@ -33,7 +33,7 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
 - [x] Erro "This promise was created by a request that has since ended": corrigido e no ar em 24/12
 - [x] 25/12: Rainha do Billboard 200 conta só álbum lançado em 2026; nasce Maior Catálogo do Billboard 200 (22 categorias)
 - [x] 22 categorias no ar em 25/12
-- [ ] Dono aperta **Apurar 2026** de novo; depois, comparar o gravado com os pódios
+- [x] Dono apurou de novo em 25/12 e o gravado foi comparado com os pódios: 22 categorias, 139 recortes, 687 colocados, 73 artistas, nenhuma diferença (volumes conferidos no arredondamento de três algarismos dos vídeos)
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto
