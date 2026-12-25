@@ -484,7 +484,8 @@ const NOME_DO_CHART: Partial<Record<ChartWrapped, string>> = { SPOTIFY: "Spotify
  * Ranking de estreias: quanto cada single fez na primeira semana dele como
  * single. `semanas` diz quando cada um virou single (ver singles.ts); a estreia
  * num chart é a primeira semana dele ali a partir dessa. Com mais de um chart,
- * soma a mesma semana em todos.
+ * soma a mesma semana em todos. As linhas são sempre as do ano: com `semestre`,
+ * fica quem estreou nele, e não quem ainda tocava quando ele começou.
  */
 export function rankingDeEstreias(
   linhas: readonly LinhaAno[],
@@ -493,6 +494,7 @@ export function rankingDeEstreias(
   info: ReadonlyMap<string, InfoArtista>,
   semanas: ReadonlyMap<string, string>,
   filtro: Filtro = {},
+  semestre?: 1 | 2,
 ): Colocado[] {
   const itens: Candidato[] = [];
   for (const [chave, single] of semanas) {
@@ -501,7 +503,7 @@ export function rankingDeEstreias(
       return obra ? [{ chart, obra }] : [];
     });
     const semana = corridas.flatMap(({ obra }) => obra.corrida.map((c) => c.ordem).filter((o) => o >= single)).sort()[0];
-    if (!semana) continue;
+    if (!semana || (semestre && (Number(semana.slice(5, 7)) <= 6 ? 1 : 2) !== semestre)) continue;
     const { obra } = corridas[0]!;
     const r = recorteDaObra(obra, info, cadastrados);
     if (filtro.sexo && r.sexo !== filtro.sexo) continue;

@@ -32,7 +32,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 38 famílias, em cinco grupos, cada uma medindo o que o nome dela promete.
+ * As 46 famílias, em cinco grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -49,9 +49,10 @@ const ARTISTA = 50;
  *    catálogo e o tempo de casa são o próprio mérito.
  * 4. **Estreia** (4): streams ou views do single na primeira semana dele, contada
  *    da semana em que virou single (ver singles.ts).
- * 5. **Por semestre** (12): seis das de cima, com a mesma conta, só no Lado A
+ * 5. **Por semestre** (20): dez das de cima, com a mesma conta, só no Lado A
  *    (janeiro a junho) ou no Lado B (julho a dezembro). As seis semanas de
- *    impulso recomeçam em cada lado, como recomeçam em cada ano.
+ *    impulso recomeçam em cada lado, como recomeçam em cada ano. A estreia
+ *    é do lado em que o single estreou: quem segue tocando não estreia de novo.
  */
 const PRINCIPAIS: ReadonlyArray<{
   chart: ChartWrapped;
@@ -191,14 +192,18 @@ const VOLUME: ReadonlyArray<{
   },
 ];
 
-/** As seis de cada semestre. O nome é do dono (25/12); quem explica a conta é a frase. */
-const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "tipo" | "medida" | "topo"> & { explica: (quando: string) => string }> = [
+/** As dez de cada semestre. Lado A e Lado B são do dono (25/12); quem explica a conta é a frase. */
+const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "charts" | "tipo" | "medida" | "topo"> & { explica: (quando: string) => string }> = [
   { id: "musica", rotulo: "Hino", chart: CHART_DO_ANO, tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `A música do semestre no Hot 100: pontos pela posição em cada semana, de ${q}.` },
   { id: "artista", rotulo: "Icon", chart: CHART_DO_ANO, tipo: "artista", medida: "posicao", topo: ARTISTA, explica: (q) => `O artista do semestre: as cinco melhores músicas dele no Hot 100, de ${q}.` },
   { id: "album", rotulo: "No Repeat", chart: "BILLBOARD 200", tipo: "album", medida: "posicao", topo: OBRA, explica: (q) => `O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de ${q}.` },
   { id: "video", rotulo: "Parou Tudo", chart: "YOUTUBE", tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `O clipe do semestre no YouTube: pontos pela posição em cada semana, de ${q}.` },
   { id: "spotify", rotulo: "Chiclete", chart: "SPOTIFY", tipo: "musica", medida: "volume", topo: OBRA, explica: (q) => `A mais ouvida do semestre: streams somados no Spotify, de ${q}.` },
   { id: "apple", rotulo: "Crush", chart: "APPLE MUSIC", tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `A música do semestre no Apple Music: pontos pela posição em cada semana, de ${q}.` },
+  { id: "spotify-estreia", rotulo: "Estouro no Spotify", chart: "SPOTIFY", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single no Spotify, entre os que estrearam de ${q}.` },
+  { id: "apple-estreia", rotulo: "Estouro no Apple Music", chart: "APPLE MUSIC", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single no Apple Music, entre os que estrearam de ${q}.` },
+  { id: "youtube-estreia", rotulo: "Estouro no YouTube", chart: "YOUTUBE", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um clipe de single no YouTube, entre os que estrearam de ${q}.` },
+  { id: "streaming-estreia", rotulo: "Estouro Geral", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de ${q}.` },
 ];
 
 export const CATEGORIAS: readonly Categoria[] = [

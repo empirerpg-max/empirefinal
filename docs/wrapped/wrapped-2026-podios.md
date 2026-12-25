@@ -2414,6 +2414,331 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 200 · 4 sem., 2 no top 10 |
 
 
+## Estouro no Spotify do Lado A
+
+*A melhor primeira semana de um single no Spotify, entre os que estrearam de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 494,6 mi · nº 1, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 484,9 mi · nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 257,6 mi · nº 1, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 222,8 mi · nº 3, semana de 11/02 |
+| 5 | Matthew - Phantom | 147,6 mi · nº 6, semana de 18/03 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 494,6 mi · nº 1, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 484,9 mi · nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 257,6 mi · nº 1, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 222,8 mi · nº 3, semana de 11/02 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 116,2 mi · nº 13, semana de 11/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Matthew - Phantom | 147,6 mi · nº 6, semana de 18/03 |
+| 2 | KYEH X LOREENA - Garoto Do Carnaval | 93,38 mi · nº 8, semana de 27/01 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 89,76 mi · nº 7, semana de 04/02 |
+| 4 | Paul Carter - Lion's Den | 89,28 mi · nº 4, semana de 07/04 |
+| 5 | Marco - Haunting | 72,46 mi · nº 10, semana de 04/02 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 494,6 mi · nº 1, semana de 18/03 |
+| 2 | TED - Prize of the Year | 257,6 mi · nº 1, semana de 20/01 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 222,8 mi · nº 3, semana de 11/02 |
+| 4 | Matthew - Phantom | 147,6 mi · nº 6, semana de 18/03 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 116,2 mi · nº 13, semana de 11/03 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 484,9 mi · nº 1, semana de 11/02 |
+| 2 | Skorpion, SOLAR & Destiny - RIO | 89,76 mi · nº 7, semana de 04/02 |
+| 3 | Loreena - Ganas De Venganza (Feat. El Coyotte) | 67,98 mi · nº 16, semana de 24/02 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 65,6 mi · nº 7, semana de 13/01 |
+| 5 | Loreena - Yo Tambien Caí | 2,98 mi · nº 52, semana de 23/06 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 89,28 mi · nº 4, semana de 07/04 |
+| 2 | Paul Carter - Reputation | 64,48 mi · nº 5, semana de 07/04 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+
+
+## Estouro no Apple Music do Lado A
+
+*A melhor primeira semana de um single no Apple Music, entre os que estrearam de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | KYEH X LOREENA - Garoto Do Carnaval | 10,03 mi · nº 9, semana de 27/01 |
+| 2 | EVA - Hot Lens 70mm | 7,47 mi · nº 9, semana de 11/02 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 5,85 mi · nº 11, semana de 11/02 |
+| 4 | TED - Prize of the Year | 5,3 mi · nº 8, semana de 20/01 |
+| 5 | Matthew - Phantom | 5,01 mi · nº 12, semana de 18/03 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 7,47 mi · nº 9, semana de 11/02 |
+| 2 | Rayna & Paul Carter - Kids Are Alright | 5,85 mi · nº 11, semana de 11/02 |
+| 3 | TED - Prize of the Year | 5,3 mi · nº 8, semana de 20/01 |
+| 4 | TED x BREMM - Only Option | 4,45 mi · nº 12, semana de 20/01 |
+| 5 | Loreena - Ganas De Venganza (Feat. El Coyotte) | 3,82 mi · nº 20, semana de 24/02 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | KYEH X LOREENA - Garoto Do Carnaval | 10,03 mi · nº 9, semana de 27/01 |
+| 2 | Matthew - Phantom | 5,01 mi · nº 12, semana de 18/03 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 3,78 mi · nº 16, semana de 04/02 |
+| 4 | Marco - Haunting | 3,49 mi · nº 17, semana de 04/02 |
+| 5 | Skorpion - TAL DO SKORPION 2 | 1,35 mi · nº 33, semana de 13/01 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | KYEH X LOREENA - Garoto Do Carnaval | 10,03 mi · nº 9, semana de 27/01 |
+| 2 | Rayna & Paul Carter - Kids Are Alright | 5,85 mi · nº 11, semana de 11/02 |
+| 3 | TED - Prize of the Year | 5,3 mi · nº 8, semana de 20/01 |
+| 4 | Matthew - Phantom | 5,01 mi · nº 12, semana de 18/03 |
+| 5 | TED x BREMM - Only Option | 4,45 mi · nº 12, semana de 20/01 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 7,47 mi · nº 9, semana de 11/02 |
+| 2 | Loreena - Ganas De Venganza (Feat. El Coyotte) | 3,82 mi · nº 20, semana de 24/02 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 3,78 mi · nº 16, semana de 04/02 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 1,35 mi · nº 33, semana de 13/01 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 730.165 · nº 20, semana de 07/04 |
+| 2 | Paul Carter - Reputation | 465.665 · nº 66, semana de 07/04 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+
+
+## Estouro no YouTube do Lado A
+
+*A melhor primeira semana de um clipe de single no YouTube, entre os que estrearam de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 248,7 mi · nº 2, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 246,6 mi · nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 136,7 mi · nº 1, semana de 27/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 114,5 mi · nº 5, semana de 11/02 |
+| 5 | KYEH X LOREENA - Garoto Do Carnaval | 84,93 mi · nº 6, semana de 11/02 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 248,7 mi · nº 2, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 246,6 mi · nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 136,7 mi · nº 1, semana de 27/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 114,5 mi · nº 5, semana de 11/02 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 84,45 mi · nº 5, semana de 31/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | KYEH X LOREENA - Garoto Do Carnaval | 84,93 mi · nº 6, semana de 11/02 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 81,69 mi · nº 3, semana de 04/02 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 81,51 mi · nº 7, semana de 11/02 |
+| 4 | Matthew - Phantom | 76,31 mi · nº 7, semana de 18/03 |
+| 5 | Marco - Haunting | 69,67 mi · nº 8, semana de 11/02 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 248,7 mi · nº 2, semana de 18/03 |
+| 2 | TED - Prize of the Year | 136,7 mi · nº 1, semana de 27/01 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 114,5 mi · nº 5, semana de 11/02 |
+| 4 | KYEH X LOREENA - Garoto Do Carnaval | 84,93 mi · nº 6, semana de 11/02 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 84,45 mi · nº 5, semana de 31/03 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 246,6 mi · nº 1, semana de 11/02 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 81,69 mi · nº 3, semana de 04/02 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 81,51 mi · nº 7, semana de 11/02 |
+| 4 | Loreena - Ganas De Venganza (Feat. El Coyotte) | 36,1 mi · nº 16, semana de 24/02 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 45,11 mi · nº 4, semana de 07/04 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+
+
+## Estouro Geral do Lado A
+
+*A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 492,4 mi · 484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02 |
+| 3 | TED - Prize of the Year | 262,9 mi · 257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi · 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
+| 5 | Matthew - Phantom | 152,6 mi · 147,6 mi no Spotify, 5 mi no Apple Music, semana de 18/03 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 492,4 mi · 484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02 |
+| 3 | TED - Prize of the Year | 262,9 mi · 257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi · 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 119,2 mi · 116,2 mi no Spotify, 3 mi no Apple Music, semana de 11/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Matthew - Phantom | 152,6 mi · 147,6 mi no Spotify, 5 mi no Apple Music, semana de 18/03 |
+| 2 | KYEH X LOREENA - Garoto Do Carnaval | 103,4 mi · 93,4 mi no Spotify, 10 mi no Apple Music, semana de 27/01 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 93,54 mi · 89,8 mi no Spotify, 3,8 mi no Apple Music, semana de 04/02 |
+| 4 | Paul Carter - Lion's Den | 90,01 mi · 89,3 mi no Spotify, 0,7 mi no Apple Music, semana de 07/04 |
+| 5 | Marco - Haunting | 75,95 mi · 72,5 mi no Spotify, 3,5 mi no Apple Music, semana de 04/02 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | TED - Prize of the Year | 262,9 mi · 257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi · 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
+| 4 | Matthew - Phantom | 152,6 mi · 147,6 mi no Spotify, 5 mi no Apple Music, semana de 18/03 |
+| 5 | TED x BREMM - THE NEXT ROUTE | 119,2 mi · 116,2 mi no Spotify, 3 mi no Apple Music, semana de 11/03 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 492,4 mi · 484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02 |
+| 2 | Skorpion, SOLAR & Destiny - RIO | 93,54 mi · 89,8 mi no Spotify, 3,8 mi no Apple Music, semana de 04/02 |
+| 3 | Loreena - Ganas De Venganza (Feat. El Coyotte) | 71,8 mi · 68 mi no Spotify, 3,8 mi no Apple Music, semana de 24/02 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 66,95 mi · 65,6 mi no Spotify, 1,3 mi no Apple Music, semana de 13/01 |
+| 5 | Loreena - Yo Tambien Caí | 2,98 mi · 3 mi no Spotify, semana de 23/06 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 90,01 mi · 89,3 mi no Spotify, 0,7 mi no Apple Music, semana de 07/04 |
+| 2 | Paul Carter - Reputation | 64,94 mi · 64,5 mi no Spotify, 0,5 mi no Apple Music, semana de 07/04 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+
+
 ## Hino do Lado B
 
 *A música do semestre no Hot 100: pontos pela posição em cada semana, de julho a dezembro.*
@@ -2979,4 +3304,373 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 3 | Tyler - Happy Face (feat. Luke) | 250 · 21 sem. |
 | 4 | Nathan - FANTASY | 210 · 18 sem. |
 | 5 | David Monaé - Gypsy Man | 130 · 13 sem. |
+
+## Estouro no Spotify do Lado B
+
+*A melhor primeira semana de um single no Spotify, entre os que estrearam de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 201,1 mi · nº 6, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 180,6 mi · nº 7, semana de 16/09 |
+| 3 | SA5M - WISDOM TOOTH | 137,7 mi · nº 7, semana de 02/09 |
+| 4 | Max Gorghan - Fuori Rotta | 137,2 mi · nº 10, semana de 16/09 |
+| 5 | Samantha Cooper - CURSED BLESSED | 136 mi · nº 8, semana de 02/09 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 201,1 mi · nº 6, semana de 16/09 |
+| 2 | SA5M - WISDOM TOOTH | 137,7 mi · nº 7, semana de 02/09 |
+| 3 | Samantha Cooper - CURSED BLESSED | 136 mi · nº 8, semana de 02/09 |
+| 4 | Brida - Al-la-al-larme | 118,5 mi · nº 5, semana de 25/11 |
+| 5 | Emma - BABYLON | 116,9 mi · nº 3, semana de 11/08 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 180,6 mi · nº 7, semana de 16/09 |
+| 2 | Max Gorghan - Fuori Rotta | 137,2 mi · nº 10, semana de 16/09 |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 100,9 mi · nº 13, semana de 23/09 |
+| 4 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 93,44 mi · nº 12, semana de 28/10 |
+| 5 | Hyun - BackstreetBoy | 93,37 mi · nº 10, semana de 09/09 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 39,96 mi · nº 23, semana de 09/12 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 201,1 mi · nº 6, semana de 16/09 |
+| 2 | SA5M - WISDOM TOOTH | 137,7 mi · nº 7, semana de 02/09 |
+| 3 | Samantha Cooper - CURSED BLESSED | 136 mi · nº 8, semana de 02/09 |
+| 4 | Brida - Al-la-al-larme | 118,5 mi · nº 5, semana de 25/11 |
+| 5 | Emma - BABYLON | 116,9 mi · nº 3, semana de 11/08 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - BAHIA | 115,6 mi · nº 10, semana de 23/09 |
+| 2 | Loreena - Hasta La Vista (Feat. Marco) | 113,2 mi · nº 4, semana de 11/08 |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 100,9 mi · nº 13, semana de 23/09 |
+| 4 | COWBOY FRESH - Y Ahora Ves | 76,6 mi · nº 6, semana de 11/08 |
+| 5 | Loreena - Mi Nombre En Su Boca | 58,24 mi · nº 12, semana de 09/09 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 72,16 mi · nº 16, semana de 09/12 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 107,9 mi · nº 1, semana de 14/07 |
+| 2 | Alexxa Hills - Dance Till You Die | 87,45 mi · nº 17, semana de 23/09 |
+| 3 | RED - 3 AM (Jingle Bells) | 72,18 mi · nº 15, semana de 09/12 |
+| 4 | Alexxa Hills - Doppelgänger | 25,92 mi · nº 23, semana de 04/11 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 137,2 mi · nº 10, semana de 16/09 |
+| 2 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 93,44 mi · nº 12, semana de 28/10 |
+| 3 | Max Gorghan - Fuorilegge [GTA VI Soundtrack] | 80,68 mi · nº 17, semana de 23/12 |
+| 4 | Max Gorghan - Paradise Artificiale | 74,12 mi · nº 14, semana de 02/12 |
+| 5 | Mark & Anne Gray - Sailing (from The Odyssey Soundtrack) | 35,39 mi · nº 7, semana de 28/07 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 180,6 mi · nº 7, semana de 16/09 |
+| 2 | Anníbal Páris - L'au-delà | 86,41 mi · nº 15, semana de 23/12 |
+
+
+## Estouro no Apple Music do Lado B
+
+*A melhor primeira semana de um single no Apple Music, entre os que estrearam de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Brida - Al-la-al-larme | 34,38 mi · nº 2, semana de 25/11 |
+| 2 | Eduarda Papper - Theatrical | 31,25 mi · nº 3, semana de 25/11 |
+| 3 | Amanda Brokne - Core | 27,5 mi · nº 4, semana de 25/11 |
+| 4 | Angela - Man I Need | 20,78 mi · nº 5, semana de 02/12 |
+| 5 | Rayna - Dancing With A Stranger | 20,38 mi · nº 6, semana de 02/12 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Brida - Al-la-al-larme | 34,38 mi · nº 2, semana de 25/11 |
+| 2 | Eduarda Papper - Theatrical | 31,25 mi · nº 3, semana de 25/11 |
+| 3 | Amanda Brokne - Core | 27,5 mi · nº 4, semana de 25/11 |
+| 4 | Angela - Man I Need | 20,78 mi · nº 5, semana de 02/12 |
+| 5 | Rayna - Dancing With A Stranger | 20,38 mi · nº 6, semana de 02/12 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Housewarm | 15,71 mi · nº 10, semana de 30/09 |
+| 2 | Hyun - Ducati | 14,13 mi · nº 6, semana de 18/11 |
+| 3 | Sebastian - Don't Look Back In Anger | 14,06 mi · nº 8, semana de 09/12 |
+| 4 | Hyun - BackstreetBoy | 13,63 mi · nº 6, semana de 09/09 |
+| 5 | Kyeh - CLOSE | 13,28 mi · nº 10, semana de 09/12 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 1,87 mi · nº 33, semana de 02/12 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Brida - Al-la-al-larme | 34,38 mi · nº 2, semana de 25/11 |
+| 2 | Eduarda Papper - Theatrical | 31,25 mi · nº 3, semana de 25/11 |
+| 3 | Amanda Brokne - Core | 27,5 mi · nº 4, semana de 25/11 |
+| 4 | Angela - Man I Need | 20,78 mi · nº 5, semana de 02/12 |
+| 5 | Rayna - Dancing With A Stranger | 20,38 mi · nº 6, semana de 02/12 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | Loreena - Alerta Rojo | 19,15 mi · nº 3, semana de 07/10 |
+| 2 | Loreena - Mi Nombre En Su Boca | 14,67 mi · nº 4, semana de 09/09 |
+| 3 | COWBOY FRESH - Y Ahora Ves | 9,95 mi · nº 1, semana de 11/08 |
+| 4 | Cowboy Fresh - El Club De Los Corazones Rotos | 8,37 mi · nº 4, semana de 23/09 |
+| 5 | Loreena - Yo Tambien Caí | 7,81 mi · nº 1, semana de 14/07 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 9,48 mi · nº 19, semana de 09/12 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - Dance Till You Die | 12,75 mi · nº 1, semana de 23/09 |
+| 2 | Alexxa Hills - Doppelgänger | 12,63 mi · nº 10, semana de 04/11 |
+| 3 | RED - 3 AM (Jingle Bells) | 10,21 mi · nº 17, semana de 09/12 |
+| 4 | Alexxa Hills - deal with it | 2,83 mi · nº 2, semana de 14/07 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 10,16 mi · nº 6, semana de 16/09 |
+| 2 | Max Gorghan - Follia | 10,09 mi · nº 15, semana de 07/10 |
+| 3 | Mark & Anne Gray - Sailing (from The Odyssey Soundtrack) | 4,84 mi · nº 4, semana de 28/07 |
+| 4 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 1,69 mi · nº 21, semana de 28/10 |
+| 5 | Max Gorghan - Fuorilegge [GTA VI Soundtrack] | 1,35 mi · nº 36, semana de 16/12 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 12,39 mi · nº 4, semana de 16/09 |
+| 2 | Anníbal Páris - L'au-delà | 8,75 mi · nº 17, semana de 23/12 |
+
+
+## Estouro no YouTube do Lado B
+
+*A melhor primeira semana de um clipe de single no YouTube, entre os que estrearam de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 104,7 mi · nº 6, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 97,61 mi · nº 7, semana de 16/09 |
+| 3 | SA5M - WISDOM TOOTH | 75,22 mi · nº 7, semana de 02/09 |
+| 4 | Max Gorghan - Fuori Rotta | 74,37 mi · nº 11, semana de 16/09 |
+| 5 | Samantha Cooper - CURSED BLESSED | 73,08 mi · nº 8, semana de 02/09 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 104,7 mi · nº 6, semana de 16/09 |
+| 2 | SA5M - WISDOM TOOTH | 75,22 mi · nº 7, semana de 02/09 |
+| 3 | Samantha Cooper - CURSED BLESSED | 73,08 mi · nº 8, semana de 02/09 |
+| 4 | Emma - BABYLON | 63,92 mi · nº 3, semana de 11/08 |
+| 5 | EVA - BAHIA | 61,37 mi · nº 11, semana de 23/09 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 97,61 mi · nº 7, semana de 16/09 |
+| 2 | Max Gorghan - Fuori Rotta | 74,37 mi · nº 11, semana de 16/09 |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 55,23 mi · nº 13, semana de 23/09 |
+| 4 | Hyun - BackstreetBoy | 54,5 mi · nº 9, semana de 09/09 |
+| 5 | Kyeh - CLOSE | 47 mi · nº 7, semana de 23/12 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 15,08 mi · nº 18, semana de 09/12 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 104,7 mi · nº 6, semana de 16/09 |
+| 2 | SA5M - WISDOM TOOTH | 75,22 mi · nº 7, semana de 02/09 |
+| 3 | Samantha Cooper - CURSED BLESSED | 73,08 mi · nº 8, semana de 02/09 |
+| 4 | Emma - BABYLON | 63,92 mi · nº 3, semana de 11/08 |
+| 5 | TED - oliver | 59,62 mi · nº 4, semana de 16/12 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - BAHIA | 61,37 mi · nº 11, semana de 23/09 |
+| 2 | Loreena - Hasta La Vista (Feat. Marco) | 60,63 mi · nº 5, semana de 11/08 |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 55,23 mi · nº 13, semana de 23/09 |
+| 4 | COWBOY FRESH - Y Ahora Ves | 43,48 mi · nº 6, semana de 11/08 |
+| 5 | Loreena - El Niño | 38,64 mi · nº 1, semana de 14/07 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 59,9 mi · nº 1, semana de 21/07 |
+| 2 | Alexxa Hills - Dance Till You Die | 40,68 mi · nº 10, semana de 30/09 |
+| 3 | Alexxa Hills - Doppelgänger | 11,3 mi · nº 22, semana de 04/11 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 74,37 mi · nº 11, semana de 16/09 |
+| 2 | Mark & Anne Gray - Sailing (from The Odyssey Soundtrack) | 45,12 mi · nº 7, semana de 04/08 |
+| 3 | Max Gorghan - Paradise Artificiale | 30,04 mi · nº 9, semana de 09/12 |
+| 4 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 27,18 mi · nº 13, semana de 28/10 |
+| 5 | Max Gorghan - Follia | 9,73 mi · nº 20, semana de 07/10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 97,61 mi · nº 7, semana de 16/09 |
+| 2 | Anníbal Páris - L'au-delà | 27,3 mi · nº 13, semana de 23/12 |
+
+
+## Estouro Geral do Lado B
+
+*A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 208,1 mi · 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
+| 3 | Brida - Al-la-al-larme | 152,9 mi · 118,5 mi no Spotify, 34,4 mi no Apple Music, semana de 25/11 |
+| 4 | SA5M - WISDOM TOOTH | 148,6 mi · 137,7 mi no Spotify, 10,9 mi no Apple Music, semana de 02/09 |
+| 5 | Max Gorghan - Fuori Rotta | 147,3 mi · 137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 208,1 mi · 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
+| 2 | Brida - Al-la-al-larme | 152,9 mi · 118,5 mi no Spotify, 34,4 mi no Apple Music, semana de 25/11 |
+| 3 | SA5M - WISDOM TOOTH | 148,6 mi · 137,7 mi no Spotify, 10,9 mi no Apple Music, semana de 02/09 |
+| 4 | Samantha Cooper - CURSED BLESSED | 144,8 mi · 136 mi no Spotify, 8,8 mi no Apple Music, semana de 02/09 |
+| 5 | Eduarda Papper - Theatrical | 142 mi · 110,7 mi no Spotify, 31,3 mi no Apple Music, semana de 25/11 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
+| 2 | Max Gorghan - Fuori Rotta | 147,3 mi · 137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09 |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 109,3 mi · 100,9 mi no Spotify, 8,4 mi no Apple Music, semana de 23/09 |
+| 4 | Hyun - BackstreetBoy | 107 mi · 93,4 mi no Spotify, 13,6 mi no Apple Music, semana de 09/09 |
+| 5 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 1,87 mi · 1,9 mi no Apple Music, semana de 02/12 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 208,1 mi · 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
+| 2 | Brida - Al-la-al-larme | 152,9 mi · 118,5 mi no Spotify, 34,4 mi no Apple Music, semana de 25/11 |
+| 3 | SA5M - WISDOM TOOTH | 148,6 mi · 137,7 mi no Spotify, 10,9 mi no Apple Music, semana de 02/09 |
+| 4 | Samantha Cooper - CURSED BLESSED | 144,8 mi · 136 mi no Spotify, 8,8 mi no Apple Music, semana de 02/09 |
+| 5 | Eduarda Papper - Theatrical | 142 mi · 110,7 mi no Spotify, 31,3 mi no Apple Music, semana de 25/11 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - BAHIA | 122,1 mi · 115,6 mi no Spotify, 6,6 mi no Apple Music, semana de 23/09 |
+| 2 | Cowboy Fresh - El Club De Los Corazones Rotos | 109,3 mi · 100,9 mi no Spotify, 8,4 mi no Apple Music, semana de 23/09 |
+| 3 | COWBOY FRESH - Y Ahora Ves | 86,56 mi · 76,6 mi no Spotify, 10 mi no Apple Music, semana de 11/08 |
+| 4 | Loreena - Mi Nombre En Su Boca | 72,91 mi · 58,2 mi no Spotify, 14,7 mi no Apple Music, semana de 09/09 |
+| 5 | Cowboy Fresh - El Baile de los Muertos | 52,9 mi · 51,2 mi no Spotify, 1,7 mi no Apple Music, semana de 04/11 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 81,64 mi · 72,2 mi no Spotify, 9,5 mi no Apple Music, semana de 09/12 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 110,8 mi · 107,9 mi no Spotify, 2,8 mi no Apple Music, semana de 14/07 |
+| 2 | Alexxa Hills - Dance Till You Die | 100,2 mi · 87,5 mi no Spotify, 12,7 mi no Apple Music, semana de 23/09 |
+| 3 | RED - 3 AM (Jingle Bells) | 82,38 mi · 72,2 mi no Spotify, 10,2 mi no Apple Music, semana de 09/12 |
+| 4 | Alexxa Hills - Doppelgänger | 38,55 mi · 25,9 mi no Spotify, 12,6 mi no Apple Music, semana de 04/11 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 147,3 mi · 137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09 |
+| 2 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 95,12 mi · 93,4 mi no Spotify, 1,7 mi no Apple Music, semana de 28/10 |
+| 3 | Mark & Anne Gray - Sailing (from The Odyssey Soundtrack) | 40,23 mi · 35,4 mi no Spotify, 4,8 mi no Apple Music, semana de 28/07 |
+| 4 | Max Gorghan - Follia | 33,27 mi · 23,2 mi no Spotify, 10,1 mi no Apple Music, semana de 07/10 |
+| 5 | Max Gorghan - Fuori Rotta (Enaldi Remix) | 3,49 mi · 3 mi no Spotify, 0,5 mi no Apple Music, semana de 16/09 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
+| 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
 

@@ -1,8 +1,8 @@
-// Prova que as 38 categorias da premiação saem dos pódios sem ninguém digitar.
+// Prova que as 46 categorias da premiação saem dos pódios sem ninguém digitar.
 //
 // Os pódios já foram apurados pelo código do app, de 28.160 linhas de chart, e
 // estão escritos em docs/wrapped/wrapped-2026-podios.md. Transcrever isso à mão
-// para dentro do vídeo seriam 38 categorias, 286 recortes e 1366 colocados:
+// para dentro do vídeo seriam 46 categorias, 349 recortes e 1621 colocados:
 // linhas copiadas, cada uma com um nome, um número e um detalhe — e um erro de
 // digitação numa delas credita a música errada a alguém numa cerimônia.
 //
@@ -22,9 +22,9 @@ const MD = readFileSync(
   "utf8",
 );
 
-test("lê as 38 categorias da premiação", () => {
+test("lê as 46 categorias da premiação", () => {
   const cats = lerPodios(MD);
-  expect(cats.length).toBe(38);
+  expect(cats.length).toBe(46);
   expect(cats.map((c) => c.categoria)).toContain("Música do Ano");
   expect(cats.map((c) => c.categoria)).toContain("Rainha do Billboard 200");
 });

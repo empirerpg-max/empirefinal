@@ -36,9 +36,9 @@ export interface Roteiro {
   longe: { x: number; y: number; zoom: number };
 }
 
-/** Quantos vidros em cada linha: 1; 2; 3; 2+2; 2+3; 3+3; 3+4; 4+4... */
+/** Quantos vidros em cada linha: 1; 2; 3; 2+2; 2+3; 3+3; 3+4; 4+4; 3+3+3... */
 export function grade(n: number): number[] {
-  const linhas = n <= 3 ? 1 : n <= 10 ? 2 : 3;
+  const linhas = n <= 3 ? 1 : n <= 8 ? 2 : 3;
   return Array.from({ length: linhas }, (_, l) => Math.floor((n + l) / linhas));
 }
 

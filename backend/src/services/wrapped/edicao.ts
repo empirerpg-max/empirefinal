@@ -213,7 +213,7 @@ function colocados(
     return rankingDePresenca(cat.soLancamentos ? soLancamentos(linhas) : linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
   }
   if (cat.medida === "estreia") {
-    return rankingDeEstreias(linhas, cat.charts ?? [cat.chart], cadastrados, info, estreiasDoAno(linhas[0]?.data.slice(-4) ?? ""), filtro);
+    return rankingDeEstreias(linhas, cat.charts ?? [cat.chart], cadastrados, info, estreiasDoAno(linhas[0]?.data.slice(-4) ?? ""), filtro, cat.semestre);
   }
   const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
   return fn(linhas, cat.chart, cadastrados, info, filtro, cat.medida);
@@ -230,7 +230,7 @@ export function apurarTudo(
   const mes = (l: LinhaAno) => Number(l.data.slice(3, 5));
   const lados = { 1: linhas.filter((l) => mes(l) <= 6), 2: linhas.filter((l) => mes(l) > 6) };
   for (const cat of CATEGORIAS) {
-    const dela = cat.semestre ? lados[cat.semestre] : linhas;
+    const dela = cat.semestre && cat.medida !== "estreia" ? lados[cat.semestre] : linhas;
     for (const recorte of recortesDe(cat)) {
       for (const c of colocados(cat, dela, cadastrados, info, recorte).slice(0, cat.topo)) {
         saida.push({
