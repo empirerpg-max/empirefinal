@@ -18,6 +18,8 @@ export interface Categoria {
   /** Posição no chart (o prêmio), volume absoluto (o recorde), presença ou a primeira semana do single. */
   medida: Medida | "presenca" | "estreia";
   presenca?: Presenca;
+  /** Conta só as semanas de um semestre: 1 é o Lado A, 2 é o Lado B. */
+  semestre?: 1 | 2;
   /** Conta só obra lançada no ano da edição (ver lancamentos.ts). */
   soLancamentos?: boolean;
   /** Quantos colocados a categoria guarda. */
@@ -30,7 +32,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 26 famílias, em quatro grupos, cada uma medindo o que o nome dela promete.
+ * As 38 famílias, em cinco grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -47,6 +49,9 @@ const ARTISTA = 50;
  *    catálogo e o tempo de casa são o próprio mérito.
  * 4. **Estreia** (4): streams ou views do single na primeira semana dele, contada
  *    da semana em que virou single (ver singles.ts).
+ * 5. **Por semestre** (12): seis das de cima, com a mesma conta, só no Lado A
+ *    (janeiro a junho) ou no Lado B (julho a dezembro). As seis semanas de
+ *    impulso recomeçam em cada lado, como recomeçam em cada ano.
  */
 const PRINCIPAIS: ReadonlyArray<{
   chart: ChartWrapped;
@@ -186,6 +191,16 @@ const VOLUME: ReadonlyArray<{
   },
 ];
 
+/** As seis de cada semestre. O nome é do dono (25/12); quem explica a conta é a frase. */
+const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "tipo" | "medida" | "topo"> & { explica: (quando: string) => string }> = [
+  { id: "musica", rotulo: "Hino", chart: CHART_DO_ANO, tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `A música do semestre no Hot 100: pontos pela posição em cada semana, de ${q}.` },
+  { id: "artista", rotulo: "Icon", chart: CHART_DO_ANO, tipo: "artista", medida: "posicao", topo: ARTISTA, explica: (q) => `O artista do semestre: as cinco melhores músicas dele no Hot 100, de ${q}.` },
+  { id: "album", rotulo: "No Repeat", chart: "BILLBOARD 200", tipo: "album", medida: "posicao", topo: OBRA, explica: (q) => `O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de ${q}.` },
+  { id: "video", rotulo: "Parou Tudo", chart: "YOUTUBE", tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `O clipe do semestre no YouTube: pontos pela posição em cada semana, de ${q}.` },
+  { id: "spotify", rotulo: "Chiclete", chart: "SPOTIFY", tipo: "musica", medida: "volume", topo: OBRA, explica: (q) => `A mais ouvida do semestre: streams somados no Spotify, de ${q}.` },
+  { id: "apple", rotulo: "Crush", chart: "APPLE MUSIC", tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `A música do semestre no Apple Music: pontos pela posição em cada semana, de ${q}.` },
+];
+
 export const CATEGORIAS: readonly Categoria[] = [
   ...PRINCIPAIS.flatMap((p): Categoria[] => [
     { ...p.obra, chart: p.chart, medida: "posicao", topo: OBRA },
@@ -282,6 +297,15 @@ export const CATEGORIAS: readonly Categoria[] = [
     topo: OBRA,
     explica: "Streams do single na primeira semana dele, com Spotify e Apple Music somados.",
   },
+  ...([1, 2] as const).flatMap((semestre) =>
+    POR_SEMESTRE.map((c): Categoria => ({
+      ...c,
+      id: `lado-${semestre === 1 ? "a" : "b"}-${c.id}`,
+      rotulo: `${c.rotulo} do Lado ${semestre === 1 ? "A" : "B"}`,
+      semestre,
+      explica: c.explica(semestre === 1 ? "janeiro a junho" : "julho a dezembro"),
+    })),
+  ),
 ];
 
 export const categoriaPorId = (id: string): Categoria | undefined =>

@@ -13,7 +13,7 @@ function obraDe(categoria: string): [um: string, varios: string] {
 /** O que a pontuação conta: pontos da corrida, semanas ou bilhões de streams. */
 export function unidadeDe(categoria: string): string {
   if (categoria.includes("Estreia")) return categoria.includes("YouTube") ? "views" : "streams";
-  if (categoria.includes("Mais Ouvida")) return "streams";
+  if (/Mais Ouvida|Chiclete/.test(categoria)) return "streams";
   if (categoria.includes("Mais Visto")) return "views";
   if (categoria.includes("Mais Vendid")) return "vendas";
   if (categoria.includes("Permanência")) return "semanas";
@@ -36,8 +36,12 @@ export function valorNaTela(valor: number, unidade: string): { numero: string; u
 /** "47 sem., 19 no top 10, 3x nº1" → ["47 semanas", "19 no top 10", "3 vezes nº 1"] */
 export function detalhes(d: string, categoria = ""): string[] {
   const [um, varios] = obraDe(categoria);
-  return d.split(/,\s+/).filter(Boolean).map((p) =>
+  const partes = d.split(/,\s+/).filter(Boolean);
+  // Com uma parcela por chart, a data não cabe na mesma linha.
+  const cabem = partes.length > 2 && partes[1]!.includes(" no ") ? partes.filter((p) => !p.startsWith("semana de")) : partes;
+  return cabem.map((p) =>
     p.replace(/^(\d+) sem\.?$/, (_, n) => `${n} ${n === "1" ? "semana" : "semanas"}`)
       .replace(/^(\d+) obras?$/, (_, n) => `${n} ${n === "1" ? um : varios} no chart`)
-      .replace(/^(\d+)x nº\s?1$/, (_, n) => `${n} ${n === "1" ? "vez" : "vezes"} nº 1`));
+      .replace(/^(\d+)x nº\s?1$/, (_, n) => `${n} ${n === "1" ? "vez" : "vezes"} nº 1`)
+      .replace(/^nº \d+$/, "$& no chart"));
 }

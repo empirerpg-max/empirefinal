@@ -14,7 +14,7 @@ const MIDIA = "https://tanstack-start-app.empirerpg-forum.workers.dev/api/media/
 // A cor do clipe como luz: borrado até sobrar só a mancha, com um grão fino para
 // o degradê não riscar em faixas.
 const LUZ = "scale=48:27,gblur=sigma=5,scale=1280:720:flags=bicubic,gblur=sigma=40,noise=alls=3:allf=t";
-const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto }])) };
+const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto, fotos: t.fotos ?? CLIPES[t.clipe]!.fotos }])) };
 const refazer = process.argv.includes("--refazer");
 mkdirSync(PASTA, { recursive: true });
 const ler = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});

@@ -35,9 +35,10 @@ describe("catálogo de categorias", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("as 26 famílias, em quatro grupos que medem o que o nome promete", () => {
-    const conta = (m: string) => CATEGORIAS.filter((c) => c.medida === m).length;
-    expect(CATEGORIAS).toHaveLength(26);
+  test("as 26 famílias do ano, em quatro grupos que medem o que o nome promete", () => {
+    const doAno = CATEGORIAS.filter((c) => !c.semestre);
+    const conta = (m: string) => doAno.filter((c) => c.medida === m).length;
+    expect(doAno).toHaveLength(26);
     expect(conta("posicao")).toBe(12); // o prêmio: 6 charts x obra/artista
     expect(conta("volume")).toBe(5); //  o recorde: um por chart de volume
     expect(conta("presenca")).toBe(5);

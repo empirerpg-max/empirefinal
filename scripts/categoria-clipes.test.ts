@@ -23,7 +23,7 @@ test("o clipe é da música, do álbum ou do artista anunciado", () => {
   for (const { c, itens } of GERAIS)
     for (const i of itens) {
       const clipe = CLIPES[clipeDe(c.categoria, i.rotulo)!]!;
-      if (/Álbum (do Ano|Mais Vendido)/.test(c.categoria)) expect([i.rotulo, clipe.album]).toEqual([i.rotulo, i.rotulo]);
+      if (/Álbum (do Ano|Mais Vendido)|No Repeat/.test(c.categoria)) expect([i.rotulo, clipe.album]).toEqual([i.rotulo, i.rotulo]);
       else if (i.rotulo.includes(" - ")) expect([c.categoria, limpo(clipe.titulo)]).toEqual([c.categoria, limpo(i.rotulo)]);
       else expect(semAcentoMaiusculo(clipe.titulo.split(" - ")[0]!)).toBe(semAcentoMaiusculo(i.rotulo));
     }
@@ -57,4 +57,11 @@ test("liderar só com um trecho extra não estica o clipe de base, que já está
   expect(duraDoClipe("ted-prize-of-the-year-d")).toBe(10);
   expect(duraDoClipe("rose-thompson-marilyn-monroe-d")).toBe(30);
   expect(duraDoClipe("rose-thompson-boulangerie")).toBe(10);
+});
+
+test("nos dois lados do ano nenhum trecho aparece em duas categorias", () => {
+  const lados = PODIOS.filter((c) => c.categoria.includes(" do Lado ")).map((c) => c.categoria);
+  expect(lados).toHaveLength(12);
+  const nomes = lados.flatMap((c) => daCategoria(c).itens.map((i) => i.clipe!.nome));
+  expect(nomes.filter((n, i) => nomes.indexOf(n) !== i)).toEqual([]);
 });

@@ -53,8 +53,8 @@ test("ano sem lista de singles não premia ninguém", () => {
   expect(podio("spotify-estreia", [l("SPOTIFY", "EVA - Hot Lens 70mm", "06/01/2027", 1, 9)])).toEqual([]);
 });
 
-test("as quatro vêm no fim da lista, que é a ordem dos vídeos", () => {
-  const novas = CATEGORIAS.slice(-4);
+test("as quatro vêm depois das do ano, que é a ordem dos vídeos", () => {
+  const novas = CATEGORIAS.slice(22, 26);
   expect(novas.map((c) => c.id)).toEqual(["spotify-estreia", "apple-estreia", "youtube-estreia", "streaming-estreia"]);
   for (const c of novas) expect([c.medida, recortesDe(c).length]).toEqual(["estreia", 10]);
 });

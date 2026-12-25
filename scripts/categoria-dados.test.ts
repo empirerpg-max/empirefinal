@@ -22,9 +22,9 @@ const MD = readFileSync(
   "utf8",
 );
 
-test("lê as 26 categorias da premiação", () => {
+test("lê as 38 categorias da premiação", () => {
   const cats = lerPodios(MD);
-  expect(cats.length).toBe(26);
+  expect(cats.length).toBe(38);
   expect(cats.map((c) => c.categoria)).toContain("Música do Ano");
   expect(cats.map((c) => c.categoria)).toContain("Rainha do Billboard 200");
 });

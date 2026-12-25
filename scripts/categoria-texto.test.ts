@@ -10,7 +10,7 @@ test("a abreviação da apuração vira frase", () => {
   expect(unidadePorExtenso("pts")).toBe("pontos");
 });
 
-test("nenhum colocado das 26 categorias fica com abreviação na tela", () => {
+test("nenhum colocado das 38 categorias fica com abreviação na tela", () => {
   const ruins = PODIOS.flatMap((c) => c.recortes.flatMap((r) => r.itens.flatMap((i) => detalhes(i.detalhe))))
     .filter((d) => /sem\.|\dx /.test(d));
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
@@ -31,6 +31,8 @@ test("a obra é chamada pelo que ela é em cada chart", () => {
   expect(unidadeDe("Maior Catálogo do Hot 100")).toBe("músicas");
   expect(unidadeDe("Maior Permanência em Álbuns")).toBe("semanas");
   expect(unidadeDe("Álbum Mais Vendido")).toBe("vendas");
+  expect(unidadeDe("Chiclete do Lado A")).toBe("streams");
+  expect(unidadeDe("Hino do Lado B")).toBe("pts");
   expect(detalhes("56 obras", "Artista do Ano")).toEqual(["56 músicas no chart"]);
   expect(detalhes("5 obras", "Artista de Álbuns do Ano")).toEqual(["5 álbuns no chart"]);
   expect(detalhes("1 obras", "Artista do YouTube no Ano")).toEqual(["1 clipe no chart"]);
@@ -41,5 +43,8 @@ test("estreia: conta streams, no YouTube conta views, e a nota vira frase", () =
   expect(unidadeDe("Melhor Estreia no Spotify")).toBe("streams");
   expect(unidadeDe("Melhor Estreia em Streaming")).toBe("streams");
   expect(unidadeDe("Melhor Estreia no YouTube")).toBe("views");
-  expect(detalhes("484,9 mi no Spotify, 7 mi no Apple Music, semana de 11/02")).toEqual(["484,9 mi no Spotify", "7 mi no Apple Music", "semana de 11/02"]);
+  // "nº 3" sozinho, ao lado da posição 4 do pódio, pareceria erro.
+  expect(detalhes("nº 3, semana de 11/02", "Melhor Estreia no Spotify")).toEqual(["nº 3 no chart", "semana de 11/02"]);
+  // Na soma a semana não cabe na linha: ficam as duas parcelas.
+  expect(detalhes("484,9 mi no Spotify, 7 mi no Apple Music, semana de 11/02", "Melhor Estreia em Streaming")).toEqual(["484,9 mi no Spotify", "7 mi no Apple Music"]);
 });

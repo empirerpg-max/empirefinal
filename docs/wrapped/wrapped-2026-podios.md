@@ -1851,3 +1851,1132 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 |---|---|---|
 | 1 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
 | 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
+
+## Hino do Lado A
+
+*A música do semestre no Hot 100: pontos pela posição em cada semana, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | TED - Prize of the Year | 1.010 · 24 sem., 16 no top 10, 3x nº1 |
+| 2 | Raven - RELIC | 960 · 14 sem., 12 no top 10, 2x nº1 |
+| 3 | EVA - Hot Lens 70mm | 850 · 21 sem., 13 no top 10, 4x nº1 |
+| 4 | Paul Carter - Lion's Den | 840 · 12 sem., 12 no top 10, 2x nº1 |
+| 5 | Angela - Hot Girls Can Cry | 770 · 24 sem., 13 no top 10 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | TED - Prize of the Year | 1.010 · 24 sem., 16 no top 10, 3x nº1 |
+| 2 | Raven - RELIC | 960 · 14 sem., 12 no top 10, 2x nº1 |
+| 3 | EVA - Hot Lens 70mm | 850 · 21 sem., 13 no top 10, 4x nº1 |
+| 4 | Angela - Hot Girls Can Cry | 770 · 24 sem., 13 no top 10 |
+| 5 | TED x BREMM - Only Option | 730 · 22 sem., 9 no top 10 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 840 · 12 sem., 12 no top 10, 2x nº1 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 660 · 22 sem., 7 no top 10 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 590 · 20 sem., 7 no top 10 |
+| 4 | Skorpion - TAL DO SKORPION | 540 · 23 sem., 3 no top 10 |
+| 5 | Marco - Haunting | 520 · 19 sem., 6 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - The summer i turned rover | 250 · 23 sem. |
+| 2 | OVERDRIVE - HADES | 60 · 6 sem. |
+| 3 | OVERDRIVE - Medusa | 60 · 6 sem. |
+| 4 | MOON GIRLS - TIC-TAC | 50 · 5 sem. |
+| 5 | MOON GIRLS - DOWNDOWNDOWN | 30 · 3 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - Prize of the Year | 1.010 · 24 sem., 16 no top 10, 3x nº1 |
+| 2 | Raven - RELIC | 960 · 14 sem., 12 no top 10, 2x nº1 |
+| 3 | Angela - Hot Girls Can Cry | 770 · 24 sem., 13 no top 10 |
+| 4 | TED x BREMM - Only Option | 730 · 22 sem., 9 no top 10 |
+| 5 | Rayna & Paul Carter - Kids Are Alright | 670 · 19 sem., 14 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 850 · 21 sem., 13 no top 10, 4x nº1 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 660 · 22 sem., 7 no top 10 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 590 · 20 sem., 7 no top 10 |
+| 4 | Skorpion - TAL DO SKORPION | 540 · 23 sem., 3 no top 10 |
+| 5 | EVA & Destiny - Plastic Western | 520 · 23 sem., 2 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | BREMM & Louise - Storm | 250 · 23 sem. |
+| 2 | Raven - danny phantom RMX (feat. Nathan) | 240 · 17 sem., 3 no top 10 |
+| 3 | Abigal - Last Chance | 180 · 2 sem., 2 no top 10, 1x nº1 |
+| 4 | Abigail - One More Last Chance | 160 · 2 sem., 2 no top 10 |
+| 5 | Abigail - Another Christmas Come (feat. Paul Carter) | 80 · 4 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Angela X RED - Cinder Star | 300 · 23 sem. |
+| 2 | TED x MAX - BLACKOUT NIGHTS | 250 · 17 sem. |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 230 · 23 sem. |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 140 · 14 sem. |
+| 5 | Alexxa Hills - baddest of them all | 60 · 6 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 840 · 12 sem., 12 no top 10, 2x nº1 |
+| 2 | Dagny - KARMA | 500 · 23 sem., 2 no top 10 |
+| 3 | Paul Carter - end of an era. | 480 · 24 sem., 4 no top 10 |
+| 4 | Paul Carter - director's cut | 450 · 24 sem., 4 no top 10 |
+| 5 | Mark - Winter in September feat. Helenna (Remix) | 450 · 17 sem., 3 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 260 · 23 sem. |
+| 2 | Sabine - Never Enough | 250 · 23 sem. |
+| 3 | Sabine - Saudade do Asfalto | 250 · 23 sem. |
+| 4 | Anníbal Páris - Double Tap (feat. Karol Morris) | 120 · 12 sem. |
+| 5 | Anníbal Páris - I Don't Know Yet | 80 · 7 sem. |
+
+
+## Icon do Lado A
+
+*O artista do semestre: as cinco melhores músicas dele no Hot 100, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | TED | 3.090 · 38 obras |
+| 2 | Paul Carter | 2.830 · 47 obras |
+| 3 | Raven | 2.530 · 46 obras |
+| 4 | EVA | 2.280 · 16 obras |
+| 5 | Angela | 1.950 · 9 obras |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | TED | 3.090 · 38 obras |
+| 2 | Raven | 2.530 · 46 obras |
+| 3 | EVA | 2.280 · 16 obras |
+| 4 | Angela | 1.950 · 9 obras |
+| 5 | Rayna | 1.920 · 27 obras |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter | 2.830 · 47 obras |
+| 2 | Skorpion | 1.790 · 3 obras |
+| 3 | Marco | 1.680 · 11 obras |
+| 4 | BREMM | 1.340 · 3 obras |
+| 5 | Mark | 1.010 · 12 obras |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls | 280 · 2 obras |
+| 2 | MOON GIRLS | 130 · 8 obras |
+| 3 | OVERDRIVE | 120 · 2 obras |
+
+
+## No Repeat do Lado A
+
+*O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | TED - Solivagant: The Next Route | 1.360 · 24 sem., 22 no top 10, 1x nº1 |
+| 2 | EVA - HollyWouldn't | 1.320 · 24 sem., 18 no top 10, 2x nº1 |
+| 3 | Rayna - Lasso | 1.240 · 17 sem., 17 no top 10, 4x nº1 |
+| 4 | Raven - The Mirage Lodge | 1.200 · 24 sem., 15 no top 10, 1x nº1 |
+| 5 | Paul Carter - end of an era. | 1.160 · 24 sem., 12 no top 10, 1x nº1 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | TED - Solivagant: The Next Route | 1.360 · 24 sem., 22 no top 10, 1x nº1 |
+| 2 | EVA - HollyWouldn't | 1.320 · 24 sem., 18 no top 10, 2x nº1 |
+| 3 | Rayna - Lasso | 1.240 · 17 sem., 17 no top 10, 4x nº1 |
+| 4 | Raven - The Mirage Lodge | 1.200 · 24 sem., 15 no top 10, 1x nº1 |
+| 5 | Angela - ANGELA | 1.120 · 24 sem., 16 no top 10 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - end of an era. | 1.160 · 24 sem., 12 no top 10, 1x nº1 |
+| 2 | Marco - NeuroDance | 1.120 · 20 sem., 17 no top 10, 2x nº1 |
+| 3 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 1.040 · 12 sem., 12 no top 10, 4x nº1 |
+| 4 | Mark - Nothing Extraordinary Happens in September | 920 · 24 sem., 11 no top 10 |
+| 5 | Paul Carter - Evergreen (deluxe edition) | 880 · 24 sem., 9 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - Coming Of Age Ceremony: The EP | 560 · 24 sem. |
+| 2 | MOON GIRLS - TIME MACHINE | 540 · 24 sem., 5 no top 10 |
+| 3 | OVERDRIVE: The EP | 520 · 24 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - Solivagant: The Next Route | 1.360 · 24 sem., 22 no top 10, 1x nº1 |
+| 2 | Rayna - Lasso | 1.240 · 17 sem., 17 no top 10, 4x nº1 |
+| 3 | Raven - The Mirage Lodge | 1.200 · 24 sem., 15 no top 10, 1x nº1 |
+| 4 | Marco - NeuroDance | 1.120 · 20 sem., 17 no top 10, 2x nº1 |
+| 5 | Angela - ANGELA | 1.120 · 24 sem., 16 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - HollyWouldn't | 1.320 · 24 sem., 18 no top 10, 2x nº1 |
+| 2 | Loreena - LoReina | 920 · 18 sem., 12 no top 10, 1x nº1 |
+| 3 | EVA - MERCURIO | 520 · 24 sem. |
+| 4 | EVA - Fruto Proibido (EP) | 480 · 24 sem. |
+| 5 | Hector - HOME/CHURCH | 480 · 24 sem. |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Abigail - Christmas Again | 720 · 24 sem., 4 no top 10 |
+| 2 | Brandy - BRANDY | 480 · 24 sem. |
+| 3 | Yasmin - RECONSTRUCTION | 480 · 24 sem. |
+| 4 | Abigail - How to Fuck Things Up | 240 · 24 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 620 · 24 sem. |
+| 2 | Alexxa Hills - AH! The Concert (Live at Empire Festival 2024) | 480 · 24 sem. |
+| 3 | KIM - Pink Flamingo Shit | 480 · 24 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - end of an era. | 1.160 · 24 sem., 12 no top 10, 1x nº1 |
+| 2 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 1.040 · 12 sem., 12 no top 10, 4x nº1 |
+| 3 | Mark - Nothing Extraordinary Happens in September | 920 · 24 sem., 11 no top 10 |
+| 4 | Paul Carter - Evergreen (deluxe edition) | 880 · 24 sem., 9 no top 10 |
+| 5 | Paul Carter - TAROT | 560 · 24 sem., 4 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - PATROL | 600 · 24 sem., 5 no top 10 |
+| 2 | Sabine - Bloomwreck | 600 · 24 sem., 1 no top 10 |
+| 3 | Anníbal Páris - The New DiSoRdEr | 480 · 24 sem. |
+| 4 | Nathan - The N World | 480 · 24 sem. |
+| 5 | The Rich White Lady - Hottest Of The Year (Hottest Edition) | 240 · 24 sem., 1 no top 10, 1x nº1 |
+
+
+## Parou Tudo do Lado A
+
+*O clipe do semestre no YouTube: pontos pela posição em cada semana, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 1.160 · 19 sem., 17 no top 10, 6x nº1 |
+| 2 | TED - Prize of the Year | 1.160 · 21 sem., 18 no top 10, 2x nº1 |
+| 3 | Rose Thompson - Marilyn Monroe | 1.060 · 15 sem., 15 no top 10, 7x nº1 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 980 · 19 sem., 16 no top 10 |
+| 5 | Matthew - Phantom | 960 · 15 sem., 15 no top 10 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 1.160 · 19 sem., 17 no top 10, 6x nº1 |
+| 2 | TED - Prize of the Year | 1.160 · 21 sem., 18 no top 10, 2x nº1 |
+| 3 | Rose Thompson - Marilyn Monroe | 1.060 · 15 sem., 15 no top 10, 7x nº1 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 980 · 19 sem., 16 no top 10 |
+| 5 | Raven - RELIC | 940 · 13 sem., 13 no top 10, 2x nº1 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Matthew - Phantom | 960 · 15 sem., 15 no top 10 |
+| 2 | Paul Carter - Lion's Den | 840 · 12 sem., 12 no top 10, 2x nº1 |
+| 3 | Skorpion - TAL DO SKORPION | 780 · 24 sem., 3 no top 10 |
+| 4 | Paul Carter - director's cut | 760 · 24 sem., 2 no top 10 |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 720 · 19 sem., 7 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - The summer i turned rover | 300 · 24 sem. |
+| 2 | OVERDRIVE - HADES | 240 · 24 sem. |
+| 3 | SA5M & Moon Girls - Coming of age ceremony | 230 · 23 sem. |
+| 4 | OVERDRIVE - Medusa | 200 · 20 sem. |
+| 5 | MOON GIRLS - TIC-TAC | 20 · 1 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - Prize of the Year | 1.160 · 21 sem., 18 no top 10, 2x nº1 |
+| 2 | Rose Thompson - Marilyn Monroe | 1.060 · 15 sem., 15 no top 10, 7x nº1 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 980 · 19 sem., 16 no top 10 |
+| 4 | Matthew - Phantom | 960 · 15 sem., 15 no top 10 |
+| 5 | Raven - RELIC | 940 · 13 sem., 13 no top 10, 2x nº1 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 1.160 · 19 sem., 17 no top 10, 6x nº1 |
+| 2 | Skorpion - TAL DO SKORPION | 780 · 24 sem., 3 no top 10 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 720 · 19 sem., 7 no top 10 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 680 · 20 sem., 5 no top 10 |
+| 5 | EVA & Destiny - Plastic Western | 660 · 24 sem., 5 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | BREMM & Louise - Storm | 300 · 24 sem. |
+| 2 | Raven - danny phantom RMX (feat. Nathan) | 280 · 15 sem., 3 no top 10 |
+| 3 | Yasmin - TWINKLING | 220 · 22 sem. |
+| 4 | Brandy - Babylon (feat. Nathan) | 210 · 21 sem. |
+| 5 | Abigail - Another Christmas Come (feat. Paul Carter) | 180 · 8 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Angela X RED - Cinder Star | 360 · 24 sem. |
+| 2 | TED x MAX - BLACKOUT NIGHTS | 340 · 24 sem. |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 280 · 24 sem. |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 240 · 24 sem. |
+| 5 | Alexxa Hills - legacy (feat. Sabine) | 230 · 23 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 840 · 12 sem., 12 no top 10, 2x nº1 |
+| 2 | Paul Carter - director's cut | 760 · 24 sem., 2 no top 10 |
+| 3 | Dagny - KARMA | 660 · 24 sem., 4 no top 10 |
+| 4 | Emma - Crying My Name | 540 · 24 sem. |
+| 5 | Paul Carter - end of an era. | 510 · 23 sem., 4 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Sabine - Saudade do Asfalto | 500 · 24 sem. |
+| 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 480 · 24 sem. |
+| 3 | Sabine - Never Enough | 300 · 24 sem. |
+| 4 | Anníbal Páris - Double Tap (feat. Karol Morris) | 240 · 24 sem. |
+| 5 | Anníbal Páris - I Don't Know Yet | 240 · 24 sem. |
+
+
+## Chiclete do Lado A
+
+*A mais ouvida do semestre: streams somados no Spotify, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 3,17 bi |
+| 2 | TED - Prize of the Year | 2,41 bi |
+| 3 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
+| 5 | TED x BREMM - Only Option | 1,46 bi |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 3,17 bi |
+| 2 | TED - Prize of the Year | 2,41 bi |
+| 3 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
+| 5 | TED x BREMM - Only Option | 1,46 bi |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Skorpion - TAL DO SKORPION 2 | 1,22 bi |
+| 2 | Skorpion, SOLAR & Destiny - RIO | 1,21 bi |
+| 3 | Paul Carter - Lion's Den | 1,02 bi |
+| 4 | Matthew - Phantom | 974,1 mi |
+| 5 | Luke - tous les garçons | 883,7 mi |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - The summer i turned rover | 122,9 mi |
+| 2 | OVERDRIVE - HADES | 54,85 mi |
+| 3 | OVERDRIVE - Medusa | 29,35 mi |
+| 4 | SA5M & Moon Girls - Coming of age ceremony | 27,58 mi |
+| 5 | MOON GIRLS - TIC-TAC | 5,91 mi |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - Prize of the Year | 2,41 bi |
+| 2 | Rose Thompson - Marilyn Monroe | 2,41 bi |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
+| 4 | TED x BREMM - Only Option | 1,46 bi |
+| 5 | Angela - Hot Girls Can Cry | 1,32 bi |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 3,17 bi |
+| 2 | Skorpion - TAL DO SKORPION 2 | 1,22 bi |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 1,21 bi |
+| 4 | EVA & Destiny - Plastic Western | 829,3 mi |
+| 5 | Skorpion - TAL DO SKORPION | 557,9 mi |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Raven - danny phantom RMX (feat. Nathan) | 256,4 mi |
+| 2 | BREMM & Louise - Storm | 112,5 mi |
+| 3 | Abigail - Another Christmas Come (feat. Paul Carter) | 42,78 mi |
+| 4 | Adam Fountaine - In My Room | 29,74 mi |
+| 5 | Yasmin - TWINKLING | 21,61 mi |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Angela X RED - Cinder Star | 126,9 mi |
+| 2 | TED x MAX - BLACKOUT NIGHTS | 101,8 mi |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 101,4 mi |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 91,11 mi |
+| 5 | Alexxa Hills - baddest of them all | 14,27 mi |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 1,02 bi |
+| 2 | Paul Carter - director's cut | 652 mi |
+| 3 | Paul Carter - end of an era. | 591,7 mi |
+| 4 | Mark - Winter in September feat. Helenna (Remix) | 500,2 mi |
+| 5 | Dagny - KARMA | 291,8 mi |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 175,2 mi |
+| 2 | Sabine - Never Enough | 120,6 mi |
+| 3 | Sabine - Saudade do Asfalto | 120,3 mi |
+| 4 | Anníbal Páris - Double Tap (feat. Karol Morris) | 87,07 mi |
+| 5 | Anníbal Páris - I Don't Know Yet | 56,55 mi |
+
+
+## Crush do Lado A
+
+*A música do semestre no Apple Music: pontos pela posição em cada semana, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Raven - THE FAME (with Paul Carter) | 1.640 · 24 sem., 23 no top 10, 16x nº1 |
+| 2 | Angela - Jukebox Lover feat. Tyler | 1.260 · 24 sem., 20 no top 10 |
+| 3 | Dagny - SLUT! | 1.160 · 24 sem., 21 no top 10, 3x nº1 |
+| 4 | Skorpion - TAL DO SKORPION | 1.020 · 24 sem., 18 no top 10 |
+| 5 | Dagny - KARMA | 900 · 24 sem., 10 no top 10 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Raven - THE FAME (with Paul Carter) | 1.640 · 24 sem., 23 no top 10, 16x nº1 |
+| 2 | Angela - Jukebox Lover feat. Tyler | 1.260 · 24 sem., 20 no top 10 |
+| 3 | Dagny - SLUT! | 1.160 · 24 sem., 21 no top 10, 3x nº1 |
+| 4 | Dagny - KARMA | 900 · 24 sem., 10 no top 10 |
+| 5 | TED - Mind Maze (feat. Rayna) | 730 · 24 sem., 8 no top 10 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Skorpion - TAL DO SKORPION | 1.020 · 24 sem., 18 no top 10 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 660 · 23 sem., 4 no top 10 |
+| 3 | Matthew - Phantom | 530 · 15 sem., 5 no top 10, 1x nº1 |
+| 4 | Paul Carter - director's cut | 490 · 24 sem., 14 no top 10 |
+| 5 | RED - After Midnight (feat. Rose Thompson) | 430 · 24 sem., 7 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | OVERDRIVE - HADES | 230 · 23 sem. |
+| 2 | SA5M & Moon Girls - The summer i turned rover | 230 · 23 sem. |
+| 3 | 808 - Human | 170 · 17 sem. |
+| 4 | MOON GIRLS - TIC-TAC | 20 · 1 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Raven - THE FAME (with Paul Carter) | 1.640 · 24 sem., 23 no top 10, 16x nº1 |
+| 2 | Angela - Jukebox Lover feat. Tyler | 1.260 · 24 sem., 20 no top 10 |
+| 3 | Dagny - SLUT! | 1.160 · 24 sem., 21 no top 10, 3x nº1 |
+| 4 | TED - Mind Maze (feat. Rayna) | 730 · 24 sem., 8 no top 10 |
+| 5 | TED - The Protagonist | 650 · 24 sem., 9 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | Skorpion - TAL DO SKORPION | 1.020 · 24 sem., 18 no top 10 |
+| 2 | Skorpion - TAL DO SKORPION 2 | 660 · 23 sem., 4 no top 10 |
+| 3 | Loreena - Americano | 420 · 24 sem. |
+| 4 | EVA - Hot Lens 70mm | 390 · 11 sem., 2 no top 10 |
+| 5 | Skorpion, SOLAR & Destiny - RIO | 310 · 10 sem. |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Raven - danny phantom RMX (feat. Nathan) | 630 · 21 sem., 13 no top 10 |
+| 2 | Adam Fountaine - In My Room | 280 · 23 sem. |
+| 3 | Brandy - Babylon (feat. Nathan) | 240 · 24 sem. |
+| 4 | BREMM & Louise - Storm | 240 · 24 sem. |
+| 5 | Yasmin - TWINKLING | 240 · 24 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | RED - After Midnight (feat. Rose Thompson) | 430 · 24 sem., 7 no top 10 |
+| 2 | Alexxa Hills - baddest of them all | 240 · 24 sem. |
+| 3 | RED & Louise - Hunter | 230 · 23 sem., 1 no top 10 |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 230 · 23 sem. |
+| 5 | TED x MAX - BLACKOUT NIGHTS | 200 · 9 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Dagny - KARMA | 900 · 24 sem., 10 no top 10 |
+| 2 | Paul Carter - director's cut | 490 · 24 sem., 14 no top 10 |
+| 3 | Mark - Winter in September feat. Helenna (Remix) | 430 · 11 sem., 4 no top 10 |
+| 4 | Paul Carter - end of an era. | 390 · 24 sem., 1 no top 10 |
+| 5 | Paul Carter - Lion's Den | 360 · 12 sem., 3 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - I Don't Know Yet | 250 · 24 sem., 1 no top 10 |
+| 2 | Nathan - FANTASY | 230 · 23 sem. |
+| 3 | Tyler - Happy Face (feat. Luke) | 230 · 23 sem. |
+| 4 | Anníbal Páris - narcisistic (feat. KRØN) | 210 · 18 sem. |
+| 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 200 · 4 sem., 2 no top 10 |
+
+
+## Hino do Lado B
+
+*A música do semestre no Hot 100: pontos pela posição em cada semana, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 890 · 19 sem., 7 no top 10, 4x nº1 |
+| 2 | Alexxa Hills - deal with it | 770 · 18 sem., 7 no top 10, 4x nº1 |
+| 3 | Anníbal Páris - Bad Friend | 720 · 15 sem., 7 no top 10, 3x nº1 |
+| 4 | Samantha Cooper - CURSED BLESSED | 700 · 17 sem., 6 no top 10 |
+| 5 | COWBOY FRESH - Y Ahora Ves | 690 · 19 sem., 6 no top 10, 1x nº1 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 770 · 18 sem., 7 no top 10, 4x nº1 |
+| 2 | Samantha Cooper - CURSED BLESSED | 700 · 17 sem., 6 no top 10 |
+| 3 | Samantha Cooper - FUCKED UP | 640 · 13 sem., 6 no top 10 |
+| 4 | SA5M - WISDOM TOOTH | 620 · 14 sem., 6 no top 10, 2x nº1 |
+| 5 | Angela - Stamp On It (feat. Anne Gray) | 620 · 11 sem., 7 no top 10, 1x nº1 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 890 · 19 sem., 7 no top 10, 4x nº1 |
+| 2 | Anníbal Páris - Bad Friend | 720 · 15 sem., 7 no top 10, 3x nº1 |
+| 3 | COWBOY FRESH - Y Ahora Ves | 690 · 19 sem., 6 no top 10, 1x nº1 |
+| 4 | Hyun - BackstreetBoy | 660 · 15 sem., 6 no top 10 |
+| 5 | Max Gorghan - Fuori Rotta | 540 · 15 sem., 5 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - The summer i turned rover | 250 · 13 sem. |
+| 2 | The Dutchess - FOREVER US | 160 · 4 sem., 1 no top 10 |
+| 3 | tainted / ratchet - FIGHT SONG | 140 · 3 sem., 1 no top 10 |
+| 4 | OVERDRIVE - HADES | 80 · 8 sem. |
+| 5 | OVERDRIVE - Medusa | 50 · 4 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 890 · 19 sem., 7 no top 10, 4x nº1 |
+| 2 | Samantha Cooper - CURSED BLESSED | 700 · 17 sem., 6 no top 10 |
+| 3 | Hyun - BackstreetBoy | 660 · 15 sem., 6 no top 10 |
+| 4 | Samantha Cooper - FUCKED UP | 640 · 13 sem., 6 no top 10 |
+| 5 | SA5M - WISDOM TOOTH | 620 · 14 sem., 6 no top 10, 2x nº1 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | COWBOY FRESH - Y Ahora Ves | 690 · 19 sem., 6 no top 10, 1x nº1 |
+| 2 | Cowboy Fresh - El Baile de los Muertos | 420 · 8 sem., 5 no top 10 |
+| 3 | EVA - Hot Lens 70mm | 410 · 17 sem., 4 no top 10 |
+| 4 | Cowboy Fresh - El Club De Los Corazones Rotos | 410 · 13 sem., 3 no top 10 |
+| 5 | Loreena - Hasta La Vista (Feat. Marco) | 400 · 10 sem., 5 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 160 · 3 sem., 2 no top 10 |
+| 2 | BREMM & Louise - Storm | 140 · 9 sem. |
+| 3 | Yasmin - TWINKLING | 70 · 7 sem. |
+| 4 | Brandy - Babylon (feat. Nathan) | 40 · 4 sem. |
+| 5 | Adam Fountaine - In My Room | 20 · 1 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 770 · 18 sem., 7 no top 10, 4x nº1 |
+| 2 | Alexxa Hills - Dance Till You Die | 490 · 14 sem., 5 no top 10 |
+| 3 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 420 · 21 sem., 3 no top 10 |
+| 4 | Alexxa Hills - baddest of them all | 350 · 20 sem., 2 no top 10 |
+| 5 | Alexxa Hills - villain | 320 · 14 sem., 2 no top 10 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 540 · 15 sem., 5 no top 10 |
+| 2 | Max Gorghan - Follia | 510 · 12 sem., 4 no top 10, 1x nº1 |
+| 3 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 340 · 9 sem., 2 no top 10 |
+| 4 | Paul Carter - Lion's Den | 330 · 16 sem., 2 no top 10 |
+| 5 | Zoe Lane - SLIPKNOT | 300 · 15 sem., 1 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 720 · 15 sem., 7 no top 10, 3x nº1 |
+| 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 270 · 15 sem. |
+| 3 | Sabine - Never Enough | 230 · 17 sem. |
+| 4 | Sabine - Saudade do Asfalto | 220 · 14 sem., 1 no top 10 |
+| 5 | Anníbal Páris - Double Tap (feat. Karol Morris) | 80 · 8 sem. |
+
+
+## Icon do Lado B
+
+*O artista do semestre: as cinco melhores músicas dele no Hot 100, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills | 2.350 · 40 obras |
+| 2 | Marco | 2.180 · 29 obras |
+| 3 | TED | 1.950 · 56 obras |
+| 4 | Samantha Cooper | 1.900 · 21 obras |
+| 5 | Rayna | 1.810 · 52 obras |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills | 2.350 · 40 obras |
+| 2 | TED | 1.950 · 56 obras |
+| 3 | Samantha Cooper | 1.900 · 21 obras |
+| 4 | Rayna | 1.810 · 52 obras |
+| 5 | Rose Thompson | 1.670 · 21 obras |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco | 2.180 · 29 obras |
+| 2 | Max Gorghan | 1.730 · 33 obras |
+| 3 | Cowboy Fresh | 1.660 · 13 obras |
+| 4 | Anníbal Páris | 1.230 · 21 obras |
+| 5 | Hyun | 1.000 · 2 obras |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls | 270 · 3 obras |
+| 2 | The Dutchess | 160 · 1 obra |
+| 3 | tainted / ratchet | 140 · 1 obra |
+| 4 | OVERDRIVE | 130 · 2 obras |
+
+
+## No Repeat do Lado B
+
+*O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 1.300 · 25 sem., 15 no top 10, 3x nº1 |
+| 2 | TED - Solivagant: The Next Route | 1.240 · 25 sem., 18 no top 10, 1x nº1 |
+| 3 | Marco - NeuroDance | 1.220 · 25 sem., 20 no top 10, 1x nº1 |
+| 4 | Loreena - LoReina | 1.160 · 25 sem., 17 no top 10 |
+| 5 | Raven - Losing is the new Winning! | 1.100 · 25 sem., 7 no top 10, 1x nº1 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 1.300 · 25 sem., 15 no top 10, 3x nº1 |
+| 2 | TED - Solivagant: The Next Route | 1.240 · 25 sem., 18 no top 10, 1x nº1 |
+| 3 | Loreena - LoReina | 1.160 · 25 sem., 17 no top 10 |
+| 4 | Raven - Losing is the new Winning! | 1.100 · 25 sem., 7 no top 10, 1x nº1 |
+| 5 | Rayna - In Honor of Music and Life Itself | 1.000 · 14 sem., 14 no top 10, 3x nº1 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco - NeuroDance | 1.220 · 25 sem., 20 no top 10, 1x nº1 |
+| 2 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 1.100 · 25 sem., 6 no top 10 |
+| 3 | Anníbal Páris - PATROL | 800 · 25 sem., 4 no top 10 |
+| 4 | Cowboy Fresh - DERBY | 720 · 8 sem., 8 no top 10, 5x nº1 |
+| 5 | Kyeh - In My Defense | 700 · 25 sem., 5 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - Coming Of Age Ceremony: The EP | 560 · 25 sem. |
+| 2 | OVERDRIVE: The EP | 540 · 25 sem., 1 no top 10 |
+| 3 | MOON GIRLS - TIME MACHINE | 460 · 25 sem. |
+| 4 | The Dutchess - Les Lumières | 140 · 14 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - Solivagant: The Next Route | 1.240 · 25 sem., 18 no top 10, 1x nº1 |
+| 2 | Marco - NeuroDance | 1.220 · 25 sem., 20 no top 10, 1x nº1 |
+| 3 | Raven - Losing is the new Winning! | 1.100 · 25 sem., 7 no top 10, 1x nº1 |
+| 4 | Rayna - In Honor of Music and Life Itself | 1.000 · 14 sem., 14 no top 10, 3x nº1 |
+| 5 | Rayna - Lasso | 960 · 25 sem., 9 no top 10, 1x nº1 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | Loreena - LoReina | 1.160 · 25 sem., 17 no top 10 |
+| 2 | EVA - HollyWouldn't | 980 · 25 sem., 7 no top 10, 1x nº1 |
+| 3 | Cowboy Fresh - DERBY | 720 · 8 sem., 8 no top 10, 5x nº1 |
+| 4 | EVA - MERCURIO | 500 · 25 sem. |
+| 5 | Hector - HOME/CHURCH | 470 · 25 sem. |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Abigail - Christmas Again | 560 · 25 sem. |
+| 2 | Yasmin - RECONSTRUCTION | 500 · 25 sem., 1 no top 10 |
+| 3 | Brandy - BRANDY | 500 · 25 sem. |
+| 4 | Abigail - How to Fuck Things Up | 240 · 24 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 1.300 · 25 sem., 15 no top 10, 3x nº1 |
+| 2 | Alexxa Hills - AH! The Concert (Live at Empire Festival 2024) | 740 · 25 sem., 9 no top 10, 1x nº1 |
+| 3 | KIM - Pink Flamingo Shit | 340 · 25 sem. |
+| 4 | Alexxa Hills - Bloodrush | 140 · 14 sem., 2 no top 10 |
+| 5 | Alexxa Hills - AH! The Concert | 140 · 14 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 1.100 · 25 sem., 6 no top 10 |
+| 2 | Max Gorghan - FOLLIA | 680 · 9 sem., 9 no top 10, 1x nº1 |
+| 3 | Paul Carter - end of an era. | 680 · 25 sem. |
+| 4 | Max Gorghan - Fuori Rotta [Remixes] | 600 · 15 sem., 7 no top 10 |
+| 5 | Mark - Nothing Extraordinary Happens in September | 560 · 25 sem., 1 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Sabine - Bloomwreck | 820 · 25 sem., 5 no top 10, 1x nº1 |
+| 2 | Anníbal Páris - PATROL | 800 · 25 sem., 4 no top 10 |
+| 3 | Nathan - The N World | 500 · 25 sem. |
+| 4 | Anníbal Páris - The New DiSoRdEr | 430 · 25 sem., 1 no top 10 |
+| 5 | The Rich White Lady - BITCH FROM THE FUTURE | 250 · 25 sem. |
+
+
+## Parou Tudo do Lado B
+
+*O clipe do semestre no YouTube: pontos pela posição em cada semana, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 970 · 22 sem., 8 no top 10, 2x nº1 |
+| 2 | Alexxa Hills - deal with it | 860 · 23 sem., 6 no top 10, 5x nº1 |
+| 3 | Anníbal Páris - Bad Friend | 800 · 15 sem., 7 no top 10, 3x nº1 |
+| 4 | SA5M - WISDOM TOOTH | 770 · 17 sem., 6 no top 10, 2x nº1 |
+| 5 | COWBOY FRESH - Y Ahora Ves | 770 · 20 sem., 6 no top 10 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 860 · 23 sem., 6 no top 10, 5x nº1 |
+| 2 | SA5M - WISDOM TOOTH | 770 · 17 sem., 6 no top 10, 2x nº1 |
+| 3 | Rayna - who would i be without you | 750 · 22 sem., 7 no top 10 |
+| 4 | EVA - Hot Lens 70mm | 750 · 25 sem., 5 no top 10 |
+| 5 | Rose Thompson - Marilyn Monroe | 740 · 25 sem., 5 no top 10, 1x nº1 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 970 · 22 sem., 8 no top 10, 2x nº1 |
+| 2 | Anníbal Páris - Bad Friend | 800 · 15 sem., 7 no top 10, 3x nº1 |
+| 3 | COWBOY FRESH - Y Ahora Ves | 770 · 20 sem., 6 no top 10 |
+| 4 | Hyun - BackstreetBoy | 700 · 16 sem., 6 no top 10 |
+| 5 | Max Gorghan - Follia | 560 · 12 sem., 4 no top 10, 1x nº1 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | SA5M & Moon Girls - The summer i turned rover | 390 · 25 sem. |
+| 2 | tainted / ratchet - FIGHT SONG | 140 · 3 sem., 1 no top 10 |
+| 3 | OVERDRIVE - HADES | 120 · 11 sem. |
+| 4 | OVERDRIVE - Medusa | 30 · 2 sem. |
+| 5 | SA5M & Moon Girls - Coming of age ceremony | 20 · 2 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 970 · 22 sem., 8 no top 10, 2x nº1 |
+| 2 | SA5M - WISDOM TOOTH | 770 · 17 sem., 6 no top 10, 2x nº1 |
+| 3 | Rayna - who would i be without you | 750 · 22 sem., 7 no top 10 |
+| 4 | Rose Thompson - Marilyn Monroe | 740 · 25 sem., 5 no top 10, 1x nº1 |
+| 5 | Samantha Cooper - CURSED BLESSED | 740 · 17 sem., 7 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | COWBOY FRESH - Y Ahora Ves | 770 · 20 sem., 6 no top 10 |
+| 2 | EVA - Hot Lens 70mm | 750 · 25 sem., 5 no top 10 |
+| 3 | Loreena - Hasta La Vista (Feat. Marco) | 510 · 17 sem., 5 no top 10 |
+| 4 | EVA & Destiny - Plastic Western | 500 · 25 sem., 2 no top 10 |
+| 5 | Cowboy Fresh - El Club De Los Corazones Rotos | 470 · 14 sem., 3 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | BREMM & Louise - Storm | 280 · 24 sem. |
+| 2 | Yasmin - TWINKLING | 200 · 20 sem. |
+| 3 | Brandy - Babylon (feat. Nathan) | 120 · 12 sem. |
+| 4 | Helenna - Curtain Call | 40 · 4 sem. |
+| 5 | Adam Fountaine - In My Room | 20 · 1 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 860 · 23 sem., 6 no top 10, 5x nº1 |
+| 2 | Alexxa Hills - Dance Till You Die | 580 · 13 sem., 5 no top 10 |
+| 3 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 480 · 25 sem., 3 no top 10 |
+| 4 | Alexxa Hills - villain | 360 · 14 sem., 2 no top 10 |
+| 5 | Alexxa Hills - baddest of them all | 350 · 24 sem. |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Follia | 560 · 12 sem., 4 no top 10, 1x nº1 |
+| 2 | Max Gorghan - Fuori Rotta | 520 · 15 sem., 4 no top 10 |
+| 3 | Paul Carter - Lion's Den | 510 · 25 sem., 3 no top 10 |
+| 4 | Emma - Crying My Name | 410 · 25 sem., 1 no top 10 |
+| 5 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 380 · 9 sem., 2 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 800 · 15 sem., 7 no top 10, 3x nº1 |
+| 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 410 · 25 sem. |
+| 3 | Sabine - Never Enough | 350 · 25 sem. |
+| 4 | Anníbal Páris - I Don't Know Yet | 260 · 25 sem. |
+| 5 | Sabine - Saudade do Asfalto | 250 · 17 sem., 1 no top 10 |
+
+
+## Chiclete do Lado B
+
+*A mais ouvida do semestre: streams somados no Spotify, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 1,67 bi |
+| 2 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
+| 3 | Marco - Home | 1,52 bi |
+| 4 | SA5M - WISDOM TOOTH | 1,44 bi |
+| 5 | Eduarda Papper - Theatrical | 1,42 bi |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
+| 2 | SA5M - WISDOM TOOTH | 1,44 bi |
+| 3 | Eduarda Papper - Theatrical | 1,42 bi |
+| 4 | Angela - Stamp On It (feat. Anne Gray) | 1,23 bi |
+| 5 | Hayley Wonderwall - Beautiful Distortion | 1,16 bi |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 1,67 bi |
+| 2 | Marco - Home | 1,52 bi |
+| 3 | Hyun - BackstreetBoy | 1,37 bi |
+| 4 | COWBOY FRESH - Y Ahora Ves | 1,27 bi |
+| 5 | Max Gorghan - Fuori Rotta | 891,4 mi |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 280,6 mi |
+| 2 | SA5M & Moon Girls - The summer i turned rover | 62,27 mi |
+| 3 | The Dutchess - FOREVER US | 54,5 mi |
+| 4 | OVERDRIVE - HADES | 21,26 mi |
+| 5 | OVERDRIVE - Medusa | 15,18 mi |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Samantha Cooper - CURSED BLESSED | 1,59 bi |
+| 2 | Marco - Home | 1,52 bi |
+| 3 | SA5M - WISDOM TOOTH | 1,44 bi |
+| 4 | Eduarda Papper - Theatrical | 1,42 bi |
+| 5 | Hyun - BackstreetBoy | 1,37 bi |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | COWBOY FRESH - Y Ahora Ves | 1,27 bi |
+| 2 | Cowboy Fresh - El Baile de los Muertos | 873,6 mi |
+| 3 | Cowboy Fresh - El Club De Los Corazones Rotos | 720,9 mi |
+| 4 | Loreena - Hasta La Vista (Feat. Marco) | 676,6 mi |
+| 5 | Loreena - Mi Nombre En Su Boca | 619,4 mi |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 367,2 mi |
+| 2 | BREMM & Louise - Storm | 41,31 mi |
+| 3 | Yasmin - TWINKLING | 14,18 mi |
+| 4 | Brandy - Babylon (feat. Nathan) | 7,62 mi |
+| 5 | Adam Fountaine - In My Room | 2,24 mi |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 1,08 bi |
+| 2 | Alexxa Hills - Dance Till You Die | 930,7 mi |
+| 3 | RED - 3 AM (Jingle Bells) | 367,3 mi |
+| 4 | Alexxa Hills - Doppelgänger | 356,7 mi |
+| 5 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 173,4 mi |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuori Rotta | 891,4 mi |
+| 2 | Max Gorghan - Follia | 829,6 mi |
+| 3 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 541 mi |
+| 4 | Max Gorghan - Paradise Artificiale | 487,7 mi |
+| 5 | Elettra - anywhere | 306,8 mi |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 1,67 bi |
+| 2 | Sabine - Never Enough | 217,6 mi |
+| 3 | Sabine - Saudade do Asfalto | 214,8 mi |
+| 4 | Anníbal Páris - L'au-delà | 86,41 mi |
+| 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 64,18 mi |
+
+
+## Crush do Lado B
+
+*A música do semestre no Apple Music: pontos pela posição em cada semana, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 770 · 21 sem., 8 no top 10 |
+| 2 | Hyun - BackstreetBoy | 690 · 16 sem., 9 no top 10, 1x nº1 |
+| 3 | Dagny - SLUT! | 640 · 24 sem., 7 no top 10, 4x nº1 |
+| 4 | Alexxa Hills - Dance Till You Die | 640 · 14 sem., 7 no top 10, 1x nº1 |
+| 5 | Alexxa Hills - deal with it | 640 · 12 sem., 7 no top 10, 1x nº1 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Dagny - SLUT! | 640 · 24 sem., 7 no top 10, 4x nº1 |
+| 2 | Alexxa Hills - Dance Till You Die | 640 · 14 sem., 7 no top 10, 1x nº1 |
+| 3 | Alexxa Hills - deal with it | 640 · 12 sem., 7 no top 10, 1x nº1 |
+| 4 | Raven - THE FAME (with Paul Carter) | 640 · 25 sem., 3 no top 10, 1x nº1 |
+| 5 | Samantha Cooper - CURSED BLESSED | 640 · 16 sem., 8 no top 10 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 770 · 21 sem., 8 no top 10 |
+| 2 | Hyun - BackstreetBoy | 690 · 16 sem., 9 no top 10, 1x nº1 |
+| 3 | COWBOY FRESH - Y Ahora Ves | 600 · 19 sem., 7 no top 10, 2x nº1 |
+| 4 | RED - After Midnight (feat. Rose Thompson) | 500 · 24 sem., 3 no top 10 |
+| 5 | Skorpion - TAL DO SKORPION | 500 · 24 sem., 3 no top 10 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | The Dutchess - FOREVER US | 260 · 4 sem., 3 no top 10, 1x nº1 |
+| 2 | SA5M & Moon Girls - The summer i turned rover | 200 · 16 sem. |
+| 3 | OVERDRIVE - HADES | 160 · 15 sem. |
+| 4 | tainted / ratchet - FIGHT SONG | 130 · 4 sem., 1 no top 10 |
+| 5 | 808 - Human | 110 · 11 sem. |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Marco - Home | 770 · 21 sem., 8 no top 10 |
+| 2 | Hyun - BackstreetBoy | 690 · 16 sem., 9 no top 10, 1x nº1 |
+| 3 | Dagny - SLUT! | 640 · 24 sem., 7 no top 10, 4x nº1 |
+| 4 | Raven - THE FAME (with Paul Carter) | 640 · 25 sem., 3 no top 10, 1x nº1 |
+| 5 | Samantha Cooper - CURSED BLESSED | 640 · 16 sem., 8 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | COWBOY FRESH - Y Ahora Ves | 600 · 19 sem., 7 no top 10, 2x nº1 |
+| 2 | Skorpion - TAL DO SKORPION | 500 · 24 sem., 3 no top 10 |
+| 3 | Loreena - Hasta La Vista (Feat. Marco) | 460 · 8 sem., 5 no top 10, 1x nº1 |
+| 4 | Loreena - Mi Nombre En Su Boca | 380 · 8 sem., 3 no top 10, 1x nº1 |
+| 5 | Loreena - Americano | 330 · 23 sem., 1 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Brandy - Babylon (feat. Nathan) | 330 · 21 sem. |
+| 2 | Yasmin - TWINKLING | 290 · 21 sem. |
+| 3 | Adam Fountaine - In My Room | 230 · 20 sem. |
+| 4 | Denver - Unscrupulous | 210 · 18 sem. |
+| 5 | BREMM & Louise - Storm | 170 · 15 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - Dance Till You Die | 640 · 14 sem., 7 no top 10, 1x nº1 |
+| 2 | Alexxa Hills - deal with it | 640 · 12 sem., 7 no top 10, 1x nº1 |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 500 · 24 sem., 3 no top 10 |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 430 · 20 sem., 3 no top 10, 1x nº1 |
+| 5 | Alexxa Hills - baddest of them all | 350 · 23 sem., 1 no top 10 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Follia | 350 · 8 sem., 2 no top 10, 1x nº1 |
+| 2 | Max Gorghan - Fuori Rotta | 350 · 14 sem., 2 no top 10 |
+| 3 | Paul Carter - director's cut | 280 · 9 sem., 1 no top 10 |
+| 4 | Zoe Lane - SLIPKNOT | 250 · 12 sem., 2 no top 10 |
+| 5 | Max Gorghan - Paradise Artificiale | 250 · 6 sem., 2 no top 10 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 450 · 14 sem., 4 no top 10 |
+| 2 | Anníbal Páris - I Don't Know Yet | 360 · 21 sem. |
+| 3 | Tyler - Happy Face (feat. Luke) | 250 · 21 sem. |
+| 4 | Nathan - FANTASY | 210 · 18 sem. |
+| 5 | David Monaé - Gypsy Man | 130 · 13 sem. |
+

@@ -31,7 +31,7 @@ export const CLIPES: Record<string, Clipe> = {
   "angela-hot-girls-can-cry": { titulo: "Angela - Hot Girls Can Cry", id: "1trp3RXPH2Qd9UlQlI4X-MnPn5gkY4s7V", de: 100 },
   "eva-hot-lens-70mm": { titulo: "EVA - Hot Lens 70mm", id: "1SyXoi2goLx2rmATq3BpcvX_V0BatIjTf", de: 101 },
   "paul-carter-lions-den": { titulo: "Paul Carter - Lion's Den", id: "1wRHHQiDfd751cdpTdEjNnplQ7UFnELPm", de: 20, album: "Paul Carter - Judas's Last Words (7th Anniversary Edition)" },
-  "raven-relic": { titulo: "Raven - RELIC", id: "1ptPFDaWJJuJyBcX9GXAxTEW5R8I3eaMB", de: 85 },
+  "raven-relic": { titulo: "Raven - RELIC", id: "1ptPFDaWJJuJyBcX9GXAxTEW5R8I3eaMB", de: 85, album: "Raven - Losing is the new Winning!" },
   "ted-prize-of-the-year": { titulo: "TED - Prize of the Year", id: "1mStsoMnxdX720UU_rP3XrHmvGm8tz0-w", de: 82, aparece: 13.2 },
   "rose-thompson-marilyn-monroe": { titulo: "Rose Thompson - Marilyn Monroe", id: "1ZN26GYKAkoVNzEpBMy9BmNbjftYNVwnF" },
   "rayna-paul-carter-kids-are-alright": { titulo: "Rayna & Paul Carter - Kids Are Alright", id: "1WNVZX1842_AEeOSatgpZDqXa-wry49tH" },
@@ -56,6 +56,21 @@ export const CLIPES: Record<string, Clipe> = {
     { id: "11ESrF4mPd_xh2IQ-Gx0kWBDdkMTOvOoa", corte: "1440:810:0:330" },
     { id: "1inQHcg2FoH-7z_XJQdxUVQoG5U2-KB8o", corte: "1152:648:62:20" },
   ] },
+  // Lado A e Lado B
+  "sa5m-wisdom-tooth": { titulo: "SA5M - WISDOM TOOTH", id: "17Jjw1EQS0NcGMdCojQWSmcXPVV2IqbBh", de: 142 },
+  "hyun-backstreetboy": { titulo: "Hyun - BackstreetBoy", id: "1Gjo9Ba2kyjl3fnQDtQbSN4rTC_405W_M", de: 59 },
+  "alexxa-hills-dance-till-you-die": { titulo: "Alexxa Hills - Dance Till You Die", id: "1xXLyDHqKHI-FQ5R9rxnrzV3QBso7edSZ", de: 75 },
+  // Sem clipe no catálogo: a música certa sobre a capa e a foto do cadastro, sem os logos.
+  "cowboy-fresh-y-ahora-ves": { titulo: "COWBOY FRESH - Y Ahora Ves", id: "1nUdQm8c1wet1Nis6uR9lYjTG_VvYI7yM", de: 24, fotos: [
+    { id: "1d_xPA0_7REFv5Yh7K1xcAJOSifuqS5I8", corte: "1024:576:0:155" },
+    { id: "1Fsx8misRPxa7A1UUr3-zM6Gmldn6Vq8u", corte: "512:288:0:10" },
+  ] },
+  "alexxa-hills-love-castlevania": { titulo: "Alexxa Hills - love castlevania", id: "1HD-M3rVKTjLuNSJoFh6SlBog0gNaGxlk", de: 155, album: "Alexxa Hills - villain (deluxe edition)" },
+  "raven-more-than-the-heart-could-bear": { titulo: "Raven - More than the heart could bear", id: "1qEImvBw07ZopS7rln_fqr38aTgQZNZSh", de: 92.55, album: "Raven - The Mirage Lodge" },
+  "marco-housewarm": { titulo: "Marco - Housewarm", id: "1ScueaGL8uo9QlxKE0BLubbJYcFLOSgwI", de: 57.9 },
+  "ted-nostalgic-traveller": { titulo: "TED - nostalgic traveller", id: "1uo_TGDWWtX6ni_-ir2dv-W8d4D9m1xbE", de: 165 },
+  "samantha-cooper-fucked-up": { titulo: "Samantha Cooper - FUCKED UP", id: "1f2TMlCLQeGm2E5riirfrAEOLbyWg-kQr", de: 137.5 },
+  "rayna-who-would-i-be-without-you": { titulo: "Rayna - Who Would I Be Without You", id: "1cWZxICEyG5n0hYYBdmKXnP7lp6L--iEj", de: 52.39 },
   // Álbuns
   "ted-clown-rodeo": { titulo: "TED - Clown Rodeo", id: "1N9ZgQ8oUCnae-PPGEwNmANfJsobCMcXx", de: 50, album: "TED - Solivagant: The Next Route" },
   "eva-adrenaline-rush": { titulo: "EVA - Adrenaline Rush", id: "1KZSsgLKfc9uinVu7dcdnIMpwJoD1iprD", album: "EVA - HollyWouldn't", foto: 1 },
@@ -67,8 +82,8 @@ export const CLIPES: Record<string, Clipe> = {
   // Artistas
   "ted-capital": { titulo: "TED - CAPITAL", id: "1q-xqcaJ1HajPN1YVbCGHMzmcWpyxAVG0" },
   "ted-simulacra": { titulo: "TED - SIMULACRA", id: "1iZo0WYWdDg-hnEG2dK8neG8dloxSXZM4" },
-  "ted-the-protagonist": { titulo: "TED - The Protagonist", id: "1B6ehg0hYtODM7TbMoeXL1tWerwwJ7k8z" },
-  "paul-carter-end-of-an-era": { titulo: "Paul Carter - end of an era. (Official Music Video)", id: "1ZXcD3R_SEh2ofCn6P0ZLs0GABqA2SAbl" },
+  "ted-the-protagonist": { titulo: "TED - The Protagonist", id: "1B6ehg0hYtODM7TbMoeXL1tWerwwJ7k8z", album: "TED - Solivagant: The Next Route" },
+  "paul-carter-end-of-an-era": { titulo: "Paul Carter - end of an era. (Official Music Video)", id: "1ZXcD3R_SEh2ofCn6P0ZLs0GABqA2SAbl", album: "Paul Carter - end of an era." },
   "paul-carter-directors-cut": { titulo: "Paul Carter - director's cut (Official Video)", id: "1AyjuMxzSs44mksoIW95cTwFukPw_WFrv" },
   "raven-lucky-strike": { titulo: "Raven - Lucky Strike", id: "1PYxfakvw1SlSJlmB7ctiu0c7T_pecq54" },
   "raven-black-canary": { titulo: "Raven - black canary", id: "1JN9PIP0ePNSbxWL0dl4LjggNCSmAUZQe", de: 190 },
@@ -91,9 +106,10 @@ export const CLIPES: Record<string, Clipe> = {
  * Spotify, YouTube e Digital Sales, e as de estreia, têm quase o mesmo pódio: com
  * o mesmo trecho, a plateia veria a mesma cena várias vezes (pedido do dono, 24/12).
  */
-export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number }> = {
+export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number; fotos?: Clipe["fotos"] }> = {
   "eva-hot-lens-70mm-b": { clipe: "eva-hot-lens-70mm", categoria: "Vídeo Mais Visto do YouTube", de: 49.37 },
   "rose-thompson-marilyn-monroe-b": { clipe: "rose-thompson-marilyn-monroe", categoria: "Vídeo Mais Visto do YouTube", de: 66.6 },
+  "ted-the-protagonist-b": { clipe: "ted-the-protagonist", categoria: "No Repeat do Lado B", de: 63.7 },
   "ted-prize-of-the-year-b": { clipe: "ted-prize-of-the-year", categoria: "Vídeo Mais Visto do YouTube", de: 192.33 },
   "rayna-paul-carter-kids-are-alright-b": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Vídeo Mais Visto do YouTube", de: 120.77 },
   "eva-hot-lens-70mm-c": { clipe: "eva-hot-lens-70mm", categoria: "Música Mais Vendida em Digital Sales", de: 177.93 },
@@ -116,6 +132,34 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "rayna-paul-carter-kids-are-alright-f": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Melhor Estreia em Streaming", de: 241.1 },
   "rose-thompson-boulangerie-e": { clipe: "rose-thompson-boulangerie", categoria: "Melhor Estreia no YouTube", de: 186 },
   "rose-thompson-boulangerie-f": { clipe: "rose-thompson-boulangerie", categoria: "Melhor Estreia em Streaming", de: 204 },
+  // Lado A e Lado B: nenhum trecho aparece em duas das doze.
+  "ted-prize-of-the-year-g": { clipe: "ted-prize-of-the-year", categoria: "Parou Tudo do Lado A", de: 27 },
+  "ted-prize-of-the-year-h": { clipe: "ted-prize-of-the-year", categoria: "Chiclete do Lado A", de: 163 },
+  "eva-hot-lens-70mm-g": { clipe: "eva-hot-lens-70mm", categoria: "Hino do Lado A", de: 21.7 },
+  "eva-hot-lens-70mm-h": { clipe: "eva-hot-lens-70mm", categoria: "Parou Tudo do Lado A", de: 133.47 },
+  "eva-hot-lens-70mm-i": { clipe: "eva-hot-lens-70mm", categoria: "Chiclete do Lado A", de: 46.07 },
+  "rose-thompson-marilyn-monroe-g": { clipe: "rose-thompson-marilyn-monroe", categoria: "Parou Tudo do Lado A", de: 6.32 },
+  "rose-thompson-marilyn-monroe-h": { clipe: "rose-thompson-marilyn-monroe", categoria: "Chiclete do Lado A", de: 19.84 },
+  "rayna-paul-carter-kids-are-alright-g": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Parou Tudo do Lado A", de: 28.23 },
+  "rayna-paul-carter-kids-are-alright-h": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Chiclete do Lado A", de: 217.43 },
+  "raven-the-fame-b": { clipe: "raven-the-fame", categoria: "Crush do Lado A", de: 39 },
+  "marco-home-b": { clipe: "marco-home", categoria: "Hino do Lado B", de: 31.93 },
+  "marco-home-c": { clipe: "marco-home", categoria: "Parou Tudo do Lado B", de: 57.8 },
+  "marco-home-d": { clipe: "marco-home", categoria: "Crush do Lado B", de: 128.4 },
+  "alexxa-hills-villain-b": { clipe: "alexxa-hills-villain", categoria: "Icon do Lado B", de: 65 },
+  "alexxa-hills-deal-with-it-b": { clipe: "alexxa-hills-deal-with-it", categoria: "Parou Tudo do Lado B", de: 183.5 },
+  "alexxa-hills-deal-with-it-c": { clipe: "alexxa-hills-deal-with-it", categoria: "Crush do Lado B", de: 196.6 },
+  "annibal-paris-bad-friend-d": { clipe: "annibal-paris-bad-friend", categoria: "Parou Tudo do Lado B", de: 45 },
+  "annibal-paris-bad-friend-e": { clipe: "annibal-paris-bad-friend", categoria: "Chiclete do Lado B", de: 100 },
+  "samantha-cooper-cursed-blessed-b": { clipe: "samantha-cooper-cursed-blessed", categoria: "Chiclete do Lado B", de: 23 },
+  "sa5m-wisdom-tooth-b": { clipe: "sa5m-wisdom-tooth", categoria: "Chiclete do Lado B", de: 44 },
+  "eduarda-papper-theatrical-b": { clipe: "eduarda-papper-theatrical", categoria: "Chiclete do Lado B", de: 136.8 },
+  "dagny-slut-b": { clipe: "dagny-slut", categoria: "Crush do Lado B", de: 85 },
+  "raven-relic-b": { clipe: "raven-relic", categoria: "No Repeat do Lado B", de: 55 },
+  "cowboy-fresh-y-ahora-ves-b": { clipe: "cowboy-fresh-y-ahora-ves", categoria: "Parou Tudo do Lado B", de: 119.5, fotos: [
+    { id: "1d_xPA0_7REFv5Yh7K1xcAJOSifuqS5I8", corte: "800:450:180:240" },
+    { id: "1Fsx8misRPxa7A1UUr3-zM6Gmldn6Vq8u", corte: "512:288:0:200" },
+  ] },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
@@ -141,9 +185,12 @@ export const ARTISTAS: Record<string, string[]> = {
   Loreena: ["loreena-el-nino"],
 };
 
-/** Onde só conta lançamento do ano, o clipe é de um álbum que contou. */
+/** Escolhido à mão: álbum que contou na categoria, ou clipe que ainda não apareceu naquele lado do ano. */
 const NA_CATEGORIA: Record<string, Record<string, string>> = {
   "Rainha do Billboard 200": { Rayna: "rayna-until-dawn", Marco: "marco-haunting", "Paul Carter": "paul-carter-lions-den" },
+  "Icon do Lado A": { Angela: "angela-turn-it-louder" },
+  "Icon do Lado B": { "Alexxa Hills": "alexxa-hills-villain", Marco: "marco-housewarm", TED: "ted-nostalgic-traveller", "Samantha Cooper": "samantha-cooper-fucked-up", Rayna: "rayna-who-would-i-be-without-you" },
+  "No Repeat do Lado B": { "TED - Solivagant: The Next Route": "ted-the-protagonist" },
 };
 
 /** O nome da obra sem participação, versão nem caixa: só para achar o clipe. */
@@ -152,10 +199,10 @@ export const chave = (t: string) => t.toLowerCase().replace(/\s*[([].*$/, "").re
 /** O clipe de um colocado, ou nada: aí a peça usa a carta do artista. */
 export function clipeDe(categoria: string, rotulo: string): string | undefined {
   const nomes = Object.keys(CLIPES);
-  if (/Álbum/.test(categoria) && rotulo.includes(" - ")) return nomes.find((n) => CLIPES[n]!.album === rotulo);
-  if (rotulo.includes(" - ")) return nomes.find((n) => chave(CLIPES[n]!.titulo) === chave(rotulo));
   const marcado = NA_CATEGORIA[categoria]?.[rotulo];
   if (marcado) return marcado;
+  if (/Álbum|No Repeat/.test(categoria) && rotulo.includes(" - ")) return nomes.find((n) => CLIPES[n]!.album === rotulo);
+  if (rotulo.includes(" - ")) return nomes.find((n) => chave(CLIPES[n]!.titulo) === chave(rotulo));
   const lista = ARTISTAS[rotulo];
   const vez = PODIOS.filter((c) => c.recortes[0]?.itens.some((i) => i.rotulo === rotulo)).findIndex((c) => c.categoria === categoria);
   return lista?.[Math.max(0, vez) % lista.length];
@@ -165,6 +212,8 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 export function duraDoClipe(nome: string): number {
   const lidera = PODIOS.some((c) =>
     c.recortes.some((r) => {
+      // Dos lados do ano só o Geral vira vídeo.
+      if (c.categoria.includes(" do Lado ") && r.recorte !== "Geral") return false;
       const clipe = r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo);
       return clipe && trechoDe(c.categoria, clipe) === nome;
     }),

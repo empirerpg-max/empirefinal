@@ -226,9 +226,13 @@ export function apurarTudo(
   info: ReadonlyMap<string, InfoArtista>,
 ): LinhaGravada[] {
   const saida: LinhaGravada[] = [];
+  // Uma lista por semestre, feita uma vez: a memória das obras é por lista.
+  const mes = (l: LinhaAno) => Number(l.data.slice(3, 5));
+  const lados = { 1: linhas.filter((l) => mes(l) <= 6), 2: linhas.filter((l) => mes(l) > 6) };
   for (const cat of CATEGORIAS) {
+    const dela = cat.semestre ? lados[cat.semestre] : linhas;
     for (const recorte of recortesDe(cat)) {
-      for (const c of colocados(cat, linhas, cadastrados, info, recorte).slice(0, cat.topo)) {
+      for (const c of colocados(cat, dela, cadastrados, info, recorte).slice(0, cat.topo)) {
         saida.push({
           categoria: cat.id,
           recorte,

@@ -11,7 +11,7 @@ test("a tabela de pontos é a da apuração de 2026", () => {
 
 test("a roleta passa por todas as categorias e o som de cada dente cai na linha certa", () => {
   const n = CATEGORIAS.length;
-  expect(n).toBe(26);
+  expect(n).toBe(38);
   for (let i = 0; i < n; i++) expect(R.roleta(R.passaEm(i, n), n)).toBeCloseTo(i, 6);
 });
 

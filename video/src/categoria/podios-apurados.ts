@@ -6073,5 +6073,3791 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         ]
       }
     ]
+  },
+  {
+    "categoria": "Hino do Lado A",
+    "criterio": "A música do semestre no Hot 100: pontos pela posição em cada semana, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1010,
+            "detalhe": "24 sem., 16 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - RELIC",
+            "valor": 960,
+            "detalhe": "14 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 850,
+            "detalhe": "21 sem., 13 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 840,
+            "detalhe": "12 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela - Hot Girls Can Cry",
+            "valor": 770,
+            "detalhe": "24 sem., 13 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1010,
+            "detalhe": "24 sem., 16 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - RELIC",
+            "valor": 960,
+            "detalhe": "14 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 850,
+            "detalhe": "21 sem., 13 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela - Hot Girls Can Cry",
+            "valor": 770,
+            "detalhe": "24 sem., 13 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 730,
+            "detalhe": "22 sem., 9 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 840,
+            "detalhe": "12 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 660,
+            "detalhe": "22 sem., 7 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 590,
+            "detalhe": "20 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 540,
+            "detalhe": "23 sem., 3 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Marco - Haunting",
+            "valor": 520,
+            "detalhe": "19 sem., 6 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 250,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 60,
+            "detalhe": "6 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 60,
+            "detalhe": "6 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 50,
+            "detalhe": "5 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "MOON GIRLS - DOWNDOWNDOWN",
+            "valor": 30,
+            "detalhe": "3 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1010,
+            "detalhe": "24 sem., 16 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - RELIC",
+            "valor": 960,
+            "detalhe": "14 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Angela - Hot Girls Can Cry",
+            "valor": 770,
+            "detalhe": "24 sem., 13 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 730,
+            "detalhe": "22 sem., 9 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 670,
+            "detalhe": "19 sem., 14 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 850,
+            "detalhe": "21 sem., 13 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 660,
+            "detalhe": "22 sem., 7 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 590,
+            "detalhe": "20 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 540,
+            "detalhe": "23 sem., 3 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 520,
+            "detalhe": "23 sem., 2 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 250,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 240,
+            "detalhe": "17 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Abigal - Last Chance",
+            "valor": 180,
+            "detalhe": "2 sem., 2 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Abigail - One More Last Chance",
+            "valor": 160,
+            "detalhe": "2 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 80,
+            "detalhe": "4 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 300,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED x MAX - BLACKOUT NIGHTS",
+            "valor": 250,
+            "detalhe": "17 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 140,
+            "detalhe": "14 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 60,
+            "detalhe": "6 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 840,
+            "detalhe": "12 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Dagny - KARMA",
+            "valor": 500,
+            "detalhe": "23 sem., 2 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 480,
+            "detalhe": "24 sem., 4 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 450,
+            "detalhe": "24 sem., 4 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 450,
+            "detalhe": "17 sem., 3 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 260,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 250,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 250,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
+            "valor": 120,
+            "detalhe": "12 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 80,
+            "detalhe": "7 sem."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Icon do Lado A",
+    "criterio": "O artista do semestre: as cinco melhores músicas dele no Hot 100, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED",
+            "valor": 3090,
+            "detalhe": "38 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter",
+            "valor": 2830,
+            "detalhe": "47 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Raven",
+            "valor": 2530,
+            "detalhe": "46 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA",
+            "valor": 2280,
+            "detalhe": "16 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela",
+            "valor": 1950,
+            "detalhe": "9 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED",
+            "valor": 3090,
+            "detalhe": "38 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven",
+            "valor": 2530,
+            "detalhe": "46 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "EVA",
+            "valor": 2280,
+            "detalhe": "16 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela",
+            "valor": 1950,
+            "detalhe": "9 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna",
+            "valor": 1920,
+            "detalhe": "27 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter",
+            "valor": 2830,
+            "detalhe": "47 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion",
+            "valor": 1790,
+            "detalhe": "3 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Marco",
+            "valor": 1680,
+            "detalhe": "11 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "BREMM",
+            "valor": 1340,
+            "detalhe": "3 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark",
+            "valor": 1010,
+            "detalhe": "12 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls",
+            "valor": 280,
+            "detalhe": "2 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "MOON GIRLS",
+            "valor": 130,
+            "detalhe": "8 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE",
+            "valor": 120,
+            "detalhe": "2 obras"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "No Repeat do Lado A",
+    "criterio": "O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1360,
+            "detalhe": "24 sem., 22 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - HollyWouldn't",
+            "valor": 1320,
+            "detalhe": "24 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna - Lasso",
+            "valor": 1240,
+            "detalhe": "17 sem., 17 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Raven - The Mirage Lodge",
+            "valor": 1200,
+            "detalhe": "24 sem., 15 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 1160,
+            "detalhe": "24 sem., 12 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1360,
+            "detalhe": "24 sem., 22 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - HollyWouldn't",
+            "valor": 1320,
+            "detalhe": "24 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna - Lasso",
+            "valor": 1240,
+            "detalhe": "17 sem., 17 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Raven - The Mirage Lodge",
+            "valor": 1200,
+            "detalhe": "24 sem., 15 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela - ANGELA",
+            "valor": 1120,
+            "detalhe": "24 sem., 16 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 1160,
+            "detalhe": "24 sem., 12 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1120,
+            "detalhe": "20 sem., 17 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
+            "valor": 1040,
+            "detalhe": "12 sem., 12 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Mark - Nothing Extraordinary Happens in September",
+            "valor": 920,
+            "detalhe": "24 sem., 11 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter - Evergreen (deluxe edition)",
+            "valor": 880,
+            "detalhe": "24 sem., 9 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - Coming Of Age Ceremony: The EP",
+            "valor": 560,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "MOON GIRLS - TIME MACHINE",
+            "valor": 540,
+            "detalhe": "24 sem., 5 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE: The EP",
+            "valor": 520,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1360,
+            "detalhe": "24 sem., 22 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rayna - Lasso",
+            "valor": 1240,
+            "detalhe": "17 sem., 17 no top 10, 4x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Raven - The Mirage Lodge",
+            "valor": 1200,
+            "detalhe": "24 sem., 15 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1120,
+            "detalhe": "20 sem., 17 no top 10, 2x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela - ANGELA",
+            "valor": 1120,
+            "detalhe": "24 sem., 16 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - HollyWouldn't",
+            "valor": 1320,
+            "detalhe": "24 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Loreena - LoReina",
+            "valor": 920,
+            "detalhe": "18 sem., 12 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "EVA - MERCURIO",
+            "valor": 520,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA - Fruto Proibido (EP)",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hector - HOME/CHURCH",
+            "valor": 480,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Abigail - Christmas Again",
+            "valor": 720,
+            "detalhe": "24 sem., 4 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Brandy - BRANDY",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Yasmin - RECONSTRUCTION",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Abigail - How to Fuck Things Up",
+            "valor": 240,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - villain (deluxe edition)",
+            "valor": 620,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - AH! The Concert (Live at Empire Festival 2024)",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "KIM - Pink Flamingo Shit",
+            "valor": 480,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 1160,
+            "detalhe": "24 sem., 12 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
+            "valor": 1040,
+            "detalhe": "12 sem., 12 no top 10, 4x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Mark - Nothing Extraordinary Happens in September",
+            "valor": 920,
+            "detalhe": "24 sem., 11 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - Evergreen (deluxe edition)",
+            "valor": 880,
+            "detalhe": "24 sem., 9 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter - TAROT",
+            "valor": 560,
+            "detalhe": "24 sem., 4 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - PATROL",
+            "valor": 600,
+            "detalhe": "24 sem., 5 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Sabine - Bloomwreck",
+            "valor": 600,
+            "detalhe": "24 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Anníbal Páris - The New DiSoRdEr",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Nathan - The N World",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "The Rich White Lady - Hottest Of The Year (Hottest Edition)",
+            "valor": 240,
+            "detalhe": "24 sem., 1 no top 10, 1x nº1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Parou Tudo do Lado A",
+    "criterio": "O clipe do semestre no YouTube: pontos pela posição em cada semana, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 1160,
+            "detalhe": "19 sem., 17 no top 10, 6x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1160,
+            "detalhe": "21 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 1060,
+            "detalhe": "15 sem., 15 no top 10, 7x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 980,
+            "detalhe": "19 sem., 16 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Matthew - Phantom",
+            "valor": 960,
+            "detalhe": "15 sem., 15 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 1160,
+            "detalhe": "19 sem., 17 no top 10, 6x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1160,
+            "detalhe": "21 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 1060,
+            "detalhe": "15 sem., 15 no top 10, 7x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 980,
+            "detalhe": "19 sem., 16 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Raven - RELIC",
+            "valor": 940,
+            "detalhe": "13 sem., 13 no top 10, 2x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Matthew - Phantom",
+            "valor": 960,
+            "detalhe": "15 sem., 15 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 840,
+            "detalhe": "12 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 780,
+            "detalhe": "24 sem., 3 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 760,
+            "detalhe": "24 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 720,
+            "detalhe": "19 sem., 7 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 300,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "SA5M & Moon Girls - Coming of age ceremony",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 200,
+            "detalhe": "20 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 20,
+            "detalhe": "1 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 1160,
+            "detalhe": "21 sem., 18 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 1060,
+            "detalhe": "15 sem., 15 no top 10, 7x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 980,
+            "detalhe": "19 sem., 16 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Matthew - Phantom",
+            "valor": 960,
+            "detalhe": "15 sem., 15 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Raven - RELIC",
+            "valor": 940,
+            "detalhe": "13 sem., 13 no top 10, 2x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 1160,
+            "detalhe": "19 sem., 17 no top 10, 6x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 780,
+            "detalhe": "24 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 720,
+            "detalhe": "19 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 680,
+            "detalhe": "20 sem., 5 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 660,
+            "detalhe": "24 sem., 5 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 300,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 280,
+            "detalhe": "15 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 220,
+            "detalhe": "22 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 210,
+            "detalhe": "21 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 180,
+            "detalhe": "8 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 360,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED x MAX - BLACKOUT NIGHTS",
+            "valor": 340,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 280,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - legacy (feat. Sabine)",
+            "valor": 230,
+            "detalhe": "23 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 840,
+            "detalhe": "12 sem., 12 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 760,
+            "detalhe": "24 sem., 2 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - KARMA",
+            "valor": 660,
+            "detalhe": "24 sem., 4 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Emma - Crying My Name",
+            "valor": 540,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 510,
+            "detalhe": "23 sem., 4 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 500,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 480,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 300,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 240,
+            "detalhe": "24 sem."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Chiclete do Lado A",
+    "criterio": "A mais ouvida do semestre: streams somados no Spotify, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 3170000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1570000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 1460000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 3170000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1570000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 1460000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 1220000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 1210000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 1020000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Matthew - Phantom",
+            "valor": 974100000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Luke - tous les garçons",
+            "valor": 883700000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 122900000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 54850000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 29350000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M & Moon Girls - Coming of age ceremony",
+            "valor": 27580000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 5910000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 2410000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 1570000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 1460000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela - Hot Girls Can Cry",
+            "valor": 1320000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 3170000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 1220000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 1210000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 829300000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 557900000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 256400000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 112500000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 42780000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 29740000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 21610000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 126900000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED x MAX - BLACKOUT NIGHTS",
+            "valor": 101800000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 101400000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 91110000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 14270000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 1020000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 652000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 591700000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 500200000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Dagny - KARMA",
+            "valor": 291800000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 175200000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 120600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 120300000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
+            "valor": 87070000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 56550000,
+            "detalhe": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Crush do Lado A",
+    "criterio": "A música do semestre no Apple Music: pontos pela posição em cada semana, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - THE FAME (with Paul Carter)",
+            "valor": 1640,
+            "detalhe": "24 sem., 23 no top 10, 16x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 1260,
+            "detalhe": "24 sem., 20 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1160,
+            "detalhe": "24 sem., 21 no top 10, 3x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 1020,
+            "detalhe": "24 sem., 18 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Dagny - KARMA",
+            "valor": 900,
+            "detalhe": "24 sem., 10 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - THE FAME (with Paul Carter)",
+            "valor": 1640,
+            "detalhe": "24 sem., 23 no top 10, 16x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 1260,
+            "detalhe": "24 sem., 20 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1160,
+            "detalhe": "24 sem., 21 no top 10, 3x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Dagny - KARMA",
+            "valor": 900,
+            "detalhe": "24 sem., 10 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED - Mind Maze (feat. Rayna)",
+            "valor": 730,
+            "detalhe": "24 sem., 8 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 1020,
+            "detalhe": "24 sem., 18 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 660,
+            "detalhe": "23 sem., 4 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Matthew - Phantom",
+            "valor": 530,
+            "detalhe": "15 sem., 5 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 490,
+            "detalhe": "24 sem., 14 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 430,
+            "detalhe": "24 sem., 7 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "808 - Human",
+            "valor": 170,
+            "detalhe": "17 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 20,
+            "detalhe": "1 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - THE FAME (with Paul Carter)",
+            "valor": 1640,
+            "detalhe": "24 sem., 23 no top 10, 16x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Angela - Jukebox Lover feat. Tyler",
+            "valor": 1260,
+            "detalhe": "24 sem., 20 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 1160,
+            "detalhe": "24 sem., 21 no top 10, 3x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "TED - Mind Maze (feat. Rayna)",
+            "valor": 730,
+            "detalhe": "24 sem., 8 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED - The Protagonist",
+            "valor": 650,
+            "detalhe": "24 sem., 9 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 1020,
+            "detalhe": "24 sem., 18 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 660,
+            "detalhe": "23 sem., 4 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - Americano",
+            "valor": 420,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 390,
+            "detalhe": "11 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 310,
+            "detalhe": "10 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 630,
+            "detalhe": "21 sem., 13 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 280,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 240,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 430,
+            "detalhe": "24 sem., 7 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 240,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED & Louise - Hunter",
+            "valor": 230,
+            "detalhe": "23 sem., 1 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x MAX - BLACKOUT NIGHTS",
+            "valor": 200,
+            "detalhe": "9 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Dagny - KARMA",
+            "valor": 900,
+            "detalhe": "24 sem., 10 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 490,
+            "detalhe": "24 sem., 14 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 430,
+            "detalhe": "11 sem., 4 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 390,
+            "detalhe": "24 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 360,
+            "detalhe": "12 sem., 3 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 250,
+            "detalhe": "24 sem., 1 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Nathan - FANTASY",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Tyler - Happy Face (feat. Luke)",
+            "valor": 230,
+            "detalhe": "23 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - narcisistic (feat. KRØN)",
+            "valor": 210,
+            "detalhe": "18 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 200,
+            "detalhe": "4 sem., 2 no top 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Hino do Lado B",
+    "criterio": "A música do semestre no Hot 100: pontos pela posição em cada semana, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 890,
+            "detalhe": "19 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 770,
+            "detalhe": "18 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 720,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 700,
+            "detalhe": "17 sem., 6 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 690,
+            "detalhe": "19 sem., 6 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 770,
+            "detalhe": "18 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 700,
+            "detalhe": "17 sem., 6 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Samantha Cooper - FUCKED UP",
+            "valor": 640,
+            "detalhe": "13 sem., 6 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 620,
+            "detalhe": "14 sem., 6 no top 10, 2x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Angela - Stamp On It (feat. Anne Gray)",
+            "valor": 620,
+            "detalhe": "11 sem., 7 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 890,
+            "detalhe": "19 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 720,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 690,
+            "detalhe": "19 sem., 6 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 660,
+            "detalhe": "15 sem., 6 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 540,
+            "detalhe": "15 sem., 5 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 250,
+            "detalhe": "13 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "The Dutchess - FOREVER US",
+            "valor": 160,
+            "detalhe": "4 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 140,
+            "detalhe": "3 sem., 1 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 80,
+            "detalhe": "8 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 50,
+            "detalhe": "4 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 890,
+            "detalhe": "19 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 700,
+            "detalhe": "17 sem., 6 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 660,
+            "detalhe": "15 sem., 6 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Samantha Cooper - FUCKED UP",
+            "valor": 640,
+            "detalhe": "13 sem., 6 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 620,
+            "detalhe": "14 sem., 6 no top 10, 2x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 690,
+            "detalhe": "19 sem., 6 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Cowboy Fresh - El Baile de los Muertos",
+            "valor": 420,
+            "detalhe": "8 sem., 5 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 410,
+            "detalhe": "17 sem., 4 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 410,
+            "detalhe": "13 sem., 3 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 400,
+            "detalhe": "10 sem., 5 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 160,
+            "detalhe": "3 sem., 2 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 140,
+            "detalhe": "9 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 70,
+            "detalhe": "7 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 40,
+            "detalhe": "4 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 20,
+            "detalhe": "1 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 770,
+            "detalhe": "18 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 490,
+            "detalhe": "14 sem., 5 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 420,
+            "detalhe": "21 sem., 3 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 350,
+            "detalhe": "20 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - villain",
+            "valor": 320,
+            "detalhe": "14 sem., 2 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 540,
+            "detalhe": "15 sem., 5 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 510,
+            "detalhe": "12 sem., 4 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 340,
+            "detalhe": "9 sem., 2 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 330,
+            "detalhe": "16 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Zoe Lane - SLIPKNOT",
+            "valor": 300,
+            "detalhe": "15 sem., 1 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 720,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 270,
+            "detalhe": "15 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 230,
+            "detalhe": "17 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 220,
+            "detalhe": "14 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - Double Tap (feat. Karol Morris)",
+            "valor": 80,
+            "detalhe": "8 sem."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Icon do Lado B",
+    "criterio": "O artista do semestre: as cinco melhores músicas dele no Hot 100, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills",
+            "valor": 2350,
+            "detalhe": "40 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Marco",
+            "valor": 2180,
+            "detalhe": "29 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED",
+            "valor": 1950,
+            "detalhe": "56 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Samantha Cooper",
+            "valor": 1900,
+            "detalhe": "21 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna",
+            "valor": 1810,
+            "detalhe": "52 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills",
+            "valor": 2350,
+            "detalhe": "40 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED",
+            "valor": 1950,
+            "detalhe": "56 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Samantha Cooper",
+            "valor": 1900,
+            "detalhe": "21 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna",
+            "valor": 1810,
+            "detalhe": "52 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson",
+            "valor": 1670,
+            "detalhe": "21 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco",
+            "valor": 2180,
+            "detalhe": "29 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan",
+            "valor": 1730,
+            "detalhe": "33 obras"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Cowboy Fresh",
+            "valor": 1660,
+            "detalhe": "13 obras"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris",
+            "valor": 1230,
+            "detalhe": "21 obras"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hyun",
+            "valor": 1000,
+            "detalhe": "2 obras"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls",
+            "valor": 270,
+            "detalhe": "3 obras"
+          },
+          {
+            "pos": 2,
+            "rotulo": "The Dutchess",
+            "valor": 160,
+            "detalhe": "1 obra"
+          },
+          {
+            "pos": 3,
+            "rotulo": "tainted / ratchet",
+            "valor": 140,
+            "detalhe": "1 obra"
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE",
+            "valor": 130,
+            "detalhe": "2 obras"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "No Repeat do Lado B",
+    "criterio": "O álbum do semestre no Billboard 200: pontos pela posição em cada semana, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - villain (deluxe edition)",
+            "valor": 1300,
+            "detalhe": "25 sem., 15 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1240,
+            "detalhe": "25 sem., 18 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1220,
+            "detalhe": "25 sem., 20 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Loreena - LoReina",
+            "valor": 1160,
+            "detalhe": "25 sem., 17 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Raven - Losing is the new Winning!",
+            "valor": 1100,
+            "detalhe": "25 sem., 7 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - villain (deluxe edition)",
+            "valor": 1300,
+            "detalhe": "25 sem., 15 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1240,
+            "detalhe": "25 sem., 18 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - LoReina",
+            "valor": 1160,
+            "detalhe": "25 sem., 17 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Raven - Losing is the new Winning!",
+            "valor": 1100,
+            "detalhe": "25 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna - In Honor of Music and Life Itself",
+            "valor": 1000,
+            "detalhe": "14 sem., 14 no top 10, 3x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1220,
+            "detalhe": "25 sem., 20 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
+            "valor": 1100,
+            "detalhe": "25 sem., 6 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Anníbal Páris - PATROL",
+            "valor": 800,
+            "detalhe": "25 sem., 4 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Cowboy Fresh - DERBY",
+            "valor": 720,
+            "detalhe": "8 sem., 8 no top 10, 5x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Kyeh - In My Defense",
+            "valor": 700,
+            "detalhe": "25 sem., 5 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - Coming Of Age Ceremony: The EP",
+            "valor": 560,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "OVERDRIVE: The EP",
+            "valor": 540,
+            "detalhe": "25 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "MOON GIRLS - TIME MACHINE",
+            "valor": 460,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "The Dutchess - Les Lumières",
+            "valor": 140,
+            "detalhe": "14 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "TED - Solivagant: The Next Route",
+            "valor": 1240,
+            "detalhe": "25 sem., 18 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Marco - NeuroDance",
+            "valor": 1220,
+            "detalhe": "25 sem., 20 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Raven - Losing is the new Winning!",
+            "valor": 1100,
+            "detalhe": "25 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna - In Honor of Music and Life Itself",
+            "valor": 1000,
+            "detalhe": "14 sem., 14 no top 10, 3x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna - Lasso",
+            "valor": 960,
+            "detalhe": "25 sem., 9 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Loreena - LoReina",
+            "valor": 1160,
+            "detalhe": "25 sem., 17 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - HollyWouldn't",
+            "valor": 980,
+            "detalhe": "25 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Cowboy Fresh - DERBY",
+            "valor": 720,
+            "detalhe": "8 sem., 8 no top 10, 5x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA - MERCURIO",
+            "valor": 500,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hector - HOME/CHURCH",
+            "valor": 470,
+            "detalhe": "25 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Abigail - Christmas Again",
+            "valor": 560,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Yasmin - RECONSTRUCTION",
+            "valor": 500,
+            "detalhe": "25 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Brandy - BRANDY",
+            "valor": 500,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Abigail - How to Fuck Things Up",
+            "valor": 240,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - villain (deluxe edition)",
+            "valor": 1300,
+            "detalhe": "25 sem., 15 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - AH! The Concert (Live at Empire Festival 2024)",
+            "valor": 740,
+            "detalhe": "25 sem., 9 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "KIM - Pink Flamingo Shit",
+            "valor": 340,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Bloodrush",
+            "valor": 140,
+            "detalhe": "14 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - AH! The Concert",
+            "valor": 140,
+            "detalhe": "14 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Judas's Last Words (7th Anniversary Edition)",
+            "valor": 1100,
+            "detalhe": "25 sem., 6 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - FOLLIA",
+            "valor": 680,
+            "detalhe": "9 sem., 9 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 680,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Fuori Rotta [Remixes]",
+            "valor": 600,
+            "detalhe": "15 sem., 7 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark - Nothing Extraordinary Happens in September",
+            "valor": 560,
+            "detalhe": "25 sem., 1 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Sabine - Bloomwreck",
+            "valor": 820,
+            "detalhe": "25 sem., 5 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - PATROL",
+            "valor": 800,
+            "detalhe": "25 sem., 4 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Nathan - The N World",
+            "valor": 500,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - The New DiSoRdEr",
+            "valor": 430,
+            "detalhe": "25 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "The Rich White Lady - BITCH FROM THE FUTURE",
+            "valor": 250,
+            "detalhe": "25 sem."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Parou Tudo do Lado B",
+    "criterio": "O clipe do semestre no YouTube: pontos pela posição em cada semana, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 970,
+            "detalhe": "22 sem., 8 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 860,
+            "detalhe": "23 sem., 6 no top 10, 5x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 800,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 770,
+            "detalhe": "17 sem., 6 no top 10, 2x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 770,
+            "detalhe": "20 sem., 6 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 860,
+            "detalhe": "23 sem., 6 no top 10, 5x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 770,
+            "detalhe": "17 sem., 6 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna - who would i be without you",
+            "valor": 750,
+            "detalhe": "22 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 750,
+            "detalhe": "25 sem., 5 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 740,
+            "detalhe": "25 sem., 5 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 970,
+            "detalhe": "22 sem., 8 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 800,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 770,
+            "detalhe": "20 sem., 6 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 700,
+            "detalhe": "16 sem., 6 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 560,
+            "detalhe": "12 sem., 4 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 390,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 140,
+            "detalhe": "3 sem., 1 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 120,
+            "detalhe": "11 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 30,
+            "detalhe": "2 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "SA5M & Moon Girls - Coming of age ceremony",
+            "valor": 20,
+            "detalhe": "2 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 970,
+            "detalhe": "22 sem., 8 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 770,
+            "detalhe": "17 sem., 6 no top 10, 2x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna - who would i be without you",
+            "valor": 750,
+            "detalhe": "22 sem., 7 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 740,
+            "detalhe": "25 sem., 5 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 740,
+            "detalhe": "17 sem., 7 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 770,
+            "detalhe": "20 sem., 6 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 750,
+            "detalhe": "25 sem., 5 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 510,
+            "detalhe": "17 sem., 5 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 500,
+            "detalhe": "25 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 470,
+            "detalhe": "14 sem., 3 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 280,
+            "detalhe": "24 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 200,
+            "detalhe": "20 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 120,
+            "detalhe": "12 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Helenna - Curtain Call",
+            "valor": 40,
+            "detalhe": "4 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 20,
+            "detalhe": "1 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 860,
+            "detalhe": "23 sem., 6 no top 10, 5x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 580,
+            "detalhe": "13 sem., 5 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 480,
+            "detalhe": "25 sem., 3 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - villain",
+            "valor": 360,
+            "detalhe": "14 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 350,
+            "detalhe": "24 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 560,
+            "detalhe": "12 sem., 4 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 520,
+            "detalhe": "15 sem., 4 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 510,
+            "detalhe": "25 sem., 3 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Emma - Crying My Name",
+            "valor": 410,
+            "detalhe": "25 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 380,
+            "detalhe": "9 sem., 2 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 800,
+            "detalhe": "15 sem., 7 no top 10, 3x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 410,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 350,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 260,
+            "detalhe": "25 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 250,
+            "detalhe": "17 sem., 1 no top 10"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Chiclete do Lado B",
+    "criterio": "A mais ouvida do semestre: streams somados no Spotify, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 1670000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 1590000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Marco - Home",
+            "valor": 1520000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 1440000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 1420000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 1590000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 1440000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 1420000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Angela - Stamp On It (feat. Anne Gray)",
+            "valor": 1230000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hayley Wonderwall - Beautiful Distortion",
+            "valor": 1160000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 1670000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Marco - Home",
+            "valor": 1520000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 1370000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 1270000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 891400000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 280600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 62270000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "The Dutchess - FOREVER US",
+            "valor": 54500000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 21260000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 15180000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 1590000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Marco - Home",
+            "valor": 1520000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 1440000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 1420000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 1370000000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 1270000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Cowboy Fresh - El Baile de los Muertos",
+            "valor": 873600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 720900000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 676600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Loreena - Mi Nombre En Su Boca",
+            "valor": 619400000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 367200000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 41310000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 14180000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 7620000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 2240000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 1080000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 930700000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 367300000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 356700000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 173400000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 891400000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 829600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 541000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 487700000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Elettra - anywhere",
+            "valor": 306800000,
+            "detalhe": ""
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 1670000000,
+            "detalhe": ""
+          },
+          {
+            "pos": 2,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 217600000,
+            "detalhe": ""
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 214800000,
+            "detalhe": ""
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 86410000,
+            "detalhe": ""
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 64180000,
+            "detalhe": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Crush do Lado B",
+    "criterio": "A música do semestre no Apple Music: pontos pela posição em cada semana, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 770,
+            "detalhe": "21 sem., 8 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 690,
+            "detalhe": "16 sem., 9 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 640,
+            "detalhe": "24 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 640,
+            "detalhe": "14 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 640,
+            "detalhe": "12 sem., 7 no top 10, 1x nº1"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 640,
+            "detalhe": "24 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 640,
+            "detalhe": "14 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 640,
+            "detalhe": "12 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Raven - THE FAME (with Paul Carter)",
+            "valor": 640,
+            "detalhe": "25 sem., 3 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 640,
+            "detalhe": "16 sem., 8 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 770,
+            "detalhe": "21 sem., 8 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 690,
+            "detalhe": "16 sem., 9 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 600,
+            "detalhe": "19 sem., 7 no top 10, 2x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 500,
+            "detalhe": "24 sem., 3 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 500,
+            "detalhe": "24 sem., 3 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "The Dutchess - FOREVER US",
+            "valor": 260,
+            "detalhe": "4 sem., 3 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 200,
+            "detalhe": "16 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 160,
+            "detalhe": "15 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 130,
+            "detalhe": "4 sem., 1 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "808 - Human",
+            "valor": 110,
+            "detalhe": "11 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Marco - Home",
+            "valor": 770,
+            "detalhe": "21 sem., 8 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 690,
+            "detalhe": "16 sem., 9 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Dagny - SLUT!",
+            "valor": 640,
+            "detalhe": "24 sem., 7 no top 10, 4x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Raven - THE FAME (with Paul Carter)",
+            "valor": 640,
+            "detalhe": "25 sem., 3 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 640,
+            "detalhe": "16 sem., 8 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 600,
+            "detalhe": "19 sem., 7 no top 10, 2x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 500,
+            "detalhe": "24 sem., 3 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 460,
+            "detalhe": "8 sem., 5 no top 10, 1x nº1"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Loreena - Mi Nombre En Su Boca",
+            "valor": 380,
+            "detalhe": "8 sem., 3 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Loreena - Americano",
+            "valor": 330,
+            "detalhe": "23 sem., 1 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 330,
+            "detalhe": "21 sem."
+          },
+          {
+            "pos": 2,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 290,
+            "detalhe": "21 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 230,
+            "detalhe": "20 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Denver - Unscrupulous",
+            "valor": 210,
+            "detalhe": "18 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 170,
+            "detalhe": "15 sem."
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 640,
+            "detalhe": "14 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 640,
+            "detalhe": "12 sem., 7 no top 10, 1x nº1"
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 500,
+            "detalhe": "24 sem., 3 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 430,
+            "detalhe": "20 sem., 3 no top 10, 1x nº1"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - baddest of them all",
+            "valor": 350,
+            "detalhe": "23 sem., 1 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 350,
+            "detalhe": "8 sem., 2 no top 10, 1x nº1"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 350,
+            "detalhe": "14 sem., 2 no top 10"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 280,
+            "detalhe": "9 sem., 1 no top 10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Zoe Lane - SLIPKNOT",
+            "valor": 250,
+            "detalhe": "12 sem., 2 no top 10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 250,
+            "detalhe": "6 sem., 2 no top 10"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 450,
+            "detalhe": "14 sem., 4 no top 10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 360,
+            "detalhe": "21 sem."
+          },
+          {
+            "pos": 3,
+            "rotulo": "Tyler - Happy Face (feat. Luke)",
+            "valor": 250,
+            "detalhe": "21 sem."
+          },
+          {
+            "pos": 4,
+            "rotulo": "Nathan - FANTASY",
+            "valor": 210,
+            "detalhe": "18 sem."
+          },
+          {
+            "pos": 5,
+            "rotulo": "David Monaé - Gypsy Man",
+            "valor": 130,
+            "detalhe": "13 sem."
+          }
+        ]
+      }
+    ]
   }
 ];
