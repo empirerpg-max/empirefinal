@@ -18,7 +18,7 @@ export interface RecorteWrapped {
 }
 
 /** Como a categoria ordena, e portanto como o número dela se escreve. */
-export type MedidaWrapped = "posicao" | "volume" | "presenca" | "estreia";
+export type MedidaWrapped = "posicao" | "volume" | "presenca" | "estreia" | "semana";
 
 export interface CategoriaWrapped {
   id: string;
@@ -128,7 +128,7 @@ export function wrappedLiberado(ano: number): Promise<boolean> {
  */
 export function numeroDoPremio(valor: number, medida: MedidaWrapped): string {
   const n = Math.round(valor);
-  if ((medida !== "volume" && medida !== "estreia") || n < 1_000_000) return n.toLocaleString("pt-BR");
+  if ((medida === "posicao" || medida === "presenca") || n < 1_000_000) return n.toLocaleString("pt-BR");
   if (n < 1_000_000_000) {
     return `${(n / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
   }

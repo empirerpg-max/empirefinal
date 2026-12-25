@@ -12,11 +12,11 @@ export interface Categoria {
   id: string;
   rotulo: string;
   chart: ChartWrapped;
-  /** Só na estreia: os charts somados, quando é mais de um. */
+  /** Na estreia e na melhor semana: os charts somados, quando é mais de um. */
   charts?: readonly ChartWrapped[];
   tipo: TipoItem;
   /** Posição no chart (o prêmio), volume absoluto (o recorde), presença ou a primeira semana do single. */
-  medida: Medida | "presenca" | "estreia";
+  medida: Medida | "presenca" | "estreia" | "semana";
   presenca?: Presenca;
   /** Conta só as semanas de um semestre: 1 é o Lado A, 2 é o Lado B. */
   semestre?: 1 | 2;
@@ -32,7 +32,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 46 famílias, em cinco grupos, cada uma medindo o que o nome dela promete.
+ * As 49 famílias, em seis grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -49,7 +49,8 @@ const ARTISTA = 50;
  *    catálogo e o tempo de casa são o próprio mérito.
  * 4. **Estreia** (4): streams ou views do single na primeira semana dele, contada
  *    da semana em que virou single (ver singles.ts).
- * 5. **Por semestre** (20): dez das de cima, com a mesma conta, só no Lado A
+ * 5. **Melhor semana** (1): o maior volume que uma música fez numa semana só.
+ * 6. **Por semestre** (22): dez das de cima, com a mesma conta, e a Melhor Semana, só no Lado A
  *    (janeiro a junho) ou no Lado B (julho a dezembro). As seis semanas de
  *    impulso recomeçam em cada lado, como recomeçam em cada ano. A estreia
  *    é do lado em que o single estreou: quem segue tocando não estreia de novo.
@@ -192,7 +193,7 @@ const VOLUME: ReadonlyArray<{
   },
 ];
 
-/** As dez de cada semestre. Lado A e Lado B são do dono (25/12); quem explica a conta é a frase. */
+/** As onze de cada semestre. Lado A e Lado B são do dono (25/12); quem explica a conta é a frase. */
 const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "charts" | "tipo" | "medida" | "topo"> & { explica: (quando: string) => string }> = [
   { id: "musica", rotulo: "Hino", chart: CHART_DO_ANO, tipo: "musica", medida: "posicao", topo: OBRA, explica: (q) => `A música do semestre no Hot 100: pontos pela posição em cada semana, de ${q}.` },
   { id: "artista", rotulo: "Icon", chart: CHART_DO_ANO, tipo: "artista", medida: "posicao", topo: ARTISTA, explica: (q) => `O artista do semestre: as cinco melhores músicas dele no Hot 100, de ${q}.` },
@@ -204,6 +205,7 @@ const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "c
   { id: "apple-estreia", rotulo: "Estouro no Apple Music", chart: "APPLE MUSIC", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single no Apple Music, entre os que estrearam de ${q}.` },
   { id: "youtube-estreia", rotulo: "Estouro no YouTube", chart: "YOUTUBE", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um clipe de single no YouTube, entre os que estrearam de ${q}.` },
   { id: "streaming-estreia", rotulo: "Estouro Geral", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de ${q}.` },
+  { id: "melhor-semana", rotulo: "Melhor Semana", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "semana", topo: OBRA, explica: (q) => `A maior semana de streams de uma música, com Spotify e Apple Music somados, de ${q}.` },
 ];
 
 export const CATEGORIAS: readonly Categoria[] = [
@@ -301,6 +303,16 @@ export const CATEGORIAS: readonly Categoria[] = [
     medida: "estreia",
     topo: OBRA,
     explica: "Streams do single na primeira semana dele, com Spotify e Apple Music somados.",
+  },
+  {
+    id: "semana-do-ano",
+    rotulo: "Melhor Semana do Ano",
+    chart: "SPOTIFY",
+    charts: ["SPOTIFY", "APPLE MUSIC"],
+    tipo: "musica",
+    medida: "semana",
+    topo: OBRA,
+    explica: "A maior semana de streams de uma música em 2026, com Spotify e Apple Music somados.",
   },
   ...([1, 2] as const).flatMap((semestre) =>
     POR_SEMESTRE.map((c): Categoria => ({

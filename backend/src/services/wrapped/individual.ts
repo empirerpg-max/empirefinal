@@ -99,8 +99,8 @@ export function anosDosArtistas(
       .filter((o) => o.valor > 0)
       .sort((a, b) => b.valor - a.valor || (a.pos ?? Infinity) - (b.pos ?? Infinity) || a.melhor - b.melhor);
 
-  // Aqui entra o ano inteiro de cada obra: nem a semana de estreia, nem o semestre.
-  const doAnoTodo = CATEGORIAS.filter((c) => c.medida !== "estreia" && !c.semestre);
+  // Aqui entra o ano inteiro de cada obra: nem uma semana só, nem o semestre.
+  const doAnoTodo = CATEGORIAS.filter((c) => c.medida !== "estreia" && c.medida !== "semana" && !c.semestre);
   const deObra = doAnoTodo.filter((c) => c.tipo !== "artista");
   const deArtista = doAnoTodo.filter((c) => c.tipo === "artista");
   const doAno = CATEGORIAS.find((c) => c.id === "musica-do-ano")!;

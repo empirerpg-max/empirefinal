@@ -426,5 +426,55 @@
     "w": 1920,
     "h": 816,
     "de": 63.7
+  },
+  "eva-hot-lens-70mm-g": {
+    "w": 1920,
+    "h": 1080,
+    "de": 21.7
+  },
+  "rose-thompson-marilyn-monroe-g": {
+    "w": 1784,
+    "h": 1080,
+    "de": 6.32
+  },
+  "rayna-paul-carter-kids-are-alright-g": {
+    "w": 1280,
+    "h": 544,
+    "de": 28.23
+  },
+  "rose-thompson-marilyn-monroe-h": {
+    "w": 1784,
+    "h": 1080,
+    "de": 19.84
+  },
+  "rayna-paul-carter-kids-are-alright-h": {
+    "w": 1280,
+    "h": 544,
+    "de": 217.43
+  },
+  "eva-hot-lens-70mm-h": {
+    "w": 1920,
+    "h": 1080,
+    "de": 133.47
+  },
+  "eva-hot-lens-70mm-i": {
+    "w": 1920,
+    "h": 1080,
+    "de": 46.07
+  },
+  "marco-home-b": {
+    "w": 960,
+    "h": 720,
+    "de": 31.93
+  },
+  "marco-home-c": {
+    "w": 960,
+    "h": 720,
+    "de": 57.8
+  },
+  "marco-home-d": {
+    "w": 960,
+    "h": 720,
+    "de": 128.4
   }
 }

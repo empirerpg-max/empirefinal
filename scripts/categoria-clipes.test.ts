@@ -61,7 +61,7 @@ test("liderar só com um trecho extra não estica o clipe de base, que já está
 
 test("nos dois lados do ano nenhum trecho aparece em duas categorias", () => {
   const lados = PODIOS.filter((c) => c.categoria.includes(" do Lado ")).map((c) => c.categoria);
-  expect(lados).toHaveLength(20);
+  expect(lados).toHaveLength(22);
   const nomes = lados.flatMap((c) => daCategoria(c).itens.map((i) => i.clipe!.nome));
   expect(nomes.filter((n, i) => nomes.indexOf(n) !== i)).toEqual([]);
 });

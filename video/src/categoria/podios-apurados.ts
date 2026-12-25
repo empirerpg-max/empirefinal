@@ -6075,6 +6075,362 @@ export const PODIOS: CategoriaDaPremiacao[] = [
     ]
   },
   {
+    "categoria": "Melhor Semana do Ano",
+    "criterio": "A maior semana de streams de uma música em 2026, com Spotify e Apple Music somados.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 270500000,
+            "detalhe": "259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 256000000,
+            "detalhe": "249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 229000000,
+            "detalhe": "202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 225900000,
+            "detalhe": "211,6 mi no Spotify, 14,4 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Marco - Home",
+            "valor": 222000000,
+            "detalhe": "207,8 mi no Spotify, 14,1 mi no Apple Music, semana de 02/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 149000000,
+            "detalhe": "130,8 mi no Spotify, 18,2 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "The Dutchess - FOREVER US",
+            "valor": 41480000,
+            "detalhe": "39,7 mi no Spotify, 1,7 mi no Apple Music, semana de 11/08"
+          },
+          {
+            "pos": 3,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 12950000,
+            "detalhe": "11 mi no Spotify, 2 mi no Apple Music, semana de 09/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 7620000,
+            "detalhe": "5,9 mi no Spotify, 1,7 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 5530000,
+            "detalhe": "5,5 mi no Spotify, semana de 28/07"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 280300000,
+            "detalhe": "274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 256000000,
+            "detalhe": "249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 221300000,
+            "detalhe": "216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 213200000,
+            "detalhe": "207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Cowboy Fresh - El Baile de los Muertos",
+            "valor": 157200000,
+            "detalhe": "155,8 mi no Spotify, 1,4 mi no Apple Music, semana de 25/11"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 163300000,
+            "detalhe": "153,1 mi no Spotify, 10,2 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 65030000,
+            "detalhe": "48,2 mi no Spotify, 16,9 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 11920000,
+            "detalhe": "10 mi no Spotify, 1,9 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 11390000,
+            "detalhe": "10,7 mi no Spotify, 0,7 mi no Apple Music, semana de 07/01"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Abigal - Last Chance",
+            "valor": 9600000,
+            "detalhe": "8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 291700000,
+            "detalhe": "277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08"
+          },
+          {
+            "pos": 2,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 164200000,
+            "detalhe": "153,2 mi no Spotify, 11 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 159300000,
+            "detalhe": "140,8 mi no Spotify, 18,4 mi no Apple Music, semana de 21/10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 93930000,
+            "detalhe": "79,2 mi no Spotify, 14,7 mi no Apple Music, semana de 09/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - EKATOMB",
+            "valor": 74290000,
+            "detalhe": "59,9 mi no Spotify, 14,4 mi no Apple Music, semana de 23/12"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 229000000,
+            "detalhe": "202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 214100000,
+            "detalhe": "213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 198800000,
+            "detalhe": "178,8 mi no Spotify, 20 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 168100000,
+            "detalhe": "155,4 mi no Spotify, 12,7 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 150500000,
+            "detalhe": "145,9 mi no Spotify, 4,6 mi no Apple Music, semana de 07/01"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 270500000,
+            "detalhe": "259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 95160000,
+            "detalhe": "86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 82580000,
+            "detalhe": "82,6 mi no Spotify, semana de 23/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 67600000,
+            "detalhe": "65,8 mi no Spotify, 1,8 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 59020000,
+            "detalhe": "39,4 mi no Spotify, 19,7 mi no Apple Music, semana de 18/03"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "categoria": "Hino do Lado A",
     "criterio": "A música do semestre no Hot 100: pontos pela posição em cada semana, de janeiro a junho.",
     "recortes": [
@@ -8721,6 +9077,362 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "rotulo": "Paul Carter - Reputation",
             "valor": 64940000,
             "detalhe": "64,5 mi no Spotify, 0,5 mi no Apple Music, semana de 07/04"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Melhor Semana do Lado A",
+    "criterio": "A maior semana de streams de uma música, com Spotify e Apple Music somados, de janeiro a junho.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 280300000,
+            "detalhe": "274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 232200000,
+            "detalhe": "224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 280300000,
+            "detalhe": "274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 232200000,
+            "detalhe": "224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 221300000,
+            "detalhe": "216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Matthew - Phantom",
+            "valor": 217000000,
+            "detalhe": "211,9 mi no Spotify, 5 mi no Apple Music, semana de 14/04"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 214100000,
+            "detalhe": "213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 213200000,
+            "detalhe": "207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "KYEH X LOREENA - Garoto Do Carnaval",
+            "valor": 194400000,
+            "detalhe": "189 mi no Spotify, 5,4 mi no Apple Music, semana de 03/03"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "MOON GIRLS - TIC-TAC",
+            "valor": 7620000,
+            "detalhe": "5,9 mi no Spotify, 1,7 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 7490000,
+            "detalhe": "7 mi no Spotify, 0,5 mi no Apple Music, semana de 07/01"
+          },
+          {
+            "pos": 3,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 3620000,
+            "detalhe": "3,1 mi no Spotify, 0,5 mi no Apple Music, semana de 20/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M & Moon Girls - Coming of age ceremony",
+            "valor": 2930000,
+            "detalhe": "2,9 mi no Spotify, semana de 20/01"
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 2680000,
+            "detalhe": "2,7 mi no Spotify, semana de 11/02"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Rose Thompson - Marilyn Monroe",
+            "valor": 497400000,
+            "detalhe": "494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED - Prize of the Year",
+            "valor": 299200000,
+            "detalhe": "294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Rayna & Paul Carter - Kids Are Alright",
+            "valor": 280300000,
+            "detalhe": "274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "TED x BREMM - Only Option",
+            "valor": 232200000,
+            "detalhe": "224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Matthew - Phantom",
+            "valor": 217000000,
+            "detalhe": "211,9 mi no Spotify, 5 mi no Apple Music, semana de 14/04"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "EVA - Hot Lens 70mm",
+            "valor": 505200000,
+            "detalhe": "499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Skorpion, SOLAR & Destiny - RIO",
+            "valor": 221300000,
+            "detalhe": "216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Skorpion - TAL DO SKORPION 2",
+            "valor": 213200000,
+            "detalhe": "207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 4,
+            "rotulo": "EVA & Destiny - Plastic Western",
+            "valor": 123700000,
+            "detalhe": "120,8 mi no Spotify, 2,9 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Skorpion - TAL DO SKORPION",
+            "valor": 120300000,
+            "detalhe": "116 mi no Spotify, 4,3 mi no Apple Music, semana de 07/01"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Raven - danny phantom RMX (feat. Nathan)",
+            "valor": 65030000,
+            "detalhe": "48,2 mi no Spotify, 16,9 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 11920000,
+            "detalhe": "10 mi no Spotify, 1,9 mi no Apple Music, semana de 03/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Abigail - Another Christmas Come (feat. Paul Carter)",
+            "valor": 11390000,
+            "detalhe": "10,7 mi no Spotify, 0,7 mi no Apple Music, semana de 07/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Abigal - Last Chance",
+            "valor": 9600000,
+            "detalhe": "8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Abigail - One More Last Chance",
+            "valor": 9600000,
+            "detalhe": "8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Angela X RED - Cinder Star",
+            "valor": 13210000,
+            "detalhe": "12,7 mi no Spotify, 0,5 mi no Apple Music, semana de 20/01"
+          },
+          {
+            "pos": 2,
+            "rotulo": "TED x MAX - BLACKOUT NIGHTS",
+            "valor": 11040000,
+            "detalhe": "8,8 mi no Spotify, 2,2 mi no Apple Music, semana de 11/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "RED - After Midnight (feat. Rose Thompson)",
+            "valor": 7660000,
+            "detalhe": "4,3 mi no Spotify, 3,4 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills, Karol Morris, Rose Thompson - fast & furious",
+            "valor": 6000000,
+            "detalhe": "5,4 mi no Spotify, 0,6 mi no Apple Music, semana de 13/01"
+          },
+          {
+            "pos": 5,
+            "rotulo": "RED & Louise - Hunter",
+            "valor": 3100000,
+            "detalhe": "3,1 mi no Apple Music, semana de 07/04"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Paul Carter - Lion's Den",
+            "valor": 214100000,
+            "detalhe": "213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Mark - Winter in September feat. Helenna (Remix)",
+            "valor": 150500000,
+            "detalhe": "145,9 mi no Spotify, 4,6 mi no Apple Music, semana de 07/01"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Paul Carter - end of an era.",
+            "valor": 132200000,
+            "detalhe": "126,1 mi no Spotify, 6,1 mi no Apple Music, semana de 27/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Paul Carter - director's cut",
+            "valor": 97360000,
+            "detalhe": "76,2 mi no Spotify, 21,2 mi no Apple Music, semana de 11/02"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Mark - Shot of Vodka",
+            "valor": 87160000,
+            "detalhe": "84,3 mi no Spotify, 2,8 mi no Apple Music, semana de 11/03"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 59020000,
+            "detalhe": "39,4 mi no Spotify, 19,7 mi no Apple Music, semana de 18/03"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - YSL Party (feat. SA5M)",
+            "valor": 10040000,
+            "detalhe": "10 mi no Spotify, semana de 31/03"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 7990000,
+            "detalhe": "8 mi no Spotify, semana de 07/01"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 6930000,
+            "detalhe": "6,9 mi no Spotify, semana de 07/01"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - I Don't Know Yet",
+            "valor": 5860000,
+            "detalhe": "2,7 mi no Spotify, 3,2 mi no Apple Music, semana de 07/04"
           }
         ]
       }
@@ -11748,6 +12460,362 @@ export const PODIOS: CategoriaDaPremiacao[] = [
             "rotulo": "Anníbal Páris - L'au-delà",
             "valor": 95160000,
             "detalhe": "86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "categoria": "Melhor Semana do Lado B",
+    "criterio": "A maior semana de streams de uma música, com Spotify e Apple Music somados, de julho a dezembro.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 291700000,
+            "detalhe": "277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 270500000,
+            "detalhe": "259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 270300000,
+            "detalhe": "253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Feminino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 291700000,
+            "detalhe": "277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08"
+          },
+          {
+            "pos": 4,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 270300000,
+            "detalhe": "253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 265500000,
+            "detalhe": "249 mi no Spotify, 16,6 mi no Apple Music, semana de 30/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Masculino",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 270500000,
+            "detalhe": "259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 256000000,
+            "detalhe": "249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 229000000,
+            "detalhe": "202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Hyun - BackstreetBoy",
+            "valor": 225900000,
+            "detalhe": "211,6 mi no Spotify, 14,4 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Marco - Home",
+            "valor": 222000000,
+            "detalhe": "207,8 mi no Spotify, 14,1 mi no Apple Music, semana de 02/09"
+          }
+        ]
+      },
+      {
+        "recorte": "Banda",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "tainted / ratchet - FIGHT SONG",
+            "valor": 149000000,
+            "detalhe": "130,8 mi no Spotify, 18,2 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "The Dutchess - FOREVER US",
+            "valor": 41480000,
+            "detalhe": "39,7 mi no Spotify, 1,7 mi no Apple Music, semana de 11/08"
+          },
+          {
+            "pos": 3,
+            "rotulo": "SA5M & Moon Girls - The summer i turned rover",
+            "valor": 12950000,
+            "detalhe": "11 mi no Spotify, 2 mi no Apple Music, semana de 09/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "OVERDRIVE - Medusa",
+            "valor": 5530000,
+            "detalhe": "5,5 mi no Spotify, semana de 28/07"
+          },
+          {
+            "pos": 5,
+            "rotulo": "OVERDRIVE - HADES",
+            "valor": 5000000,
+            "detalhe": "5 mi no Spotify, semana de 28/07"
+          }
+        ]
+      },
+      {
+        "recorte": "POP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 474700000,
+            "detalhe": "440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Brida - Al-la-al-larme",
+            "valor": 333200000,
+            "detalhe": "296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "SA5M - WISDOM TOOTH",
+            "valor": 270300000,
+            "detalhe": "253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Samantha Cooper - CURSED BLESSED",
+            "valor": 265500000,
+            "detalhe": "249 mi no Spotify, 16,6 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Hayley Wonderwall - Beautiful Distortion",
+            "valor": 265200000,
+            "detalhe": "222,5 mi no Spotify, 42,7 mi no Apple Music, semana de 25/11"
+          }
+        ]
+      },
+      {
+        "recorte": "LATIN",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "COWBOY FRESH - Y Ahora Ves",
+            "valor": 256000000,
+            "detalhe": "249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Cowboy Fresh - El Baile de los Muertos",
+            "valor": 157200000,
+            "detalhe": "155,8 mi no Spotify, 1,4 mi no Apple Music, semana de 25/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Loreena - Hasta La Vista (Feat. Marco)",
+            "valor": 153700000,
+            "detalhe": "139 mi no Spotify, 14,8 mi no Apple Music, semana de 02/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Loreena - Mi Nombre En Su Boca",
+            "valor": 143100000,
+            "detalhe": "136,4 mi no Spotify, 6,8 mi no Apple Music, semana de 16/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Cowboy Fresh - El Club De Los Corazones Rotos",
+            "valor": 136700000,
+            "detalhe": "135,6 mi no Spotify, 1,2 mi no Apple Music, semana de 07/10"
+          }
+        ]
+      },
+      {
+        "recorte": "R&B",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Lisa O'Keeffe - Stay Here With Me",
+            "valor": 163300000,
+            "detalhe": "153,1 mi no Spotify, 10,2 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "BREMM & Louise - Storm",
+            "valor": 4320000,
+            "detalhe": "3,6 mi no Spotify, 0,7 mi no Apple Music, semana de 09/09"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Adam Fountaine - In My Room",
+            "valor": 3210000,
+            "detalhe": "1,2 mi no Spotify, 2 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Yasmin - TWINKLING",
+            "valor": 2570000,
+            "detalhe": "2,1 mi no Spotify, 0,5 mi no Apple Music, semana de 07/07"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Brandy - Babylon (feat. Nathan)",
+            "valor": 2430000,
+            "detalhe": "1,9 mi no Spotify, 0,5 mi no Apple Music, semana de 07/07"
+          }
+        ]
+      },
+      {
+        "recorte": "DANCE/ELECTRONIC",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 291700000,
+            "detalhe": "277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08"
+          },
+          {
+            "pos": 2,
+            "rotulo": "RED - 3 AM (Jingle Bells)",
+            "valor": 164200000,
+            "detalhe": "153,2 mi no Spotify, 11 mi no Apple Music, semana de 16/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - Dance Till You Die",
+            "valor": 159300000,
+            "detalhe": "140,8 mi no Spotify, 18,4 mi no Apple Music, semana de 21/10"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Alexxa Hills - Doppelgänger",
+            "valor": 93930000,
+            "detalhe": "79,2 mi no Spotify, 14,7 mi no Apple Music, semana de 09/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Alexxa Hills - EKATOMB",
+            "valor": 74290000,
+            "detalhe": "59,9 mi no Spotify, 14,4 mi no Apple Music, semana de 23/12"
+          }
+        ]
+      },
+      {
+        "recorte": "ALTERNATIVE/ROCK",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Max Gorghan - Follia",
+            "valor": 229000000,
+            "detalhe": "202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Max Gorghan - Paradise Artificiale",
+            "valor": 198800000,
+            "detalhe": "178,8 mi no Spotify, 20 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Max Gorghan - Fuori Rotta",
+            "valor": 168100000,
+            "detalhe": "155,4 mi no Spotify, 12,7 mi no Apple Music, semana de 30/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Max Gorghan - Fuorilegge [GTA VI Soundtrack]",
+            "valor": 117800000,
+            "detalhe": "80,7 mi no Spotify, 37,2 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Max Gorghan - Alchimia (feat. Samantha Cooper)",
+            "valor": 114800000,
+            "detalhe": "105,8 mi no Spotify, 8,9 mi no Apple Music, semana de 11/11"
+          }
+        ]
+      },
+      {
+        "recorte": "RAP/HIP-HOP",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Anníbal Páris - Bad Friend",
+            "valor": 270500000,
+            "detalhe": "259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Anníbal Páris - L'au-delà",
+            "valor": 95160000,
+            "detalhe": "86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Sabine - Never Enough",
+            "valor": 82580000,
+            "detalhe": "82,6 mi no Spotify, semana de 23/09"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Sabine - Saudade do Asfalto",
+            "valor": 67600000,
+            "detalhe": "65,8 mi no Spotify, 1,8 mi no Apple Music, semana de 23/09"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Anníbal Páris - Airplane Mode (feat. Skorpion & Raven)",
+            "valor": 14580000,
+            "detalhe": "14,6 mi no Spotify, semana de 16/09"
           }
         ]
       }

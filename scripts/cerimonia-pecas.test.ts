@@ -70,10 +70,10 @@ describe("encerramento", () => {
       expect(p.dura).toBeGreaterThanOrEqual(80);
     });
     expect(cameraEm(r.fecho, r).zoom).toBeLessThan(0.4);
-    expect(r.total).toBeLessThanOrEqual(56 * 30);
+    expect(r.total).toBeLessThanOrEqual(60 * 30);
   });
   test("a última fileira fica no meio do quadro", () => {
-    for (const n of [5, 6, 7, 11, 12]) {
+    for (const n of [5, 6, 7, 11, 12, 13]) {
       const r = roteiroDoEncerramento(Array(n).fill(1));
       const y = Math.max(...r.paradas.map((p) => p.y));
       const x = r.paradas.filter((p) => p.y === y).map((p) => p.x);

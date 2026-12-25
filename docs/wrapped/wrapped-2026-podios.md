@@ -1852,6 +1852,110 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
 | 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
 
+## Melhor Semana do Ano
+
+*A maior semana de streams de uma música em 2026, com Spotify e Apple Music somados.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 4 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 5 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 4 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 5 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 270,5 mi · 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 2 | COWBOY FRESH - Y Ahora Ves | 256 mi · 249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09 |
+| 3 | Max Gorghan - Follia | 229 mi · 202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10 |
+| 4 | Hyun - BackstreetBoy | 225,9 mi · 211,6 mi no Spotify, 14,4 mi no Apple Music, semana de 07/10 |
+| 5 | Marco - Home | 222 mi · 207,8 mi no Spotify, 14,1 mi no Apple Music, semana de 02/09 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 149 mi · 130,8 mi no Spotify, 18,2 mi no Apple Music, semana de 16/12 |
+| 2 | The Dutchess - FOREVER US | 41,48 mi · 39,7 mi no Spotify, 1,7 mi no Apple Music, semana de 11/08 |
+| 3 | SA5M & Moon Girls - The summer i turned rover | 12,95 mi · 11 mi no Spotify, 2 mi no Apple Music, semana de 09/09 |
+| 4 | MOON GIRLS - TIC-TAC | 7,62 mi · 5,9 mi no Spotify, 1,7 mi no Apple Music, semana de 11/03 |
+| 5 | OVERDRIVE - Medusa | 5,53 mi · 5,5 mi no Spotify, semana de 28/07 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 3 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 4 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+| 5 | Rayna & Paul Carter - Kids Are Alright | 280,3 mi · 274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | COWBOY FRESH - Y Ahora Ves | 256 mi · 249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 221,3 mi · 216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 213,2 mi · 207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02 |
+| 5 | Cowboy Fresh - El Baile de los Muertos | 157,2 mi · 155,8 mi no Spotify, 1,4 mi no Apple Music, semana de 25/11 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 163,3 mi · 153,1 mi no Spotify, 10,2 mi no Apple Music, semana de 16/12 |
+| 2 | Raven - danny phantom RMX (feat. Nathan) | 65,03 mi · 48,2 mi no Spotify, 16,9 mi no Apple Music, semana de 11/02 |
+| 3 | Adam Fountaine - In My Room | 11,92 mi · 10 mi no Spotify, 1,9 mi no Apple Music, semana de 03/03 |
+| 4 | Abigail - Another Christmas Come (feat. Paul Carter) | 11,39 mi · 10,7 mi no Spotify, 0,7 mi no Apple Music, semana de 07/01 |
+| 5 | Abigal - Last Chance | 9,6 mi · 8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 291,7 mi · 277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08 |
+| 2 | RED - 3 AM (Jingle Bells) | 164,2 mi · 153,2 mi no Spotify, 11 mi no Apple Music, semana de 16/12 |
+| 3 | Alexxa Hills - Dance Till You Die | 159,3 mi · 140,8 mi no Spotify, 18,4 mi no Apple Music, semana de 21/10 |
+| 4 | Alexxa Hills - Doppelgänger | 93,93 mi · 79,2 mi no Spotify, 14,7 mi no Apple Music, semana de 09/12 |
+| 5 | Alexxa Hills - EKATOMB | 74,29 mi · 59,9 mi no Spotify, 14,4 mi no Apple Music, semana de 23/12 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Follia | 229 mi · 202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10 |
+| 2 | Paul Carter - Lion's Den | 214,1 mi · 213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05 |
+| 3 | Max Gorghan - Paradise Artificiale | 198,8 mi · 178,8 mi no Spotify, 20 mi no Apple Music, semana de 23/12 |
+| 4 | Max Gorghan - Fuori Rotta | 168,1 mi · 155,4 mi no Spotify, 12,7 mi no Apple Music, semana de 30/09 |
+| 5 | Mark - Winter in September feat. Helenna (Remix) | 150,5 mi · 145,9 mi no Spotify, 4,6 mi no Apple Music, semana de 07/01 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 270,5 mi · 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
+| 3 | Sabine - Never Enough | 82,58 mi · 82,6 mi no Spotify, semana de 23/09 |
+| 4 | Sabine - Saudade do Asfalto | 67,6 mi · 65,8 mi no Spotify, 1,8 mi no Apple Music, semana de 23/09 |
+| 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 59,02 mi · 39,4 mi no Spotify, 19,7 mi no Apple Music, semana de 18/03 |
+
 ## Hino do Lado A
 
 *A música do semestre no Hot 100: pontos pela posição em cada semana, de janeiro a junho.*
@@ -2737,6 +2841,111 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 | | | |
 |---|---|---|
+
+
+## Melhor Semana do Lado A
+
+*A maior semana de streams de uma música, com Spotify e Apple Music somados, de janeiro a junho.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 280,3 mi · 274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03 |
+| 5 | TED x BREMM - Only Option | 232,2 mi · 224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 280,3 mi · 274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03 |
+| 5 | TED x BREMM - Only Option | 232,2 mi · 224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Skorpion, SOLAR & Destiny - RIO | 221,3 mi · 216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03 |
+| 2 | Matthew - Phantom | 217 mi · 211,9 mi no Spotify, 5 mi no Apple Music, semana de 14/04 |
+| 3 | Paul Carter - Lion's Den | 214,1 mi · 213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05 |
+| 4 | Skorpion - TAL DO SKORPION 2 | 213,2 mi · 207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02 |
+| 5 | KYEH X LOREENA - Garoto Do Carnaval | 194,4 mi · 189 mi no Spotify, 5,4 mi no Apple Music, semana de 03/03 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | MOON GIRLS - TIC-TAC | 7,62 mi · 5,9 mi no Spotify, 1,7 mi no Apple Music, semana de 11/03 |
+| 2 | SA5M & Moon Girls - The summer i turned rover | 7,49 mi · 7 mi no Spotify, 0,5 mi no Apple Music, semana de 07/01 |
+| 3 | OVERDRIVE - HADES | 3,62 mi · 3,1 mi no Spotify, 0,5 mi no Apple Music, semana de 20/01 |
+| 4 | SA5M & Moon Girls - Coming of age ceremony | 2,93 mi · 2,9 mi no Spotify, semana de 20/01 |
+| 5 | OVERDRIVE - Medusa | 2,68 mi · 2,7 mi no Spotify, semana de 11/02 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi · 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | TED - Prize of the Year | 299,2 mi · 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 280,3 mi · 274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03 |
+| 4 | TED x BREMM - Only Option | 232,2 mi · 224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03 |
+| 5 | Matthew - Phantom | 217 mi · 211,9 mi no Spotify, 5 mi no Apple Music, semana de 14/04 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi · 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Skorpion, SOLAR & Destiny - RIO | 221,3 mi · 216,6 mi no Spotify, 4,6 mi no Apple Music, semana de 18/03 |
+| 3 | Skorpion - TAL DO SKORPION 2 | 213,2 mi · 207 mi no Spotify, 6,2 mi no Apple Music, semana de 11/02 |
+| 4 | EVA & Destiny - Plastic Western | 123,7 mi · 120,8 mi no Spotify, 2,9 mi no Apple Music, semana de 11/03 |
+| 5 | Skorpion - TAL DO SKORPION | 120,3 mi · 116 mi no Spotify, 4,3 mi no Apple Music, semana de 07/01 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Raven - danny phantom RMX (feat. Nathan) | 65,03 mi · 48,2 mi no Spotify, 16,9 mi no Apple Music, semana de 11/02 |
+| 2 | Adam Fountaine - In My Room | 11,92 mi · 10 mi no Spotify, 1,9 mi no Apple Music, semana de 03/03 |
+| 3 | Abigail - Another Christmas Come (feat. Paul Carter) | 11,39 mi · 10,7 mi no Spotify, 0,7 mi no Apple Music, semana de 07/01 |
+| 4 | Abigal - Last Chance | 9,6 mi · 8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06 |
+| 5 | Abigail - One More Last Chance | 9,6 mi · 8,3 mi no Spotify, 1,3 mi no Apple Music, semana de 30/06 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Angela X RED - Cinder Star | 13,21 mi · 12,7 mi no Spotify, 0,5 mi no Apple Music, semana de 20/01 |
+| 2 | TED x MAX - BLACKOUT NIGHTS | 11,04 mi · 8,8 mi no Spotify, 2,2 mi no Apple Music, semana de 11/03 |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 7,66 mi · 4,3 mi no Spotify, 3,4 mi no Apple Music, semana de 18/03 |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 6 mi · 5,4 mi no Spotify, 0,6 mi no Apple Music, semana de 13/01 |
+| 5 | RED & Louise - Hunter | 3,1 mi · 3,1 mi no Apple Music, semana de 07/04 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Paul Carter - Lion's Den | 214,1 mi · 213,4 mi no Spotify, 0,6 mi no Apple Music, semana de 12/05 |
+| 2 | Mark - Winter in September feat. Helenna (Remix) | 150,5 mi · 145,9 mi no Spotify, 4,6 mi no Apple Music, semana de 07/01 |
+| 3 | Paul Carter - end of an era. | 132,2 mi · 126,1 mi no Spotify, 6,1 mi no Apple Music, semana de 27/01 |
+| 4 | Paul Carter - director's cut | 97,36 mi · 76,2 mi no Spotify, 21,2 mi no Apple Music, semana de 11/02 |
+| 5 | Mark - Shot of Vodka | 87,16 mi · 84,3 mi no Spotify, 2,8 mi no Apple Music, semana de 11/03 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 59,02 mi · 39,4 mi no Spotify, 19,7 mi no Apple Music, semana de 18/03 |
+| 2 | Anníbal Páris - YSL Party (feat. SA5M) | 10,04 mi · 10 mi no Spotify, semana de 31/03 |
+| 3 | Sabine - Saudade do Asfalto | 7,99 mi · 8 mi no Spotify, semana de 07/01 |
+| 4 | Sabine - Never Enough | 6,93 mi · 6,9 mi no Spotify, semana de 07/01 |
+| 5 | Anníbal Páris - I Don't Know Yet | 5,86 mi · 2,7 mi no Spotify, 3,2 mi no Apple Music, semana de 07/04 |
 
 
 ## Hino do Lado B
@@ -3674,3 +3883,106 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 1 | Anníbal Páris - Bad Friend | 193 mi · 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
 | 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
 
+## Melhor Semana do Lado B
+
+*A maior semana de streams de uma música, com Spotify e Apple Music somados, de julho a dezembro.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 2 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 3 | Alexxa Hills - deal with it | 291,7 mi · 277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08 |
+| 4 | Anníbal Páris - Bad Friend | 270,5 mi · 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 5 | SA5M - WISDOM TOOTH | 270,3 mi · 253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 2 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 3 | Alexxa Hills - deal with it | 291,7 mi · 277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08 |
+| 4 | SA5M - WISDOM TOOTH | 270,3 mi · 253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09 |
+| 5 | Samantha Cooper - CURSED BLESSED | 265,5 mi · 249 mi no Spotify, 16,6 mi no Apple Music, semana de 30/09 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 270,5 mi · 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 2 | COWBOY FRESH - Y Ahora Ves | 256 mi · 249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09 |
+| 3 | Max Gorghan - Follia | 229 mi · 202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10 |
+| 4 | Hyun - BackstreetBoy | 225,9 mi · 211,6 mi no Spotify, 14,4 mi no Apple Music, semana de 07/10 |
+| 5 | Marco - Home | 222 mi · 207,8 mi no Spotify, 14,1 mi no Apple Music, semana de 02/09 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | tainted / ratchet - FIGHT SONG | 149 mi · 130,8 mi no Spotify, 18,2 mi no Apple Music, semana de 16/12 |
+| 2 | The Dutchess - FOREVER US | 41,48 mi · 39,7 mi no Spotify, 1,7 mi no Apple Music, semana de 11/08 |
+| 3 | SA5M & Moon Girls - The summer i turned rover | 12,95 mi · 11 mi no Spotify, 2 mi no Apple Music, semana de 09/09 |
+| 4 | OVERDRIVE - Medusa | 5,53 mi · 5,5 mi no Spotify, semana de 28/07 |
+| 5 | OVERDRIVE - HADES | 5 mi · 5 mi no Spotify, semana de 28/07 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 474,7 mi · 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 2 | Brida - Al-la-al-larme | 333,2 mi · 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 3 | SA5M - WISDOM TOOTH | 270,3 mi · 253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09 |
+| 4 | Samantha Cooper - CURSED BLESSED | 265,5 mi · 249 mi no Spotify, 16,6 mi no Apple Music, semana de 30/09 |
+| 5 | Hayley Wonderwall - Beautiful Distortion | 265,2 mi · 222,5 mi no Spotify, 42,7 mi no Apple Music, semana de 25/11 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | COWBOY FRESH - Y Ahora Ves | 256 mi · 249,4 mi no Spotify, 6,6 mi no Apple Music, semana de 16/09 |
+| 2 | Cowboy Fresh - El Baile de los Muertos | 157,2 mi · 155,8 mi no Spotify, 1,4 mi no Apple Music, semana de 25/11 |
+| 3 | Loreena - Hasta La Vista (Feat. Marco) | 153,7 mi · 139 mi no Spotify, 14,8 mi no Apple Music, semana de 02/09 |
+| 4 | Loreena - Mi Nombre En Su Boca | 143,1 mi · 136,4 mi no Spotify, 6,8 mi no Apple Music, semana de 16/09 |
+| 5 | Cowboy Fresh - El Club De Los Corazones Rotos | 136,7 mi · 135,6 mi no Spotify, 1,2 mi no Apple Music, semana de 07/10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Lisa O'Keeffe - Stay Here With Me | 163,3 mi · 153,1 mi no Spotify, 10,2 mi no Apple Music, semana de 16/12 |
+| 2 | BREMM & Louise - Storm | 4,32 mi · 3,6 mi no Spotify, 0,7 mi no Apple Music, semana de 09/09 |
+| 3 | Adam Fountaine - In My Room | 3,21 mi · 1,2 mi no Spotify, 2 mi no Apple Music, semana de 30/09 |
+| 4 | Yasmin - TWINKLING | 2,57 mi · 2,1 mi no Spotify, 0,5 mi no Apple Music, semana de 07/07 |
+| 5 | Brandy - Babylon (feat. Nathan) | 2,43 mi · 1,9 mi no Spotify, 0,5 mi no Apple Music, semana de 07/07 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - deal with it | 291,7 mi · 277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08 |
+| 2 | RED - 3 AM (Jingle Bells) | 164,2 mi · 153,2 mi no Spotify, 11 mi no Apple Music, semana de 16/12 |
+| 3 | Alexxa Hills - Dance Till You Die | 159,3 mi · 140,8 mi no Spotify, 18,4 mi no Apple Music, semana de 21/10 |
+| 4 | Alexxa Hills - Doppelgänger | 93,93 mi · 79,2 mi no Spotify, 14,7 mi no Apple Music, semana de 09/12 |
+| 5 | Alexxa Hills - EKATOMB | 74,29 mi · 59,9 mi no Spotify, 14,4 mi no Apple Music, semana de 23/12 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Follia | 229 mi · 202,8 mi no Spotify, 26,2 mi no Apple Music, semana de 28/10 |
+| 2 | Max Gorghan - Paradise Artificiale | 198,8 mi · 178,8 mi no Spotify, 20 mi no Apple Music, semana de 23/12 |
+| 3 | Max Gorghan - Fuori Rotta | 168,1 mi · 155,4 mi no Spotify, 12,7 mi no Apple Music, semana de 30/09 |
+| 4 | Max Gorghan - Fuorilegge [GTA VI Soundtrack] | 117,8 mi · 80,7 mi no Spotify, 37,2 mi no Apple Music, semana de 23/12 |
+| 5 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 114,8 mi · 105,8 mi no Spotify, 8,9 mi no Apple Music, semana de 11/11 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Bad Friend | 270,5 mi · 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 2 | Anníbal Páris - L'au-delà | 95,16 mi · 86,4 mi no Spotify, 8,8 mi no Apple Music, semana de 23/12 |
+| 3 | Sabine - Never Enough | 82,58 mi · 82,6 mi no Spotify, semana de 23/09 |
+| 4 | Sabine - Saudade do Asfalto | 67,6 mi · 65,8 mi no Spotify, 1,8 mi no Apple Music, semana de 23/09 |
+| 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 14,58 mi · 14,6 mi no Spotify, semana de 16/09 |

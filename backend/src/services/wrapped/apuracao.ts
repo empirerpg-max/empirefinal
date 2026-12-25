@@ -508,19 +508,49 @@ export function rankingDeEstreias(
     const r = recorteDaObra(obra, info, cadastrados);
     if (filtro.sexo && r.sexo !== filtro.sexo) continue;
     if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
-    const partes = corridas.flatMap(({ chart, obra: o }) => o.corrida.filter((c) => c.ordem === semana).map((c) => ({ chart, ...c })));
-    const quando = `semana de ${semana.slice(8)}/${semana.slice(5, 7)}`;
-    const mi = (n: number) => `${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
-    itens.push({
-      chave,
-      rotulo: obra.titulo,
-      valor: partes.reduce((s, p) => s + p.valor, 0),
-      desempate: partes.map((p) => -p.pos),
-      detalhe:
-        charts.length > 1
-          ? [...partes.map((p) => `${mi(p.valor)} no ${NOME_DO_CHART[p.chart] ?? p.chart}`), quando].join(", ")
-          : `nº ${partes[0]!.pos}, ${quando}`,
-    });
+    itens.push(naSemana(chave, corridas, semana, charts.length > 1));
+  }
+  return ordenar(itens, TOPO_OBRA);
+}
+
+type Corrida = { chart: ChartWrapped; obra: Obra };
+
+/** O que uma música fez numa semana, somado nos charts, com a conta aberta. */
+function naSemana(chave: string, corridas: readonly Corrida[], semana: string, somado: boolean): Candidato {
+  const partes = corridas.flatMap(({ chart, obra: o }) => o.corrida.filter((c) => c.ordem === semana).map((c) => ({ chart, ...c })));
+  const quando = `semana de ${semana.slice(8)}/${semana.slice(5, 7)}`;
+  const mi = (n: number) => `${(n / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  return {
+    chave,
+    rotulo: corridas[0]!.obra.titulo,
+    valor: partes.reduce((s, p) => s + p.valor, 0),
+    desempate: partes.map((p) => -p.pos),
+    detalhe: somado
+      ? [...partes.map((p) => `${mi(p.valor)} no ${NOME_DO_CHART[p.chart] ?? p.chart}`), quando].join(", ")
+      : `nº ${partes[0]!.pos}, ${quando}`,
+  };
+}
+
+/** Ranking da melhor semana: a maior de cada música, com os charts somados nela. */
+export function rankingDeSemanas(
+  linhas: readonly LinhaAno[],
+  charts: readonly ChartWrapped[],
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  filtro: Filtro = {},
+): Colocado[] {
+  const porMusica = new Map<string, Corrida[]>();
+  for (const chart of charts)
+    for (const [chave, obra] of obrasDoChart(linhas, chart, cadastrados)) porMusica.set(chave, [...(porMusica.get(chave) ?? []), { chart, obra }]);
+  const itens: Candidato[] = [];
+  for (const [chave, corridas] of porMusica) {
+    const r = recorteDaObra(corridas[0]!.obra, info, cadastrados);
+    if (filtro.sexo && r.sexo !== filtro.sexo) continue;
+    if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
+    const soma = new Map<string, number>();
+    for (const { obra } of corridas) for (const c of obra.corrida) soma.set(c.ordem, (soma.get(c.ordem) ?? 0) + c.valor);
+    const melhor = [...soma].sort((a, b) => b[1] - a[1])[0];
+    if (melhor) itens.push(naSemana(chave, corridas, melhor[0], charts.length > 1));
   }
   return ordenar(itens, TOPO_OBRA);
 }

@@ -18,6 +18,7 @@ import {
   rankingDeEstreias,
   rankingDeObras,
   rankingDePresenca,
+  rankingDeSemanas,
   type ChartWrapped,
   type Colocado,
   type Filtro,
@@ -215,6 +216,7 @@ function colocados(
   if (cat.medida === "estreia") {
     return rankingDeEstreias(linhas, cat.charts ?? [cat.chart], cadastrados, info, estreiasDoAno(linhas[0]?.data.slice(-4) ?? ""), filtro, cat.semestre);
   }
+  if (cat.medida === "semana") return rankingDeSemanas(linhas, cat.charts ?? [cat.chart], cadastrados, info, filtro);
   const fn = cat.tipo === "artista" ? rankingDeArtistas : rankingDeObras;
   return fn(linhas, cat.chart, cadastrados, info, filtro, cat.medida);
 }

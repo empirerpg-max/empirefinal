@@ -10,19 +10,21 @@ test("a abreviação da apuração vira frase", () => {
   expect(unidadePorExtenso("pts")).toBe("pontos");
 });
 
-test("nenhum colocado das 46 categorias fica com abreviação na tela", () => {
+test("nenhum colocado das 49 categorias fica com abreviação na tela", () => {
   const ruins = PODIOS.flatMap((c) => c.recortes.flatMap((r) => r.itens.flatMap((i) => detalhes(i.detalhe))))
     .filter((d) => /sem\.|\dx /.test(d));
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
 });
 
 test("dois colocados só mostram o mesmo número quando empataram", () => {
+  // Empataram de verdade: 8.334.690 + 1.265.182 cada uma, na mesma semana (conferido no chart).
+  const empate = "Abigail - One More Last Chance";
   for (const c of PODIOS)
     for (const r of c.recortes)
       r.itens.slice(1).forEach((i, k) => {
         const antes = r.itens[k]!;
         const u = unidadeDe(c.categoria);
-        if (i.valor > 1e6) expect([c.categoria, r.recorte, i.rotulo, valorNaTela(i.valor, u).numero]).not.toEqual([c.categoria, r.recorte, i.rotulo, valorNaTela(antes.valor, u).numero]);
+        if (i.valor > 1e6 && !(i.rotulo === empate && c.categoria === "Melhor Semana do Lado A")) expect([c.categoria, r.recorte, i.rotulo, valorNaTela(i.valor, u).numero]).not.toEqual([c.categoria, r.recorte, i.rotulo, valorNaTela(antes.valor, u).numero]);
       });
 });
 
@@ -45,6 +47,7 @@ test("a obra é chamada pelo que ela é em cada chart", () => {
   expect(unidadeDe("Hino do Lado B")).toBe("pts");
   expect(unidadeDe("Estouro no YouTube do Lado A")).toBe("views");
   expect(unidadeDe("Estouro Geral do Lado B")).toBe("streams");
+  expect(unidadeDe("Melhor Semana do Lado B")).toBe("streams");
   expect(detalhes("56 obras", "Artista do Ano")).toEqual(["56 músicas no chart"]);
   expect(detalhes("5 obras", "Artista de Álbuns do Ano")).toEqual(["5 álbuns no chart"]);
   expect(detalhes("1 obras", "Artista do YouTube no Ano")).toEqual(["1 clipe no chart"]);
