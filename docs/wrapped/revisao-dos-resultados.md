@@ -1,6 +1,6 @@
 # Wrapped Empire 2026: revisão dos resultados, categoria por categoria
 
-Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 190 colocados bateram, na posição e no número.**
+Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 245 colocados bateram, na posição e no número.**
 
 - **Período:** 49 semanas, de 07/01 a 23/12/2026.
 - **Pontos por posição na semana:** 1º vale 100; 2º e 3º, 80; 4º ao 10º, 60; 11º ao 20º, 40; 21º ao 50º, 20; 51º ao 100º, 10.
@@ -401,9 +401,25 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi | 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
 | 5 | Rose Thompson - Boulangerie | 208,1 mi | 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
 
+## A maior semana do ano
+
+### 27. Melhor Semana do Ano
+
+**O que mede:** A maior semana de cada música, com Spotify e Apple Music somados. Cada música entra uma vez, com o pico dela.
+
+**Leitura:** EVA passa Marilyn Monroe por 7,8 milhões. Theatrical é a única do segundo semestre perto das duas, e foi crescendo: 142 milhões na estreia, 474,7 em 23/12. Fora por pouco: deal with it, com 291,7 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi | 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi | 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | Eduarda Papper - Theatrical | 474,7 mi | 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 4 | Brida - Al-la-al-larme | 333,2 mi | 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 5 | TED - Prize of the Year | 299,2 mi | 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+
 ## Lado A: janeiro a junho (24 semanas)
 
-### 27. Hino do Lado A
+### 28. Hino do Lado A
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Hot 100.
 
@@ -417,7 +433,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Paul Carter - Lion's Den | 840 | 12 sem., 12 no top 10, 2x nº1 |
 | 5 | Angela - Hot Girls Can Cry | 770 | 24 sem., 13 no top 10 |
 
-### 28. Icon do Lado A
+### 29. Icon do Lado A
 
 **O que mede:** As 5 melhores músicas do artista no Hot 100 do semestre.
 
@@ -431,7 +447,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | EVA | 2.280 | 16 músicas |
 | 5 | Angela | 1.950 | 9 músicas |
 
-### 29. No Repeat do Lado A
+### 30. No Repeat do Lado A
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Billboard 200.
 
@@ -445,7 +461,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Raven - The Mirage Lodge | 1.200 | 24 sem., 15 no top 10, 1x nº1 |
 | 5 | Paul Carter - end of an era. | 1.160 | 24 sem., 12 no top 10, 1x nº1 |
 
-### 30. Parou Tudo do Lado A
+### 31. Parou Tudo do Lado A
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. YouTube.
 
@@ -459,7 +475,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Rayna & Paul Carter - Kids Are Alright | 980 | 19 sem., 16 no top 10 |
 | 5 | Matthew - Phantom | 960 | 15 sem., 15 no top 10 |
 
-### 31. Chiclete do Lado A
+### 32. Chiclete do Lado A
 
 **O que mede:** Streams somados no Spotify, de janeiro a junho.
 
@@ -473,7 +489,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Rayna & Paul Carter - Kids Are Alright | 1,57 bi |
 | 5 | TED x BREMM - Only Option | 1,46 bi |
 
-### 32. Crush do Lado A
+### 33. Crush do Lado A
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Apple Music.
 
@@ -487,9 +503,79 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Skorpion - TAL DO SKORPION | 1.020 | 24 sem., 18 no top 10 |
 | 5 | Dagny - KARMA | 900 | 24 sem., 10 no top 10 |
 
+### 34. Estouro no Spotify do Lado A
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** Os quatro primeiros são os mesmos da Melhor Estreia no Spotify, porque as quatro maiores do ano são deste lado. Phantom entra em 5º. O 6º foi The Next Route, com 116,2 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 494,6 mi | nº 1, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 484,9 mi | nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 257,6 mi | nº 1, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 222,8 mi | nº 3, semana de 11/02 |
+| 5 | Matthew - Phantom | 147,6 mi | nº 6, semana de 18/03 |
+
+### 35. Estouro no Apple Music do Lado A
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** O Apple Music rodava bem menos no começo do ano: o 1º daqui teria ficado longe do pódio do Lado B. O 6º foi Only Option, com 4,4 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | KYEH X LOREENA - Garoto Do Carnaval | 10,03 mi | nº 9, semana de 27/01 |
+| 2 | EVA - Hot Lens 70mm | 7,47 mi | nº 9, semana de 11/02 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 5,85 mi | nº 11, semana de 11/02 |
+| 4 | TED - Prize of the Year | 5,3 mi | nº 8, semana de 20/01 |
+| 5 | Matthew - Phantom | 5,01 mi | nº 12, semana de 18/03 |
+
+### 36. Estouro no YouTube do Lado A
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** Marilyn Monroe e Hot Lens 70mm ficaram a 2,1 milhões uma da outra. O 6º foi The Next Route, com 84,4 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 248,7 mi | nº 2, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 246,6 mi | nº 1, semana de 11/02 |
+| 3 | TED - Prize of the Year | 136,7 mi | nº 1, semana de 27/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 114,5 mi | nº 5, semana de 11/02 |
+| 5 | KYEH X LOREENA - Garoto Do Carnaval | 84,93 mi | nº 6, semana de 11/02 |
+
+### 37. Estouro Geral do Lado A
+
+**O que mede:** Spotify e Apple Music somados na semana de estreia, entre os singles que estrearam neste lado do ano.
+
+**Leitura:** O Spotify pesa quase tudo, por isso a ordem é a dele. O 6º foi The Next Route, com 119,2 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Marilyn Monroe | 497,4 mi | 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 2 | EVA - Hot Lens 70mm | 492,4 mi | 484,9 mi no Spotify, 7,5 mi no Apple Music, semana de 11/02 |
+| 3 | TED - Prize of the Year | 262,9 mi | 257,6 mi no Spotify, 5,3 mi no Apple Music, semana de 20/01 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 228,6 mi | 222,8 mi no Spotify, 5,9 mi no Apple Music, semana de 11/02 |
+| 5 | Matthew - Phantom | 152,6 mi | 147,6 mi no Spotify, 5 mi no Apple Music, semana de 18/03 |
+
+### 38. Melhor Semana do Lado A
+
+**O que mede:** A maior semana de cada música, com Spotify e Apple Music somados. Cada música entra uma vez, com o pico dela.
+
+**Leitura:** Só Marilyn Monroe teve a maior semana logo na estreia. As outras quatro cresceram depois. O 6º foi RIO, com 221,3 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | EVA - Hot Lens 70mm | 505,2 mi | 499,7 mi no Spotify, 5,5 mi no Apple Music, semana de 24/02 |
+| 2 | Rose Thompson - Marilyn Monroe | 497,4 mi | 494,6 mi no Spotify, 2,9 mi no Apple Music, semana de 18/03 |
+| 3 | TED - Prize of the Year | 299,2 mi | 294,5 mi no Spotify, 4,7 mi no Apple Music, semana de 03/03 |
+| 4 | Rayna & Paul Carter - Kids Are Alright | 280,3 mi | 274,4 mi no Spotify, 5,9 mi no Apple Music, semana de 11/03 |
+| 5 | TED x BREMM - Only Option | 232,2 mi | 224,7 mi no Spotify, 7,5 mi no Apple Music, semana de 03/03 |
+
 ## Lado B: julho a dezembro (25 semanas)
 
-### 33. Hino do Lado B
+### 39. Hino do Lado B
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Hot 100.
 
@@ -503,7 +589,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Samantha Cooper - CURSED BLESSED | 700 | 17 sem., 6 no top 10 |
 | 5 | COWBOY FRESH - Y Ahora Ves | 690 | 19 sem., 6 no top 10, 1x nº1 |
 
-### 34. Icon do Lado B
+### 40. Icon do Lado B
 
 **O que mede:** As 5 melhores músicas do artista no Hot 100 do semestre.
 
@@ -517,7 +603,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Samantha Cooper | 1.900 | 21 músicas |
 | 5 | Rayna | 1.810 | 52 músicas |
 
-### 35. No Repeat do Lado B
+### 41. No Repeat do Lado B
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Billboard 200.
 
@@ -531,7 +617,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Loreena - LoReina | 1.160 | 25 sem., 17 no top 10 |
 | 5 | Raven - Losing is the new Winning! | 1.100 | 25 sem., 7 no top 10, 1x nº1 |
 
-### 36. Parou Tudo do Lado B
+### 42. Parou Tudo do Lado B
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. YouTube.
 
@@ -545,7 +631,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | SA5M - WISDOM TOOTH | 770 | 17 sem., 6 no top 10, 2x nº1 |
 | 5 | COWBOY FRESH - Y Ahora Ves | 770 | 20 sem., 6 no top 10 |
 
-### 37. Chiclete do Lado B
+### 43. Chiclete do Lado B
 
 **O que mede:** Streams somados no Spotify, de julho a dezembro.
 
@@ -559,7 +645,7 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | SA5M - WISDOM TOOTH | 1,44 bi |
 | 5 | Eduarda Papper - Theatrical | 1,42 bi |
 
-### 38. Crush do Lado B
+### 44. Crush do Lado B
 
 **O que mede:** Cada semana vale pela posição, com valor cheio nas 6 primeiras semanas. O impulso recomeça em cada lado do ano. Apple Music.
 
@@ -573,18 +659,90 @@ Refiz as 38 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Alexxa Hills - Dance Till You Die | 640 | 14 sem., 7 no top 10, 1x nº1 |
 | 5 | Alexxa Hills - deal with it | 640 | 12 sem., 7 no top 10, 1x nº1 |
 
+### 45. Estouro no Spotify do Lado B
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** Do 3º ao 5º são 1,7 milhão de streams. O 6º foi Al-la-al-larme, com 118,5 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 201,1 mi | nº 6, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 180,6 mi | nº 7, semana de 16/09 |
+| 3 | SA5M - WISDOM TOOTH | 137,7 mi | nº 7, semana de 02/09 |
+| 4 | Max Gorghan - Fuori Rotta | 137,2 mi | nº 10, semana de 16/09 |
+| 5 | Samantha Cooper - CURSED BLESSED | 136 mi | nº 8, semana de 02/09 |
+
+### 46. Estouro no Apple Music do Lado B
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** É o mesmo pódio da Melhor Estreia no Apple Music do ano: as cinco maiores são de novembro e dezembro. O 6º foi Alerta Rojo, com 19,1 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Brida - Al-la-al-larme | 34,38 mi | nº 2, semana de 25/11 |
+| 2 | Eduarda Papper - Theatrical | 31,25 mi | nº 3, semana de 25/11 |
+| 3 | Amanda Brokne - Core | 27,5 mi | nº 4, semana de 25/11 |
+| 4 | Angela - Man I Need | 20,78 mi | nº 5, semana de 02/12 |
+| 5 | Rayna - Dancing With A Stranger | 20,38 mi | nº 6, semana de 02/12 |
+
+### 47. Estouro no YouTube do Lado B
+
+**O que mede:** Streams (ou views) na semana em que o single estreou, entre os que estrearam neste lado do ano.
+
+**Leitura:** Mesma ordem do Spotify. O 6º foi BABYLON, com 63,9 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 104,7 mi | nº 6, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 97,61 mi | nº 7, semana de 16/09 |
+| 3 | SA5M - WISDOM TOOTH | 75,22 mi | nº 7, semana de 02/09 |
+| 4 | Max Gorghan - Fuori Rotta | 74,37 mi | nº 11, semana de 16/09 |
+| 5 | Samantha Cooper - CURSED BLESSED | 73,08 mi | nº 8, semana de 02/09 |
+
+### 48. Estouro Geral do Lado B
+
+**O que mede:** Spotify e Apple Music somados na semana de estreia, entre os singles que estrearam neste lado do ano.
+
+**Leitura:** Al-la-al-larme sobe para 3º por causa do Apple Music. O 6º foi CURSED BLESSED, com 144,8 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Rose Thompson - Boulangerie | 208,1 mi | 201,1 mi no Spotify, 7 mi no Apple Music, semana de 16/09 |
+| 2 | Anníbal Páris - Bad Friend | 193 mi | 180,6 mi no Spotify, 12,4 mi no Apple Music, semana de 16/09 |
+| 3 | Brida - Al-la-al-larme | 152,9 mi | 118,5 mi no Spotify, 34,4 mi no Apple Music, semana de 25/11 |
+| 4 | SA5M - WISDOM TOOTH | 148,6 mi | 137,7 mi no Spotify, 10,9 mi no Apple Music, semana de 02/09 |
+| 5 | Max Gorghan - Fuori Rotta | 147,3 mi | 137,2 mi no Spotify, 10,2 mi no Apple Music, semana de 16/09 |
+
+### 49. Melhor Semana do Lado B
+
+**O que mede:** A maior semana de cada música, com Spotify e Apple Music somados. Cada música entra uma vez, com o pico dela.
+
+**Leitura:** Theatrical abre 141,5 milhões sobre a 2ª. Bad Friend e WISDOM TOOTH ficaram a 0,2 milhão. O 6º foi CURSED BLESSED, com 265,5 mi.
+
+| | | Valor | Detalhe |
+|---|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 474,7 mi | 440,4 mi no Spotify, 34,3 mi no Apple Music, semana de 23/12 |
+| 2 | Brida - Al-la-al-larme | 333,2 mi | 296,2 mi no Spotify, 36,9 mi no Apple Music, semana de 16/12 |
+| 3 | Alexxa Hills - deal with it | 291,7 mi | 277,4 mi no Spotify, 14,3 mi no Apple Music, semana de 04/08 |
+| 4 | Anníbal Páris - Bad Friend | 270,5 mi | 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
+| 5 | SA5M - WISDOM TOOTH | 270,3 mi | 253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09 |
+
 ## Quem levou quantos
 
 | Artista | Prêmios |
 |---|---|
 | TED | 12 |
-| EVA | 6 |
+| Rose Thompson | 9 |
+| EVA | 8 |
 | Raven | 5 |
-| Rose Thompson | 3 |
 | Marco | 3 |
 | SA5M | 2 |
 | Rayna | 2 |
 | Alexxa Hills | 2 |
+| Brida | 2 |
 | Max Gorghan | 1 |
-| Brida | 1 |
 | Anníbal Páris | 1 |
+| KYEH X LOREENA | 1 |
+| Eduarda Papper | 1 |

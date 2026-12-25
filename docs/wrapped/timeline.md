@@ -46,7 +46,7 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
       A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
 - [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
-- [x] Encerramento (50,2 s, 11 vencedores), contado dos pódios
+- [x] Encerramento (58,3 s, 13 vencedores), contado dos pódios
 - [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
 - [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)
 - [ ] Montagem final na ordem do programa
