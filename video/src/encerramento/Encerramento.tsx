@@ -5,7 +5,7 @@ import { fundoDeVidro, raioDoVidro } from "../categoria/vidro";
 import { Aurora } from "../comum/Aurora";
 import { passo } from "../motion/curvas";
 import { Adeus } from "./Adeus";
-import { PALCO_H, PALCO_W, type Roteiro, cameraEm, grade, roteiroDoEncerramento } from "./tempos";
+import { PALCO_H, PALCO_W, SAINDO, type Roteiro, cameraEm, grade, roteiroDoEncerramento } from "./tempos";
 import type { Vencedor } from "./vencedores";
 
 // O fim da noite: o quadro de quem levou o quê.
@@ -100,7 +100,7 @@ const Painel: React.FC<{ v: VencedorNaTela; r: Roteiro; i: number; q: number }> 
             <div key={`${l}-${c}`} style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: raio, overflow: "hidden", boxShadow: "0 24px 60px rgb(0 0 0 / 0.5)", ...fundoDeVidro(26), background: "rgb(255 255 255 / 0.08)" }}>
               {aceso > 0 && (
                 <div style={{ position: "absolute", left: -x, top: -y, width: PALCO_W, height: PALCO_H, opacity: aceso }}>
-                  <Imagem v={v} de={p.de} ate={q >= r.fecho + 40} />
+                  <Imagem v={v} de={p.de} sai={p.de + p.dura + SAINDO} volta={r.recua} ate={q >= r.fecho + SAINDO} />
                 </div>
               )}
               <div style={{ position: "absolute", inset: 0, opacity: aceso * legenda, background: "linear-gradient(0deg, rgb(4 5 8 / 0.82) 0%, rgb(4 5 8 / 0.5) 26%, rgb(4 5 8 / 0) 56%)" }} />
@@ -120,8 +120,8 @@ const Painel: React.FC<{ v: VencedorNaTela; r: Roteiro; i: number; q: number }> 
   );
 };
 
-/** O clipe do vencedor. Continua tocando no quadro final, para a sala ficar viva. */
-const Imagem: React.FC<{ v: VencedorNaTela; de: number; ate: boolean }> = ({ v, de, ate }) => {
+/** O clipe do vencedor: toca na vez dele, para fora da câmera e continua no quadro final. */
+const Imagem: React.FC<{ v: VencedorNaTela; de: number; sai: number; volta: number; ate: boolean }> = ({ v, de, sai, volta, ate }) => {
   if (!v.tela)
     return (
       <AbsoluteFill>
@@ -134,9 +134,13 @@ const Imagem: React.FC<{ v: VencedorNaTela; de: number; ate: boolean }> = ({ v, 
   const estilo = { width: "100%", height: "100%", objectFit: "cover", objectPosition: v.tela.proporcao < 1.35 ? "50% 28%" : "50% 50%" } as const;
   // Já escuro e borrado atrás do adeus: a imagem parada basta e poupa o render.
   if (ate) return <Img src={staticFile(`categorias/${v.tela.nome}.jpg`)} style={estilo} />;
+  const desde = Math.round((v.tela.desde ?? 0) * 30);
+  const clipe = (trim: number) => <OffthreadVideo muted trimBefore={trim} src={staticFile(`categorias/${v.tela!.nome}.mp4`)} style={estilo} />;
+  if (sai >= volta) return <Sequence from={de} layout="none">{clipe(desde)}</Sequence>;
   return (
-    <Sequence from={de} layout="none">
-      <OffthreadVideo muted trimBefore={Math.round((v.tela.desde ?? 0) * 30)} src={staticFile(`categorias/${v.tela.nome}.mp4`)} style={estilo} />
-    </Sequence>
+    <>
+      <Sequence from={de} durationInFrames={sai - de} layout="none">{clipe(desde)}</Sequence>
+      <Sequence from={volta} layout="none">{clipe(desde + sai - de)}</Sequence>
+    </>
   );
 };

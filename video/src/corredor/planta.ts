@@ -59,7 +59,7 @@ export function olhoEm(t: number, n: number): Olho {
   const fundo = zDoFundo(n);
   const z = catmull([
     [0, 0], [REFRAO, 700], [6, 2900],
-    [27.7, 16500], [APAGA, fundo - 5900], [ESTOURO, fundo - 4700],
+    [27.7, zDoClipe(0) + ((n + 5) / 4) * VAO - 7300], [APAGA, fundo - 5900], [ESTOURO, fundo - 4700],
     [DENTRO, fundo - 860], [RECUA, fundo - 800],
     [RECUA + 1.2, fundo - 2600], [ADEUS - 1.6, 1500], [ADEUS + 1.2, 60], [TOTAL / FPS, 0],
   ])(t);

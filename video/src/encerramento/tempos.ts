@@ -16,7 +16,16 @@ const RECUO = 84;
 /** O adeus. */
 export const ADEUS = 216;
 
-export interface Parada { x: number; y: number; de: number; dura: number }
+export interface Parada {
+  x: number;
+  y: number;
+  de: number;
+  dura: number;
+  /** Quantos quadros do clipe tocam: na vez dele e, de novo, no quadro final. */
+  toca: number;
+}
+/** A câmera ainda vê o palco por este tempo depois de sair dele. */
+export const SAINDO = 40;
 export interface Roteiro {
   paradas: Parada[];
   /** O quadro em que a câmera recua. */
@@ -34,15 +43,18 @@ export function grade(n: number): number[] {
 }
 
 export function roteiroDoEncerramento(premios: readonly number[]): Roteiro {
-  const colunas = Math.min(3, Math.ceil(Math.sqrt(premios.length)));
+  const colunas = Math.min(4, Math.ceil(Math.sqrt(premios.length)));
   const linhas = Math.ceil(premios.length / colunas);
   let t = CONTA;
   const paradas = premios.map((n, i) => {
     const l = Math.floor(i / colunas);
     // Vai e volta, linha a linha: a câmera anda sempre para o vizinho.
     const c = l % 2 ? colunas - 1 - (i % colunas) : i % colunas;
-    const dura = 78 + n * 9;
-    const p = { x: c * PASSO_X, y: l * PASSO_Y, de: t, dura };
+    const dura = 71 + n * 9;
+    // A última fileira, se vier incompleta, fica no meio.
+    const falta = l === linhas - 1 ? colunas * linhas - premios.length : 0;
+    const coluna = l % 2 ? c - falta / 2 : c + falta / 2;
+    const p = { x: coluna * PASSO_X, y: l * PASSO_Y, de: t, dura, toca: dura + SAINDO + RECUO + SAINDO };
     t += dura;
     return p;
   });

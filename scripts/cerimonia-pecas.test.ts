@@ -70,7 +70,15 @@ describe("encerramento", () => {
       expect(p.dura).toBeGreaterThanOrEqual(80);
     });
     expect(cameraEm(r.fecho, r).zoom).toBeLessThan(0.4);
-    expect(r.total).toBeLessThanOrEqual(36 * 30);
+    expect(r.total).toBeLessThanOrEqual(52 * 30);
+  });
+  test("a última fileira fica no meio do quadro", () => {
+    for (const n of [5, 6, 7, 11]) {
+      const r = roteiroDoEncerramento(Array(n).fill(1));
+      const y = Math.max(...r.paradas.map((p) => p.y));
+      const x = r.paradas.filter((p) => p.y === y).map((p) => p.x);
+      expect((Math.min(...x) + Math.max(...x)) / 2).toBe(r.longe.x);
+    }
   });
 
   test("o clipe de cada vencedor começa quando ele aparece, e dura até o adeus", () => {
@@ -78,9 +86,9 @@ describe("encerramento", () => {
     const r = roteiroDoEncerramento(v.map((x) => x.premios.length));
     const desde = Object.fromEntries(v.map((x) => [x.artista, x.tela?.desde]));
     expect(desde).toMatchObject({ SA5M: 5.9, TED: 13.2 });
-    // O trecho cortado tem 31,6 s; passar disso deixaria o quadro final preto.
+    // Passar do fim do trecho cortado deixaria o quadro final preto.
     v.forEach((x, i) => {
-      expect((x.tela?.desde ?? 0) + (r.fecho - r.paradas[i]!.de) / 30).toBeLessThan(31.6);
+      expect((x.tela?.desde ?? 0) + r.paradas[i]!.toca / 30).toBeLessThan(duraDoClipe(x.clipe!) + 1.6);
     });
   });
 });
