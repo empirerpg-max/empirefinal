@@ -4,7 +4,7 @@
 //
 // Uso: bun test scripts/categoria-clipes.test.ts
 import { expect, test } from "bun:test";
-import { CLIPES, TRECHOS, clipeDe } from "../video/src/categoria/clipes";
+import { CLIPES, TRECHOS, clipeDe, duraDoClipe } from "../video/src/categoria/clipes";
 import CORTADOS from "../video/src/categoria/clipes-cortados.json";
 import { daCategoria } from "../video/src/categoria/dados";
 import { PODIOS } from "../video/src/categoria/podios-apurados";
@@ -38,8 +38,8 @@ test("na mesma categoria ninguém divide clipe, e nenhum id está repetido", () 
   expect(new Set(ids).size).toBe(ids.length);
 });
 
-test("as três categorias de mesmo pódio (13, 15 e 16) não repetem trecho de clipe", () => {
-  const iguais = ["Música Mais Ouvida do Spotify", "Vídeo Mais Visto do YouTube", "Música Mais Vendida em Digital Sales"];
+test("as seis categorias de pódio quase igual (13, 15, 16, 23, 25 e 26) não repetem trecho de clipe", () => {
+  const iguais = ["Música Mais Ouvida do Spotify", "Vídeo Mais Visto do YouTube", "Música Mais Vendida em Digital Sales", "Melhor Estreia no Spotify", "Melhor Estreia no YouTube", "Melhor Estreia em Streaming"];
   const tocam = iguais.flatMap((c) =>
     daCategoria(c).itens.map((i) => {
       const nome = i.clipe!.nome;
@@ -51,4 +51,10 @@ test("as três categorias de mesmo pódio (13, 15 e 16) não repetem trecho de c
   expect(batem).toEqual([]);
   // Trecho extra é sempre do clipe do próprio colocado.
   for (const c of iguais) for (const i of daCategoria(c).itens) if (TRECHOS[i.clipe!.nome]) expect(TRECHOS[i.clipe!.nome]!.clipe).toBe(clipeDe(c, i.rotulo)!);
+});
+
+test("liderar só com um trecho extra não estica o clipe de base, que já está em vídeo pronto", () => {
+  expect(duraDoClipe("ted-prize-of-the-year-d")).toBe(10);
+  expect(duraDoClipe("rose-thompson-marilyn-monroe-d")).toBe(30);
+  expect(duraDoClipe("rose-thompson-boulangerie")).toBe(10);
 });

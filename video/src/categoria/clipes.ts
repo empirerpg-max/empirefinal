@@ -22,6 +22,8 @@ export interface Clipe {
   foto?: number;
   /** Segundo do TRECHO em que o artista aparece: o encerramento começa dali. */
   aparece?: number;
+  /** Sem arquivo de clipe: `id` é o da música, e estas fotos dividem o tempo. */
+  fotos?: Array<{ id: string; corte: string }>;
 }
 
 export const CLIPES: Record<string, Clipe> = {
@@ -43,6 +45,17 @@ export const CLIPES: Record<string, Clipe> = {
   "ted-bremm-only-option": { titulo: "TED x BREMM - ONLY OPTION", id: "1seeeesLKAkXqz9N4O3mZdQ0jjpVAKJIR" },
   "samantha-cooper-cursed-blessed": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo" },
   "skorpion-rio": { titulo: "Skorpion, Solar & Destiny - RIO", id: "1cjIJXkKe_pCeLclOr24FzXAxJMWVIPGH", de: 17.9 },
+  // Estreias
+  "rose-thompson-boulangerie": { titulo: "Rose Thompson - Boulangerie (Official Music Video)", id: "1unv1-VuAg1cc4H2gMiZdgrk0t_As5N1f", de: 130 },
+  "brida-al-la-al-larme": { titulo: "Brida - Al-la-al-larme", id: "1ntJU9X3sPRrdSETpc1VXm8saQ0oZfI9w", de: 162.2 },
+  "eduarda-papper-theatrical": { titulo: "Eduarda Papper - Theatrical", id: "11C5vXnfegVUKH2g4djTYm9hncZi2vhRj", de: 162.41 },
+  "angela-man-i-need": { titulo: "Angela - Man I Need", id: "1bAHagxizlZfnMKpYMWvD3a7PVLByCiMC", de: 113.03 },
+  "rayna-dancing-with-a-stranger": { titulo: "Rayna - Dancing with a Stranger", id: "11O515UUCGtfdEf0OY_KZhKO4NxhTfaTS", de: 116.56, legenda: 0.17 },
+  // O clipe só existe no YouTube: aqui, a música do catálogo sobre as fotos oficiais.
+  "amanda-brokne-core": { titulo: "Amanda Brokne - Core", id: "15QG5J_hJudBQd_UifZGM1nbL5xS0qb3K", de: 107.16, fotos: [
+    { id: "11ESrF4mPd_xh2IQ-Gx0kWBDdkMTOvOoa", corte: "1440:810:0:330" },
+    { id: "1inQHcg2FoH-7z_XJQdxUVQoG5U2-KB8o", corte: "1152:648:62:20" },
+  ] },
   // Álbuns
   "ted-clown-rodeo": { titulo: "TED - Clown Rodeo", id: "1N9ZgQ8oUCnae-PPGEwNmANfJsobCMcXx", de: 50, album: "TED - Solivagant: The Next Route" },
   "eva-adrenaline-rush": { titulo: "EVA - Adrenaline Rush", id: "1KZSsgLKfc9uinVu7dcdnIMpwJoD1iprD", album: "EVA - HollyWouldn't", foto: 1 },
@@ -75,8 +88,8 @@ export const CLIPES: Record<string, Clipe> = {
 
 /**
  * Outro pedaço de um clipe que já está em CLIPES, só para uma categoria. As de
- * Spotify, YouTube e Digital Sales têm quase o mesmo pódio: com o mesmo trecho,
- * a plateia veria a mesma cena três vezes (pedido do dono, 24/12).
+ * Spotify, YouTube e Digital Sales, e as de estreia, têm quase o mesmo pódio: com
+ * o mesmo trecho, a plateia veria a mesma cena várias vezes (pedido do dono, 24/12).
  */
 export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number }> = {
   "eva-hot-lens-70mm-b": { clipe: "eva-hot-lens-70mm", categoria: "Vídeo Mais Visto do YouTube", de: 49.37 },
@@ -89,6 +102,20 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "rayna-paul-carter-kids-are-alright-c": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Música Mais Vendida em Digital Sales", de: 257.93 },
   "annibal-paris-bad-friend-c": { clipe: "annibal-paris-bad-friend", categoria: "Música Mais Vendida em Digital Sales", de: 133 },
   "max-gorghan-follia-b": { clipe: "max-gorghan-follia", categoria: "Rainha do Billboard 200", de: 266, foto: 2 },
+  "eva-hot-lens-70mm-d": { clipe: "eva-hot-lens-70mm", categoria: "Melhor Estreia no Spotify", de: 84.97 },
+  "eva-hot-lens-70mm-e": { clipe: "eva-hot-lens-70mm", categoria: "Melhor Estreia no YouTube", de: 209.67 },
+  "eva-hot-lens-70mm-f": { clipe: "eva-hot-lens-70mm", categoria: "Melhor Estreia em Streaming", de: 34.43 },
+  "rose-thompson-marilyn-monroe-d": { clipe: "rose-thompson-marilyn-monroe", categoria: "Melhor Estreia no Spotify", de: 82.92 },
+  "rose-thompson-marilyn-monroe-e": { clipe: "rose-thompson-marilyn-monroe", categoria: "Melhor Estreia no YouTube", de: 128.72 },
+  "rose-thompson-marilyn-monroe-f": { clipe: "rose-thompson-marilyn-monroe", categoria: "Melhor Estreia em Streaming", de: 34.32 },
+  "ted-prize-of-the-year-d": { clipe: "ted-prize-of-the-year", categoria: "Melhor Estreia no Spotify", de: 205.13 },
+  "ted-prize-of-the-year-e": { clipe: "ted-prize-of-the-year", categoria: "Melhor Estreia no YouTube", de: 144.27 },
+  "ted-prize-of-the-year-f": { clipe: "ted-prize-of-the-year", categoria: "Melhor Estreia em Streaming", de: 66 },
+  "rayna-paul-carter-kids-are-alright-d": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Melhor Estreia no Spotify", de: 78.2 },
+  "rayna-paul-carter-kids-are-alright-e": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Melhor Estreia no YouTube", de: 92.4 },
+  "rayna-paul-carter-kids-are-alright-f": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Melhor Estreia em Streaming", de: 241.1 },
+  "rose-thompson-boulangerie-e": { clipe: "rose-thompson-boulangerie", categoria: "Melhor Estreia no YouTube", de: 186 },
+  "rose-thompson-boulangerie-f": { clipe: "rose-thompson-boulangerie", categoria: "Melhor Estreia em Streaming", de: 204 },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
@@ -136,9 +163,11 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 
 /** Quanto o trecho dura: quem abre alguma categoria em 1º precisa dos 30 s. */
 export function duraDoClipe(nome: string): number {
-  const extra = TRECHOS[nome];
-  const lidera = PODIOS.some(
-    (c) => (!extra || extra.categoria === c.categoria) && c.recortes.some((r) => r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo) === (extra?.clipe ?? nome)),
+  const lidera = PODIOS.some((c) =>
+    c.recortes.some((r) => {
+      const clipe = r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo);
+      return clipe && trechoDe(c.categoria, clipe) === nome;
+    }),
   );
   return lidera ? 30 : 10;
 }

@@ -54,6 +54,31 @@ async function escolherTrecho(video: string, dura: number): Promise<number> {
   return Math.round(melhor.de * 100) / 100;
 }
 
+async function baixar(id: string, para: string) {
+  const baixa = Bun.spawn(["curl", "-sSf", "--retry", "3", "-o", para, MIDIA + id]);
+  if ((await baixa.exited) !== 0) throw new Error(`não baixou ${id}`);
+}
+
+/**
+ * Um clipe feito da música e das fotos oficiais, para quem não tem arquivo de
+ * clipe. Cada foto anda devagar, para dentro e para fora, na metade dela do
+ * trecho. Antes do trecho a tela fica preta: esse pedaço é cortado fora.
+ */
+async function dasFotos(fotos: Array<{ id: string; corte: string }>, musica: string, fim: number, dura = 11.5) {
+  const cada = Math.round((dura * 30) / fotos.length);
+  const nomes = fotos.map((_, i) => `${musica}.foto${i}`);
+  await Promise.all(fotos.map((f, i) => baixar(f.id, nomes[i]!)));
+  const zoom = (i: number) => (i % 2 ? `1.12-0.09*on/${cada}` : `1.02+0.09*on/${cada}`);
+  const filtro = fotos
+    .map((f, i) => `[${i + 1}]crop=${f.corte},scale=5760:3240:flags=lanczos,zoompan=z='${zoom(i)}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*0.4':d=${cada}:s=1920x1080:fps=30,setsar=1,format=yuv420p[f${i}]`)
+    .join(";");
+  const junta = `${fotos.map((_, i) => `[f${i}]`).join("")}concat=n=${fotos.length},tpad=start_duration=${fim - dura}:color=black[v]`;
+  await ff("-v", "error", "-i", musica, ...nomes.flatMap((n) => ["-i", n]), "-filter_complex", `${filtro};${junta}`,
+    "-map", "[v]", "-map", "0:a", "-t", String(fim), "-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-c:a", "aac", "-b:a", "256k", "-f", "mp4", `${musica}.montado`);
+  await ff("-v", "error", "-i", `${musica}.montado`, "-c", "copy", musica);
+  await Promise.all([...nomes, `${musica}.montado`].map((n) => Bun.file(n).delete()));
+}
+
 /** A foto da caixinha e a luz da sala, que sai dela. */
 async function fotografar(nome: string, segundo: number) {
   await ff("-v", "error", "-ss", String(segundo), "-i", `${PASTA}${nome}.mp4`, "-frames:v", "1", "-vf", "scale=720:-2", `${PASTA}${nome}.jpg`);
@@ -74,10 +99,12 @@ async function cortar(nome: string) {
   // Baixa inteiro e corta aqui. Cortar pela rede levava minutos: o ffmpeg pula
   // entre som e imagem, e cada pulo é um pedido novo. Inteiro leva segundos.
   const inteiro = `${tmpdir()}/clipe-${nome}.mp4`;
-  const baixa = Bun.spawn(["curl", "-sSf", "--retry", "3", "-o", inteiro, MIDIA + id]);
-  if ((await baixa.exited) !== 0) throw new Error(`não baixou o clipe ${id}`);
+  await baixar(id, inteiro);
   const de = marcado ?? (await escolherTrecho(inteiro, dura));
+  if (pecas[nome]!.fotos) await dasFotos(pecas[nome]!.fotos!, inteiro, de + dura);
   await ff("-v", "error", "-ss", String(de), "-i", inteiro, "-t", String(dura), "-r", "30",
+    // Clipe em 4K só pesaria: a caixa na tela tem 1.480 px.
+    "-vf", "scale='min(1920,iw)':-2",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", bruto);
   await Bun.file(inteiro).delete();
   // A tarja é a maior área com imagem ao longo do trecho inteiro, não de um

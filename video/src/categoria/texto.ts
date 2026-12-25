@@ -12,6 +12,7 @@ function obraDe(categoria: string): [um: string, varios: string] {
 
 /** O que a pontuação conta: pontos da corrida, semanas ou bilhões de streams. */
 export function unidadeDe(categoria: string): string {
+  if (categoria.includes("Estreia")) return categoria.includes("YouTube") ? "views" : "streams";
   if (categoria.includes("Mais Ouvida")) return "streams";
   if (categoria.includes("Mais Visto")) return "views";
   if (categoria.includes("Mais Vendid")) return "vendas";
