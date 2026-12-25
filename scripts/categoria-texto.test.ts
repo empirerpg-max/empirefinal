@@ -21,6 +21,7 @@ test("número grande sai como se fala, com a unidade certa", () => {
   expect(valorNaTela(951_400_000, "views")).toEqual({ numero: "951,4", unidade: "milhões de views" });
   expect(valorNaTela(1_000_000, "vendas")).toEqual({ numero: "1", unidade: "milhão de vendas" });
   expect(valorNaTela(1240, "pts")).toEqual({ numero: "1.240", unidade: "pontos" });
+  expect(valorNaTela(1, "álbuns")).toEqual({ numero: "1", unidade: "álbum" });
   expect(valorNaTela(294, "semanas")).toEqual({ numero: "294", unidade: "semanas" });
 });
 

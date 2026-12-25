@@ -1,5 +1,6 @@
 // O que a apuração escreve abreviado vira frase de tela.
 const UNIDADES: Record<string, string> = { pts: "pontos" };
+const SINGULAR: Record<string, string> = { álbuns: "álbum", músicas: "música", clipes: "clipe", semanas: "semana", pontos: "ponto" };
 export const unidadePorExtenso = (u: string): string => UNIDADES[u] ?? u;
 
 /** O que se conta em cada chart: "obras" não diz nada para quem assiste. */
@@ -28,7 +29,7 @@ export function valorNaTela(valor: number, unidade: string): { numero: string; u
       const n = valor / escala;
       return { numero: br(n), unidade: `${n < 2 ? um : varios} de ${nome}` };
     }
-  return { numero: br(valor), unidade: nome };
+  return { numero: br(valor), unidade: valor === 1 ? (SINGULAR[nome] ?? nome) : nome };
 }
 
 /** "47 sem., 19 no top 10, 3x nº1" → ["47 semanas", "19 no top 10", "3 vezes nº 1"] */

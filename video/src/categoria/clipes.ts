@@ -62,13 +62,13 @@ export const CLIPES: Record<string, Clipe> = {
   "marco-home": { titulo: "Marco - Home", id: "1aM9vKK-9MyNwVKYW_-JRpZqSnnY0VteJ" },
   "eva-breaking-frame": { titulo: "EVA - Breaking Frame", id: "182cWeYPJeNHlERoa_1zAu_VrAWZVE9lX" },
   "rayna-girls-night-out": { titulo: "Rayna - Girls Night Out", id: "1SDxXte22H7MS19Nkx01bAXH9ukmJu3Jj", de: 76, legenda: 0.21, foto: 12 },
-  "rayna-until-dawn": { titulo: "Rayna - Until Dawn", id: "1SrtMoxiTfNjYSVqVSfuVCPPIIrXQUnM2", legenda: 0.21, foto: 5 },
+  "rayna-until-dawn": { titulo: "Rayna - Until Dawn", id: "1SrtMoxiTfNjYSVqVSfuVCPPIIrXQUnM2", de: 64.03, legenda: 0.21, foto: 5, album: "Rayna - Lasso" },
   "rose-thompson-showstopper": { titulo: "Rose Thompson - Showstopper", id: "18b3hSJgsThkkIZnDriQ5PYwvG6_DTQKV" },
   "alexxa-hills-villain": { titulo: "Alexxa Hills - villain", id: "1BCDyP9An_lKUg-QzEIbNqhZ2tjo0LSeW", foto: 6.5 },
   "alexxa-hills-deal-with-it": { titulo: "Alexxa Hills - deal with it", id: "1TrcLGfoV_m8fZ8sw_s3CXjZJxUKCTgXY" },
   "sa5m-capitalism": { titulo: "SA5M - Capitalism", id: "1MEncq7lukde6dzTTpARvgtSJiAysHtmn", aparece: 5.9 },
   "sa5m-bimbofication": { titulo: "SA5M - Bimbofication", id: "1NKwyg0wpuCxhxPsP2i-2GpK2ac5vwvzk" },
-  "loreena-el-nino": { titulo: "Loreena - El Niño", id: "1OWlhyJrACATEjEHdumh2-g5EZNSgDhHh", foto: 5 },
+  "loreena-el-nino": { titulo: "Loreena - El Niño", id: "1OWlhyJrACATEjEHdumh2-g5EZNSgDhHh", foto: 5, album: "Loreena - LoReina" },
   "kyeh-obsessor": { titulo: "KYEH - Obsessor", id: "1p8D5NiJUzDLHhjsmIOmm1GPGfyMB-6qC" },
   "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },
 };
@@ -114,6 +114,11 @@ export const ARTISTAS: Record<string, string[]> = {
   Loreena: ["loreena-el-nino"],
 };
 
+/** Onde só conta lançamento do ano, o clipe é de um álbum que contou. */
+const NA_CATEGORIA: Record<string, Record<string, string>> = {
+  "Rainha do Billboard 200": { Rayna: "rayna-until-dawn", Marco: "marco-haunting", "Paul Carter": "paul-carter-lions-den" },
+};
+
 /** O nome da obra sem participação, versão nem caixa: só para achar o clipe. */
 export const chave = (t: string) => t.toLowerCase().replace(/\s*[([].*$/, "").replace(/\s+(feat\.|ft\.).*$/, "").trim();
 
@@ -122,6 +127,8 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
   const nomes = Object.keys(CLIPES);
   if (/Álbum/.test(categoria) && rotulo.includes(" - ")) return nomes.find((n) => CLIPES[n]!.album === rotulo);
   if (rotulo.includes(" - ")) return nomes.find((n) => chave(CLIPES[n]!.titulo) === chave(rotulo));
+  const marcado = NA_CATEGORIA[categoria]?.[rotulo];
+  if (marcado) return marcado;
   const lista = ARTISTAS[rotulo];
   const vez = PODIOS.filter((c) => c.recortes[0]?.itens.some((i) => i.rotulo === rotulo)).findIndex((c) => c.categoria === categoria);
   return lista?.[Math.max(0, vez) % lista.length];
