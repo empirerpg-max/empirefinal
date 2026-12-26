@@ -2763,7 +2763,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 ## Estouro Geral do Lado A
 
-*A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de janeiro a junho.*
+*A melhor primeira semana de um single, com Spotify e Apple Music somados, de janeiro a junho.*
 
 **Geral**
 
@@ -3793,7 +3793,7 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 
 ## Estouro Geral do Lado B
 
-*A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de julho a dezembro.*
+*A melhor primeira semana de um single, com Spotify e Apple Music somados, de julho a dezembro.*
 
 **Geral**
 

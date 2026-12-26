@@ -204,7 +204,7 @@ const POR_SEMESTRE: ReadonlyArray<Pick<Categoria, "id" | "rotulo" | "chart" | "c
   { id: "spotify-estreia", rotulo: "Estouro no Spotify", chart: "SPOTIFY", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single no Spotify, entre os que estrearam de ${q}.` },
   { id: "apple-estreia", rotulo: "Estouro no Apple Music", chart: "APPLE MUSIC", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single no Apple Music, entre os que estrearam de ${q}.` },
   { id: "youtube-estreia", rotulo: "Estouro no YouTube", chart: "YOUTUBE", tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um clipe de single no YouTube, entre os que estrearam de ${q}.` },
-  { id: "streaming-estreia", rotulo: "Estouro Geral", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de ${q}.` },
+  { id: "streaming-estreia", rotulo: "Estouro Geral", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "estreia", topo: OBRA, explica: (q) => `A melhor primeira semana de um single, com Spotify e Apple Music somados, de ${q}.` },
   { id: "melhor-semana", rotulo: "Melhor Semana", chart: "SPOTIFY", charts: ["SPOTIFY", "APPLE MUSIC"], tipo: "musica", medida: "semana", topo: OBRA, explica: (q) => `A maior semana de streams de uma música, com Spotify e Apple Music somados, de ${q}.` },
 ];
 

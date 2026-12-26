@@ -8886,7 +8886,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
   },
   {
     "categoria": "Estouro Geral do Lado A",
-    "criterio": "A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de janeiro a junho.",
+    "criterio": "A melhor primeira semana de um single, com Spotify e Apple Music somados, de janeiro a junho.",
     "recortes": [
       {
         "recorte": "Geral",
@@ -12183,7 +12183,7 @@ export const PODIOS: CategoriaDaPremiacao[] = [
   },
   {
     "categoria": "Estouro Geral do Lado B",
-    "criterio": "A melhor primeira semana de um single, com Spotify e Apple Music somados, entre os que estrearam de julho a dezembro.",
+    "criterio": "A melhor primeira semana de um single, com Spotify e Apple Music somados, de julho a dezembro.",
     "recortes": [
       {
         "recorte": "Geral",
