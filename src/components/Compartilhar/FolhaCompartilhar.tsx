@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, Download, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -22,12 +22,12 @@ export const CHAVE_RASCUNHO_COMPARTILHAR = "empireCompartilharRascunho";
  * Compartilhar é sempre no Social do app: nada aqui abre outro aplicativo (dono, 24/12).
  */
 export function FolhaCompartilhar({
-  dados,
+  dados: recebidos,
   link,
   aoFechar,
   desenhar = desenharCartao,
   sobreCamadas = false,
-  postarComo = dados?.artista,
+  postarComo = recebidos?.artista,
 }: {
   dados: DadosCartao | null;
   link?: string;
@@ -37,6 +37,9 @@ export function FolhaCompartilhar({
   postarComo?: string;
 }) {
   const navigate = useNavigate();
+  // Há tela que monta `dados` a cada render (a de lançamento, com a música tocando): só o conteúdo diz se o cartão mudou.
+  const chave = JSON.stringify(recebidos);
+  const dados = useMemo<DadosCartao | null>(() => JSON.parse(chave), [chave]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [formato, setFormato] = useState<FormatoCartao>("feed");
   const [pronto, setPronto] = useState(false);

@@ -105,6 +105,8 @@ describe("telas do ano do artista", () => {
     primeira: { titulo: "TED x BREMM - Only Option", capa: "c", quando: "07/01", posicao: 5 },
     mes: { mes: 3, valor: 3_150_383_318, titulo: "TED - Prize" },
     parcerias: [{ nome: "Rayna", musicas: 4, titulo: "TED - Boys (feat. Rayna)", capa: "c", foto: "f" }, { nome: "BREMM", musicas: 1, titulo: "TED x BREMM - Only Option", capa: "c2", foto: null }],
+    divididas: 4,
+    desde: "2020",
     vizinho: { rotulo: "Paul Carter", pos: 2, valor: 3450, meu: 4090, foto: "p" },
     anos: [{ ano: "2025", titulo: "TED - The Protagonist", capa: "c", valor: 1_602_000_000, melhor: 1 }, { ano: "2022", titulo: "TED - Só no Hot", capa: "c", valor: 0, melhor: 8 }],
   };
@@ -137,7 +139,9 @@ describe("telas do ano do artista", () => {
   test("o status sai do ano do artista, e ano gravado antes da história não ganha um", () => {
     expect(statusDoArtista(historia)?.nome).toBe("Topo");
     expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0 }, anos: [] })?.nome).toBe("Revelação");
-    expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0 } })).toEqual({ nome: "Parceria", frase: "Dividi 5 músicas com outros artistas no ano." });
+    expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0 } })).toEqual({ nome: "Parceria", frase: "Dividi 4 músicas com outros artistas no ano." });
+    const cinco = ["2025", "2024", "2023", "2022", "2021"].map((ano) => ({ ...historia.anos![0]!, ano }));
+    expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0, semanas: 9 }, maiores: [], divididas: 0, anos: cinco })?.frase).toBe("Estou nos charts do Empire desde 2020.");
     expect(statusDoArtista(ted)).toBeNull();
   });
   test("o nome do artista não se repete na música dele, mas a parceria aparece", () => {

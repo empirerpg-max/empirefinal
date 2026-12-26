@@ -751,7 +751,10 @@ Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código
 
 - **Estouro no Apple Music do Lado B** (46) tem o mesmo pódio da Melhor Estreia no Apple Music (24): as cinco maiores
   estreias do ano no Apple Music foram todas de julho em diante.
-- **Estreia conta no lado em que o single estreou.** Um single de junho que cresce em julho fica no Lado A.
+- **O lado da estreia é o da semana que vale os streams, em cada plataforma.** *Yo Tambien Caí*, *El Niño* e *Se Der
+  Certo Hoje* viraram single em 23/06, mas só entraram no Apple Music e no YouTube em 14/07: nessas duas contam no
+  Lado B, e no Spotify, no Lado A. Pelo dia do single, *Yo Tambien Caí* seria 2º no Estouro no Apple Music do Lado A
+  com uma semana de julho.
 - **Três das quatro Melhores Estreias** têm os mesmos cinco nomes, em ordens próximas.
 - ***Fuorilegge*** estreou com 1,3 mi e fez 37,2 mi só na segunda semana; vale a semana em que virou single.
 - ***deal with it*** está sem tipo no cadastro; contou como single desde 14/07, a semana em que entrou nos charts.

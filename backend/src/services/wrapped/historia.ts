@@ -22,9 +22,13 @@ export interface Historia {
   primeira: { titulo: string; capa: string; quando: string; posicao: number } | null;
   mes: { mes: number; valor: number; titulo: string } | null;
   parcerias: Array<{ nome: string; musicas: number; titulo: string; capa: string; foto?: string | null }>;
+  /** Músicas com mais alguém, cada uma contada uma vez (somar `parcerias` contaria duas vezes a de três artistas). */
+  divididas: number;
   vizinho: { rotulo: string; pos: number; valor: number; meu: number; foto?: string | null } | null;
   /** Do mais novo para o mais antigo; vazio para quem estreou nos charts neste ano. */
   anos: Array<{ ano: string; titulo: string; capa: string; valor: number; melhor: number | null }>;
+  /** O primeiro ano nos charts, mesmo quando ele não cabe em `anos`. */
+  desde: string | null;
 }
 
 type CapaDe = (titulo: string) => string;
@@ -122,6 +126,8 @@ export function contadorDeHistorias(p: {
     }
   }
   return (chave, noHot, noSpotify) => {
+    const meus = [...(juntos.get(chave)?.values() ?? [])];
+    const antes = anos.get(chave) ?? [];
     const [primeira] = noHot
       .map((o) => ({ titulo: o.titulo, ordem: o.corrida[0]!.ordem, posicao: o.corrida[0]!.pos }))
       .sort((a, b) => a.ordem.localeCompare(b.ordem) || a.posicao - b.posicao);
@@ -140,13 +146,15 @@ export function contadorDeHistorias(p: {
         ? { titulo: primeira.titulo, capa: p.capaDe(primeira.titulo), quando: `${primeira.ordem.slice(8)}/${primeira.ordem.slice(5, 7)}`, posicao: primeira.posicao }
         : null,
       mes: mes && mes[1].valor > 0 ? { mes: mes[0], valor: mes[1].valor, titulo: [...mes[1].obras].sort((a, b) => b[1] - a[1])[0]![0] } : null,
-      parcerias: [...(juntos.get(chave)?.values() ?? [])]
+      divididas: new Set(meus.flatMap((c) => c.obras.map((o) => o.chave))).size,
+      parcerias: meus
         .map((c) => ({ nome: c.nome, musicas: c.obras.length, maior: [...c.obras].sort((a, b) => b.soma - a.soma)[0]! }))
         .sort((a, b) => b.musicas - a.musicas || b.maior.soma - a.maior.soma)
         .slice(0, 5)
         .map(({ nome, musicas, maior }) => ({ nome, musicas, titulo: maior.titulo, capa: p.capaDe(maior.titulo) })),
       vizinho: vizinho.get(chave) ?? null,
-      anos: (anos.get(chave) ?? []).slice(0, 5),
+      anos: antes.slice(0, 5),
+      desde: antes.at(-1)?.ano ?? null,
     };
   };
 }

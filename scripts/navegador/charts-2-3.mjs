@@ -416,7 +416,7 @@ try {
     await linha.getByLabel('Opções').click();
     await page.getByRole('button', { name: 'Compartilhar' }).first().click();
     await page.waitForTimeout(1500);
-    await page.getByRole('button', { name: 'Postar' }).click();
+    await page.getByRole('button', { name: 'Postar', exact: true }).click();
     await page.waitForURL(/\/social/, { timeout: 6000 }).catch(() => {});
     confere(caminho(page).startsWith('/social') && /novo=1/.test(caminho(page)), `compartilhar: Postar foi para ${caminho(page)}`);
     await ctx.close();

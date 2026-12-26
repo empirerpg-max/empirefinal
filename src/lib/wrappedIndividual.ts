@@ -40,6 +40,8 @@ export interface AnoDoArtista {
   primeira?: { titulo: string; capa: string; quando: string; posicao: number } | null;
   mes?: { mes: number; valor: number; titulo: string } | null;
   parcerias?: Array<{ nome: string; musicas: number; titulo: string; capa: string; foto?: string | null }>;
+  divididas?: number;
+  desde?: string | null;
   vizinho?: { rotulo: string; pos: number; valor: number; meu: number; foto?: string | null } | null;
   anos?: Array<{ ano: string; titulo: string; capa: string; valor: number; melhor: number | null }>;
 }
@@ -105,7 +107,7 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 export function statusDoArtista(a: AnoDoArtista): { nome: string; frase: string } | null {
   if (!a.hot || !a.anos) return null;
   const { musicas, semanas: noHot, top10, numero1 } = a.hot;
-  const feitas = (a.parcerias ?? []).reduce((s, p) => s + p.musicas, 0);
+  const feitas = a.divididas ?? 0;
   const estreia = a.maiores.find((m) => m.categoria === "streaming-estreia");
   if (numero1 >= 3) return { nome: "Topo", frase: `Passei ${numero1} semanas em nº 1 no Hot 100.` };
   if (!a.anos.length) return { nome: "Revelação", frase: "Foi o meu primeiro ano nos charts do Empire." };
@@ -113,7 +115,7 @@ export function statusDoArtista(a: AnoDoArtista): { nome: string; frase: string 
   if (feitas >= 4) return { nome: "Parceria", frase: `Dividi ${feitas} músicas com outros artistas no ano.` };
   if (estreia?.pos && estreia.pos <= 20) return { nome: "Estouro", frase: `Tive a ${estreia.pos}ª maior estreia de single do ano em streaming.` };
   if (noHot >= 60) return { nome: "Maratona", frase: `Somei ${noHot} semanas no Hot 100.` };
-  if (a.anos.length >= 5) return { nome: "Raiz", frase: `Estou nos charts do Empire desde ${a.anos.at(-1)!.ano}.` };
+  if (a.anos.length >= 5) return { nome: "Raiz", frase: `Estou nos charts do Empire desde ${a.desde ?? a.anos.at(-1)!.ano}.` };
   if (top10) return { nome: "Em alta", frase: `Cheguei ao top 10 do Hot 100 ${top10 === 1 ? "por uma semana" : `em ${top10} semanas`}.` };
   return { nome: "Presença", frase: `Marquei presença no Hot 100 por ${semanas(noHot)}.` };
 }

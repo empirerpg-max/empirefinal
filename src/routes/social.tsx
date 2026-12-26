@@ -604,8 +604,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
   // como um desses perfis compartilhados.
   useEffect(() => {
     if (activeArtist || myArtists.length > 0 || perfisPublicos.length === 0) return;
-    setActiveArtist(perfisPublicos[0]);
-    setSelectedArtist(perfisPublicos[0].nome);
+    // Forma de função: o Compartilhar pode ter escolhido um perfil neste mesmo commit.
+    setActiveArtist((a: any) => a ?? perfisPublicos[0]);
+    setSelectedArtist((s) => s || perfisPublicos[0].nome);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perfisPublicos, myArtists, activeArtist]);
 
@@ -619,8 +620,8 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
       setAllArtists(allArts);
 
       if (arts.length > 0 && !activeArtist) {
-        setActiveArtist(arts[0]);
-        setSelectedArtist(arts[0].nome);
+        setActiveArtist((a: any) => a ?? arts[0]);
+        setSelectedArtist((s) => s || arts[0].nome);
       }
 
       const profs = await (api as any).listarPerfisSocial();

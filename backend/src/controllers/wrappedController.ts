@@ -238,8 +238,8 @@ export async function wrappedArtistaController(request: Request): Promise<Respon
     if (!dados) return json({ success: false, error: "Este artista não entrou nos charts do ano." }, 404);
     const fotoDe = buscadorDeFotos(fotos);
     // A administração vê todos, mas só quem é dono posta o ano do artista.
-    const dono = meus.some((m) => chaveDoArtista(m) === chave);
-    return json({ success: true, ano, dono, artista: { ...comCapas(dados, fotoDe), foto: fotoDe(dados.rotulo) } });
+    const perfil = meus.find((m) => chaveDoArtista(m) === chave);
+    return json({ success: true, ano, dono: !!perfil, perfil, artista: { ...comCapas(dados, fotoDe), foto: fotoDe(dados.rotulo) } });
   } catch (erro) {
     return json({ success: false, error: `Falha ao ler o artista: ${String(erro)}` }, 500);
   }

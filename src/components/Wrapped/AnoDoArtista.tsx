@@ -304,7 +304,7 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
 export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: string; aoFechar: () => void }) {
   const { fechar } = useHistoryOverlay(true, aoFechar);
   const [dados, setDados] = useState<Ano | null>(null);
-  const [dono, setDono] = useState(false);
+  const [dono, setDono] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [cartao, setCartao] = useState<{ dados: DadosCartao; cena: Cena } | null>(null);
@@ -318,7 +318,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
     wrappedApi.artista(ano, chave).then(
       (r) => {
         if (!vivo) return;
-        setDono(r.dono === true);
+        setDono(r.dono ? (r.perfil ?? r.artista.rotulo) : null);
         setDados(r.artista);
       },
       (e: Error) => vivo && setErro(e.message),
@@ -464,7 +464,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
       <FolhaCompartilhar
         dados={cartao?.dados ?? null}
         link="/empire-play/wrapped"
-        postarComo={dados?.rotulo}
+        postarComo={dono ?? undefined}
         aoFechar={() => setCartao(null)}
         desenhar={desenhar}
         sobreCamadas

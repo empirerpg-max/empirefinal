@@ -150,6 +150,21 @@ describe("a história do artista", () => {
     expect(de("SA5M").parcerias.map((p) => p.nome).sort()).toEqual(["Moon Girls", "TED"]);
     expect(de("SA5M & MOON GIRLS").parcerias).toEqual([]);
   });
+  test("música com dois convidados conta uma vez, e quem passa do quinto parceiro também conta", () => {
+    const linhas = [
+      s("BILLBOARD HOT 100", "07/01/2026", 1, "TED - Trio (feat. EVA & Rayna)"),
+      ...["Raven", "Marco", "Dagny", "Luke", "Kyeh"].map((n, i) => s("BILLBOARD HOT 100", "07/01/2026", i + 2, `TED - Com ${n} (feat. ${n})`)),
+    ];
+    const ted = anosDosArtistas(linhas, apurarTudo(linhas, cad, info), cad, () => "", []).find((a) => a.chave === "TED")!;
+    expect(ted.parcerias).toHaveLength(5);
+    expect(ted.divididas).toBe(6);
+  });
+  test("'desde' é o primeiro ano de todos, mesmo com mais de cinco anos", () => {
+    const seis = ["2020", "2021", "2022", "2023", "2024", "2025"].map((a) => ({ ano: a, chart: "SPOTIFY", titulo: "TED - X", melhor: 1, soma: 1 }));
+    const ted = anosDosArtistas(ano, apurarTudo(ano, cad, info), cad, () => "", seis).find((a) => a.chave === "TED")!;
+    expect(ted.anos).toHaveLength(5);
+    expect(ted.desde).toBe("2020");
+  });
   test("o vizinho é outro artista, nunca a própria dupla", () => {
     expect(de("TED").vizinho).toMatchObject({ meu: de("TED").colocacoes.find((c) => c.categoria === "artista-do-ano")!.valor });
     expect(["SA5M & Moon Girls", "Sa5m & Moon Girls"]).not.toContain(de("SA5M").vizinho?.rotulo);
