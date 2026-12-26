@@ -291,6 +291,19 @@ export interface Obra {
   donos: string[];
 }
 
+const memoLados = new WeakMap<object, Record<1 | 2, LinhaAno[]>>();
+
+/** As linhas de cada semestre. Sempre a mesma lista: a memória das obras é por lista. */
+export function ladosDoAno(linhas: readonly LinhaAno[]): Record<1 | 2, LinhaAno[]> {
+  let lados = memoLados.get(linhas);
+  if (!lados) {
+    const mes = (l: LinhaAno) => Number(l.data.slice(3, 5));
+    lados = { 1: linhas.filter((l) => mes(l) <= 6), 2: linhas.filter((l) => mes(l) > 6) };
+    memoLados.set(linhas, lados);
+  }
+  return lados;
+}
+
 /** Obras de um chart, agrupadas uma vez só e reusadas por todos os recortes. */
 export function obrasDoChart(
   linhas: readonly LinhaAno[],
@@ -495,6 +508,7 @@ export function rankingDeEstreias(
   semanas: ReadonlyMap<string, string>,
   filtro: Filtro = {},
   semestre?: 1 | 2,
+  topo = TOPO_OBRA,
 ): Colocado[] {
   const itens: Candidato[] = [];
   for (const [chave, single] of semanas) {
@@ -510,7 +524,7 @@ export function rankingDeEstreias(
     if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
     itens.push(naSemana(chave, corridas, semana, charts.length > 1));
   }
-  return ordenar(itens, TOPO_OBRA);
+  return ordenar(itens, topo);
 }
 
 type Corrida = { chart: ChartWrapped; obra: Obra };
@@ -538,6 +552,7 @@ export function rankingDeSemanas(
   cadastrados: ReadonlySet<string>,
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
+  topo = TOPO_OBRA,
 ): Colocado[] {
   const porMusica = new Map<string, Corrida[]>();
   for (const chart of charts)
@@ -552,7 +567,7 @@ export function rankingDeSemanas(
     const melhor = [...soma].sort((a, b) => b[1] - a[1])[0];
     if (melhor) itens.push(naSemana(chave, corridas, melhor[0], charts.length > 1));
   }
-  return ordenar(itens, TOPO_OBRA);
+  return ordenar(itens, topo);
 }
 
 /** O que se conta em rankingDePresenca. */

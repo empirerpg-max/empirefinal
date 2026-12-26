@@ -349,7 +349,7 @@ function blocosDaCena(c: Ctx, cores: CoresWrapped, p: PecaWrapped, fotos: Fotos,
           const tx = x + 23 * cw;
           const texto = coluna([
             blocoTexto(c, l.rotulo, { x: tx, larg: w - x - tx, tam: 4.3 * cw, cor: cores.texto, entre: 1.2 }),
-            ...(l.recorte ? [blocoTexto(c, l.recorte, { x: tx, larg: w - x - tx, tam: 3.4 * cw, cor: cores["texto-fraco"], peso: 500, linhas: 1, entre: 1.35 })] : []),
+            ...(l.recorte ? [blocoTexto(c, l.recorte, { x: tx, larg: w - x - tx, tam: 3.4 * cw, cor: cores["texto-fraco"], peso: 500, entre: 1.35 })] : []),
           ]);
           const pos = blocoTexto(c, `${l.pos}º`, { x, larg: 20 * cw, tam: Math.min(10.5 * cw, 7.4 * ch), cor, linhas: 1, entre: 1 });
           const h = Math.max(texto.h, pos.h) + 2.4 * ch;

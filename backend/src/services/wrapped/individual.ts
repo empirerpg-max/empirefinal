@@ -6,8 +6,11 @@ import { semAcentoMaiusculo } from "../chartsD1/artistas";
 import {
   CHART_DO_ANO,
   CHARTS_VOLUME,
+  ladosDoAno,
   membrosDaDupla,
   obrasDoChart,
+  rankingDeEstreias,
+  rankingDeSemanas,
   type ChartWrapped,
   type LinhaAno,
   type Obra,
@@ -16,6 +19,7 @@ import {
 import { CATEGORIAS, SEXOS, type Categoria } from "./categorias";
 import { pontosDaCorrida } from "./criterio";
 import type { LinhaGravada } from "./edicao";
+import { estreiasDoAno } from "./singles";
 
 export interface ObraDoAno {
   titulo: string;
@@ -26,6 +30,8 @@ export interface ObraDoAno {
   /** Melhor posição que alcançou no chart. */
   melhor: number;
   capa: string;
+  /** Na estreia e na melhor semana: a semana de que se fala, dd/mm. */
+  quando?: string;
 }
 
 export interface MaiorObra extends ObraDoAno {
@@ -72,17 +78,25 @@ export function anosDosArtistas(
   capaDe: (tipo: "musica" | "album", titulo: string) => string,
 ): AnoDoArtista[] {
   const lugar = new Map(resultado.map((r) => [`${r.categoria}|${r.recorte}|${r.chave}`, r]));
-  const deCadaUm = new Map<string, { rotulo: string; charts: Map<ChartWrapped, Obra[]> }>();
-  for (const chart of [CHART_DO_ANO, ...CHARTS_VOLUME] as ChartWrapped[]) {
-    for (const o of obrasDoChart(linhas, chart, cadastrados).values()) {
+  const dosArtistas = (obras: Iterable<Obra>): Map<string, { rotulo: string; obras: Obra[] }> => {
+    const m = new Map<string, { rotulo: string; obras: Obra[] }>();
+    for (const o of obras) {
       for (const nome of creditos(o, cadastrados)) {
         const chave = semAcentoMaiusculo(nome);
-        const a = deCadaUm.get(chave) ?? { rotulo: nome, charts: new Map<ChartWrapped, Obra[]>() };
-        deCadaUm.set(chave, a);
-        a.charts.set(chart, [...(a.charts.get(chart) ?? []), o]);
+        const a = m.get(chave) ?? { rotulo: nome, obras: [] };
+        a.obras.push(o);
+        m.set(chave, a);
       }
     }
-  }
+    return m;
+  };
+  const CHARTS = [CHART_DO_ANO, ...CHARTS_VOLUME] as ChartWrapped[];
+  const agrupar = (l: readonly LinhaAno[]) => new Map(CHARTS.map((c) => [c, dosArtistas(obrasDoChart(l, c, cadastrados).values())]));
+  const doAnoTodo = agrupar(linhas);
+  const lados = ladosDoAno(linhas);
+  const porLado = { 1: agrupar(lados[1]), 2: agrupar(lados[2]) };
+  const deCadaUm = new Map<string, string>();
+  for (const c of CHARTS) for (const [chave, { rotulo }] of doAnoTodo.get(c)!) if (!deCadaUm.has(chave)) deCadaUm.set(chave, rotulo);
 
   const descrever = (o: Obra, cat: Categoria): ObraDoAno => ({
     titulo: o.titulo,
@@ -99,21 +113,42 @@ export function anosDosArtistas(
       .filter((o) => o.valor > 0)
       .sort((a, b) => b.valor - a.valor || (a.pos ?? Infinity) - (b.pos ?? Infinity) || a.melhor - b.melhor);
 
-  // Aqui entra o ano inteiro de cada obra: nem uma semana só, nem o semestre.
-  const doAnoTodo = CATEGORIAS.filter((c) => c.medida !== "estreia" && c.medida !== "semana" && !c.semestre);
-  const deObra = doAnoTodo.filter((c) => c.tipo !== "artista");
-  const deArtista = doAnoTodo.filter((c) => c.tipo === "artista");
+  const deObra = CATEGORIAS.filter((c) => c.tipo !== "artista");
+  const deArtista = CATEGORIAS.filter((c) => c.tipo === "artista");
   const doAno = CATEGORIAS.find((c) => c.id === "musica-do-ano")!;
 
-  return [...deCadaUm].map(([chave, { rotulo, charts }]) => {
-    const hot = charts.get(CHART_DO_ANO) ?? [];
+  /** Estreia e melhor semana: a primeira obra de cada artista no mesmo ranking da premiação, sem o corte do top 100. */
+  const primeiras = new Map<string, Map<string, ObraDoAno>>();
+  for (const cat of deObra.filter((c) => c.medida === "estreia" || c.medida === "semana")) {
+    const charts = cat.charts ?? [cat.chart];
+    const dela = cat.semestre && cat.medida === "semana" ? lados[cat.semestre] : linhas;
+    const ranking =
+      cat.medida === "semana"
+        ? rankingDeSemanas(dela, charts, cadastrados, new Map(), {}, Infinity)
+        : rankingDeEstreias(dela, charts, cadastrados, new Map(), estreiasDoAno(linhas[0]?.data.slice(-4) ?? ""), {}, cat.semestre, Infinity);
+    const m = new Map<string, ObraDoAno>();
+    for (const c of ranking) {
+      const o = charts.map((ch) => obrasDoChart(dela, ch, cadastrados).get(c.chave)).find((x) => x)!;
+      for (const nome of creditos(o, cadastrados)) {
+        const chave = semAcentoMaiusculo(nome);
+        // A nota da conta termina sempre na semana: "…, semana de 11/02".
+        if (!m.has(chave) && c.valor > 0) m.set(chave, { ...descrever(o, cat), titulo: c.rotulo, valor: c.valor, quando: c.detalhe!.slice(-5) });
+      }
+    }
+    primeiras.set(cat.id, m);
+  }
+
+  return [...deCadaUm].map(([chave, rotulo]) => {
+    const obras = (cat: Pick<Categoria, "chart" | "semestre">) =>
+      (cat.semestre ? porLado[cat.semestre] : doAnoTodo).get(cat.chart)!.get(chave)?.obras ?? [];
+    const hot = obras({ chart: CHART_DO_ANO });
     const posicoes = hot.flatMap((o) => o.corrida.map((c) => c.pos));
     return {
       chave,
       rotulo,
       top: ordenadas(hot, doAno).slice(0, 5),
       maiores: deObra.flatMap((cat) => {
-        const [primeira] = ordenadas(charts.get(cat.chart) ?? [], cat);
+        const primeira = primeiras.get(cat.id)?.get(chave) ?? (primeiras.has(cat.id) ? undefined : ordenadas(obras(cat), cat)[0]);
         return primeira ? [{ categoria: cat.id, medida: cat.medida, ...primeira }] : [];
       }),
       colocacoes: deArtista.flatMap((cat) => {
@@ -134,7 +169,7 @@ export function anosDosArtistas(
       }),
       totais: Object.fromEntries(
         CHARTS_VOLUME.flatMap((c) => {
-          const soma = (charts.get(c) ?? []).reduce((s, o) => s + o.soma, 0);
+          const soma = obras({ chart: c }).reduce((s, o) => s + o.soma, 0);
           return soma > 0 ? [[c, soma]] : [];
         }),
       ),

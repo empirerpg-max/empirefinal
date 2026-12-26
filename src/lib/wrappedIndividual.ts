@@ -14,6 +14,8 @@ interface ObraDoAno {
   semanas: number;
   melhor: number;
   capa: string;
+  /** Na estreia e na melhor semana: dd/mm. */
+  quando?: string;
 }
 
 /** Mesmo formato de `backend/src/services/wrapped/individual.ts`, com a foto. */
@@ -69,6 +71,23 @@ const PLATAFORMAS = [
   ["digital-volume", "em Digital Sales"],
 ] as const;
 
+/** As categorias de cada lado, com o nome curto: o título da tela já diz o lado. */
+const DO_LADO = [
+  ["musica", "Hino"],
+  ["artista", "Icon"],
+  ["album", "No Repeat"],
+  ["video", "Parou Tudo"],
+  ["spotify", "Chiclete"],
+  ["apple", "Crush"],
+  ["streaming-estreia", "Estouro Geral"],
+  ["spotify-estreia", "Estouro no Spotify"],
+  ["apple-estreia", "Estouro no Apple Music"],
+  ["youtube-estreia", "Estouro no YouTube"],
+  ["melhor-semana", "Melhor Semana"],
+] as const;
+
+const ACENTOS: readonly FamiliaAcento[] = ["coral", "verde", "ambar", "violeta"];
+
 /** Quantas colocações cabem numa tela de celular sem rolar. */
 const COLOCACOES = 6;
 
@@ -78,7 +97,8 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
   const cenas: Cena[] = [];
 
   const doAno = lugar("artista-do-ano");
-  const melhorLugar = [...a.colocacoes].filter((c) => c.pos).sort((x, y) => x.pos! - y.pos!)[0];
+  const doAnoInteiro = a.colocacoes.filter((c) => c.pos && !c.categoria.startsWith("lado-"));
+  const melhorLugar = [...doAnoInteiro].sort((x, y) => x.pos! - y.pos!)[0];
   cenas.push({
     id: "carta",
     tipo: "carta",
@@ -135,6 +155,26 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
       }),
     });
   }
+  const estreia = maior("streaming-estreia");
+  if (estreia) {
+    obra("estreia", "Minha maior estreia", "verde", estreia, [
+      { rotulo: "Streams", valor: numeroDoPremio(estreia.valor, "estreia") },
+      ...(estreia.quando ? [{ rotulo: "Semana", valor: estreia.quando }] : []),
+      ...lugarGeral(estreia),
+    ]);
+  }
+  const semana = maior("semana-do-ano");
+  if (semana) {
+    const lugarDela = semana.pos === 1 ? " Foi a maior semana do ano." : semana.pos ? ` Foi a ${semana.pos}ª maior semana do ano.` : "";
+    cenas.push({
+      id: "semana",
+      tipo: "numero",
+      acento: "coral",
+      titulo: "Minha melhor semana",
+      numero: numeroDoPremio(semana.valor, "semana"),
+      frase: `Streams de ${tituloDaObra(semana.titulo, a.rotulo).titulo} na semana de ${semana.quando}, com Spotify e Apple Music somados.${lugarDela}`,
+    });
+  }
   const clipe = maior("youtube-volume");
   if (clipe) {
     obra("clipe", "Meu maior clipe", "violeta", clipe, [
@@ -175,13 +215,31 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
           : `Minha melhor posição foi nº ${melhor}.`,
     });
   }
-  const colocacoes = a.colocacoes
-    .filter((c) => c.pos)
+  for (const [lado, titulo, acento] of [
+    ["a", "Meu Lado A, de janeiro a junho", "coral"],
+    ["b", "Meu Lado B, de julho a dezembro", "verde"],
+  ] as const) {
+    const linhas = DO_LADO.flatMap(([id, rotulo]) => {
+      const cat = `lado-${lado}-${id}`;
+      const o = maior(cat);
+      const c = lugar(cat);
+      if (o?.pos) return [{ rotulo, pos: o.pos, recorte: tituloDaObra(o.titulo, a.rotulo).titulo }];
+      return c?.pos ? [{ rotulo, pos: c.pos, recorte: c.recorte ? `${c.recorte.pos}º em ${c.recorte.rotulo}` : null }] : [];
+    })
+      .sort((x, y) => x.pos - y.pos)
+      .slice(0, COLOCACOES);
+    if (linhas.length) cenas.push({ id: `lado-${lado}`, tipo: "colocacoes", acento, titulo, linhas });
+  }
+  const colocacoes = [...doAnoInteiro]
     .sort((x, y) => x.pos! - y.pos!)
     .slice(0, COLOCACOES)
     .map((c) => ({ rotulo: c.rotulo, pos: c.pos!, recorte: c.recorte ? `${c.recorte.pos}º em ${c.recorte.rotulo}` : null }));
   if (colocacoes.length) {
     cenas.push({ id: "colocacoes", tipo: "colocacoes", acento: "violeta", titulo: "Minhas colocações", linhas: colocacoes });
   }
+  // Telas que faltam podem deixar duas iguais lado a lado: a segunda troca de cor.
+  cenas.forEach((c, i) => {
+    if (c.acento === cenas[i - 1]?.acento) c.acento = ACENTOS.find((x) => x !== cenas[i - 1]!.acento && x !== cenas[i + 1]?.acento)!;
+  });
   return cenas;
 }

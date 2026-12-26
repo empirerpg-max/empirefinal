@@ -59,6 +59,42 @@ describe("o ano de cada artista", () => {
   });
 });
 
+describe("as categorias novas no ano do artista", () => {
+  const s = (chart: string, data: string, pos: number, titulo: string, valor = 0): LinhaAno => ({ chart, data, pos, titulo, valor, genero: "POP" }) as LinhaAno;
+  // Prize of the Year virou single em 20/01 (ver singles.ts).
+  const ano = [
+    s("SPOTIFY", "13/01/2026", 9, "TED - Prize of the Year", 5), s("SPOTIFY", "20/01/2026", 1, "TED - Prize of the Year", 100),
+    s("APPLE MUSIC", "20/01/2026", 2, "TED - Prize of the Year", 10), s("SPOTIFY", "14/07/2026", 1, "TED - Prize of the Year", 300),
+    s("SPOTIFY", "14/07/2026", 2, "Sa5m - Um", 80),
+    s("BILLBOARD HOT 100", "20/01/2026", 1, "TED - Prize of the Year"), s("BILLBOARD HOT 100", "14/07/2026", 12, "TED - Prize of the Year"),
+    s("BILLBOARD HOT 100", "14/07/2026", 3, "Sa5m - Um"),
+  ];
+  const r = apurarTudo(ano, cad, info);
+  const lista = anosDosArtistas(ano, r, cad, () => "");
+  const maiores = (chave: string) => Object.fromEntries(lista.find((a) => a.chave === chave)!.maiores.map((m) => [m.categoria, m]));
+
+  test("a estreia e a melhor semana trazem a data e o valor da premiação", () => {
+    expect(maiores("TED")["streaming-estreia"]).toMatchObject({ valor: 110, quando: "20/01", pos: 1 });
+    expect(maiores("TED")["semana-do-ano"]).toMatchObject({ valor: 300, quando: "14/07", pos: 1 });
+    expect(maiores("SA5M")["semana-do-ano"]).toMatchObject({ valor: 80, pos: 2 });
+    expect(maiores("SA5M")["streaming-estreia"]).toBeUndefined();
+  });
+  test("cada lado conta só as suas semanas", () => {
+    expect(maiores("TED")["lado-a-spotify"]).toMatchObject({ valor: 105, semanas: 2 });
+    expect(maiores("TED")["lado-b-spotify"]).toMatchObject({ valor: 300, semanas: 1 });
+    expect(maiores("TED")["lado-b-musica"]).toMatchObject({ valor: 40, pos: 2, melhor: 12 });
+    expect(maiores("SA5M")["lado-a-musica"]).toBeUndefined();
+  });
+  test("todo número do individual é o mesmo da premiação", () => {
+    for (const a of lista) for (const m of a.maiores) {
+      const g = r.find((x) => x.categoria === m.categoria && x.recorte === "geral" && x.pos === m.pos)!;
+      expect([m.categoria, m.titulo, m.valor]).toEqual([g.categoria, g.rotulo, g.valor]);
+    }
+    const icon = lista.find((a) => a.chave === "SA5M")!.colocacoes.find((c) => c.categoria === "lado-b-artista");
+    expect(icon).toMatchObject({ rotulo: "Icon do Lado B", pos: 1 });
+  });
+});
+
 describe("quem vê o quê", () => {
   test("antes de liberar só a administração; depois, cada um os seus", () => {
     const meus = ["Ted"];

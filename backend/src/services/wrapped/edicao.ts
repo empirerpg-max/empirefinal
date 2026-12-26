@@ -13,6 +13,7 @@ import { consultar } from "../chartsD1/repo";
 import { semAcentoMaiusculo } from "../chartsD1/artistas";
 import {
   CHART_DO_ANO,
+  ladosDoAno,
   normalizarSexo,
   rankingDeArtistas,
   rankingDeEstreias,
@@ -228,9 +229,7 @@ export function apurarTudo(
   info: ReadonlyMap<string, InfoArtista>,
 ): LinhaGravada[] {
   const saida: LinhaGravada[] = [];
-  // Uma lista por semestre, feita uma vez: a memória das obras é por lista.
-  const mes = (l: LinhaAno) => Number(l.data.slice(3, 5));
-  const lados = { 1: linhas.filter((l) => mes(l) <= 6), 2: linhas.filter((l) => mes(l) > 6) };
+  const lados = ladosDoAno(linhas);
   for (const cat of CATEGORIAS) {
     const dela = cat.semestre && cat.medida !== "estreia" ? lados[cat.semestre] : linhas;
     for (const recorte of recortesDe(cat)) {
@@ -254,8 +253,8 @@ export function apurarTudo(
 /** Linhas por comando: o D1 aceita até 2 MB por valor, e 1.500 dão uns 250 KB. */
 const LOTE = 1500;
 
-/** O ano de um artista tem uns 5 KB: cem por comando ficam em 500 KB. */
-const LOTE_ARTISTAS = 100;
+/** O ano de um artista tem uns 10 KB: cinquenta por comando ficam em 500 KB. */
+const LOTE_ARTISTAS = 50;
 
 /**
  * Grava a edição inteira: apaga o que havia daquele ano e escreve o novo.
