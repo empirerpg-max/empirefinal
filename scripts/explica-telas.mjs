@@ -81,10 +81,10 @@ for (;;) {
   if (antes === 'streams') {
     await p.getByLabel('Compartilhar esta tela').click();
     await p.getByRole('tab', { name: 'Stories' }).click();
-    await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Postar' }).waitFor();
+    await p.locator('[data-compartilhar] button:not([disabled])', { hasText: /^Postar$/ }).waitFor();
     await p.waitForTimeout(700);
     await foto('folha');
-    const postar = await p.getByRole('button', { name: 'Postar' }).boundingBox();
+    const postar = await p.getByRole('button', { name: 'Postar', exact: true }).boundingBox();
     console.log('Postar em', Math.round(postar.x + postar.width / 2), Math.round(postar.y + postar.height / 2), 'prévia', JSON.stringify(await p.locator('[data-cartao-canvas]').boundingBox()));
     const [d] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Baixar' }).click()]);
     await d.saveAs(`${PASTA}/stories.png`);
@@ -98,7 +98,7 @@ for (;;) {
 // O fim do caminho: Postar abre o Social do app com a imagem pronta.
 await p.getByLabel('Compartilhar esta tela').click();
 await p.getByRole('tab', { name: 'Stories' }).click();
-await p.locator('[data-compartilhar] button:not([disabled])', { hasText: 'Postar' }).click();
+await p.locator('[data-compartilhar] button:not([disabled])', { hasText: /^Postar$/ }).click();
 await p.waitForURL(/\/social/);
 await p.waitForTimeout(2500);
 await foto('composer');
