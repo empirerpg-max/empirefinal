@@ -194,6 +194,9 @@ const Colocado: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> =
   const obra = resto.join(" - ");
   const titulo = obra || artista;
   const valor = valorNaTela(item.valor, dados.unidade);
+  const contas = detalhes(item.detalhe, dados.categoria);
+  // Dupla de artistas com duas parcelas ("222,8 mi no Spotify") não cabe em 32 px.
+  const linha = (obra ? artista!.length : 0) + contas.join("").length;
   // O vidro do primeiro lugar desembaça e mostra quem estava atrás.
   const claro = primeiro ? passo(q, 0, 24) : 1;
   const texto = primeiro ? 26 : 12;
@@ -214,9 +217,9 @@ const Colocado: React.FC<{ dados: DadosDaCategoria; bloco: Bloco; q: number }> =
             <div style={{ fontSize: titulo.length > 24 ? 66 : primeiro ? 100 : 86, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.04 }}>
               <Sobe q={q} atraso={texto}>{titulo}</Sobe>
             </div>
-            <div className="flex items-center" style={{ fontSize: 32, fontWeight: 400, marginTop: 12, gap: 22, opacity: passo(q, texto + 8, texto + 20) }}>
+            <div className="flex items-center whitespace-nowrap" style={{ fontSize: linha > 55 ? 28 : 32, fontWeight: 400, marginTop: 12, gap: 22, opacity: passo(q, texto + 8, texto + 20) }}>
               {obra && <span style={{ fontWeight: 600 }}>{artista}</span>}
-              {detalhes(item.detalhe, dados.categoria).map((d, i) => (
+              {contas.map((d, i) => (
                 <span key={d} className="flex items-center" style={{ gap: 22 }}>
                   {(obra || i > 0) && <i style={{ width: 2, height: 24, background: "rgb(255 255 255 / 0.35)" }} />}
                   <span style={{ opacity: 0.86 }}>{d}</span>

@@ -64,7 +64,7 @@ async function baixar(id: string, para: string) {
  * clipe. Cada foto anda devagar, para dentro e para fora, na metade dela do
  * trecho. Antes do trecho a tela fica preta: esse pedaço é cortado fora.
  */
-async function dasFotos(fotos: Array<{ id: string; corte: string }>, musica: string, fim: number, dura = 11.5) {
+async function dasFotos(fotos: Array<{ id: string; corte: string }>, musica: string, fim: number, dura: number) {
   const cada = Math.round((dura * 30) / fotos.length);
   const nomes = fotos.map((_, i) => `${musica}.foto${i}`);
   await Promise.all(fotos.map((f, i) => baixar(f.id, nomes[i]!)));
@@ -101,7 +101,7 @@ async function cortar(nome: string) {
   const inteiro = `${tmpdir()}/clipe-${nome}.mp4`;
   await baixar(id, inteiro);
   const de = marcado ?? (await escolherTrecho(inteiro, dura));
-  if (pecas[nome]!.fotos) await dasFotos(pecas[nome]!.fotos!, inteiro, de + dura);
+  if (pecas[nome]!.fotos) await dasFotos(pecas[nome]!.fotos!, inteiro, de + dura, dura);
   await ff("-v", "error", "-ss", String(de), "-i", inteiro, "-t", String(dura), "-r", "30",
     // Clipe em 4K só pesaria: a caixa na tela tem 1.480 px.
     "-vf", "scale='min(1920,iw)':-2",
