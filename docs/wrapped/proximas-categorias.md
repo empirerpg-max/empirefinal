@@ -1,7 +1,7 @@
 # Categorias que ainda dá para criar
 
 Calculado em 26/12/2026 com as mesmas linhas das 49 categorias (2026 até a semana de 23/12). Nenhuma está na
-cerimônia: são propostas, à espera do dono. "Nome novo" quer dizer artista que ainda não venceu nenhuma das 49.
+cerimônia: são propostas, à espera do dono.
 
 ## As quatro que valem a pena
 
@@ -13,7 +13,7 @@ cerimônia: são propostas, à espera do dono. "Nome novo" quer dizer artista qu
 4. Hayley Wonderwall, 620
 5. Amanda Brokne, 310
 
-Vencedor de nome novo, e quatro dos cinco também seriam estreantes na cerimônia.
+Vencedor de nome novo: dos cinco, só a Brida já ganhou alguma das 49.
 
 **Parceria do Ano.** A música com mais de um artista que mais pontuou no Hot 100, com a mesma régua da Música do Ano.
 1. TED x BREMM, *Only Option*, 930

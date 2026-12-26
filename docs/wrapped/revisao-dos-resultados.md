@@ -746,3 +746,17 @@ Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código
 | Anníbal Páris | 1 |
 | KYEH X LOREENA | 1 |
 | Eduarda Papper | 1 |
+
+## Pontos para o dono olhar
+
+- **Estouro no Apple Music do Lado B** (46) tem o mesmo pódio da Melhor Estreia no Apple Music (24): as cinco maiores
+  estreias do ano no Apple Music foram todas de julho em diante.
+- **Estreia conta no lado em que o single estreou.** Um single de junho que cresce em julho fica no Lado A.
+- **Três das quatro Melhores Estreias** têm os mesmos cinco nomes, em ordens próximas.
+- ***Fuorilegge*** estreou com 1,3 mi e fez 37,2 mi só na segunda semana; vale a semana em que virou single.
+- ***deal with it*** está sem tipo no cadastro; contou como single desde 14/07, a semana em que entrou nos charts.
+- **O impulso das seis primeiras semanas recomeça em cada lado**, então a soma dos dois lados não é a pontuação do ano.
+- **Crush do Lado B** tem empate em 640 pontos, e o R&B tem um empate entre duas músicas da Abigail. O desempate é por
+  semanas em nº 1, depois top 10, depois semanas no chart.
+- **2024 só tem cinco semanas de chart** no banco. Isso pesa em "Meus outros anos", no Ver como.
+
