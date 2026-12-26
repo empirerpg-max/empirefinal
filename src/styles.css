@@ -1578,6 +1578,15 @@ img {
   }
 }
 
+/* Páginas cheias do Wrapped: o palco é escuro nos DOIS temas, então as setas e a
+   sombra da ScrollRow usam a cor do palco, e não a da página. */
+.sobre-palco {
+  --background: var(--wrapped-palco);
+  --linha: var(--wrapped-linha);
+  --texto-principal: var(--wrapped-texto);
+  --texto-principal-80: var(--wrapped-texto);
+}
+
 /* Peças antigas do Social reaproveitadas (Task 8 da fase 4, R14).
    .toque-44: área de toque efetiva de 44 px por ::after centrado no botão. Não muda o tamanho
    desenhado (invisível), vale nas DUAS versões. Botão sem posição própria ganha `relative`;

@@ -1,6 +1,6 @@
 // As categorias da premiação, lidas dos pódios apurados.
 //
-// Nada aqui é digitado: 49 categorias, 379 recortes e 1771 colocados saem de
+// Nada aqui é digitado: 53 categorias, 409 recortes e 1915 colocados saem de
 // docs/wrapped/wrapped-2026-podios.md, que o próprio apurador do app gerou a
 // partir de 28.160 linhas de chart.
 //

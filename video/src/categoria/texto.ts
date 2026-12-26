@@ -1,6 +1,6 @@
 // O que a apuração escreve abreviado vira frase de tela.
 const UNIDADES: Record<string, string> = { pts: "pontos" };
-const SINGULAR: Record<string, string> = { álbuns: "álbum", músicas: "música", clipes: "clipe", semanas: "semana", pontos: "ponto" };
+const SINGULAR: Record<string, string> = { álbuns: "álbum", músicas: "música", clipes: "clipe", semanas: "semana", posições: "posição", pontos: "ponto" };
 export const unidadePorExtenso = (u: string): string => UNIDADES[u] ?? u;
 
 /** O que se conta em cada chart: "obras" não diz nada para quem assiste. */
@@ -10,8 +10,10 @@ function obraDe(categoria: string): [um: string, varios: string] {
   return ["música", "músicas"];
 }
 
-/** O que a pontuação conta: pontos da corrida, semanas ou bilhões de streams. */
+/** O que a pontuação conta: pontos da corrida, semanas, posições ou bilhões de streams. */
 export function unidadeDe(categoria: string): string {
+  if (categoria === "Maior Salto") return "posições";
+  if (categoria === "Melhor Semana de um Álbum") return "vendas";
   if (/Estreia|Estouro/.test(categoria)) return categoria.includes("YouTube") ? "views" : "streams";
   if (/Mais Ouvida|Chiclete|Melhor Semana/.test(categoria)) return "streams";
   if (categoria.includes("Mais Visto")) return "views";

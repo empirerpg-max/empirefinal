@@ -23,7 +23,7 @@ test("o clipe é da música, do álbum ou do artista anunciado", () => {
   for (const { c, itens } of GERAIS)
     for (const i of itens) {
       const clipe = CLIPES[clipeDe(c.categoria, i.rotulo)!]!;
-      if (/Álbum (do Ano|Mais Vendido)|No Repeat/.test(c.categoria)) expect([i.rotulo, clipe.album]).toEqual([i.rotulo, i.rotulo]);
+      if (/Álbum|No Repeat/.test(c.categoria)) expect([i.rotulo, clipe.album]).toEqual([i.rotulo, i.rotulo]);
       else if (i.rotulo.includes(" - ")) expect([c.categoria, limpo(clipe.titulo)]).toEqual([c.categoria, limpo(i.rotulo)]);
       else expect(semAcentoMaiusculo(clipe.titulo.split(" - ")[0]!)).toBe(semAcentoMaiusculo(i.rotulo));
     }

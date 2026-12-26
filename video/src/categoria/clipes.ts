@@ -105,6 +105,16 @@ export const CLIPES: Record<string, Clipe> = {
   "loreena-el-nino": { titulo: "Loreena - El Niño", id: "1OWlhyJrACATEjEHdumh2-g5EZNSgDhHh", foto: 5, album: "Loreena - LoReina" },
   "kyeh-obsessor": { titulo: "KYEH - Obsessor", id: "1p8D5NiJUzDLHhjsmIOmm1GPGfyMB-6qC" },
   "kyeh-kdla": { titulo: "KYEH - KDLA", id: "1PeDysNTOCo__1nPngIBfYLrNLI8cYnS_" },
+  // Extras (26/12)
+  "cowboy-fresh-el-baile-de-los-muertos": { titulo: "Cowboy Fresh - El Baile De Los Muertos", id: "1gbkZ9PiZoQ9TMDTYUywGZkPJACM4Z2KN", de: 214, foto: 19 },
+  "brida-bastarda": { titulo: "Brida - Bastarda", id: "18z54e_uLMadlbTZ4dzRqW60rnLPU3Au7", de: 117, legenda: 0.17 },
+  "hayley-wonderwall-beautiful-distortion": { titulo: "Hayley Wonderwall - Beautiful Distortion", id: "1dZnN5303WofRfQP8bz_RbNP-oGTiSaFb", de: 38, foto: 1 },
+  "amanda-brokne-lighthouse": { titulo: "Amanda Brokne - Lighthouse", id: "10Nal-EuzZTwEQA0hrxFWvZHzFVholh6f", de: 82, foto: 1 },
+  "eva-destiny-plastic-western": { titulo: "EVA & Destiny - Plastic Western", id: "1fdarSGVLYcvQbYTRe5b94lkMPIHA9CUG", de: 143 },
+  "angela-stamp-on-it": { titulo: "Angela - Stamp On It (feat. Anne Gray)", id: "1ENNEoYv_pX5hoWqBredKAMLxWvevHBEW", de: 109, foto: 6.3 },
+  "alexxa-hills-baddest-of-them-all": { titulo: "Alexxa Hills - baddest of them all", id: "1LBZl0GXgY7YIAjk6skEusuUEDqwl5dFR", de: 126.5, foto: 6.5 },
+  "ted-oliver": { titulo: "TED - oliver", id: "18oEqvhnFRYT-QBzVMUdIAu_hE6BPMieY", de: 200, album: "TED - end of route", foto: 11 },
+  "samantha-cooper-its-over": { titulo: "Samantha Cooper - IT’S OVER (Official Music Video)", id: "1j813Q4cB8Anph1JRUOF5YxME363vgTEr", de: 150, album: "Samantha Cooper - WELL, IT’S OVER", foto: 2 },
 };
 
 /**
@@ -229,6 +239,18 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
     { id: "1inQHcg2FoH-7z_XJQdxUVQoG5U2-KB8o", corte: "1152:648:62:20" },
     { id: "11ESrF4mPd_xh2IQ-Gx0kWBDdkMTOvOoa", corte: "1440:810:0:330" },
   ] },
+  // Extras (26/12): os que já tinham aparecido entram por outro pedaço.
+  "hyun-backstreetboy-b": { clipe: "hyun-backstreetboy", categoria: "Artista Revelação", de: 72, foto: 1 },
+  "ted-bremm-only-option-c": { clipe: "ted-bremm-only-option", categoria: "Parceria do Ano", de: 100 },
+  "rayna-paul-carter-kids-are-alright-n": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Parceria do Ano", de: 154 },
+  "skorpion-rio-b": { clipe: "skorpion-rio", categoria: "Parceria do Ano", de: 95, foto: 1 },
+  "rayna-boys-b": { clipe: "rayna-boys", categoria: "Maior Salto", de: 100, foto: 6 },
+  "ted-the-protagonist-c": { clipe: "ted-the-protagonist", categoria: "Maior Salto", de: 88, foto: 1.5 },
+  "rayna-paul-carter-kids-are-alright-o": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Maior Salto", de: 190, foto: 7 },
+  "sa5m-bimbofication-b": { clipe: "sa5m-bimbofication", categoria: "Maior Salto", de: 96 },
+  "max-gorghan-follia-c": { clipe: "max-gorghan-follia", categoria: "Melhor Semana de um Álbum", de: 186 },
+  "emma-abaddon-b": { clipe: "emma-abaddon", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
+  "raven-relic-c": { clipe: "raven-relic", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
@@ -252,6 +274,11 @@ export const ARTISTAS: Record<string, string[]> = {
   Kyeh: ["kyeh-obsessor", "kyeh-kdla"],
   "Max Gorghan": ["max-gorghan-follia"],
   Loreena: ["loreena-el-nino"],
+  "Cowboy Fresh": ["cowboy-fresh-el-baile-de-los-muertos"],
+  Hyun: ["hyun-backstreetboy"],
+  Brida: ["brida-bastarda"],
+  "Hayley Wonderwall": ["hayley-wonderwall-beautiful-distortion"],
+  "Amanda Brokne": ["amanda-brokne-lighthouse"],
 };
 
 /** Escolhido à mão: álbum que contou na categoria, ou clipe que ainda não apareceu naquele lado do ano. */
@@ -281,8 +308,8 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 export function duraDoClipe(nome: string): number {
   const lidera = PODIOS.some((c) =>
     c.recortes.some((r) => {
-      // Dos lados do ano só o Geral vira vídeo.
-      if (c.categoria.includes(" do Lado ") && r.recorte !== "Geral") return false;
+      // Dos lados do ano e das extras só o Geral vira vídeo.
+      if ((c.categoria.includes(" do Lado ") || PODIOS.indexOf(c) >= 49) && r.recorte !== "Geral") return false;
       const clipe = r.itens[0] && clipeDe(c.categoria, r.itens[0].rotulo);
       return clipe && trechoDe(c.categoria, clipe) === nome;
     }),
