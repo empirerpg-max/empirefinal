@@ -27,6 +27,9 @@ import { VerComo } from "@/components/Wrapped/VerComo";
 import { ListaWrapped } from "@/components/Wrapped/ListaWrapped";
 import { Palco } from "@/components/Wrapped/Palco";
 import { acentoDaCena, TEXTO_ACENTO, type FamiliaAcento } from "@/components/Wrapped/acentos";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { ALTURA_MINI_PLAYER_PX } from "@/lib/casca/abas";
+import { espacoParaMiniPx } from "@/lib/player/sobreposicao";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin } from "@/hooks/useJogador";
 import { haptic } from "@/lib/telegram";
@@ -183,6 +186,11 @@ function FolhaCategoria({
     };
   }, [ano, categoria.id, recorte]);
 
+  // Tela cheia cobre o player: avisar faz ele subir de camada, e a tela abre espaço embaixo.
+  const { currentTrack, registrarTelaCheia } = useEmpirePlayer();
+  useEffect(() => registrarTelaCheia(), [registrarTelaCheia]);
+  const doPlayer = currentTrack ? espacoParaMiniPx(ALTURA_MINI_PLAYER_PX) : 0;
+
   if (typeof document === "undefined") return null;
   // No <body> e em z-140, como as outras páginas cheias do Beta: dentro da rota
   // ela abria por baixo da barra do topo, que escondia o Voltar e o título.
@@ -196,7 +204,7 @@ function FolhaCategoria({
           className="mx-auto max-w-3xl px-4"
           style={{
             paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)",
-            paddingBottom: "calc(env(safe-area-inset-bottom) + 1.5rem)",
+            paddingBottom: `calc(env(safe-area-inset-bottom) + 1.5rem + ${doPlayer}px)`,
           }}
         >
           {/* Os botões ficam sobre a aurora, com fundo próprio; o texto começa

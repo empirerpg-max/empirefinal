@@ -20,6 +20,9 @@ import { desenharCenaWrapped } from "@/lib/compartilhar/cenaWrapped";
 import { haptic } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import { wrappedApi } from "@/lib/wrapped";
+import { useEmpirePlayer } from "@/components/EmpirePlay/PlayerContext";
+import { ALTURA_MINI_PLAYER_PX } from "@/lib/casca/abas";
+import { espacoParaMiniPx } from "@/lib/player/sobreposicao";
 import { cenasDoArtista, inicial, listaCheia, type AnoDoArtista as Ano, type Cena } from "@/lib/wrappedIndividual";
 import { TEXTO_ACENTO, VAR_ACENTO, type FamiliaAcento } from "./acentos";
 import { CartaWrapped, type MetricaCarta } from "./CartaWrapped";
@@ -352,6 +355,11 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
     return () => window.removeEventListener("keydown", tecla);
   }, [andar, fechar, cartao]);
 
+  // Tela cheia cobre o player: avisar faz ele subir de camada, e a tela abre espaço embaixo.
+  const { currentTrack, registrarTelaCheia } = useEmpirePlayer();
+  useEffect(() => registrarTelaCheia(), [registrarTelaCheia]);
+  const doPlayer = currentTrack ? espacoParaMiniPx(ALTURA_MINI_PLAYER_PX) : 0;
+
   if (typeof document === "undefined") return null;
   return createPortal(
     <section
@@ -446,7 +454,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
         {cena && dados && (
           <footer
             className={cn("relative flex shrink-0 items-center justify-between gap-4 px-5 pt-3 text-xs font-black", TEXTO_ACENTO[cena.acento])}
-            style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 1.1rem)" }}
+            style={{ paddingBottom: `calc(env(safe-area-inset-bottom) + 1.1rem + ${doPlayer}px)` }}
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">{dados.rotulo}</span>
             <span className="shrink-0">Wrapped Empire {ano}</span>

@@ -1,4 +1,4 @@
-// "Ver como" (Wrapped): passa por TODAS as telas de um ou mais artistas, em três
+// "Ver como" (Wrapped): passa por TODAS as telas de um ou mais artistas, em quatro
 // tamanhos de tela, e confere que nada passa da área da cena, que nada fica
 // embaixo do rodapé e que os tracinhos do topo batem com o número de telas.
 //
@@ -40,7 +40,7 @@ mkdirSync(SAIDA, { recursive: true });
 const { chromium } = await carregarPlaywright();
 const navegador = await chromium.launch({ args: ['--no-sandbox'] });
 const falhas = [];
-const TELAS = [[390, 844], [360, 640], [1280, 720]];
+const TELAS = [[390, 844], [360, 640], [1280, 720], /* com o player embaixo */ [360, 560]];
 
 await Promise.all(TELAS.map(async ([width, height]) => {
   const p = await navegador.newPage({ viewport: { width, height }, reducedMotion: 'reduce', deviceScaleFactor: process.env.FOTOS === '2' ? 2 : 1 });
@@ -90,5 +90,5 @@ await Promise.all(TELAS.map(async ([width, height]) => {
   }
 }));
 await navegador.close();
-console.log(falhas.length ? `${falhas.join('\n')}\n${falhas.length} falha(s)` : `tudo certo: ${artistas.length} artista(s), 3 tamanhos`);
+console.log(falhas.length ? `${falhas.join('\n')}\n${falhas.length} falha(s)` : `tudo certo: ${artistas.length} artista(s), ${TELAS.length} tamanhos`);
 process.exit(falhas.length ? 1 : 0);

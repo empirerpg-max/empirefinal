@@ -269,7 +269,7 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       carregarCadastro(db),
       carregarCatalogo(db),
       // O Billboard 200 não está no D1: vive na planilha de álbuns.
-      googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS"),
+      googleSheetsService.chartsAlbums.readValues("DADOS ÁLBUNS", "A:K"),
     ]);
     const albuns = linhasDeAlbuns(albunsCrus.slice(1), ano);
     const linhas = [...doD1, ...albuns];
