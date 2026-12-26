@@ -90,7 +90,11 @@ test("melhor semana: a maior de cada música no lado, com a mesma semana somada 
   expect(valorDaFaixa(474_700_000, "semana")).toBe("474,7 mi");
 });
 
-test("o ano de cada artista não repete a mesma música por semestre", () => {
+test("o ano de cada artista traz os lugares dele nos dois lados", () => {
   const ted = anosDosArtistas(linhas, tudo, new Set(), () => "").find((a) => a.rotulo === "TED")!;
-  expect([...ted.maiores, ...ted.colocacoes].filter((x) => x.categoria.startsWith("lado-") || x.categoria === "semana-do-ano")).toEqual([]);
+  for (const x of [...ted.maiores, ...ted.colocacoes].filter((c) => c.categoria.startsWith("lado-") && c.pos)) {
+    const g = tudo.find((r) => r.categoria === x.categoria && r.recorte === "geral" && r.pos === x.pos)!;
+    expect(x.valor).toBe(g.valor);
+  }
+  expect(ted.colocacoes.map((c) => c.categoria)).toContain("lado-a-artista");
 });

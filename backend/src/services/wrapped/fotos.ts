@@ -27,5 +27,15 @@ export function comCapas(ano: AnoDoArtista, fotoDe: (rotulo: string) => string |
     ...o,
     capa: o.capa || fixImg(fotoDe(o.titulo) ?? fotoDe(ano.rotulo) ?? "") || "",
   });
-  return { ...ano, top: ano.top.map(completar), maiores: ano.maiores.map(completar) };
+  // Ano gravado antes de 26/12 não tem a história: as telas dela só não aparecem.
+  return {
+    ...ano,
+    top: ano.top.map(completar),
+    maiores: ano.maiores.map(completar),
+    albuns: ano.albuns?.map(completar),
+    primeira: ano.primeira && completar(ano.primeira),
+    anos: ano.anos?.map(completar),
+    parcerias: ano.parcerias?.map((p) => ({ ...completar(p), foto: fotoDe(p.nome) })),
+    vizinho: ano.vizinho && { ...ano.vizinho, foto: fotoDe(ano.vizinho.rotulo) },
+  };
 }

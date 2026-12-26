@@ -35,7 +35,19 @@ export interface AnoDoArtista {
   }>;
   totais: Record<string, number | undefined>;
   hot: { musicas: number; semanas: number; top10: number; numero1: number; melhor: number } | null;
+  // A história (backend/src/services/wrapped/historia.ts). Falta no ano gravado antes de 26/12.
+  albuns?: ObraDoAno[];
+  primeira?: { titulo: string; capa: string; quando: string; posicao: number } | null;
+  mes?: { mes: number; valor: number; titulo: string } | null;
+  parcerias?: Array<{ nome: string; musicas: number; titulo: string; capa: string; foto?: string | null }>;
+  vizinho?: { rotulo: string; pos: number; valor: number; meu: number; foto?: string | null } | null;
+  anos?: Array<{ ano: string; titulo: string; capa: string; valor: number; melhor: number | null }>;
 }
+
+export const inicial = (nome: string): string => (nome.match(/[\p{L}\p{N}]/u)?.[0] ?? "").toUpperCase();
+
+/** Com quatro linhas ou mais, a capa sem número também diminui para caber. */
+export const listaCheia = (c: { numerada: boolean; linhas: readonly unknown[] }): boolean => c.numerada || c.linhas.length > 3;
 
 export interface LinhaCena {
   titulo: string;
@@ -46,8 +58,9 @@ export interface LinhaCena {
 export type Cena = { id: string; acento: FamiliaAcento } & (
   | { tipo: "carta"; aba: string; metricas: MetricaCarta[] }
   | { tipo: "numero"; titulo: string; numero: string; frase: string }
-  | { tipo: "obra"; titulo: string; nome: string; credito: string | null; capa: string; metricas: MetricaCarta[] }
-  | { tipo: "lista"; titulo: string; /** Plataformas não são ranking: sem número. */ numerada: boolean; linhas: LinhaCena[] }
+  | { tipo: "obra"; titulo: string; nome: string; credito: string | null; capa: string; /** Gente em círculo, obra em quadro. */ redonda?: boolean; metricas: MetricaCarta[] }
+  | { tipo: "lista"; titulo: string; /** Plataformas não são ranking: sem número. */ numerada: boolean; redonda?: boolean; linhas: LinhaCena[] }
+  | { tipo: "resumo"; titulo: string; capa: string; colunas: Array<{ titulo: string; linhas: string[] }>; metricas: MetricaCarta[] }
   | { tipo: "colocacoes"; titulo: string; linhas: Array<{ rotulo: string; pos: number; recorte: string | null }> }
 );
 
@@ -86,12 +99,31 @@ const DO_LADO = [
   ["melhor-semana", "Melhor Semana"],
 ] as const;
 
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** O jeito que o artista teve de fazer o ano, do mais raro para o mais comum. */
+export function statusDoArtista(a: AnoDoArtista): { nome: string; frase: string } | null {
+  if (!a.hot || !a.anos) return null;
+  const { musicas, semanas: noHot, top10, numero1 } = a.hot;
+  const feitas = (a.parcerias ?? []).reduce((s, p) => s + p.musicas, 0);
+  const estreia = a.maiores.find((m) => m.categoria === "streaming-estreia");
+  if (numero1 >= 3) return { nome: "Topo", frase: `Passei ${numero1} semanas em nº 1 no Hot 100.` };
+  if (!a.anos.length) return { nome: "Revelação", frase: "Foi o meu primeiro ano nos charts do Empire." };
+  if (musicas >= 20) return { nome: "Catálogo", frase: `Coloquei ${musicas} músicas diferentes no Hot 100.` };
+  if (feitas >= 4) return { nome: "Parceria", frase: `Dividi ${feitas} músicas com outros artistas no ano.` };
+  if (estreia?.pos && estreia.pos <= 20) return { nome: "Estouro", frase: `Tive a ${estreia.pos}ª maior estreia de single do ano em streaming.` };
+  if (noHot >= 60) return { nome: "Maratona", frase: `Somei ${noHot} semanas no Hot 100.` };
+  if (a.anos.length >= 5) return { nome: "Raiz", frase: `Estou nos charts do Empire desde ${a.anos.at(-1)!.ano}.` };
+  if (top10) return { nome: "Em alta", frase: `Cheguei ao top 10 do Hot 100 ${top10 === 1 ? "por uma semana" : `em ${top10} semanas`}.` };
+  return { nome: "Presença", frase: `Marquei presença no Hot 100 por ${semanas(noHot)}.` };
+}
+
 const ACENTOS: readonly FamiliaAcento[] = ["coral", "verde", "ambar", "violeta"];
 
 /** Quantas colocações cabem numa tela de celular sem rolar. */
 const COLOCACOES = 6;
 
-export function cenasDoArtista(a: AnoDoArtista): Cena[] {
+export function cenasDoArtista(a: AnoDoArtista, ano = 2026): Cena[] {
   const maior = (id: string) => a.maiores.find((m) => m.categoria === id);
   const lugar = (id: string) => a.colocacoes.find((c) => c.categoria === id);
   const cenas: Cena[] = [];
@@ -115,6 +147,22 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
         : [],
   });
 
+  if (a.primeira) {
+    const t = tituloDaObra(a.primeira.titulo, a.rotulo);
+    cenas.push({
+      id: "primeira",
+      tipo: "obra",
+      acento: "ambar",
+      titulo: "Comecei o ano com",
+      nome: t.titulo,
+      credito: t.credito,
+      capa: a.primeira.capa,
+      metricas: [
+        { rotulo: "Semana", valor: a.primeira.quando },
+        { rotulo: "No Hot 100", valor: `nº ${a.primeira.posicao}` },
+      ],
+    });
+  }
   const streams = a.totais.SPOTIFY;
   if (streams) {
     const l = lugar("spotify-artista");
@@ -175,6 +223,17 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
       frase: `Streams de ${tituloDaObra(semana.titulo, a.rotulo).titulo} na semana de ${semana.quando}, com Spotify e Apple Music somados.${lugarDela}`,
     });
   }
+  if (a.mes) {
+    const mes = MESES[a.mes.mes - 1]!;
+    cenas.push({
+      id: "mes",
+      tipo: "numero",
+      acento: "ambar",
+      titulo: "Meu maior mês",
+      numero: mes[0]!.toUpperCase() + mes.slice(1),
+      frase: `${numeroDoPremio(a.mes.valor, "volume")} de streams no Spotify, com ${tituloDaObra(a.mes.titulo, a.rotulo).titulo} na frente.`,
+    });
+  }
   const clipe = maior("youtube-volume");
   if (clipe) {
     obra("clipe", "Meu maior clipe", "violeta", clipe, [
@@ -190,6 +249,16 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
       { rotulo: "Semanas", valor: inteiro(album.semanas) },
       ...lugarGeral(album),
     ]);
+  }
+  if (a.albuns && a.albuns.length > 1) {
+    cenas.push({
+      id: "albuns",
+      tipo: "lista",
+      acento: "ambar",
+      titulo: "Meus maiores álbuns",
+      numerada: true,
+      linhas: a.albuns.map((o) => ({ titulo: tituloDaObra(o.titulo, a.rotulo).titulo, nota: `${numeroDoPremio(o.valor, "volume")} em vendas`, capa: o.capa })),
+    });
   }
   const recordes = PLATAFORMAS.flatMap(([id, onde]) => {
     const o = maior(id);
@@ -215,6 +284,70 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
           : `Minha melhor posição foi nº ${melhor}.`,
     });
   }
+  const parcerias = a.parcerias ?? [];
+  const musicaCom = (t: string) => tituloDaObra(t, a.rotulo).titulo;
+  if (parcerias.length === 1) {
+    const [p] = parcerias;
+    cenas.push({
+      id: "parcerias",
+      tipo: "obra",
+      acento: "coral",
+      titulo: "Minha parceria do ano",
+      nome: p!.nome,
+      credito: p!.musicas === 1 ? `Em ${musicaCom(p!.titulo)}` : `A maior foi ${musicaCom(p!.titulo)}`,
+      capa: p!.foto || p!.capa,
+      redonda: true,
+      metricas: p!.musicas > 1 ? [{ rotulo: "Músicas", valor: inteiro(p!.musicas) }] : [],
+    });
+  } else if (parcerias.length) {
+    cenas.push({
+      id: "parcerias",
+      tipo: "lista",
+      acento: "coral",
+      titulo: "Com quem eu dividi música",
+      numerada: false,
+      redonda: true,
+      linhas: parcerias.map((p) => ({
+        titulo: p.nome,
+        nota: p.musicas === 1 ? musicaCom(p.titulo) : `${p.musicas} músicas, a maior foi ${musicaCom(p.titulo)}`,
+        capa: p.foto || p.capa,
+      })),
+    });
+  }
+  if (a.vizinho) {
+    const v = a.vizinho;
+    const longe = Math.abs(v.valor - v.meu);
+    cenas.push({
+      id: "vizinho",
+      tipo: "obra",
+      acento: "verde",
+      titulo: "Meu vizinho de chart",
+      nome: v.rotulo,
+      credito: longe ? `Só ${inteiro(longe)} pontos separam a gente no Artista do Ano` : "Empatamos em pontos no Artista do Ano",
+      capa: v.foto ?? "",
+      redonda: true,
+      metricas: [
+        { rotulo: "Meus pontos", valor: inteiro(v.meu) },
+        { rotulo: "Do vizinho", valor: inteiro(v.valor) },
+      ],
+    });
+  }
+  const status = statusDoArtista(a);
+  if (status) cenas.push({ id: "status", tipo: "numero", acento: "violeta", titulo: `Meu status em ${ano}`, numero: status.nome, frase: status.frase });
+  if (a.anos?.length) {
+    cenas.push({
+      id: "anos",
+      tipo: "lista",
+      acento: "ambar",
+      titulo: a.anos.length === 1 ? `Antes de ${ano}` : "Meus outros anos",
+      numerada: false,
+      linhas: a.anos.map((o) => ({
+        titulo: `${o.ano}: ${musicaCom(o.titulo)}`,
+        nota: [o.valor > 0 && `${numeroDoPremio(o.valor, "volume")} no Spotify`, o.melhor && `nº\u00a0${o.melhor} no Hot 100`].filter(Boolean).join(", "),
+        capa: o.capa,
+      })),
+    });
+  }
   for (const [lado, titulo, acento] of [
     ["a", "Meu Lado A, de janeiro a junho", "coral"],
     ["b", "Meu Lado B, de julho a dezembro", "verde"],
@@ -236,6 +369,29 @@ export function cenasDoArtista(a: AnoDoArtista): Cena[] {
     .map((c) => ({ rotulo: c.rotulo, pos: c.pos!, recorte: c.recorte ? `${c.recorte.pos}º em ${c.recorte.rotulo}` : null }));
   if (colocacoes.length) {
     cenas.push({ id: "colocacoes", tipo: "colocacoes", acento: "violeta", titulo: "Minhas colocações", linhas: colocacoes });
+  }
+  if (a.hot && a.anos) {
+    // Sem os parênteses: na coluna estreita o "(feat. …)" quebraria em três linhas.
+    const curto = (t: string) => tituloDaObra(t, a.rotulo).titulo.replace(/\s*[([].*$/, "") || tituloDaObra(t, a.rotulo).titulo;
+    const colunas = [
+      { titulo: a.top.length > 1 ? "Maiores músicas" : "Maior música", linhas: a.top.map((o) => curto(o.titulo)) },
+      a.albuns?.length
+        ? { titulo: a.albuns.length > 1 ? "Maiores álbuns" : "Maior álbum", linhas: a.albuns.map((o) => curto(o.titulo)) }
+        : { titulo: "Parcerias", linhas: parcerias.map((p) => p.nome) },
+    ].filter((c) => c.linhas.length);
+    cenas.push({
+      id: "resumo",
+      tipo: "resumo",
+      acento: "ambar",
+      titulo: "Meu ano em uma tela",
+      capa: a.foto || a.top[0]?.capa || "",
+      colunas,
+      metricas: [
+        ...(streams ? [{ rotulo: "Streams no Spotify", valor: numeroDoPremio(streams, "volume") }] : []),
+        { rotulo: "Semanas no Hot 100", valor: inteiro(a.hot.semanas) },
+        { rotulo: "Melhor posição", valor: `nº ${a.hot.melhor}` },
+      ],
+    });
   }
   // Telas que faltam podem deixar duas iguais lado a lado: a segunda troca de cor.
   cenas.forEach((c, i) => {

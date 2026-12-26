@@ -8,6 +8,7 @@ import { CLASSE_TOQUE } from "@/lib/movimento";
 export type OpcaoComo = { nome: string; foto?: string };
 
 export function FolhaInteragirComo({
+  titulo = "Interagir como",
   aberto,
   opcoes,
   meusNomes,
@@ -16,6 +17,7 @@ export function FolhaInteragirComo({
   aoEscolher,
   aoFechar,
 }: {
+  titulo?: string;
   aberto: boolean;
   opcoes: OpcaoComo[];
   /** Nomes dos artistas do próprio jogador (o resto é perfil de mídia compartilhado). */
@@ -27,7 +29,7 @@ export function FolhaInteragirComo({
   aoFechar: () => void;
 }) {
   return (
-    <Folha aberto={aberto} titulo="Interagir como" aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[80dvh]">
+    <Folha aberto={aberto} titulo={titulo} aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[80dvh]">
       {(fechar) =>
         opcoes.length === 0 ? (
           <p className="px-5 pb-6 text-[14px] leading-snug text-texto-secundario">

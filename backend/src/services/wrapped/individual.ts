@@ -17,6 +17,7 @@ import {
   unificarGrafia,
 } from "./apuracao";
 import { CATEGORIAS, SEXOS, type Categoria } from "./categorias";
+import { contadorDeHistorias, type Historia, type LinhaAnterior } from "./historia";
 import { pontosDaCorrida } from "./criterio";
 import type { LinhaGravada } from "./edicao";
 import { estreiasDoAno } from "./singles";
@@ -50,11 +51,13 @@ export interface Colocacao {
   recorte: { rotulo: string; pos: number } | null;
 }
 
-export interface AnoDoArtista {
+export interface AnoDoArtista extends Historia {
   chave: string;
   rotulo: string;
   /** As cinco maiores no Hot 100. */
   top: ObraDoAno[];
+  /** Os cinco álbuns mais vendidos. */
+  albuns: ObraDoAno[];
   /** A melhor obra dele em cada categoria de música, clipe e álbum. */
   maiores: MaiorObra[];
   /** Onde ele ficou nas categorias de artista. */
@@ -76,6 +79,7 @@ export function anosDosArtistas(
   resultado: readonly LinhaGravada[],
   cadastrados: ReadonlySet<string>,
   capaDe: (tipo: "musica" | "album", titulo: string) => string,
+  anteriores: readonly LinhaAnterior[] = [],
 ): AnoDoArtista[] {
   const lugar = new Map(resultado.map((r) => [`${r.categoria}|${r.recorte}|${r.chave}`, r]));
   const dosArtistas = (obras: Iterable<Obra>): Map<string, { rotulo: string; obras: Obra[] }> => {
@@ -116,6 +120,14 @@ export function anosDosArtistas(
   const deObra = CATEGORIAS.filter((c) => c.tipo !== "artista");
   const deArtista = CATEGORIAS.filter((c) => c.tipo === "artista");
   const doAno = CATEGORIAS.find((c) => c.id === "musica-do-ano")!;
+  const vendas = CATEGORIAS.find((c) => c.id === "album-volume")!;
+  const historiaDe = contadorDeHistorias({
+    musicas: CHARTS.filter((c) => c !== "BILLBOARD 200").flatMap((c) => [...obrasDoChart(linhas, c, cadastrados).values()]),
+    resultado,
+    cadastrados,
+    capaDe: (titulo) => capaDe("musica", titulo),
+    anteriores,
+  });
 
   /** Estreia e melhor semana: a primeira obra de cada artista no mesmo ranking da premiação, sem o corte do top 100. */
   const primeiras = new Map<string, Map<string, ObraDoAno>>();
@@ -146,7 +158,9 @@ export function anosDosArtistas(
     return {
       chave,
       rotulo,
+      ...historiaDe(chave, hot, obras({ chart: "SPOTIFY" })),
       top: ordenadas(hot, doAno).slice(0, 5),
+      albuns: ordenadas(obras(vendas), vendas).slice(0, 5),
       maiores: deObra.flatMap((cat) => {
         const primeira = primeiras.get(cat.id)?.get(chave) ?? (primeiras.has(cat.id) ? undefined : ordenadas(obras(cat), cat)[0]);
         return primeira ? [{ categoria: cat.id, medida: cat.medida, ...primeira }] : [];

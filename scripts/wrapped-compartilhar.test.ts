@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { pintarCena, type CoresWrapped } from "../src/lib/compartilhar/cenaWrapped";
 import { MEDIDAS, type FormatoCartao } from "../src/lib/compartilhar/cartao";
 import type { Cena } from "../src/lib/wrappedIndividual";
+import { perfilSugerido } from "../src/lib/social/interagirComo";
 
 /** Canvas de mentira que guarda onde cada texto caiu, já com a escala. */
 function papel() {
@@ -43,6 +44,10 @@ const cenas: Cena[] = [
   { id: "top", acento: "ambar", tipo: "lista", titulo: "Minhas maiores músicas", numerada: true, linhas },
   { id: "recordes", acento: "verde", tipo: "lista", titulo: "Meus recordes por plataforma", numerada: false, linhas: linhas.slice(0, 3) },
   { id: "colocacoes", acento: "violeta", tipo: "colocacoes", titulo: "Minhas colocações", linhas: [1, 2, 3, 4, 5, 6].map((pos) => ({ pos: pos * 20, rotulo: `Artista do Apple Music no Ano ${pos}`, recorte: "2º em Masculino" })) },
+  { id: "parcerias", acento: "coral", tipo: "lista", titulo: "Com quem eu dividi música", numerada: false, redonda: true, linhas },
+  { id: "vizinho", acento: "verde", tipo: "obra", titulo: "Meu vizinho de chart", nome: longo, credito: "Só 1.640 pontos separam a gente no Artista do Ano", capa: "", redonda: true, metricas: [] },
+  { id: "status", acento: "violeta", tipo: "numero", titulo: "Meu status em 2026", numero: "Revelação", frase: "Foi o meu primeiro ano nos charts do Empire." },
+  { id: "resumo", acento: "ambar", tipo: "resumo", titulo: "Meu ano em uma tela", capa: "c", colunas: [{ titulo: "Maiores músicas", linhas: linhas.map((l) => l.titulo) }, { titulo: "Maiores álbuns", linhas: linhas.map((l) => l.titulo) }], metricas: [{ rotulo: "Streams no Spotify", valor: "12,57 bi" }, { rotulo: "Semanas no Hot 100", valor: "1.294" }, { rotulo: "Melhor posição", valor: "nº 100" }] },
 ];
 
 describe("a imagem da cena", () => {
@@ -64,4 +69,16 @@ describe("a imagem da cena", () => {
         if (cena.tipo === "obra") for (const p of longo.split(" ")) expect(tudo).toContain(p);
         expect(tudo).toContain("Wrapped Empire 2026");
       });
+});
+
+describe("Postar como", () => {
+  const op = [{ nome: "SA5M" }, { nome: "Ted" }, { nome: "Rádio Empire" }];
+  test("o artista do cartão já vem escolhido, mesmo com outra grafia", () => {
+    expect(perfilSugerido(op, "TED", op[0]!)?.nome).toBe("Ted");
+  });
+  test("cartão de artista que não é da pessoa fica com o perfil que ela já usa", () => {
+    expect(perfilSugerido(op, "EVA", op[2]!)?.nome).toBe("Rádio Empire");
+    expect(perfilSugerido(op, undefined, null)?.nome).toBe("SA5M");
+    expect(perfilSugerido([], "TED", null)).toBeNull();
+  });
 });

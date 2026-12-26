@@ -3,7 +3,7 @@
 //
 // Uso: bun test scripts/wrapped-individual-cenas.test.ts
 import { describe, expect, test } from "bun:test";
-import { cenasDoArtista, tituloDaObra, type AnoDoArtista } from "../src/lib/wrappedIndividual";
+import { cenasDoArtista, statusDoArtista, tituloDaObra, type AnoDoArtista } from "../src/lib/wrappedIndividual";
 
 const obra = (categoria: string, titulo: string, valor: number, medida = "volume") =>
   ({ categoria, medida, titulo, valor, pos: 1, semanas: 47, melhor: 1, capa: "c" }) as AnoDoArtista["maiores"][number];
@@ -98,6 +98,47 @@ describe("telas do ano do artista", () => {
           const c = cenasDoArtista({ ...novas, top, hot, maiores: novas.maiores.filter((m) => m.categoria !== sem) });
           for (let i = 1; i < c.length; i++) expect(c[i]!.acento).not.toBe(c[i - 1]!.acento);
         }
+  });
+  const historia: AnoDoArtista = {
+    ...novas,
+    albuns: [obra("", "TED - Disco", 900_000), obra("", "TED - Outro (Deluxe)", 40_000)],
+    primeira: { titulo: "TED x BREMM - Only Option", capa: "c", quando: "07/01", posicao: 5 },
+    mes: { mes: 3, valor: 3_150_383_318, titulo: "TED - Prize" },
+    parcerias: [{ nome: "Rayna", musicas: 4, titulo: "TED - Boys (feat. Rayna)", capa: "c", foto: "f" }, { nome: "BREMM", musicas: 1, titulo: "TED x BREMM - Only Option", capa: "c2", foto: null }],
+    vizinho: { rotulo: "Paul Carter", pos: 2, valor: 3450, meu: 4090, foto: "p" },
+    anos: [{ ano: "2025", titulo: "TED - The Protagonist", capa: "c", valor: 1_602_000_000, melhor: 1 }, { ano: "2022", titulo: "TED - Só no Hot", capa: "c", valor: 0, melhor: 8 }],
+  };
+  const cena = <T extends string>(a: AnoDoArtista, id: T) => cenasDoArtista(a).find((x) => x.id === id);
+  test("a história entra inteira e o resumo fecha", () => {
+    const c = cenasDoArtista(historia);
+    expect(c.map((x) => x.id)).toEqual([
+      "carta", "primeira", "streams", "maior-musica", "top", "estreia", "semana", "mes", "clipe", "album", "albuns", "hot",
+      "parcerias", "vizinho", "status", "anos", "lado-a", "lado-b", "colocacoes", "resumo",
+    ]);
+    for (let i = 1; i < c.length; i++) expect(c[i]!.acento).not.toBe(c[i - 1]!.acento);
+  });
+  test("mês, parceria, vizinho e outros anos dizem a conta em português", () => {
+    expect(cena(historia, "mes")).toMatchObject({ numero: "Março", frase: "3,15 bi de streams no Spotify, com Prize na frente." });
+    expect(cena(historia, "parcerias")).toMatchObject({ linhas: [
+      { titulo: "Rayna", nota: "4 músicas, a maior foi Boys (feat. Rayna)", capa: "f" }, { titulo: "BREMM", nota: "Only Option", capa: "c2" },
+    ] });
+    expect(cena(historia, "vizinho")).toMatchObject({ nome: "Paul Carter", credito: "Só 640 pontos separam a gente no Artista do Ano" });
+    expect(cena(historia, "anos")).toMatchObject({ linhas: [
+      { titulo: "2025: The Protagonist", nota: "1,6 bi no Spotify, nº\u00a01 no Hot 100" }, { titulo: "2022: Só no Hot", nota: "nº\u00a08 no Hot 100" },
+    ] });
+  });
+  test("uma parceria só vira tela de uma pessoa, e não lista de uma linha", () => {
+    expect(cena({ ...historia, parcerias: historia.parcerias!.slice(1) }, "parcerias")).toMatchObject({ tipo: "obra", nome: "BREMM", credito: "Em Only Option" });
+    expect(cena({ ...historia, parcerias: [] }, "parcerias")).toBeUndefined();
+  });
+  test("o resumo junta músicas e álbuns sem o que vem entre parênteses", () => {
+    expect(cena(historia, "resumo")).toMatchObject({ colunas: [{ titulo: "Maiores músicas", linhas: ["Prize", "Only Option"] }, { titulo: "Maiores álbuns", linhas: ["Disco", "Outro"] }] });
+  });
+  test("o status sai do ano do artista, e ano gravado antes da história não ganha um", () => {
+    expect(statusDoArtista(historia)?.nome).toBe("Topo");
+    expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0 }, anos: [] })?.nome).toBe("Revelação");
+    expect(statusDoArtista({ ...historia, hot: { ...ted.hot!, numero1: 0 } })).toEqual({ nome: "Parceria", frase: "Dividi 5 músicas com outros artistas no ano." });
+    expect(statusDoArtista(ted)).toBeNull();
   });
   test("o nome do artista não se repete na música dele, mas a parceria aparece", () => {
     expect(tituloDaObra("TED - Prize", "TED")).toEqual({ titulo: "Prize", credito: null });

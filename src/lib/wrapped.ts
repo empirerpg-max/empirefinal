@@ -85,7 +85,7 @@ async function pedir<T>(caminho: string, corpo?: unknown): Promise<T> {
 export const wrappedApi = {
   artistas: (ano: number) => pedir<ArtistasWrapped>(`/api/wrapped/artistas?ano=${ano}`),
   artista: (ano: number, chave: string) =>
-    pedir<{ artista: AnoDoArtista }>(`/api/wrapped/artista?ano=${ano}&chave=${encodeURIComponent(chave)}`),
+    pedir<{ artista: AnoDoArtista; /** O artista é de quem pediu: só assim dá para compartilhar. */ dono?: boolean }>(`/api/wrapped/artista?ano=${ano}&chave=${encodeURIComponent(chave)}`),
   edicao: (ano: number) => pedir<EdicaoWrapped>(`/api/wrapped?ano=${ano}`),
   categoria: (ano: number, id: string, recorte: string, limite?: number) =>
     pedir<{ itens: ItemWrapped[]; categoria: { rotulo: string; explica: string } }>(

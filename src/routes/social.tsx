@@ -579,7 +579,9 @@ function SocialPage({ embutida }: { embutida?: "Midia" | "Industry" | "News" | "
       try {
         const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_COMPARTILHAR);
         sessionStorage.removeItem(CHAVE_RASCUNHO_COMPARTILHAR);
-        const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string }) : null;
+        const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string; como?: string }) : null;
+        const como = r?.como && (interagirComoOpcoes as any[]).find((o) => o.nome === r.como);
+        if (como) setActiveArtist(como);
         if (r?.url) {
           rascunhoImagem.current = r.url;
           setComposerInitialType("Instagram");

@@ -256,17 +256,25 @@ function calcularValidas(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<s
   const vistas = new Set<string>();
   const naSemana = new Map<string, number>();
   const saida: LinhaAno[] = [];
-  for (const l of linhas) {
-    const titulo = nomeDaObra(l.titulo);
-    if (!titulo || ehLinhaDeTeste(titulo)) continue;
-    const donos = principais(titulo, cadastrados);
+  // São 29 mil linhas de uns 700 títulos: cada título é lido uma vez só.
+  const lidos = new Map<string, { titulo: string; chave: string } | null>();
+  const ler = (bruto: string) => {
+    const titulo = nomeDaObra(bruto);
+    if (!titulo || ehLinhaDeTeste(titulo)) return null;
     // Obra cujo único crédito é artista banido não entra nem como obra.
-    if (donos.length === 0 && !SEM_DONO.has(semAcentoMaiusculo(titulo.split(/\s[-–—]\s/)[0] ?? ""))) continue;
+    if (principais(titulo, cadastrados).length === 0 && !SEM_DONO.has(semAcentoMaiusculo(titulo.split(/\s[-–—]\s/)[0] ?? ""))) return null;
+    return { titulo, chave: chaveMusica(titulo) };
+  };
+  for (const l of linhas) {
+    let lido = lidos.get(l.titulo);
+    if (lido === undefined) lidos.set(l.titulo, (lido = ler(l.titulo)));
+    if (!lido) continue;
+    const { titulo, chave } = lido;
     const id = `${l.chart}|${l.data}|${l.pos}`;
     if (vistas.has(id)) continue;
     vistas.add(id);
     // Os dois nomes na mesma semana são uma semana só: fica a melhor posição.
-    const semana = `${l.chart}|${l.data}|${chaveMusica(titulo)}`;
+    const semana = `${l.chart}|${l.data}|${chave}`;
     const antes = naSemana.get(semana);
     if (antes === undefined) naSemana.set(semana, saida.push({ ...l, titulo }) - 1);
     else if (l.pos < saida[antes]!.pos) saida[antes] = { ...l, titulo };
@@ -357,7 +365,22 @@ function juntarObras(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<strin
 }
 
 /** Gênero e sexo de uma obra vêm do primeiro crédito principal dela. */
+const memoRecortes = new WeakMap<object, WeakMap<Obra, { sexo?: Sexo; genero: string }>>();
+
+/** Lido dez vezes por categoria, uma por recorte: guarda a resposta de cada obra. */
 function recorteDaObra(
+  o: Obra,
+  info: ReadonlyMap<string, InfoArtista>,
+  cadastrados: ReadonlySet<string>,
+): { sexo?: Sexo; genero: string } {
+  let doCadastro = memoRecortes.get(info);
+  if (!doCadastro) memoRecortes.set(info, (doCadastro = new WeakMap()));
+  let r = doCadastro.get(o);
+  if (!r) doCadastro.set(o, (r = lerRecorte(o, info, cadastrados)));
+  return r;
+}
+
+function lerRecorte(
   o: Obra,
   info: ReadonlyMap<string, InfoArtista>,
   cadastrados: ReadonlySet<string>,

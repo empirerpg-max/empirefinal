@@ -115,7 +115,8 @@ export function SocialBeta({ search }: { search: { postId?: string; artist?: str
     try {
       const bruto = sessionStorage.getItem(CHAVE_RASCUNHO_COMPARTILHAR);
       sessionStorage.removeItem(CHAVE_RASCUNHO_COMPARTILHAR);
-      const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string }) : null;
+      const r = bruto ? (JSON.parse(bruto) as { url?: string; formato?: string; como?: string }) : null;
+      if (r?.como) escolherComo(r.como);
       if (r?.url) novoComposer = { editando: null, tipo: "Instagram", modoIg: r.formato === "stories" ? "Story" : "Feed", imagem: r.url };
     } catch {
       /* sem rascunho */

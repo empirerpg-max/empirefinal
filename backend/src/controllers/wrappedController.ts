@@ -24,6 +24,7 @@ import {
   gravarEdicao,
 } from "../services/wrapped/edicao";
 import { buscadorDeFotos, comCapas } from "../services/wrapped/fotos";
+import { carregarAnteriores } from "../services/wrapped/historia";
 import { anosDosArtistas, chaveDoArtista, podeVerArtista } from "../services/wrapped/individual";
 import { CATEGORIAS, recortesDe, rotuloDoRecorte } from "../services/wrapped/categorias";
 import { FAIXAS, IMPULSO, TETO_DO_ANO } from "../services/wrapped/criterio";
@@ -229,14 +230,16 @@ export async function wrappedArtistaController(request: Request): Promise<Respon
     await garantirSchemaCharts(db);
     const [edicao, admin] = await Promise.all([lerEdicao(db, ano), requestProvesAdmin(request)]);
     const liberada = edicao?.estado === "liberado";
-    const meus = admin || !liberada ? [] : await meusArtistas(request);
+    const meus = admin || liberada ? await meusArtistas(request) : [];
     if (!podeVerArtista({ admin, liberada, meus, chave })) {
       return json({ success: false, error: "Este Wrapped não está disponível para você." }, 403);
     }
     const [dados, fotos] = await Promise.all([lerAnoDoArtista(db, ano, chave), carregarFotos(db)]);
     if (!dados) return json({ success: false, error: "Este artista não entrou nos charts do ano." }, 404);
     const fotoDe = buscadorDeFotos(fotos);
-    return json({ success: true, ano, artista: { ...comCapas(dados, fotoDe), foto: fotoDe(dados.rotulo) } });
+    // A administração vê todos, mas só quem é dono posta o ano do artista.
+    const dono = meus.some((m) => chaveDoArtista(m) === chave);
+    return json({ success: true, ano, dono, artista: { ...comCapas(dados, fotoDe), foto: fotoDe(dados.rotulo) } });
   } catch (erro) {
     return json({ success: false, error: `Falha ao ler o artista: ${String(erro)}` }, 500);
   }
@@ -260,8 +263,9 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       : new Date().getUTCFullYear();
   try {
     await garantirSchemaCharts(db);
-    const [doD1, cadastro, catalogo, albunsCrus] = await Promise.all([
+    const [doD1, anteriores, cadastro, catalogo, albunsCrus] = await Promise.all([
       carregarLinhasDoAno(db, ano),
+      carregarAnteriores(db, ano),
       carregarCadastro(db),
       carregarCatalogo(db),
       // O Billboard 200 não está no D1: vive na planilha de álbuns.
@@ -280,8 +284,12 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       albunsCrus.slice(1).map((r) => [normalizarTitulo(String(r[3] ?? "")), fixImg(r[10])] as const).filter(([, c]) => c),
     );
     const semFoto = new Map<string, string>();
-    const artistas = anosDosArtistas(linhas, resultado, cadastro.cadastrados, (tipo, titulo) =>
-      (tipo === "album" && capaDoAlbum.get(normalizarTitulo(titulo))) || capaDe(titulo, "", catalogo, semFoto),
+    const artistas = anosDosArtistas(
+      linhas,
+      resultado,
+      cadastro.cadastrados,
+      (tipo, titulo) => (tipo === "album" && capaDoAlbum.get(normalizarTitulo(titulo))) || capaDe(titulo, "", catalogo, semFoto),
+      anteriores,
     );
     const { gravadas } = await gravarEdicao(db, ano, resultado, criterioAtual(), artistas);
     const vazias = CATEGORIAS.flatMap((c) =>

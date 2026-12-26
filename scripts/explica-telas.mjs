@@ -38,7 +38,7 @@ const respostas = {
   '/api/artistas/meus-nomes': { data: ['Seu Artista'] },
   '/api/gestao/upload': { success: true, data: { fileUrl: 'https://drive.google.com/file/d/cartaoWrappedEmpire2026Exemplo01/view' } },
   '/api/wrapped/artistas': { meus: [artista, { chave: 'B', rotulo: 'Seu outro artista', foto: capa(2) }, { chave: 'C', rotulo: 'Sua banda', foto: capa(3) }], todos: [] },
-  '/api/wrapped/artista': { artista },
+  '/api/wrapped/artista': { artista, dono: true },
   '/api/wrapped': {
     ano: 2026, estado: 'pronto', liberada: true, previa: false, apuradoEm: '2026-12-24T20:33:40Z',
     categorias: [{ id: 'musica-do-ano', rotulo: 'Música do Ano', explica: 'A corrida da música no Hot 100.', tipo: 'musica', medida: 'posicao', recortes: [], podio: [] }],

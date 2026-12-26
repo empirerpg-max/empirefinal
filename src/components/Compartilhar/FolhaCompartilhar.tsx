@@ -6,6 +6,7 @@ import { Folha } from "@/components/Beta/Folha";
 import { canvasParaBlob, desenharCartao, nomeArquivoCartao, type DadosCartao, type FormatoCartao } from "@/lib/compartilhar/cartao";
 import { fecharCamadasEDepois } from "@/hooks/useHistoryOverlay";
 import { uploadToDrive } from "@/lib/driveUpload";
+import { PostarComo } from "./PostarComo";
 
 /** Rascunho que o Social lê ao abrir o composer por "Postar" (sessionStorage; só o Beta grava). */
 export const CHAVE_RASCUNHO_COMPARTILHAR = "empireCompartilharRascunho";
@@ -17,6 +18,7 @@ export const CHAVE_RASCUNHO_COMPARTILHAR = "empireCompartilharRascunho";
  *
  * `desenhar` troca o cartão padrão por outro desenho (a cena do Wrapped); `dados` segue dando o nome do
  * arquivo. `sobreCamadas`: aberta por cima de outra camada, então Postar fecha todas.
+ * `postarComo`: o artista do cartão, que já vem escolhido em "Postar como" quando é um perfil da pessoa.
  * Compartilhar é sempre no Social do app: nada aqui abre outro aplicativo (dono, 24/12).
  */
 export function FolhaCompartilhar({
@@ -25,18 +27,23 @@ export function FolhaCompartilhar({
   aoFechar,
   desenhar = desenharCartao,
   sobreCamadas = false,
+  postarComo = dados?.artista,
 }: {
   dados: DadosCartao | null;
   link?: string;
   aoFechar: () => void;
   desenhar?: (dados: DadosCartao, formato: FormatoCartao, canvas: HTMLCanvasElement) => Promise<boolean>;
   sobreCamadas?: boolean;
+  postarComo?: string;
 }) {
   const navigate = useNavigate();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [formato, setFormato] = useState<FormatoCartao>("feed");
   const [pronto, setPronto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [como, setComo] = useState<string | null>(null);
+  // Cada cartão começa no perfil do artista dele, e não na escolha do cartão anterior.
+  useEffect(() => setComo(null), [dados]);
 
   useEffect(() => {
     if (!dados) return;
@@ -87,14 +94,14 @@ export function FolhaCompartilhar({
     <Folha aberto={!!dados} titulo="Compartilhar" aoFechar={aoFechar} movimento="beta" alturaMax="max-h-[92dvh]">
       {(fechar) => {
         const postar = async () => {
-          if (!dados || !pronto || ocupado) return;
+          if (!dados || !pronto || ocupado || !como) return;
           setOcupado(true);
           try {
             const b = await gerar();
             if (!b) return;
             const arq = new File([b], nomeArquivoCartao(dados, formato), { type: "image/png" });
             const url = await uploadToDrive(arq, "socialPosts");
-            sessionStorage.setItem(CHAVE_RASCUNHO_COMPARTILHAR, JSON.stringify({ url, formato }));
+            sessionStorage.setItem(CHAVE_RASCUNHO_COMPARTILHAR, JSON.stringify({ url, formato, como }));
             const ir = () => void navigate({ to: "/social", search: { novo: 1 } as never });
             if (sobreCamadas) fecharCamadasEDepois(ir);
             else fechar(ir);
@@ -121,10 +128,11 @@ export function FolhaCompartilhar({
               ))}
             </div>
             <div className="grid place-items-center">
-              <canvas ref={canvas} data-cartao-canvas className="max-h-[48dvh] w-auto max-w-full rounded-2xl bg-superficie-2" aria-label="Prévia do cartão" />
+              <canvas ref={canvas} data-cartao-canvas className="max-h-[42dvh] w-auto max-w-full rounded-2xl bg-superficie-2" aria-label="Prévia do cartão" />
             </div>
+            <PostarComo sugerido={postarComo} como={como} aoEscolher={setComo} />
             <div className="flex flex-wrap gap-2">
-              <button disabled={!pronto || ocupado} onClick={() => void postar()} className={`${botao} basis-full bg-destaque text-sobre-destaque`}>
+              <button disabled={!pronto || ocupado || !como} onClick={() => void postar()} className={`${botao} basis-full bg-destaque text-sobre-destaque`}>
                 {ocupado ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : <Send className="size-4 shrink-0" aria-hidden="true" />}
                 <span className="truncate">Postar</span>
               </button>

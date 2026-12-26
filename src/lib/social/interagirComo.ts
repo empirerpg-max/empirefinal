@@ -32,6 +32,12 @@ export function interagirComoOpcoes<A extends { nome: string }>(myArtists: A[], 
   return [...myArtists, ...perfisPublicos(profiles).filter((p) => !nomesProprios.has(p.nome))];
 }
 
+/** Com quem postar um cartão: o artista dele, se está entre os perfis da pessoa; senão o que ela já usa. */
+export function perfilSugerido<T extends { nome: string }>(opcoes: T[], sugerido: string | undefined, ativo: T | null): T | null {
+  const nome = normNome(sugerido ?? "");
+  return (nome ? opcoes.find((o) => normNome(o.nome) === nome) : undefined) ?? ativo ?? opcoes[0] ?? null;
+}
+
 const normNome = (s: string) => (s || "").trim().toLowerCase();
 
 /**

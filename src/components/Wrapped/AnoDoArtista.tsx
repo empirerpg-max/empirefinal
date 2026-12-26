@@ -20,7 +20,7 @@ import { desenharCenaWrapped } from "@/lib/compartilhar/cenaWrapped";
 import { haptic } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 import { wrappedApi } from "@/lib/wrapped";
-import { cenasDoArtista, type AnoDoArtista as Ano, type Cena } from "@/lib/wrappedIndividual";
+import { cenasDoArtista, inicial, listaCheia, type AnoDoArtista as Ano, type Cena } from "@/lib/wrappedIndividual";
 import { TEXTO_ACENTO, VAR_ACENTO, type FamiliaAcento } from "./acentos";
 import { CartaWrapped, type MetricaCarta } from "./CartaWrapped";
 import { Aurora } from "./Palco";
@@ -54,8 +54,17 @@ function Titulo({ acento, children }: { acento: FamiliaAcento; children: ReactNo
   );
 }
 
-function Capa({ src, className, style }: { src: string; className?: string; style?: CSSProperties }) {
-  const vazia = <div className="size-full bg-wrapped-texto/10" />;
+/** `nome`: gente sem foto mostra a inicial, e não um círculo vazio. */
+function Capa({ src, className, style, nome }: { src: string; className?: string; style?: CSSProperties; nome?: string }) {
+  const vazia = (
+    <div className="grid size-full place-items-center bg-wrapped-texto/10" style={{ containerType: "size" }}>
+      {nome && (
+        <span className="font-black text-wrapped-texto" style={{ fontSize: "42cqh" }}>
+          {inicial(nome)}
+        </span>
+      )}
+    </div>
+  );
   return (
     <div className={cn("shrink-0 overflow-hidden", className)} style={style}>
       <SmartImg src={src} alt="" size={600} loading="eager" className="size-full object-cover" fallback={vazia} />
@@ -88,7 +97,7 @@ const LADO_DA_CAPA = [24, 21.6, 19.4, 17.4, 15.6];
 
 /** O número ocupa a largura: quanto menos letras, maior. */
 function tamanhoDoNumero(n: string): string {
-  const largura = n.length <= 3 ? 40 : n.length <= 5 ? 29 : n.length <= 7 ? 23 : 18;
+  const largura = n.length <= 3 ? 40 : n.length <= 5 ? 29 : n.length <= 7 ? 23 : 17;
   return `min(${largura}cqw, 24cqh)`;
 }
 
@@ -146,7 +155,12 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
         <>
           <Titulo acento={acento}>{cena.titulo}</Titulo>
           <Entra passo={1} className="mx-auto" style={{ width: "min(66cqw, 38cqh)", marginBlock: "3.4cqh" }}>
-            <Capa src={cena.capa} className="aspect-square w-full rounded-[3cqw]" style={{ transform: "rotate(-2.4deg)" }} />
+            <Capa
+              src={cena.capa}
+              nome={cena.redonda ? cena.nome : undefined}
+              className={cn("aspect-square w-full", cena.redonda ? "rounded-full" : "rounded-[3cqw]")}
+              style={cena.redonda ? undefined : { transform: "rotate(-2.4deg)" }}
+            />
           </Entra>
           <Entra passo={2} className="text-center">
             <p
@@ -172,8 +186,9 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
           <Titulo acento={acento}>{cena.titulo}</Titulo>
           <ol style={{ marginTop: "3cqh" }}>
             {cena.linhas.map((l, i) => {
-              // Sem número são só três linhas: a capa pode ser maior.
-              const lado = `min(${LADO_DA_CAPA[i]! * (cena.numerada ? 1 : 1.3)}cqw, ${LADO_DA_CAPA[i]! * (cena.numerada ? 0.55 : 0.7)}cqh)`;
+              // Com até três linhas sem número, a capa pode ser maior.
+              const cheia = listaCheia(cena);
+              const lado = `min(${LADO_DA_CAPA[i]! * (cheia ? 1 : 1.3)}cqw, ${LADO_DA_CAPA[i]! * (cheia ? 0.55 : 0.7)}cqh)`;
               return (
                 <li key={`${i}-${l.titulo}`}>
                   <Entra passo={1 + i * 0.6} className="flex items-center">
@@ -185,10 +200,10 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
                         {i + 1}
                       </span>
                     )}
-                    <Capa src={l.capa} style={{ width: lado, height: lado }} />
+                    <Capa src={l.capa} nome={cena.redonda ? l.titulo : undefined} className={cena.redonda ? "rounded-full" : undefined} style={{ width: lado, height: lado }} />
                     <div className="min-w-0 flex-1" style={{ paddingLeft: "3.4cqw" }}>
                       <p
-                        className={cn("line-clamp-2 font-black leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]", TEXTO_ACENTO[acento])}
+                        className={cn("line-clamp-3 font-black leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]", TEXTO_ACENTO[acento])}
                         style={{ fontSize: `min(${5.4 - i * 0.25}cqw, 3cqh)` }}
                       >
                         {l.titulo}
@@ -202,6 +217,48 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
               );
             })}
           </ol>
+        </>
+      );
+    case "resumo":
+      return (
+        <>
+          <Titulo acento={acento}>{cena.titulo}</Titulo>
+          <Entra passo={1} className="mx-auto" style={{ width: "min(46cqw, 25cqh)", marginBlock: "2.6cqh" }}>
+            <Capa src={cena.capa} className="aspect-square w-full rounded-[3cqw]" />
+          </Entra>
+          <Entra passo={2} className="flex" style={{ gap: "5cqw" }}>
+            {cena.colunas.map((c) => (
+              <div key={c.titulo} className="min-w-0 flex-1">
+                <p className="font-bold text-wrapped-texto-fraco" style={{ fontSize: "max(11px, min(3.1cqw, 1.7cqh))" }}>
+                  {c.titulo}
+                </p>
+                <ol style={{ marginTop: "0.6cqh" }}>
+                  {c.linhas.map((l, i) => (
+                    <li
+                      key={`${i}-${l}`}
+                      className={cn("flex font-black leading-[1.15] tracking-[-0.01em]", TEXTO_ACENTO[acento])}
+                      style={{ gap: "1.6cqw", paddingBlock: "0.42cqh", fontSize: "max(12px, min(3.9cqw, 2.1cqh))" }}
+                    >
+                      <span className="shrink-0 font-medium tabular-nums">{i + 1}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{l}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </Entra>
+          <Entra passo={3} className="flex justify-between border-t border-wrapped-linha" style={{ gap: "3cqw", marginTop: "2cqh", paddingTop: "1.6cqh" }}>
+            {cena.metricas.map((m) => (
+              <div key={m.rotulo} className="min-w-0">
+                <p className="font-bold leading-tight text-wrapped-texto-fraco" style={{ fontSize: "max(11px, min(2.9cqw, 1.6cqh))" }}>
+                  {m.rotulo}
+                </p>
+                <p className={cn("whitespace-nowrap font-black leading-tight tabular-nums", TEXTO_ACENTO[acento])} style={{ fontSize: "min(6cqw, 3.2cqh)" }}>
+                  {m.valor}
+                </p>
+              </div>
+            ))}
+          </Entra>
         </>
       );
     case "colocacoes":
@@ -244,18 +301,23 @@ function CenaDesenhada({ cena, ano, artista }: { cena: Cena; ano: number; artist
 export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: string; aoFechar: () => void }) {
   const { fechar } = useHistoryOverlay(true, aoFechar);
   const [dados, setDados] = useState<Ano | null>(null);
+  const [dono, setDono] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [cartao, setCartao] = useState<{ dados: DadosCartao; cena: Cena } | null>(null);
   const toque = useRef<number | null>(null);
-  const cenas = dados ? cenasDoArtista(dados) : [];
+  const cenas = dados ? cenasDoArtista(dados, ano) : [];
   const cena = cenas[i];
   const total = cenas.length;
 
   useEffect(() => {
     let vivo = true;
     wrappedApi.artista(ano, chave).then(
-      (r) => vivo && setDados(r.artista),
+      (r) => {
+        if (!vivo) return;
+        setDono(r.dono === true);
+        setDados(r.artista);
+      },
       (e: Error) => vivo && setErro(e.message),
     );
     return () => {
@@ -323,7 +385,8 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
             ))}
           </div>
           <div className="flex justify-end gap-2">
-            {cena && dados && (
+            {/* Só quem é dono do artista compartilha o ano dele (dono do app, 26/12). */}
+            {cena && dados && dono && (
               <button
                 type="button"
                 aria-label="Compartilhar esta tela"
@@ -393,6 +456,7 @@ export function AnoDoArtista({ ano, chave, aoFechar }: { ano: number; chave: str
       <FolhaCompartilhar
         dados={cartao?.dados ?? null}
         link="/empire-play/wrapped"
+        postarComo={dados?.rotulo}
         aoFechar={() => setCartao(null)}
         desenhar={desenhar}
         sobreCamadas

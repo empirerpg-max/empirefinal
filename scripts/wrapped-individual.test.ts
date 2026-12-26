@@ -122,3 +122,45 @@ test("grava junto da edição e lê um artista por vez", async () => {
   expect(await lerAnoDoArtista(db, 2026, "TED")).toEqual(de("TED"));
   expect(await lerAnoDoArtista(db, 2026, "NINGUEM")).toBeNull();
 });
+
+describe("a história do artista", () => {
+  const s = (chart: string, data: string, pos: number, titulo: string, valor = 0): LinhaAno => ({ chart, data, pos, titulo, valor, genero: null }) as LinhaAno;
+  const ano = [
+    s("BILLBOARD HOT 100", "07/01/2026", 40, "TED - Velha"), s("BILLBOARD HOT 100", "07/01/2026", 12, "TED - Outra"), s("BILLBOARD HOT 100", "14/01/2026", 1, "TED - Nova (feat. Sa5m)"),
+    s("BILLBOARD HOT 100", "14/01/2026", 2, "Sa5m - Um"), s("BILLBOARD HOT 100", "14/01/2026", 3, "Sa5m & Moon Girls - Dueto"),
+    s("SPOTIFY", "07/01/2026", 1, "TED - Outra", 50), s("SPOTIFY", "04/02/2026", 1, "TED - Nova (feat. Sa5m)", 70), s("SPOTIFY", "11/02/2026", 1, "TED x BREMM - Only Option", 30),
+    s("BILLBOARD 200", "07/01/2026", 2, "TED - Disco", 50), s("BILLBOARD 200", "07/01/2026", 1, "TED - Outro disco", 90),
+  ];
+  const anteriores = [
+    { ano: "2025", chart: "SPOTIFY", titulo: "TED - Antiga", melhor: 3, soma: 900 }, { ano: "2025", chart: "BILLBOARD HOT 100", titulo: "TED - Antiga", melhor: 2, soma: 9 },
+    { ano: "2025", chart: "SPOTIFY", titulo: "TED - Menor", melhor: 1, soma: 100 }, { ano: "2023", chart: "BILLBOARD HOT 100", titulo: "TED - Só no Hot", melhor: 8, soma: 9 },
+  ];
+  const lista = anosDosArtistas(ano, apurarTudo(ano, cad, info), cad, (t, x) => `${t}:${x}`, anteriores);
+  const de = (chave: string) => lista.find((a) => a.chave === chave)!;
+
+  test("a primeira do ano é a da primeira semana, na melhor posição", () => {
+    expect(de("TED").primeira).toEqual({ titulo: "TED - Outra", capa: "musica:TED - Outra", quando: "07/01", posicao: 12 });
+  });
+  test("o maior mês soma todas as músicas e diz qual puxou", () => {
+    expect(de("TED").mes).toEqual({ mes: 2, valor: 100, titulo: "TED - Nova (feat. Sa5m)" });
+  });
+  test("parceria vale para os dois lados, com convidado e com dupla aberta nos membros", () => {
+    expect(de("TED").parcerias.map((p) => [p.nome, p.musicas])).toEqual([["Sa5m", 1], ["BREMM", 1]]);
+    expect(de("SA5M").parcerias.map((p) => p.nome).sort()).toEqual(["Moon Girls", "TED"]);
+    expect(de("SA5M & MOON GIRLS").parcerias).toEqual([]);
+  });
+  test("o vizinho é outro artista, nunca a própria dupla", () => {
+    expect(de("TED").vizinho).toMatchObject({ meu: de("TED").colocacoes.find((c) => c.categoria === "artista-do-ano")!.valor });
+    expect(["SA5M & Moon Girls", "Sa5m & Moon Girls"]).not.toContain(de("SA5M").vizinho?.rotulo);
+  });
+  test("os álbuns saem do mais vendido para o menos", () => {
+    expect(de("TED").albuns.map((a) => [a.titulo, a.capa])).toEqual([["TED - Outro disco", "album:TED - Outro disco"], ["TED - Disco", "album:TED - Disco"]]);
+  });
+  test("cada ano anterior traz a mais ouvida, do mais novo para o mais antigo", () => {
+    expect(de("TED").anos).toEqual([
+      { ano: "2025", titulo: "TED - Antiga", capa: "musica:TED - Antiga", valor: 900, melhor: 2 },
+      { ano: "2023", titulo: "TED - Só no Hot", capa: "musica:TED - Só no Hot", valor: 0, melhor: 8 },
+    ]);
+    expect(de("SA5M").anos).toEqual([]);
+  });
+});

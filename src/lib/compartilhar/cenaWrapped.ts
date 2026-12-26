@@ -6,7 +6,7 @@
 // tokens `--wrapped-*`, iguais nos dois temas.
 import { GIRO_ACENTO, type FamiliaAcento } from "@/components/Wrapped/acentos";
 import { driveRawImg } from "@/lib/api";
-import type { Cena } from "@/lib/wrappedIndividual";
+import { inicial, listaCheia, type Cena } from "@/lib/wrappedIndividual";
 import { carregarImagem, MEDIDAS, quebrarLinhas, type FormatoCartao } from "./cartao";
 
 export interface PecaWrapped {
@@ -178,7 +178,7 @@ const coluna = (itens: Bloco[]): Bloco => ({
 
 type Fotos = Map<string, HTMLImageElement | null>;
 
-function blocoCapa(c: Ctx, cores: CoresWrapped, img: HTMLImageElement | null | undefined, x: number, lado: number, raio = 0, giro = 0): Bloco {
+function blocoCapa(c: Ctx, cores: CoresWrapped, img: HTMLImageElement | null | undefined, x: number, lado: number, raio = 0, giro = 0, nome = ""): Bloco {
   return {
     h: lado,
     pinta: (y) => {
@@ -191,6 +191,13 @@ function blocoCapa(c: Ctx, cores: CoresWrapped, img: HTMLImageElement | null | u
       c.fillStyle = comAlfa(cores.texto, 0.1);
       c.fillRect(0, 0, lado, lado);
       if (img) cobrir(c, img, 0, 0, lado, lado);
+      else if (nome) {
+        c.font = `900 ${lado * 0.42}px ${FONTE}`;
+        c.fillStyle = cores.texto;
+        c.textAlign = "center";
+        c.fillText(inicial(nome), lado / 2, lado * 0.65);
+        c.textAlign = "left";
+      }
       c.restore();
     },
   };
@@ -313,12 +320,13 @@ function blocosDaCena(c: Ctx, cores: CoresWrapped, p: PecaWrapped, fotos: Fotos,
       return [
         titulo(cena.titulo),
         vao(3.4 * ch),
-        blocoCapa(c, cores, fotos.get(cena.capa), (w - lado) / 2, lado, 3 * cw, -2.4),
+        cena.redonda
+          ? blocoCapa(c, cores, fotos.get(cena.capa), (w - lado) / 2, lado, lado / 2, 0, cena.nome)
+          : blocoCapa(c, cores, fotos.get(cena.capa), (w - lado) / 2, lado, 3 * cw, -2.4),
         vao(3.6 * ch),
         blocoTexto(c, cena.nome, { x, larg, tam: Math.min(9 * cw, 6 * ch), cor: cores.texto, centro: true, entre: 1.05 }),
-        ...(cena.credito ? [blocoTexto(c, cena.credito, { x, larg, tam: 4 * cw, cor: cores["texto-fraco"], peso: 500, linhas: 1, centro: true, entre: 1.5 })] : []),
-        vao(2.4 * ch),
-        linha(Math.max(...metricas.map((b) => b.h)), metricas.map((b) => ({ b }))),
+        ...(cena.credito ? [blocoTexto(c, cena.credito, { x, larg, tam: 4 * cw, cor: cores["texto-fraco"], peso: 500, centro: true, entre: 1.3 })] : []),
+        ...(metricas.length ? [vao(2.4 * ch), linha(Math.max(...metricas.map((b) => b.h)), metricas.map((b) => ({ b })))] : []),
       ];
     }
     case "lista":
@@ -326,7 +334,8 @@ function blocosDaCena(c: Ctx, cores: CoresWrapped, p: PecaWrapped, fotos: Fotos,
         titulo(cena.titulo),
         vao(3 * ch),
         ...cena.linhas.map((l, i) => {
-          const lado = LADO_DA_CAPA[i]! * Math.min(cw * (cena.numerada ? 1 : 1.3), ch * (cena.numerada ? 0.76 : 0.95));
+          const cheia = listaCheia(cena);
+          const lado = LADO_DA_CAPA[i]! * Math.min(cw * (cheia ? 1 : 1.3), ch * (cheia ? 0.76 : 0.95));
           const esq = x + (cena.numerada ? 8 * cw : 0);
           const tx = esq + lado + 3.4 * cw;
           const texto = coluna([
@@ -336,11 +345,48 @@ function blocosDaCena(c: Ctx, cores: CoresWrapped, p: PecaWrapped, fotos: Fotos,
           ]);
           return linha(Math.max(lado, texto.h), [
             ...(cena.numerada ? [{ b: blocoTexto(c, String(i + 1), { x, larg: 7 * cw, tam: 5 * cw, cor, peso: 500, linhas: 1 }) }] : []),
-            { b: blocoCapa(c, cores, fotos.get(l.capa), esq, lado) },
+            { b: blocoCapa(c, cores, fotos.get(l.capa), esq, lado, cena.redonda ? lado / 2 : 0, 0, cena.redonda ? l.titulo : "") },
             { b: texto },
           ]);
         }),
       ];
+    case "resumo": {
+      const lado = Math.min(46 * cw, 32 * ch);
+      const vaoCol = 5 * cw;
+      const cel = (larg - vaoCol * (cena.colunas.length - 1)) / cena.colunas.length;
+      const colunas = cena.colunas.map((col, i) => {
+        const cx = x + (cel + vaoCol) * i;
+        return coluna([
+          blocoTexto(c, col.titulo, { x: cx, larg: cel, tam: 3.1 * cw, cor: cores["texto-fraco"], peso: 700, linhas: 1, entre: 1.6 }),
+          ...col.linhas.map((l, n) => {
+            const texto = blocoTexto(c, l, { x: cx + 5 * cw, larg: cel - 5 * cw, tam: 3.9 * cw, cor, linhas: 3, entre: 1.15 });
+            const num = blocoTexto(c, String(n + 1), { x: cx, larg: 4 * cw, tam: 3.9 * cw, cor, peso: 500, linhas: 1, entre: 1.15 });
+            return { h: texto.h + 0.9 * ch, pinta: (y: number) => { num.pinta(y); texto.pinta(y); } };
+          }),
+        ]);
+      });
+      const alturaCol = Math.max(...colunas.map((b) => b.h));
+      const celM = larg / cena.metricas.length;
+      const metricas = cena.metricas.map((m, i) =>
+        coluna([
+          blocoTexto(c, m.rotulo, { x: x + celM * i, larg: celM - 16, tam: 2.9 * cw, cor: cores["texto-fraco"], peso: 700, linhas: 1, entre: 1.4 }),
+          blocoTexto(c, m.valor, { x: x + celM * i, larg: celM - 16, tam: 6 * cw, cor, linhas: 1, entre: 1.15 }),
+        ]),
+      );
+      const altoM = Math.max(...metricas.map((b) => b.h));
+      return [
+        titulo(cena.titulo),
+        vao(2.6 * ch),
+        blocoCapa(c, cores, fotos.get(cena.capa), (w - lado) / 2, lado, 3 * cw),
+        vao(2.6 * ch),
+        // Alinhadas em cima, e não pelo meio: uma lista pode ser mais curta que a outra.
+        { h: alturaCol, pinta: (y) => colunas.forEach((b) => b.pinta(y)) },
+        vao(2 * ch),
+        { h: 2, pinta: (y) => { c.fillStyle = cores.linha; c.fillRect(x, y, larg, 2); } },
+        vao(1.6 * ch),
+        linha(altoM, metricas.map((b) => ({ b }))),
+      ];
+    }
     case "colocacoes":
       return [
         titulo(cena.titulo),
@@ -396,7 +442,7 @@ export function pintarCena(c: Ctx, cores: CoresWrapped, p: PecaWrapped, fotos: F
 
 export async function desenharCenaWrapped(p: PecaWrapped, formato: FormatoCartao, canvas: HTMLCanvasElement): Promise<boolean> {
   const { cena } = p;
-  const capas = cena.tipo === "carta" ? [p.foto] : cena.tipo === "obra" ? [cena.capa] : cena.tipo === "lista" ? cena.linhas.map((l) => l.capa) : [];
+  const capas = cena.tipo === "carta" ? [p.foto] : cena.tipo === "obra" || cena.tipo === "resumo" ? [cena.capa] : cena.tipo === "lista" ? cena.linhas.map((l) => l.capa) : [];
   const unicas = [...new Set(capas.filter((u): u is string => !!u))];
   // Pelo proxy do app: imagem de outra origem sujaria o canvas e o PNG não sairia.
   const [fotos] = await Promise.all([
