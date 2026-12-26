@@ -74,7 +74,7 @@ Gerado por `bun scripts/montar-entrega.ts`.
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
 | 52 | Encerramento | `4-encerramento.mp4` | pronto | 40 MB |
-| 53 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 77 MB |
+| 53 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 85 MB |
 
 ## 5. Divulgação (em pé, 9:16)
 
