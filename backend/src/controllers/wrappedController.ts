@@ -24,7 +24,7 @@ import {
   gravarEdicao,
 } from "../services/wrapped/edicao";
 import { buscadorDeFotos, comCapas } from "../services/wrapped/fotos";
-import { carregarAnteriores } from "../services/wrapped/historia";
+import { carregarAnteriores, veteranos } from "../services/wrapped/historia";
 import { anosDosArtistas, chaveDoArtista, podeVerArtista } from "../services/wrapped/individual";
 import { CATEGORIAS, recortesDe, rotuloDoRecorte } from "../services/wrapped/categorias";
 import { FAIXAS, IMPULSO, TETO_DO_ANO } from "../services/wrapped/criterio";
@@ -278,7 +278,7 @@ export async function wrappedApurarController(request: Request): Promise<Respons
       const falta = doD1.length === 0 ? "dos charts de música" : "do Billboard 200";
       return json({ success: false, error: `Nenhuma linha ${falta} em ${ano}. Nada foi gravado.` }, 409);
     }
-    const resultado = apurarTudo(linhas, cadastro.cadastrados, cadastro.info);
+    const resultado = apurarTudo(linhas, cadastro.cadastrados, cadastro.info, veteranos(anteriores, cadastro.cadastrados));
     // A capa do álbum mora na coluna K da aba dele; a da música, no catálogo.
     const capaDoAlbum = new Map(
       albunsCrus.slice(1).map((r) => [normalizarTitulo(String(r[3] ?? "")), fixImg(r[10])] as const).filter(([, c]) => c),

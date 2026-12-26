@@ -117,7 +117,8 @@ export function anosDosArtistas(
       .filter((o) => o.valor > 0)
       .sort((a, b) => b.valor - a.valor || (a.pos ?? Infinity) - (b.pos ?? Infinity) || a.melhor - b.melhor);
 
-  const deObra = CATEGORIAS.filter((c) => c.tipo !== "artista");
+  // As extras de obra ficam de fora: o "minha maior" de cada tela já conta a mesma história.
+  const deObra = CATEGORIAS.filter((c) => c.tipo !== "artista" && !c.extra);
   const deArtista = CATEGORIAS.filter((c) => c.tipo === "artista");
   const doAno = CATEGORIAS.find((c) => c.id === "musica-do-ano")!;
   const vendas = CATEGORIAS.find((c) => c.id === "album-volume")!;

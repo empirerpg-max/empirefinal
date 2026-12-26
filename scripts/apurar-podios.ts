@@ -61,6 +61,7 @@ const dados = JSON.parse(readFileSync(join(RAIZ, "scripts", "dados", `wrapped-${
   artistas: string[][];
   info: string[][];
   generos: Record<string, string>;
+  veteranos: string[];
 };
 const generos = Object.entries(dados.generos).map(([g, t]) => [g, `,${t},`] as const);
 const generoDe = (titulo: string): string | null =>
@@ -92,7 +93,7 @@ const tabela = (sql: string) =>
 const { cadastrados, info } = await carregarCadastro({
   prepare: (sql: string) => ({ bind: () => ({ all: async () => ({ results: tabela(sql) }) }) }),
 } as never);
-const resultado = apurarTudo(linhas, cadastrados, info);
+const resultado = apurarTudo(linhas, cadastrados, info, new Set(dados.veteranos));
 const trocados = nomesTrocados(linhasValidas(linhas, cadastrados));
 if (trocados.length) console.log(`ATENÇÃO, parecem a mesma obra com dois nomes (ver NOME_ATUAL na apuração):\n  ${trocados.join("\n  ")}`);
 

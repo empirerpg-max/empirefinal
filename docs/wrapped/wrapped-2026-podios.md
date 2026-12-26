@@ -3986,3 +3986,320 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 3 | Sabine - Never Enough | 82,58 mi · 82,6 mi no Spotify, semana de 23/09 |
 | 4 | Sabine - Saudade do Asfalto | 67,6 mi · 65,8 mi no Spotify, 1,8 mi no Apple Music, semana de 23/09 |
 | 5 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 14,58 mi · 14,6 mi no Spotify, semana de 16/09 |
+
+# As extras, que entraram em 26/12
+
+## Artista Revelação
+
+*As cinco melhores músicas no Hot 100 de quem nunca tinha aparecido nos charts antes de 2026.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Cowboy Fresh | 1.660 · 13 obras |
+| 2 | Hyun | 1.000 · 2 obras |
+| 3 | Brida | 840 · 3 obras |
+| 4 | Hayley Wonderwall | 620 · 4 obras |
+| 5 | Amanda Brokne | 310 · 5 obras |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Brida | 840 · 3 obras |
+| 2 | Hayley Wonderwall | 620 · 4 obras |
+| 3 | Amanda Brokne | 310 · 5 obras |
+| 4 | Lisa O'Keeffe | 160 · 1 obra |
+| 5 | Ashley Spring | 90 · 5 obras |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Cowboy Fresh | 1.660 · 13 obras |
+| 2 | Hyun | 1.000 · 2 obras |
+| 3 | Sebastian | 120 · 1 obra |
+
+**Banda**
+
+| | | |
+|---|---|---|
+
+## Parceria do Ano
+
+*A corrida no Hot 100 das músicas com mais de um artista: pontos pela posição em cada semana.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | TED x BREMM - Only Option | 930 · 42 sem., 9 no top 10 |
+| 2 | Rayna & Paul Carter - Kids Are Alright | 800 · 32 sem., 15 no top 10 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 730 · 34 sem., 7 no top 10 |
+| 4 | EVA & Destiny - Plastic Western | 650 · 36 sem., 3 no top 10 |
+| 5 | Angela - Stamp On It (feat. Anne Gray) | 620 · 11 sem., 7 no top 10, 1x nº1 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED x BREMM - Only Option | 930 · 42 sem., 9 no top 10 |
+| 2 | Rayna & Paul Carter - Kids Are Alright | 800 · 32 sem., 15 no top 10 |
+| 3 | Angela - Stamp On It (feat. Anne Gray) | 620 · 11 sem., 7 no top 10, 1x nº1 |
+| 4 | Angela - Jukebox Lover feat. Tyler | 620 · 34 sem., 2 no top 10 |
+| 5 | TED - Mind Maze (feat. Rayna) | 560 · 35 sem., 2 no top 10 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | Skorpion, SOLAR & Destiny - RIO | 730 · 34 sem., 7 no top 10 |
+| 2 | EVA & Destiny - Plastic Western | 650 · 36 sem., 3 no top 10 |
+| 3 | Loreena - Hasta La Vista (Feat. Marco) | 410 · 11 sem., 5 no top 10 |
+| 4 | EVA - Holy Hollywoodia RMX (Feat. BREMM) | 370 · 32 sem. |
+| 5 | EVA - Breaking Frame (ft. Raven & Skorpion) | 310 · 28 sem., 1 no top 10 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | BREMM & Louise - Storm | 340 · 32 sem. |
+| 2 | Raven - danny phantom RMX (feat. Nathan) | 240 · 17 sem., 3 no top 10 |
+| 3 | Brandy - Babylon (feat. Nathan) | 100 · 10 sem. |
+| 4 | Abigail - Another Christmas Come (feat. Paul Carter) | 80 · 4 sem. |
+| 5 | Abigail - Aligned in the Light (feat. Mark) | 20 · 2 sem. |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Angela X RED - Cinder Star | 410 · 34 sem. |
+| 2 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 350 · 35 sem., 3 no top 10 |
+| 3 | RED - After Midnight (feat. Rose Thompson) | 350 · 35 sem. |
+| 4 | TED x MAX - BLACKOUT NIGHTS | 340 · 26 sem. |
+| 5 | Alexxa Hills - maybe next time (feat. Marco) | 250 · 11 sem., 1 no top 10 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Mark - Winter in September feat. Helenna (Remix) | 490 · 21 sem., 3 no top 10 |
+| 2 | Paul Carter - rainforest (feat. Marco) | 350 · 29 sem. |
+| 3 | Max Gorghan - Alchimia (feat. Samantha Cooper) | 340 · 9 sem., 2 no top 10 |
+| 4 | Mark & Anne Gray - Sailing (from The Odyssey Soundtrack) | 240 · 8 sem., 2 no top 10 |
+| 5 | Clara Kant - hunger RMX (feat. Matthew) | 120 · 12 sem. |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 410 · 38 sem. |
+| 2 | Anníbal Páris - Double Tap (feat. Karol Morris) | 200 · 20 sem. |
+| 3 | Anníbal Páris - narcisistic (feat. KRØN) | 140 · 14 sem. |
+| 4 | Anníbal Páris - YSL Party (feat. SA5M) | 130 · 13 sem. |
+| 5 | Anníbal Páris - PATROL (feat. RED) | 40 · 2 sem. |
+
+## Maior Salto
+
+*Quantas posições a música subiu no Hot 100 de uma semana para a outra.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Rayna - Boys | 91 · do 93º ao 2º lugar, semana de 05/05 |
+| 2 | TED - The Protagonist | 88 · do 98º ao 10º lugar, semana de 04/08 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 86 · do 96º ao 10º lugar, semana de 05/05 |
+| 4 | Alexxa Hills - baddest of them all | 84 · do 88º ao 4º lugar, semana de 21/07 |
+| 5 | SA5M - Bimbofication | 80 · do 93º ao 13º lugar, semana de 02/09 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | Rayna - Boys | 91 · do 93º ao 2º lugar, semana de 05/05 |
+| 2 | TED - The Protagonist | 88 · do 98º ao 10º lugar, semana de 04/08 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 86 · do 96º ao 10º lugar, semana de 05/05 |
+| 4 | Alexxa Hills - baddest of them all | 84 · do 88º ao 4º lugar, semana de 21/07 |
+| 5 | SA5M - Bimbofication | 80 · do 93º ao 13º lugar, semana de 02/09 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Matthew - Phantom | 74 · do 78º ao 4º lugar, semana de 25/03 |
+| 2 | Max Gorghan - Fuorilegge [GTA VI Soundtrack] | 71 · do 82º ao 11º lugar, semana de 23/12 |
+| 3 | Kyeh - O Preço Que Eu Pago (Feat. Paul Carter) | 70 · do 84º ao 14º lugar, semana de 02/09 |
+| 4 | Luke - tous les garçons | 70 · do 89º ao 19º lugar, semana de 23/09 |
+| 5 | Mark - Shot of Vodka | 66 · do 80º ao 14º lugar, semana de 11/03 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | OVERDRIVE - Medusa | 51 · do 100º ao 49º lugar, semana de 28/07 |
+| 2 | SA5M & Moon Girls - The summer i turned rover | 36 · do 52º ao 16º lugar, semana de 02/09 |
+| 3 | MOON GIRLS - DOWNDOWNDOWN | 30 · do 97º ao 67º lugar, semana de 28/04 |
+| 4 | MOON GIRLS - HOWLING ABYSS (feat. Anne Gray) | 30 · do 98º ao 68º lugar, semana de 28/04 |
+| 5 | OVERDRIVE - HADES | 17 · do 92º ao 75º lugar, semana de 02/09 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | Rayna - Boys | 91 · do 93º ao 2º lugar, semana de 05/05 |
+| 2 | TED - The Protagonist | 88 · do 98º ao 10º lugar, semana de 04/08 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 86 · do 96º ao 10º lugar, semana de 05/05 |
+| 4 | SA5M - Bimbofication | 80 · do 93º ao 13º lugar, semana de 02/09 |
+| 5 | SA5M - Supermodel | 80 · do 95º ao 15º lugar, semana de 02/09 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | KYEH - NATAL35º | 66 · do 81º ao 15º lugar, semana de 19/08 |
+| 2 | EVA - Breaking Frame (ft. Raven & Skorpion) | 65 · do 73º ao 8º lugar, semana de 26/08 |
+| 3 | Skorpion - TAL DO SKORPION | 62 · do 79º ao 17º lugar, semana de 04/08 |
+| 4 | Loreena - Alerta Rojo | 60 · do 77º ao 17º lugar, semana de 21/10 |
+| 5 | EVA - Hot Lens 70mm | 56 · do 72º ao 16º lugar, semana de 23/09 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Raven - danny phantom RMX (feat. Nathan) | 67 · do 92º ao 25º lugar, semana de 11/02 |
+| 2 | BREMM & Louise - Storm | 31 · do 69º ao 38º lugar, semana de 19/05 |
+| 3 | Yasmin - TWINKLING | 18 · do 96º ao 78º lugar, semana de 02/09 |
+| 4 | Adam Fountaine - In My Room | 16 · do 68º ao 52º lugar, semana de 03/03 |
+| 5 | Brandy - Babylon (feat. Nathan) | 8 · do 94º ao 86º lugar, semana de 07/07 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - baddest of them all | 84 · do 88º ao 4º lugar, semana de 21/07 |
+| 2 | Alexxa Hills - legacy (feat. Sabine) | 69 · do 96º ao 27º lugar, semana de 19/08 |
+| 3 | Alexxa Hills - Lost | 59 · do 89º ao 30º lugar, semana de 09/12 |
+| 4 | Alexxa Hills, Karol Morris, Rose Thompson - fast & furious | 51 · do 53º ao 2º lugar, semana de 21/07 |
+| 5 | Alexxa Hills - love castlevania | 49 · do 92º ao 43º lugar, semana de 02/12 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - Fuorilegge [GTA VI Soundtrack] | 71 · do 82º ao 11º lugar, semana de 23/12 |
+| 2 | Mark - Shot of Vodka | 66 · do 80º ao 14º lugar, semana de 11/03 |
+| 3 | Paul Carter - end of an era. | 62 · do 64º ao 2º lugar, semana de 13/01 |
+| 4 | Mark - Metropolis Man | 62 · do 98º ao 36º lugar, semana de 11/03 |
+| 5 | Paul Carter - Cool Kids Don't Dance | 61 · do 93º ao 32º lugar, semana de 28/04 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Sabine - Never Enough | 55 · do 75º ao 20º lugar, semana de 23/09 |
+| 2 | Anníbal Páris - Airplane Mode (feat. Skorpion & Raven) | 53 · do 95º ao 42º lugar, semana de 19/08 |
+| 3 | Anníbal Páris - Double Tap (feat. Karol Morris) | 52 · do 92º ao 40º lugar, semana de 16/09 |
+| 4 | Anníbal Páris - YSL Party (feat. SA5M) | 48 · do 85º ao 37º lugar, semana de 16/09 |
+| 5 | Anníbal Páris - I Don't Know Yet | 33 · do 66º ao 33º lugar, semana de 16/09 |
+
+## Melhor Semana de um Álbum
+
+*A maior semana de vendas de um álbum no Billboard 200 em 2026.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | TED - end of route | 1,35 mi · nº 1, semana de 23/12 |
+| 2 | Max Gorghan - FOLLIA | 1,21 mi · nº 1, semana de 28/10 |
+| 3 | Samantha Cooper - WELL, IT’S OVER | 976.482 · nº 1, semana de 18/11 |
+| 4 | Emma - SANTISSIMA | 868.279 · nº 1, semana de 16/09 |
+| 5 | Raven - Losing is the new Winning! | 775.554 · nº 1, semana de 05/05 |
+
+**Feminino**
+
+| | | |
+|---|---|---|
+| 1 | TED - end of route | 1,35 mi · nº 1, semana de 23/12 |
+| 2 | Samantha Cooper - WELL, IT’S OVER | 976.482 · nº 1, semana de 18/11 |
+| 3 | Emma - SANTISSIMA | 868.279 · nº 1, semana de 16/09 |
+| 4 | Raven - Losing is the new Winning! | 775.554 · nº 1, semana de 05/05 |
+| 5 | Rayna - Lasso | 736.164 · nº 1, semana de 03/03 |
+
+**Masculino**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - FOLLIA | 1,21 mi · nº 1, semana de 28/10 |
+| 2 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 623.708 · nº 1, semana de 07/04 |
+| 3 | Marco - NeuroDance | 538.538 · nº 1, semana de 04/02 |
+| 4 | Cowboy Fresh - DERBY | 459.916 · nº 1, semana de 04/11 |
+| 5 | Paul Carter - end of an era. | 109.235 · nº 2, semana de 04/02 |
+
+**Banda**
+
+| | | |
+|---|---|---|
+| 1 | MOON GIRLS - TIME MACHINE | 43.078 · nº 3, semana de 28/04 |
+| 2 | OVERDRIVE: The EP | 3.719 · nº 10, semana de 28/07 |
+| 3 | SA5M & Moon Girls - Coming Of Age Ceremony: The EP | 3.349 · nº 12, semana de 28/04 |
+| 4 | The Dutchess - Les Lumières | 6 · nº 59, semana de 14/10 |
+
+**POP**
+
+| | | |
+|---|---|---|
+| 1 | TED - end of route | 1,35 mi · nº 1, semana de 23/12 |
+| 2 | Samantha Cooper - WELL, IT’S OVER | 976.482 · nº 1, semana de 18/11 |
+| 3 | Emma - SANTISSIMA | 868.279 · nº 1, semana de 16/09 |
+| 4 | Raven - Losing is the new Winning! | 775.554 · nº 1, semana de 05/05 |
+| 5 | Rayna - Lasso | 736.164 · nº 1, semana de 03/03 |
+
+**LATIN**
+
+| | | |
+|---|---|---|
+| 1 | Loreena - LoReina | 642.336 · nº 1, semana de 24/02 |
+| 2 | Cowboy Fresh - DERBY | 459.916 · nº 1, semana de 04/11 |
+| 3 | EVA - HollyWouldn't | 188.956 · nº 2, semana de 11/02 |
+| 4 | EVA - MERCURIO | 31.933 · nº 13, semana de 03/03 |
+| 5 | EVA - Fruto Proibido (EP) | 710 · nº 14, semana de 23/09 |
+
+**R&B**
+
+| | | |
+|---|---|---|
+| 1 | Abigail - Christmas Again | 41.662 · nº 8, semana de 11/02 |
+| 2 | Yasmin - RECONSTRUCTION | 40.181 · nº 7, semana de 09/09 |
+| 3 | Brandy - BRANDY | 147 · nº 32, semana de 07/01 |
+
+**DANCE/ELECTRONIC**
+
+| | | |
+|---|---|---|
+| 1 | Alexxa Hills - villain (deluxe edition) | 115.467 · nº 3, semana de 30/09 |
+| 2 | Alexxa Hills - AH! The Concert (Live at Empire Festival 2024) | 83.368 · nº 4, semana de 02/12 |
+| 3 | Alexxa Hills - Bloodrush | 48.509 · nº 9, semana de 02/12 |
+| 4 | KIM - Pink Flamingo Shit | 40 · nº 43, semana de 07/01 |
+
+**ALTERNATIVE/ROCK**
+
+| | | |
+|---|---|---|
+| 1 | Max Gorghan - FOLLIA | 1,21 mi · nº 1, semana de 28/10 |
+| 2 | Paul Carter - Judas's Last Words (7th Anniversary Edition) | 623.708 · nº 1, semana de 07/04 |
+| 3 | Paul Carter - end of an era. | 109.235 · nº 2, semana de 04/02 |
+| 4 | Mark - Nothing Extraordinary Happens in September | 81.484 · nº 6, semana de 11/03 |
+| 5 | Max Gorghan - Fuori Rotta [Remixes] | 34.921 · nº 4, semana de 16/09 |
+
+**RAP/HIP-HOP**
+
+| | | |
+|---|---|---|
+| 1 | Sabine - Bloomwreck | 198.624 · nº 1, semana de 09/09 |
+| 2 | Anníbal Páris - PATROL | 80.596 · nº 4, semana de 09/09 |
+| 3 | The Rich White Lady - Hottest Of The Year (Hottest Edition) | 8.000 · nº 1, semana de 23/06 |
+| 4 | Anníbal Páris - The New DiSoRdEr | 3.301 · nº 8, semana de 16/09 |
+| 5 | Nathan - The N World | 315 · nº 26, semana de 07/01 |

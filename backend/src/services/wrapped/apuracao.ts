@@ -419,6 +419,8 @@ const contado = (n: number, um: string): string => `${n} ${um}${n === 1 ? "" : "
 export interface Filtro {
   sexo?: Sexo;
   genero?: string;
+  /** Artistas que não concorrem: na Revelação, quem já tinha chart antes do ano. */
+  fora?: ReadonlySet<string>;
 }
 
 /** Ranking de obras de um chart. Volume soma unidades; o Hot 100 usa a curva. */
@@ -497,6 +499,7 @@ export function rankingDeArtistas(
   }
   const itens: Candidato[] = [];
   for (const [chave, a] of porArtista) {
+    if (filtro.fora?.has(chave)) continue;
     const dados = info.get(chave);
     // Dupla cadastrada é Banda mesmo quando o cadastro não diz o sexo
     // (`Sa5m & Moon Girls` está como "?").
@@ -591,6 +594,44 @@ export function rankingDeSemanas(
     if (melhor) itens.push(naSemana(chave, corridas, melhor[0], charts.length > 1));
   }
   return ordenar(itens, topo);
+}
+
+/**
+ * Ranking do maior salto: quantas posições cada música subiu de uma semana para
+ * a seguinte. Voltar depois de uma semana fora não é salto, é reentrada. No
+ * empate vence quem chegou mais alto.
+ */
+export function rankingDeSaltos(
+  linhas: readonly LinhaAno[],
+  chart: ChartWrapped,
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+  filtro: Filtro = {},
+): Colocado[] {
+  const obras = obrasDoChart(linhas, chart, cadastrados);
+  const semanas = [...new Set([...obras.values()].flatMap((o) => o.corrida.map((c) => c.ordem)))].sort();
+  const seguinte = new Map(semanas.map((s, i) => [s, semanas[i + 1]]));
+  const itens: Candidato[] = [];
+  for (const o of obras.values()) {
+    const r = recorteDaObra(o, info, cadastrados);
+    if (filtro.sexo && r.sexo !== filtro.sexo) continue;
+    if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
+    const [maior] = o.corrida
+      .flatMap((c, i) => {
+        const de = o.corrida[i - 1];
+        return de && seguinte.get(de.ordem) === c.ordem ? [{ subiu: de.pos - c.pos, de: de.pos, para: c.pos, semana: c.ordem }] : [];
+      })
+      .sort((a, b) => b.subiu - a.subiu || a.para - b.para);
+    if (!maior) continue;
+    itens.push({
+      chave: o.chave,
+      rotulo: o.titulo,
+      valor: maior.subiu,
+      desempate: [-maior.para],
+      detalhe: `do ${maior.de}º ao ${maior.para}º lugar, semana de ${maior.semana.slice(8)}/${maior.semana.slice(5, 7)}`,
+    });
+  }
+  return ordenar(itens, TOPO_OBRA);
 }
 
 /** O que se conta em rankingDePresenca. */

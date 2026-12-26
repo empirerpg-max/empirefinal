@@ -35,8 +35,8 @@ test("o ano inteiro continua contando tudo", () => {
   expect(podio("musica-do-ano")).toEqual([["TED - Prize of the Year", 210], ["Marco - Home", 180]]);
 });
 
-test("são onze por lado, com nome próprio, no fim da lista: primeiro o A, depois o B", () => {
-  const lados = CATEGORIAS.slice(-22);
+test("são onze por lado, com nome próprio, depois das do ano: primeiro o A, depois o B", () => {
+  const lados = CATEGORIAS.slice(27, 49);
   const nomes = ["Hino", "Icon", "No Repeat", "Parou Tudo", "Chiclete", "Crush", "Estouro no Spotify", "Estouro no Apple Music", "Estouro no YouTube", "Estouro Geral", "Melhor Semana"];
   expect(lados.map((c) => c.rotulo)).toEqual([...nomes.map((n) => `${n} do Lado A`), ...nomes.map((n) => `${n} do Lado B`)]);
   expect(lados.map((c) => c.semestre)).toEqual([...Array(11).fill(1), ...Array(11).fill(2)]);

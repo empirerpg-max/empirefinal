@@ -6,7 +6,7 @@
 import { chaveMusica, creditosDoTitulo, semAcentoMaiusculo } from "../chartsD1/artistas";
 import { consultar } from "../chartsD1/repo";
 import type { D1DatabaseLike } from "../catalogoDbService";
-import { BANIDOS, CHART_DO_ANO, ehLinhaDeTeste, membrosDaDupla, principais, unificarGrafia, type Obra } from "./apuracao";
+import { BANIDOS, CHART_DO_ANO, ehLinhaDeTeste, membrosDaDupla, nomeDaObra, principais, unificarGrafia, type LinhaAno, type Obra } from "./apuracao";
 import type { LinhaGravada } from "./edicao";
 
 /** Uma música num chart de um ano que já passou, com o ano dela somado. */
@@ -49,6 +49,27 @@ export function elenco(titulo: string, cadastrados: ReadonlySet<string>): string
   }
   return [...vistos.values()];
 }
+
+const memoParcerias = new WeakMap<object, LinhaAno[]>();
+
+/** Só as linhas de música com mais de um artista. Sempre a mesma lista: a memória das obras é por lista. */
+export function soParcerias(linhas: readonly LinhaAno[], cadastrados: ReadonlySet<string>): LinhaAno[] {
+  let saida = memoParcerias.get(linhas);
+  if (!saida) {
+    const lidos = new Map<string, boolean>();
+    saida = linhas.filter((l) => {
+      let r = lidos.get(l.titulo);
+      if (r === undefined) lidos.set(l.titulo, (r = elenco(nomeDaObra(l.titulo), cadastrados).length > 1));
+      return r;
+    });
+    memoParcerias.set(linhas, saida);
+  }
+  return saida;
+}
+
+/** Quem já tinha aparecido nos charts antes do ano da edição, assinando ou como membro de dupla. */
+export const veteranos = (anteriores: readonly LinhaAnterior[], cadastrados: ReadonlySet<string>): Set<string> =>
+  new Set(outrosAnos(anteriores, cadastrados, () => "").keys());
 
 const doMesmoAto = (a: string, b: string): boolean => {
   const partes = (n: string) => new Set(n.split(/\s+(?:&|X)\s+/));

@@ -47,6 +47,7 @@ export interface CategoriaWrappedPlaylist extends AlvoWrapped {
  */
 export function valorDaFaixa(valor: number, medida: Categoria["medida"]): string {
   const n = Math.round(valor);
+  if (medida === "salto") return `${n} ${n === 1 ? "posição" : "posições"}`;
   if (medida !== "volume" && medida !== "estreia" && medida !== "semana") return `${n.toLocaleString("pt-BR")} pts`;
   if (n < 1_000_000) return n.toLocaleString("pt-BR");
   if (n < 1_000_000_000) {

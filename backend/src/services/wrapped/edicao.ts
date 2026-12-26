@@ -6,6 +6,7 @@
 // faria o resultado mudar sozinho se alguém corrigisse uma linha de chart em
 // janeiro. O Wrapped de um ano é uma foto: apura uma vez, confere, libera.
 import type { AnoDoArtista } from "./individual";
+import { soParcerias } from "./historia";
 import { soLancamentos } from "./lancamentos";
 import { estreiasDoAno } from "./singles";
 import type { D1DatabaseLike } from "../catalogoDbService";
@@ -19,6 +20,7 @@ import {
   rankingDeEstreias,
   rankingDeObras,
   rankingDePresenca,
+  rankingDeSaltos,
   rankingDeSemanas,
   type ChartWrapped,
   type Colocado,
@@ -209,8 +211,15 @@ function colocados(
   cadastrados: ReadonlySet<string>,
   info: ReadonlyMap<string, InfoArtista>,
   recorte: string,
+  veteranos?: ReadonlySet<string>,
 ): Colocado[] {
   const filtro = filtroDoRecorte(recorte);
+  if (cat.soEstreantes) {
+    // Sem o histórico não dá para saber quem estreou: melhor vazia que errada.
+    if (!veteranos) return [];
+    filtro.fora = veteranos;
+  }
+  if (cat.medida === "salto") return rankingDeSaltos(linhas, cat.chart, cadastrados, info, filtro);
   if (cat.medida === "presenca") {
     return rankingDePresenca(cat.soLancamentos ? soLancamentos(linhas) : linhas, cat.chart, cadastrados, info, cat.presenca ?? "obras", filtro);
   }
@@ -227,13 +236,15 @@ export function apurarTudo(
   linhas: readonly LinhaAno[],
   cadastrados: ReadonlySet<string>,
   info: ReadonlyMap<string, InfoArtista>,
+  /** Quem já tinha chart antes do ano (ver historia.ts): não concorre à Revelação. */
+  veteranos?: ReadonlySet<string>,
 ): LinhaGravada[] {
   const saida: LinhaGravada[] = [];
   const lados = ladosDoAno(linhas);
   for (const cat of CATEGORIAS) {
-    const dela = cat.semestre && cat.medida !== "estreia" ? lados[cat.semestre] : linhas;
+    const dela = cat.soParcerias ? soParcerias(linhas, cadastrados) : cat.semestre && cat.medida !== "estreia" ? lados[cat.semestre] : linhas;
     for (const recorte of recortesDe(cat)) {
-      for (const c of colocados(cat, dela, cadastrados, info, recorte).slice(0, cat.topo)) {
+      for (const c of colocados(cat, dela, cadastrados, info, recorte, veteranos).slice(0, cat.topo)) {
         saida.push({
           categoria: cat.id,
           recorte,

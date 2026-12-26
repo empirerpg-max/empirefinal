@@ -15,13 +15,19 @@ export interface Categoria {
   /** Na estreia e na melhor semana: os charts somados, quando é mais de um. */
   charts?: readonly ChartWrapped[];
   tipo: TipoItem;
-  /** Posição no chart (o prêmio), volume absoluto (o recorde), presença ou a primeira semana do single. */
-  medida: Medida | "presenca" | "estreia" | "semana";
+  /** Posição no chart (o prêmio), volume absoluto (o recorde), presença, a primeira semana do single ou o maior salto. */
+  medida: Medida | "presenca" | "estreia" | "semana" | "salto";
   presenca?: Presenca;
   /** Conta só as semanas de um semestre: 1 é o Lado A, 2 é o Lado B. */
   semestre?: 1 | 2;
   /** Conta só obra lançada no ano da edição (ver lancamentos.ts). */
   soLancamentos?: boolean;
+  /** Conta só música com mais de um artista. */
+  soParcerias?: boolean;
+  /** Conta só quem nunca tinha aparecido nos charts antes do ano. */
+  soEstreantes?: boolean;
+  /** Uma das quatro que entraram depois das 49 (26/12). */
+  extra?: true;
   /** Quantos colocados a categoria guarda. */
   topo: number;
   /** Uma linha sobre o que a categoria mede, para a tela e o roteiro. */
@@ -32,7 +38,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 49 famílias, em seis grupos, cada uma medindo o que o nome dela promete.
+ * As 53 famílias, em sete grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -54,6 +60,8 @@ const ARTISTA = 50;
  *    (janeiro a junho) ou no Lado B (julho a dezembro). As seis semanas de
  *    impulso recomeçam em cada lado, como recomeçam em cada ano. A estreia
  *    é do lado em que o single estreou: quem segue tocando não estreia de novo.
+ * 7. **Extras** (4, pedido do dono em 26/12): Artista Revelação, Parceria do Ano, Maior Salto e Melhor
+ *    Semana de um Álbum. Ficam no fim da lista porque a ordem numera os vídeos.
  */
 const PRINCIPAIS: ReadonlyArray<{
   chart: ChartWrapped;
@@ -323,6 +331,48 @@ export const CATEGORIAS: readonly Categoria[] = [
       explica: c.explica(semestre === 1 ? "janeiro a junho" : "julho a dezembro"),
     })),
   ),
+  {
+    id: "artista-revelacao",
+    rotulo: "Artista Revelação",
+    chart: CHART_DO_ANO,
+    tipo: "artista",
+    medida: "posicao",
+    soEstreantes: true,
+    extra: true,
+    topo: ARTISTA,
+    explica: "As cinco melhores músicas no Hot 100 de quem nunca tinha aparecido nos charts antes de 2026.",
+  },
+  {
+    id: "parceria-do-ano",
+    rotulo: "Parceria do Ano",
+    chart: CHART_DO_ANO,
+    tipo: "musica",
+    medida: "posicao",
+    soParcerias: true,
+    extra: true,
+    topo: OBRA,
+    explica: "A corrida no Hot 100 das músicas com mais de um artista: pontos pela posição em cada semana.",
+  },
+  {
+    id: "maior-salto",
+    rotulo: "Maior Salto",
+    chart: CHART_DO_ANO,
+    tipo: "musica",
+    medida: "salto",
+    extra: true,
+    topo: OBRA,
+    explica: "Quantas posições a música subiu no Hot 100 de uma semana para a outra.",
+  },
+  {
+    id: "album-semana",
+    rotulo: "Melhor Semana de um Álbum",
+    chart: "BILLBOARD 200",
+    tipo: "album",
+    medida: "semana",
+    extra: true,
+    topo: OBRA,
+    explica: "A maior semana de vendas de um álbum no Billboard 200 em 2026.",
+  },
 ];
 
 export const categoriaPorId = (id: string): Categoria | undefined =>
@@ -351,7 +401,8 @@ export const SEXOS: ReadonlyArray<{ recorte: string; rotulo: string; sexo: Sexo 
  */
 export function recortesDe(cat: Categoria): string[] {
   if (cat.medida === "presenca") return ["geral"];
-  const r = ["geral", ...SEXOS.map((s) => s.recorte)];
+  // Parceria tem mais de um artista, e o recorte olharia só o primeiro nome.
+  const r = ["geral", ...(cat.soParcerias ? [] : SEXOS.map((s) => s.recorte))];
   // Gênero musical só nas famílias de obra: o cadastro guarda um gênero por
   // artista, então "artista de POP do ano" sairia do cadastro, não do ano.
   if (cat.tipo !== "artista") r.push(...GENEROS.map((g) => `genero:${g}`));

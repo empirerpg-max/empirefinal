@@ -18,7 +18,7 @@ export interface RecorteWrapped {
 }
 
 /** Como a categoria ordena, e portanto como o número dela se escreve. */
-export type MedidaWrapped = "posicao" | "volume" | "presenca" | "estreia" | "semana";
+export type MedidaWrapped = "posicao" | "volume" | "presenca" | "estreia" | "semana" | "salto";
 
 export interface CategoriaWrapped {
   id: string;
