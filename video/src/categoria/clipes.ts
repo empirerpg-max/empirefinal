@@ -18,6 +18,8 @@ export interface Clipe {
   album?: string;
   /** Letra gravada na imagem: quanto da altura, de baixo para cima, sai fora. */
   legenda?: number;
+  /** Borda preta fina que só some em parte do trecho: quantos pontos de cada lado saem. */
+  lados?: number;
   /** Segundo do TRECHO que vira a foto da caixinha. Sem ele, o 4º. */
   foto?: number;
   /** Segundo do TRECHO em que o artista aparece: o encerramento começa dali. */
@@ -122,7 +124,7 @@ export const CLIPES: Record<string, Clipe> = {
  * Spotify, YouTube e Digital Sales, e as de estreia, têm quase o mesmo pódio: com
  * o mesmo trecho, a plateia veria a mesma cena várias vezes (pedido do dono, 24/12).
  */
-export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number; fotos?: Clipe["fotos"] }> = {
+export const TRECHOS: Record<string, { clipe: string; categoria: string; de: number; foto?: number; lados?: number; fotos?: Clipe["fotos"] }> = {
   "eva-hot-lens-70mm-b": { clipe: "eva-hot-lens-70mm", categoria: "Vídeo Mais Visto do YouTube", de: 49.37 },
   "rose-thompson-marilyn-monroe-b": { clipe: "rose-thompson-marilyn-monroe", categoria: "Vídeo Mais Visto do YouTube", de: 66.6 },
   "ted-the-protagonist-b": { clipe: "ted-the-protagonist", categoria: "No Repeat do Lado B", de: 63.7 },
@@ -243,7 +245,7 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "hyun-backstreetboy-b": { clipe: "hyun-backstreetboy", categoria: "Artista Revelação", de: 72, foto: 1 },
   "ted-bremm-only-option-c": { clipe: "ted-bremm-only-option", categoria: "Parceria do Ano", de: 100 },
   "rayna-paul-carter-kids-are-alright-n": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Parceria do Ano", de: 154 },
-  "skorpion-rio-b": { clipe: "skorpion-rio", categoria: "Parceria do Ano", de: 95, foto: 1 },
+  "skorpion-rio-b": { clipe: "skorpion-rio", categoria: "Parceria do Ano", de: 95, foto: 1, lados: 28 },
   "rayna-boys-b": { clipe: "rayna-boys", categoria: "Maior Salto", de: 100, foto: 6 },
   "ted-the-protagonist-c": { clipe: "ted-the-protagonist", categoria: "Maior Salto", de: 88, foto: 1.5 },
   "rayna-paul-carter-kids-are-alright-o": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Maior Salto", de: 190, foto: 7 },

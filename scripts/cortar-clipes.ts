@@ -14,7 +14,7 @@ const MIDIA = "https://tanstack-start-app.empirerpg-forum.workers.dev/api/media/
 // A cor do clipe como luz: borrado até sobrar só a mancha, com um grão fino para
 // o degradê não riscar em faixas.
 const LUZ = "scale=48:27,gblur=sigma=5,scale=1280:720:flags=bicubic,gblur=sigma=40,noise=alls=3:allf=t";
-const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto, fotos: t.fotos ?? CLIPES[t.clipe]!.fotos }])) };
+const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto, lados: t.lados, fotos: t.fotos ?? CLIPES[t.clipe]!.fotos }])) };
 const refazer = process.argv.includes("--refazer");
 mkdirSync(PASTA, { recursive: true });
 const ler = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});
@@ -86,10 +86,10 @@ async function fotografar(nome: string, segundo: number) {
 }
 
 async function cortar(nome: string) {
-  const { id, de: marcado, legenda = 0, foto = 4 } = pecas[nome]!;
+  const { id, de: marcado, legenda = 0, lados = 0, foto = 4 } = pecas[nome]!;
   // Sobra 1,5 s: o clipe continua tocando enquanto a caixa dele sai de cena.
   const dura = duraDoClipe(nome) + 1.5;
-  const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}`;
+  const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}${lados ? `-lados${lados}` : ""}`;
   if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) {
     // Trocar só a foto não pede para cortar o clipe de novo.
     if (pecas[nome]!.foto !== undefined) await fotografar(nome, foto);
@@ -111,7 +111,8 @@ async function cortar(nome: string) {
   // quadro só: uma cena escura sozinha pareceria tarja.
   const log = await ff("-i", bruto, "-vf", "cropdetect=24:2:0", "-an", "-f", "null", "-");
   const corte = [...log.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)].pop()!;
-  const [, w, inteira, x, y] = corte.map(Number);
+  const [, larga, inteira, esquerda, y] = corte.map(Number);
+  const [w, x] = [larga! - 2 * lados, esquerda! + lados];
   const h = Math.floor((inteira! * (1 - legenda)) / 2) * 2;
   await ff("-v", "error", "-i", bruto, "-vf", `crop=${w}:${h}:${x}:${y}`, "-af", "loudnorm=I=-16:TP=-1.5",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-g", "15",
