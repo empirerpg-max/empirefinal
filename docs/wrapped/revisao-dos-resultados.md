@@ -1,6 +1,6 @@
 # Wrapped Empire 2026: revisão dos resultados, categoria por categoria
 
-Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 245 colocados bateram, na posição e no número.**
+Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código da apuração do app. **Os 245 colocados bateram, na posição e no número.** As quatro extras (50 a 53) entraram em 26/12; os pódios delas estão no fim.
 
 - **Período:** 49 semanas, de 07/01 a 23/12/2026.
 - **Pontos por posição na semana:** 1º vale 100; 2º e 3º, 80; 4º ao 10º, 60; 11º ao 20º, 40; 21º ao 50º, 20; 51º ao 100º, 10.
@@ -729,23 +729,83 @@ Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Anníbal Páris - Bad Friend | 270,5 mi | 259,8 mi no Spotify, 10,7 mi no Apple Music, semana de 07/10 |
 | 5 | SA5M - WISDOM TOOTH | 270,3 mi | 253,9 mi no Spotify, 16,4 mi no Apple Music, semana de 30/09 |
 
+## As quatro extras
+
+### 50. Artista Revelação
+
+**O que mede:** A mesma conta do Artista do Ano (soma das 5 melhores músicas no Hot 100), só com quem nunca tinha aparecido em nenhum chart antes de 2026. Há dados desde 2020; de 2024 só existem cinco semanas.
+
+**Leitura:** Cowboy Fresh vence com folga e com 13 músicas no chart. Somando todas elas daria 2.030, mas valem as 5 melhores, como no Artista do Ano. Hyun chega a 1.000 com só duas músicas.
+
+| | | Pontos | Músicas no chart |
+|---|---|---|---|
+| 1 | Cowboy Fresh | 1.660 | 13 |
+| 2 | Hyun | 1.000 | 2 |
+| 3 | Brida | 840 | 3 |
+| 4 | Hayley Wonderwall | 620 | 4 |
+| 5 | Amanda Brokne | 310 | 5 |
+
+### 51. Parceria do Ano
+
+**O que mede:** A mesma corrida da Música do Ano, só com músicas de mais de um artista. Vale crédito dividido e participação (feat.).
+
+**Leitura:** Only Option já tinha empatado em 930 com o 5º da Música do Ano. No 5º lugar daqui também há empate: Jukebox Lover (Angela com Tyler) fez os mesmos 620, com 2 semanas no top 10 contra 7 da Stamp On It.
+
+| | | Pontos | Semanas | No top 10 | Em 1º |
+|---|---|---|---|---|---|
+| 1 | TED x BREMM - Only Option | 930 | 42 | 9 | 0 |
+| 2 | Rayna & Paul Carter - Kids Are Alright | 800 | 32 | 15 | 0 |
+| 3 | Skorpion, SOLAR & Destiny - RIO | 730 | 34 | 7 | 0 |
+| 4 | EVA & Destiny - Plastic Western | 650 | 36 | 3 | 0 |
+| 5 | Angela - Stamp On It (feat. Anne Gray) | 620 | 11 | 7 | 1 |
+
+### 52. Maior Salto
+
+**O que mede:** Quantas posições a música subiu no Hot 100 de uma semana para a seguinte. Conta só quem já estava no chart na semana anterior; estreia não é salto.
+
+**Leitura:** Rayna tem dois dos cinco, na mesma semana de 05/05. Supermodel, da SA5M, também subiu 80 em 02/09, e o desempate foi pela posição alcançada.
+
+| | | Posições | De onde para onde |
+|---|---|---|---|
+| 1 | Rayna - Boys | 91 | do 93º ao 2º, semana de 05/05 |
+| 2 | TED - The Protagonist | 88 | do 98º ao 10º, semana de 04/08 |
+| 3 | Rayna & Paul Carter - Kids Are Alright | 86 | do 96º ao 10º, semana de 05/05 |
+| 4 | Alexxa Hills - baddest of them all | 84 | do 88º ao 4º, semana de 21/07 |
+| 5 | SA5M - Bimbofication | 80 | do 93º ao 13º, semana de 02/09 |
+
+### 53. Melhor Semana de um Álbum
+
+**O que mede:** A maior semana de vendas de cada álbum no Billboard 200. Cada álbum entra uma vez, com o pico dele.
+
+**Leitura:** end of route vence com a própria estreia, na última semana do ano. Os cinco picos foram semanas em 1º lugar.
+
+| | | Vendas na semana | Semana |
+|---|---|---|---|
+| 1 | TED - end of route | 1,35 mi | 23/12 |
+| 2 | Max Gorghan - FOLLIA | 1,21 mi | 28/10 |
+| 3 | Samantha Cooper - WELL, IT'S OVER | 976.482 | 18/11 |
+| 4 | Emma - SANTISSIMA | 868.279 | 16/09 |
+| 5 | Raven - Losing is the new Winning! | 775.554 | 05/05 |
+
 ## Quem levou quantos
 
 | Artista | Prêmios |
 |---|---|
-| TED | 12 |
+| TED | 13 |
 | Rose Thompson | 9 |
 | EVA | 8 |
 | Raven | 5 |
 | Marco | 3 |
 | SA5M | 2 |
-| Rayna | 2 |
+| Rayna | 3 |
 | Alexxa Hills | 2 |
 | Brida | 2 |
 | Max Gorghan | 1 |
 | Anníbal Páris | 1 |
 | KYEH X LOREENA | 1 |
 | Eduarda Papper | 1 |
+| TED x BREMM | 1 |
+| Cowboy Fresh | 1 |
 
 ## Pontos para o dono olhar
 

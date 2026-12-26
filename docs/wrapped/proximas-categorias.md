@@ -1,7 +1,8 @@
 # Categorias que ainda dá para criar
 
-Calculado em 26/12/2026 com as mesmas linhas das 49 categorias (2026 até a semana de 23/12). Nenhuma está na
-cerimônia: são propostas, à espera do dono.
+Calculado em 26/12/2026 com as mesmas linhas das 49 categorias (2026 até a semana de 23/12). **O dono aprovou
+as quatro em 26/12: viraram as categorias 50 a 53.** O número oficial do Cowboy Fresh é 1.660 (só as 5 melhores
+músicas, como no Artista do Ano); os 2.030 abaixo somavam as 13.
 
 ## As quatro que valem a pena
 

@@ -1,6 +1,6 @@
 # O anúncio de categoria — roteiro e critério
 
-O modelo que serve às **49 categorias** da premiação. Um só, parametrizado: a
+O modelo que serve às **53 categorias** da premiação. Um só, parametrizado: a
 categoria muda, o modelo não. É isso que faz com que inserir os vídeos seja a
 única coisa que sobra para fazer à mão.
 
@@ -27,7 +27,7 @@ As transições de 0,4 s medidas na referência **cabem dentro** dos 10 s de cad
 posição — a troca começa no último meio segundo da posição anterior. Ninguém
 perde tempo de vídeo por causa da transição, e nenhuma posição corta.
 
-Com 49 categorias, isso dá **1 h 2 min** só de categorias. Se a cerimônia não
+Com 53 categorias, isso dá **1 h 7 min** só de categorias. Se a cerimônia não
 comportar, o corte a fazer é no número de categorias exibidas, não no tempo de
 cada uma — é por isso que a tabela acima está aqui, antes de qualquer vídeo ser
 gravado.

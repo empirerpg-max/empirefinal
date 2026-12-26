@@ -1,12 +1,12 @@
 # Wrapped Empire 2026: o que falta, em ordem
 
-Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
+Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
 
 ## 1. Cerimônia: categorias
 
 - [x] Modelo aprovado pelo dono (Música do Ano)
 - [x] Pódios conferidos contra os charts do app (`bun scripts/apurar-podios.ts`)
-- [x] Clipe escolhido para todo colocado do Geral, nas 49 categorias
+- [x] Clipe escolhido para todo colocado do Geral, nas 53 categorias
 - [x] Obra que trocou de nome no ano conta uma vez (25/12): `NOME_ATUAL`, em `apuracao.ts`. O Solivagant é um
       álbum só (decisão do dono), e com isso o TED leva o Álbum do Ano. `apurar-podios.ts` acusa caso novo sozinho.
 - [x] 25/12: refeitos e enviados um a um os 22 vídeos de categoria, o encerramento, o corredor e o 9:16
@@ -17,8 +17,8 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
 - [ ] Dono assiste e diz quais trechos trocar
 - [x] Som dos clipes confirmado pelo dono (24/12): EVA, TED e Rayna ficam com o som do próprio clipe
 - Lista de tudo o que já saiu: `docs/wrapped/entrega.md` (`bun scripts/montar-entrega.ts`)
-- [ ] Decidir se Feminino, Masculino e Banda também viram vídeo. As 49 do Geral
-      já somam 1 h 2 min.
+- [ ] Decidir se Feminino, Masculino e Banda também viram vídeo. As 53 do Geral
+      já somam 1 h 7 min.
 
 ## 2. App: Wrapped só para o dono
 
@@ -35,7 +35,8 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
 - [x] 25/12: Rainha do Billboard 200 conta só álbum lançado em 2026; nasce Maior Catálogo do Billboard 200 (22 categorias)
 - [x] 22 categorias no ar em 25/12
 - [x] Dono apurou de novo em 25/12 e o gravado foi comparado com os pódios: 22 categorias, 139 recortes, 687 colocados, 73 artistas, nenhuma diferença (exato até 1 milhão; acima disso, na precisão que o pódio guarda: 2 casas de milhão, 1 casa a partir de 100 milhões, 2 casas de bilhão)
-- [ ] Publicar as 49 categorias (4 estreias de single, a Melhor Semana do Ano e 22 do Lado A e do Lado B) e apertar **Apurar 2026**
+- [x] 49 categorias no ar em 26/12, apuradas e conferidas com os pódios, sem diferença
+- [ ] Publicar as quatro extras (Artista Revelação, Parceria do Ano, Maior Salto e Melhor Semana de um Álbum) e a navegação por discos, e apertar **Apurar 2026**: tem de dar 53 categorias, 409 recortes e 1.915 colocados
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto
@@ -46,7 +47,7 @@ Atualizado em 25/12/2026. Marque aqui a cada etapa concluída.
       A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
 - [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
-- [x] Encerramento (58,3 s, 13 vencedores), contado dos pódios
+- [x] Encerramento (58,3 s, 15 vencedores), contado dos pódios
 - [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
 - [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)
 - [ ] Montagem final na ordem do programa

@@ -2881,3 +2881,16 @@ existe e serve de base: as categorias por artista em
   `DADOS=anos.json node scripts/navegador/wrapped-ver-como.mjs` passa pelos 73 e acusa texto cortado.
 - **Teste novo que falha no main também pode ser meu.** Duas catracas (player coberto e leitura sem faixa) estavam
   vermelhas desde a primeira publicação do Wrapped. Rodar cada arquivo de teste isolado e comparar com o main.
+
+### Wrapped: navegação por discos (26/12)
+
+- **Mapa.** A aba do Wrapped mostra três portas (`Wrapped/PortasWrapped.tsx`); cada uma abre a página do lado
+  (`Wrapped/PaginaLado.tsx`), com um submenu por vez. O que entra em cada submenu, a ordem e as explicações ficam só
+  em `src/lib/wrappedGrupos.ts`. Categoria nova sem grupo derruba `scripts/wrapped-grupos.test.ts`.
+- **Conferir:** `node scripts/navegador/wrapped-navegacao.mjs` (nos dois temas e em três tamanhos: texto cortado ou em
+  cima do disco, contraste no pixel, as 53 alcançáveis e o voltar).
+- **`useLayoutEffect(() => el.scrollTo(0, 0))` derruba a tela na segunda vez** em navegador novo: `scrollTo` passou a
+  devolver uma promessa e o React tenta chamá-la como limpeza. Sempre com chaves.
+- **Peça comum dentro de página sempre escura precisa das cores da página.** A sombra da `ScrollRow` saía branca no
+  modo claro; a classe `sobre-palco` resolve.
+- **Medir contraste com barra fixa na tela mede a barra.** Aumentar a altura da janela antes.

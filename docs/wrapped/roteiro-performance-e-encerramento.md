@@ -22,7 +22,7 @@ Para usar: uma linha por nome em `video/src/performance/performers.ts`, depois
 
 | Tempo | O que se vê |
 |---|---|
-| 0 a 2,8 s | O quadro da noite apagado. "49 categorias, 13 vencedores" |
+| 0 a 2,8 s | O quadro da noite apagado. "53 categorias, 15 vencedores" |
 | 2,8 a 48,3 s | A câmera vai de um vencedor ao outro, de quem levou 1 até quem levou 12. Cada palco tem um vidro por prêmio, e eles acendem um a um |
 | 48,3 a 51,1 s | Recua e mostra a sala inteira acesa |
 | 51,1 a 58,3 s | "Wrapped Empire 2026", "Até 2027". A Fama pisca, como na abertura, fecha o olho e a luz apaga junto |
