@@ -2869,3 +2869,15 @@ pelo mesmo caminho das outras: brainstorming, direcionamento, plano. O que já
 existe e serve de base: as categorias por artista em
 `backend/src/services/wrapped/categorias.ts`, a `CartaWrapped` (que já aceita
 `foto` e ninguém passa ainda) e a apuração por artista de `docs/wrapped/`.
+
+### Aprendizados de processo — Ver como e compartilhar (26/12)
+
+- **Folha que recebe objeto como propriedade não pode zerar escolha pelo objeto, só pelo conteúdo.** A página de
+  lançamento monta `dados` a cada redesenho; com a música tocando, o "Postar como" voltava sozinho para o artista da
+  tela e o post sairia no perfil errado. Travado em `BLOCOS=postarcomo node scripts/navegador/lancamento-2-3.mjs`.
+- **Somar uma lista que já foi cortada (top 5) ou agrupada (por parceiro) dá número errado no cartão.** Total se conta
+  na origem, antes do corte (`divididas` e `desde` em `historia.ts`).
+- **Tela que muda conforme o artista se confere com todos os artistas**, não com um exemplo:
+  `DADOS=anos.json node scripts/navegador/wrapped-ver-como.mjs` passa pelos 73 e acusa texto cortado.
+- **Teste novo que falha no main também pode ser meu.** Duas catracas (player coberto e leitura sem faixa) estavam
+  vermelhas desde a primeira publicação do Wrapped. Rodar cada arquivo de teste isolado e comparar com o main.
