@@ -62,22 +62,26 @@ Gerado por `bun scripts/montar-entrega.ts`.
 | 48 | 47. Estouro no YouTube do Lado B | `2-categoria-47-estouro-no-youtube-do-lado-b.mp4` | pronto | 39 MB |
 | 49 | 48. Estouro Geral do Lado B | `2-categoria-48-estouro-geral-do-lado-b.mp4` | pronto | 35 MB |
 | 50 | 49. Melhor Semana do Lado B | `2-categoria-49-melhor-semana-do-lado-b.mp4` | pronto | 36 MB |
+| 51 | 50. Artista Revelação | `2-categoria-50-artista-revelacao.mp4` | pronto | 40 MB |
+| 52 | 51. Parceria do Ano | `2-categoria-51-parceria-do-ano.mp4` | pronto | 44 MB |
+| 53 | 52. Maior Salto | `2-categoria-52-maior-salto.mp4` | pronto | 39 MB |
+| 54 | 53. Melhor Semana de um Álbum | `2-categoria-53-melhor-semana-de-um-album.mp4` | pronto | 41 MB |
 
 ## 3. Performances
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 51 | Modelo do anúncio (Rayna, só exemplo) | `3-performance-modelo.mp4` | pronto | 8 MB |
+| 55 | Modelo do anúncio (Rayna, só exemplo) | `3-performance-modelo.mp4` | pronto | 8 MB |
 
 ## 4. Fechamento
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 52 | Encerramento | `4-encerramento.mp4` | pronto | 40 MB |
-| 53 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 85 MB |
+| 56 | Encerramento | `4-encerramento.mp4` | pronto | 46 MB |
+| 57 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 86 MB |
 
 ## 5. Divulgação (em pé, 9:16)
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 54 | O que é o Wrapped | `6-divulgacao-9x16.mp4` | pronto | 15 MB |
+| 58 | O que é o Wrapped | `6-divulgacao-9x16.mp4` | pronto | 15 MB |

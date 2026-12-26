@@ -36,7 +36,7 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
 - [x] 22 categorias no ar em 25/12
 - [x] Dono apurou de novo em 25/12 e o gravado foi comparado com os pódios: 22 categorias, 139 recortes, 687 colocados, 73 artistas, nenhuma diferença (exato até 1 milhão; acima disso, na precisão que o pódio guarda: 2 casas de milhão, 1 casa a partir de 100 milhões, 2 casas de bilhão)
 - [x] 49 categorias no ar em 26/12, apuradas e conferidas com os pódios, sem diferença
-- [ ] Publicar as quatro extras (Artista Revelação, Parceria do Ano, Maior Salto e Melhor Semana de um Álbum) e a navegação por discos, e apertar **Apurar 2026**: tem de dar 53 categorias, 409 recortes e 1.915 colocados
+- [x] 26/12: publicadas e apuradas. Conferido no banco, 0 diferenças. Era: publicar as quatro extras (Artista Revelação, Parceria do Ano, Maior Salto e Melhor Semana de um Álbum) e a navegação por discos, e apertar **Apurar 2026**: tem de dar 53 categorias, 409 recortes e 1.915 colocados
 - [ ] Liberar para todos, pelo botão
 
 ## 3. Cerimônia: o resto
@@ -47,8 +47,9 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
       A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
 - [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
-- [x] Encerramento (58,3 s, 15 vencedores), contado dos pódios
+- [x] Encerramento (64,2 s, 15 vencedores), contado dos pódios
 - [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
+- [x] 26/12: enviados um a um os vídeos 50 a 53, o encerramento (53 categorias) e o corredor novos
 - [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)
 - [ ] Montagem final na ordem do programa
 
