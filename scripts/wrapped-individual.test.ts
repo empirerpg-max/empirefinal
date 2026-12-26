@@ -7,6 +7,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { InfoArtista, LinhaAno } from "../backend/src/services/wrapped/apuracao";
+import { elenco } from "../backend/src/services/wrapped/historia";
 import { anosDosArtistas } from "../backend/src/services/wrapped/individual";
 import { apurarTudo, gravarEdicao, lerAnoDoArtista, lerArtistasDoAno } from "../backend/src/services/wrapped/edicao";
 import { podeVerArtista } from "../backend/src/services/wrapped/individual";
@@ -163,4 +164,13 @@ describe("a história do artista", () => {
     ]);
     expect(de("SA5M").anos).toEqual([]);
   });
+});
+
+test("parceria escrita com 'with' conta, e o que vem depois do nome não entra nele", () => {
+  const quem = (t: string) => elenco(t, new Set());
+  expect(quem("Raven - THE FAME (with Paul Carter)")).toEqual(["Raven", "Paul Carter"]);
+  expect(quem("TED - Clown Rodeo (Cowgirl Version with Rayna)")).toEqual(["TED", "Rayna"]);
+  expect(quem("Mark - Winter in September feat. Helenna (Remix)")).toEqual(["Mark", "Helenna"]);
+  expect(quem("Rayna - Dancing With A Stranger")).toEqual(["Rayna"]);
+  expect(quem("Alexxa Hills - deal with it")).toEqual(["Alexxa Hills"]);
 });

@@ -36,7 +36,10 @@ export function elenco(titulo: string, cadastrados: ReadonlySet<string>): string
     return membros.length ? membros : [d];
   });
   const vistos = new Map<string, string>();
-  for (const n of [...nomes, ...creditosDoTitulo(titulo).participacoes.map(unificarGrafia)]) {
+  // "(with Louise)" é participação como "(feat. Louise)"; "feat. Helenna (Remix)" é só a Helenna.
+  const comFeat = titulo.replace(/\((?:[^()]*\s)?with\s+([^()]+)\)/i, "(feat. $1)");
+  const participacoes = creditosDoTitulo(comFeat).participacoes.map((n) => unificarGrafia(n.replace(/\s*[([].*$/, "")));
+  for (const n of [...nomes, ...participacoes]) {
     const chave = semAcentoMaiusculo(n);
     if (chave && !BANIDOS.has(chave) && !vistos.has(chave)) vistos.set(chave, n);
   }
