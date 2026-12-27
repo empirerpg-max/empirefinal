@@ -12,14 +12,14 @@ import { ARTISTAS, CLIPES, chave } from "../categoria/clipes";
 
 export interface Performer {
   artista: string;
-  /** O que vai ser cantado. Pode ficar de fora, se for surpresa. */
+  /** Só para achar o clipe. Não aparece na tela: é surpresa (dono, 27/12). */
   musica?: string;
   clipe?: string;
 }
 
 export const PERFORMERS: Performer[] = [
   // Aprovado pelo dono em 27/12. É o padrão dos outros (docs/wrapped/roteiro-performance-e-encerramento.md).
-  { artista: "Max Gorghan", musica: "Follia", clipe: "max-gorghan-follia-palco" },
+  { artista: "Max Gorghan", clipe: "max-gorghan-follia-palco" },
 ];
 
 export function clipeDoPerformer(p: Performer): string | undefined {

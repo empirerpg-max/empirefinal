@@ -10,7 +10,7 @@ As duas peças usam a sala, a caixa e o vidro medidos para as categorias
 |---|---|---|
 | 0 a 2,3 s | A caixa com vidro canelado: tem alguém atrás, não dá para ver quem. "Agora, no palco" | A música baixa, como de fora da sala |
 | 2,3 a 4,7 s | O vidro limpa do meio para as pontas | A música abre |
-| 3,2 a 9,6 s | O nome rompe a borda de baixo da caixa; a música embaixo | Cheia |
+| 3,2 a 9,6 s | O nome rompe a borda de baixo da caixa | Cheia |
 | 9,6 a 12 s | A caixa cresce até virar a tela e escurece | Some |
 
 O fim é a deixa: a performance começa de dentro da caixa, sem corte seco.
@@ -27,7 +27,8 @@ manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
    de longe. De 2,3 s em diante o artista fica sozinho, de frente e no alto do
    quadro, porque o nome cobre a parte de baixo.
 3. Evitar no trecho: legenda, cartela, nudez e corte de cena logo quando o vidro limpa.
-4. O artista vai cantar outra música? O anúncio sai só com o nome, sem `musica`.
+4. Na tela vai só o nome do artista, nunca o da música: é o mistério da noite
+   (pedido do dono, 27/12).
 
 ## Encerramento (58 s)
 

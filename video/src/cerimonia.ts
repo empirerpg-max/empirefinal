@@ -15,7 +15,6 @@ const telaDe = (nome?: string) => {
 
 export const dadosDaPerformance = (p: Performer): DadosDaPerformance => ({
   artista: p.artista,
-  musica: p.musica,
   clipe: telaDe(clipeDoPerformer(p)),
 });
 

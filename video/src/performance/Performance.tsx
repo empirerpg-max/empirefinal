@@ -17,7 +17,6 @@ import { LAMINAS, NOME, SAI, TOTAL, vidroDaLamina } from "./tempos";
 
 export interface DadosDaPerformance {
   artista: string;
-  musica?: string;
   clipe?: { nome: string; proporcao: number };
 }
 
@@ -66,9 +65,6 @@ export const Performance: React.FC<{ dados: DadosDaPerformance }> = ({ dados }) 
         <div style={{ fontSize: corpo, fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 1, whiteSpace: "nowrap", textShadow: "0 6px 40px rgb(0 0 0 / 0.45)" }}>
           <Sobe q={q} atraso={NOME}>{dados.artista}</Sobe>
         </div>
-        {dados.musica && (
-          <div style={{ fontSize: 46, fontWeight: 400, letterSpacing: "-0.02em", marginTop: 14, marginLeft: 8, opacity: passo(q, NOME + 16, NOME + 32) }}>{dados.musica}</div>
-        )}
       </div>
       <div className="text-wrapped-texto text-right" style={{ position: "absolute", right: 220, top: 38, fontSize: 34, fontWeight: 600, letterSpacing: "-0.02em", opacity: passo(q, 14, 28) * (1 - vai) }}>
         Performance
