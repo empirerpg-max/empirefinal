@@ -2,7 +2,7 @@
 // Uso: bun test ./scripts/corredor.test.ts
 import { expect, test } from "bun:test";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
-import { clipeDe } from "../video/src/categoria/clipes";
+import { TRECHOS, clipeDe } from "../video/src/categoria/clipes";
 import { elenco } from "../video/src/corredor/elenco";
 import * as P from "../video/src/corredor/planta";
 
@@ -14,6 +14,8 @@ test("todo clipe que apareceu está no corredor, uma vez só", () => {
   const nomes = [...paredes, fundo].map((q) => q.nome);
   expect(new Set(nomes).size).toBe(nomes.length);
   for (const a of apareceram) expect(nomes).toContain(a);
+  // O corte feito para o anúncio do palco não vira uma segunda parede do mesmo clipe.
+  for (const q of nomes) expect(TRECHOS[q]?.categoria).not.toBe("Performance");
   expect(fundo.nome).toBe("ted-prize-of-the-year");
   for (const q of paredes) expect(q.titulo).not.toMatch(/official|short film|starring/i);
 });

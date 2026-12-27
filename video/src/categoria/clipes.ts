@@ -251,6 +251,8 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "rayna-paul-carter-kids-are-alright-o": { clipe: "rayna-paul-carter-kids-are-alright", categoria: "Maior Salto", de: 190, foto: 7 },
   "sa5m-bimbofication-b": { clipe: "sa5m-bimbofication", categoria: "Maior Salto", de: 96 },
   "max-gorghan-follia-c": { clipe: "max-gorghan-follia", categoria: "Melhor Semana de um Álbum", de: 186 },
+  // Anúncio de quem se apresenta: categoria "Performance" corta com a folga dos 12 s dele.
+  "max-gorghan-follia-palco": { clipe: "max-gorghan-follia", categoria: "Performance", de: 266, foto: 5 },
   "emma-abaddon-b": { clipe: "emma-abaddon", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
   "raven-relic-c": { clipe: "raven-relic", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
 };
@@ -308,6 +310,7 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 
 /** Quanto o trecho dura: quem abre alguma categoria em 1º precisa dos 30 s. */
 export function duraDoClipe(nome: string): number {
+  if (TRECHOS[nome]?.categoria === "Performance") return 12;
   const lidera = PODIOS.some((c) =>
     c.recortes.some((r) => {
       // Dos lados do ano e das extras só o Geral vira vídeo.

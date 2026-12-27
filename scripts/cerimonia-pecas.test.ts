@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 import { ABERTO, LAMINAS, SAI, TOTAL as TOTAL_PERFORMANCE, vidroDaLamina } from "../video/src/performance/tempos";
 import { PERFORMERS, clipeDoPerformer } from "../video/src/performance/performers";
-import { CLIPES, duraDoClipe } from "../video/src/categoria/clipes";
+import { CLIPES, TRECHOS, duraDoClipe } from "../video/src/categoria/clipes";
 import { dadosDoEncerramento } from "../video/src/cerimonia";
 import { cameraEm, grade, roteiroDoEncerramento } from "../video/src/encerramento/tempos";
 import { vencedores } from "../video/src/encerramento/vencedores";
@@ -26,7 +26,7 @@ describe("performance", () => {
     for (const p of PERFORMERS) {
       expect(p.artista.trim().length).toBeGreaterThan(0);
       const c = clipeDoPerformer(p);
-      if (c) expect(CLIPES[c]!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
+      if (c) expect(CLIPES[TRECHOS[c]?.clipe ?? c]!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
     }
     expect(clipeDoPerformer({ artista: "Rayna" })).toStartWith("rayna-");
     expect(clipeDoPerformer({ artista: "Rayna", musica: "Boys" })).toBe("rayna-boys");

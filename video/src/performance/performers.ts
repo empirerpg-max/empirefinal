@@ -17,7 +17,10 @@ export interface Performer {
   clipe?: string;
 }
 
-export const PERFORMERS: Performer[] = [];
+export const PERFORMERS: Performer[] = [
+  // Exemplo pedido pelo dono em 27/12: o artista é certo, a música ainda não.
+  { artista: "Max Gorghan", musica: "Follia", clipe: "max-gorghan-follia-palco" },
+];
 
 export function clipeDoPerformer(p: Performer): string | undefined {
   if (p.clipe) return p.clipe;
