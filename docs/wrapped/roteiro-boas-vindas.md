@@ -78,6 +78,15 @@ enviados em 2026 (85 videoclipes; o resto é performance, lyric video e live, po
 - Os arquivos originais, pelo Drive. O WhatsApp comprime.
 - Sem filtro e sem corte.
 
+## Como a roupa entra
+
+Skill oficial `fal-ai-community/skills` (fal.ai), edição de vídeo com o Kling O3:
+`fal-ai/kling-video/o3/pro/video-to-video/edit`. Trechos de 3 a 10 s, 720p a 2160p, até
+200 MB, `keep_audio` ligado, até 4 imagens de referência. Preço achado em 27/12:
+US$ 0,168 por segundo. Referência sempre de **roupa e acessório**, nunca do rosto do artista;
+o pedido manda manter o rosto, a boca e o fundo dele. Testar um personagem antes dos onze.
+Falta o dono criar a conta e a chave. Runway Aleph saiu do ar em outubro.
+
 ## O teste
 
 `OiTeste` (`video/src/oi/Teste.tsx`), 12 s, com uma silhueta no lugar dele:
