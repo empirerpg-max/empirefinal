@@ -46,7 +46,8 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
       (loudnorm a −15 para `video/public/abertura/trilha.m4a`) e `bun scripts/render-premiacao.ts abertura`.
       A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
-- [ ] Nomes de quem se apresenta, em `video/src/performance/performers.ts`
+- [x] 27/12: anúncio do Max Gorghan pronto, padrão aprovado pelo dono
+- [ ] Demais nomes de quem se apresenta (lista em 28/12), em `video/src/performance/performers.ts`
 - [x] Encerramento (64,2 s, 15 vencedores), contado dos pódios
 - [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
 - [x] 26/12: enviados um a um os vídeos 50 a 53, o encerramento (53 categorias) e o corredor novos

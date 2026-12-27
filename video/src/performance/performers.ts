@@ -18,7 +18,7 @@ export interface Performer {
 }
 
 export const PERFORMERS: Performer[] = [
-  // Exemplo pedido pelo dono em 27/12: o artista é certo, a música ainda não.
+  // Aprovado pelo dono em 27/12. É o padrão dos outros (docs/wrapped/roteiro-performance-e-encerramento.md).
   { artista: "Max Gorghan", musica: "Follia", clipe: "max-gorghan-follia-palco" },
 ];
 

@@ -34,7 +34,7 @@ CATEGORIAS.forEach((c, i) => {
 });
 bloco("3. Performances");
 peca("Modelo do anúncio (Rayna, só exemplo)", "modelo-performance.", "3-performance-modelo");
-arquivos.filter((a) => a.startsWith("performance-")).forEach((a) => peca(a.replace(/^performance-\d+-|\.mp4$/g, ""), a, `3-${a.replace(".mp4", "")}`));
+arquivos.filter((a) => a.startsWith("performance-")).forEach((a) => peca(`Performance: ${a.replace(/^performance-\d+-|\.mp4$/g, "").split("-").map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" ")}`, a, `3-${a.replace(".mp4", "")}`));
 bloco("4. Fechamento");
 peca("Encerramento", "encerramento.", "4-encerramento");
 peca("Corredor com todos os clipes", "corredor.", "5-corredor-final");

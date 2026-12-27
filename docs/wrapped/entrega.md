@@ -72,16 +72,17 @@ Gerado por `bun scripts/montar-entrega.ts`.
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
 | 55 | Modelo do anúncio (Rayna, só exemplo) | `3-performance-modelo.mp4` | pronto | 8 MB |
+| 56 | Performance: Max Gorghan | `3-performance-1-max-gorghan.mp4` | pronto | 7 MB |
 
 ## 4. Fechamento
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 56 | Encerramento | `4-encerramento.mp4` | pronto | 46 MB |
-| 57 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 86 MB |
+| 57 | Encerramento | `4-encerramento.mp4` | pronto | 46 MB |
+| 58 | Corredor com todos os clipes | `5-corredor-final.mp4` | pronto | 86 MB |
 
 ## 5. Divulgação (em pé, 9:16)
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 58 | O que é o Wrapped | `6-divulgacao-9x16.mp4` | pronto | 15 MB |
+| 59 | O que é o Wrapped | `6-divulgacao-9x16.mp4` | pronto | 15 MB |

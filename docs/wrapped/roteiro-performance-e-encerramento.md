@@ -18,6 +18,17 @@ O fim é a deixa: a performance começa de dentro da caixa, sem corte seco.
 Para usar: uma linha por nome em `video/src/performance/performers.ts`, depois
 `bun scripts/render-premiacao.ts performances`.
 
+**Padrão aprovado pelo dono em 27/12** (exemplo: Max Gorghan, *Follia*). Ele
+manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
+
+1. Cada um ganha um corte próprio em `TRECHOS`, com `categoria: "Performance"`
+   (dura 13,5 s: o anúncio tem 12). Depois, `bun scripts/cortar-clipes.ts`.
+2. De 0 a 2,3 s o clipe está atrás do vidro: vale movimento, com mais gente ou
+   de longe. De 2,3 s em diante o artista fica sozinho, de frente e no alto do
+   quadro, porque o nome cobre a parte de baixo.
+3. Evitar no trecho: legenda, cartela, nudez e corte de cena logo quando o vidro limpa.
+4. O artista vai cantar outra música? O anúncio sai só com o nome, sem `musica`.
+
 ## Encerramento (58 s)
 
 | Tempo | O que se vê |
