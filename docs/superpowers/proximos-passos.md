@@ -2920,3 +2920,41 @@ existe e serve de base: as categorias por artista em
 - **Peça comum dentro de página sempre escura precisa das cores da página.** A sombra da `ScrollRow` saía branca no
   modo claro; a classe `sobre-palco` resolve.
 - **Medir contraste com barra fixa na tela mede a barra.** Aumentar a altura da janela antes.
+
+### Performance: a peça tem de ter lógica de cena (28/12)
+
+A performance da Clara foi entregue bonita e devolvida pelo dono: num corte
+ela estava ao piano, no outro em pé, e nunca se via ela levantar.
+
+83. **Catalogar o que a pessoa faz não basta; tem de catalogar onde ela
+    está.** O catálogo classificava por "está cantando" ou "não está" e por
+    quanto da boca dava para ler. O agendador não tinha como saber que
+    sentar ao piano e andar pelo convés são lugares diferentes, então a peça
+    ia e voltava a vida toda. O eixo que faltava é `momento`, e o vídeo base
+    tinha a resposta o tempo todo: ele mostra ela levantando, aos 43,6 s.
+84. **Ler o vídeo antes de editar, e escrever o roteiro.** Pedido do dono,
+    nestas palavras: "imagina primeiro você ler o vídeo. Fazer um roteiro.
+    Depois editar. Assim você entende a lógica dela no cenário." Três quadros
+    por plano, folhas de contato, e um documento que diga onde a pessoa está
+    em cada plano e o que o vídeo mostra mudando.
+85. **Numa folha de 24 quadros não se vê pulseira nem anel.** A mão no
+    teclado parecia poder ser do pianista de uniforme vermelho; só recortando
+    e ampliando ficou claro que é dela (manga de vestido drapeado, pulseira,
+    anel). Quando um detalhe decide alguma coisa, ampliar aquele pedaço.
+86. **Continuidade não entra no conjunto de regras que se afrouxam.** O
+    agendador relaxa regra por regra quando o material aperta. O filtro de
+    momento mora antes disso, no pool: é o que a peça é, não uma preferência.
+87. **Onde a mudança de lugar cai sai de conta.** O ponto que iguala o reuso
+    dos dois lados, levado ao silêncio da voz mais próximo. Os planos sem a
+    pessoa servem aos dois atos, então entram na conta:
+    `T = dur·(m1+r)/(m1+m2+2r)`. Dividir só pelo canto dava 4,2× contra 3,1×;
+    com os respiros na conta, 3,4× contra 3,9×.
+88. **O mesmo erro existe na luz.** O sol se põe durante o vídeo base: medida
+    a temperatura de cada plano pelo quanto o vermelho passa do azul, os dois
+    de abertura dão +0,65 e +0,66 e o próximo mais quente cai para +0,33. Os
+    dois apareciam no meio da peça, entre planos frios. Um eixo de
+    continuidade descoberto costuma ter irmãos: procurar.
+89. **Perguntar sobre cada marca, mostrando o quadro.** Cinco planos estavam
+    fora por marca. Perguntado, o dono liberou a do piano — e aquele plano
+    era justamente o que faltava ao lado magro do catálogo. Excesso de zelo
+    também é decisão tomada no lugar do dono.
