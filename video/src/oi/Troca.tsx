@@ -58,7 +58,7 @@ const Esticada: React.FC<{ y: number; h: number; matiz: number; s: number }> = (
   );
 };
 
-const Defeito: React.FC<{ d: Sujeira; s: number; children: ReactNode }> = ({ d, s, children }) => {
+export const Defeito: React.FC<{ d: Sujeira; s: number; children: ReactNode }> = ({ d, s, children }) => {
   const r = semente(s * 97 + 13);
   // As quebras caem em poucas colunas, como bloco de vídeo corrompido.
   const colunas = [0, 26, 43, 60, 81, 100];

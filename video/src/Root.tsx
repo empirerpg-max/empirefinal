@@ -17,6 +17,7 @@ import { DURACAO as DURACAO_EXPLICA } from "./explica/roteiro";
 import { Corredor } from "./corredor/Corredor";
 import { TOTAL as TOTAL_CORREDOR } from "./corredor/planta";
 import { Teste, TOTAL_TESTE } from "./oi/Teste";
+import { Quadros, TOTAL_QUADROS } from "./filme/Quadros";
 import { AberturaV2, TOTAL_V2 } from "./abertura/AberturaV2";
 import { Abertura } from "./abertura/Abertura";
 import { Chave1, Chave2, Chave3, Chave4 } from "./abertura/chaves";
@@ -82,6 +83,7 @@ export const RemotionRoot = () => (
         })}
       />
       <Composition id="OiTeste" component={Teste} durationInFrames={TOTAL_TESTE} fps={30} width={1920} height={1080} />
+      <Composition id="FilmeQuadros" component={Quadros} durationInFrames={TOTAL_QUADROS} fps={30} width={1920} height={1080} />
       <Composition id="Despertar" component={Despertar} durationInFrames={DURACAO_ABERTURA * 30} fps={30} width={1920} height={1080} />
       <Composition id="Explica" component={Explica} durationInFrames={DURACAO_EXPLICA * 30} fps={30} width={1080} height={1920} />
       <Composition id="Corredor" component={Corredor} durationInFrames={TOTAL_CORREDOR} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDoCorredor() }} />

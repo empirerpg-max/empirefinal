@@ -1,5 +1,7 @@
 # Boas-vindas do dono, antes da abertura
 
+**Substituído em 28/12 por `filme-lado-a-lado-b.md` (sem narração).** O mashup abaixo continua valendo.
+
 **Decisão de 28/12:** ele só narra. Na tela passa a retrospectiva do ano, com os clipes
 no ritmo de um mashup das músicas. Nada pago. (A versão com ele virando os artistas e o
 teste da troca ficam no histórico; a distorção dos reels vira a passagem entre blocos.)
