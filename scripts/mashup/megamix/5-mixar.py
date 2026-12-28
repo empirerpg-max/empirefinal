@@ -39,8 +39,7 @@ def quieto(y, t, antes, depois):
 def grao(d, f, k): x = np.arange(int(d * SR)); return F("high", f, rng.normal(0, 1, (len(x), 2))) * np.exp(-x / SR * k)[:, None]
 tar = {(n, k, S["alvo"], S["raz"][n][0], s) for S in P["secoes"] for b in S["blocos"] for n, k, s in [(b["base"], "i", b["sb"])] + ([(b["base"], "x", b["sb"])] if b.get("propria") else []) + ([(b["meio"]["base"], "i", b["meio"]["sb"])] if b.get("meio") else []) + [(v["voz"], "v", v["s"]) for v in b["vozes"] + b["resp"]]}
 with ThreadPoolExecutor(4) as ex: list(ex.map(lambda t: faz(*t), tar))
-TOTAL = sum(S["compassos"] * 240 / S["alvo"] for S in P["secoes"]); N = int((TOTAL + 3) * SR); base, cheio, voz, res, fx = (np.zeros((N, 2)) for _ in range(5)); marcas = []; t0 = 0.
-def src(n, oa): d = json.load(open(f"mm/{n}.json")); return d["sep_ini"] + PR[n]["antes"] + oa * 240 / d["bpm"]
+TOTAL = sum(S["compassos"] * 240 / S["alvo"] for S in P["secoes"]); N = int((TOTAL + 3) * SR); base, cheio, voz, res, fx = (np.zeros((N, 2)) for _ in range(5)); t0 = 0.
 def poe(y, i, dst):
     i = int(i); j = max(0, -i); n = min(len(y) - j, len(dst) - i - j)
     if n > 0: dst[i + j: i + j + n] += y[j: j + n]
@@ -64,7 +63,7 @@ for iS, S in enumerate(P["secoes"]):
         x = np.arange(int(1.1 * SR)) / SR; g = np.sin(2 * np.pi * (41 * x + 60 * (1 - np.exp(-x * 24)) / 24)) * np.exp(-x * 4.2); forte = B.get("bate", 0) or (ib == 0 and iS > 0); poe((g[:, None] * (.42 if forte else .12) + F("high", 4200, rng.normal(0, 1, (len(x), 2))) * np.exp(-x * 3)[:, None] * (.08 if forte else .02)), b_(c), fx)
         pos = 0
         for j, v in enumerate(B["vozes"]):
-            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = comprime(nivel(q, -18), -20, 2.2); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR); marcas.append(dict(t=round(t0 + (c + pos) * BAR, 3), fonte=round(src(v["voz"], v["oa"]), 3), vel=S["raz"][v["voz"]][0], bat=v["k"] * 4, dura=round(v["k"] * BAR, 3), voz=v["voz"], base=B["meio"]["base"] if B.get("meio") and pos >= 4 else B["base"], secao=S["nome"]))
+            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = comprime(nivel(q, -18), -20, 2.2); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR)
             if B.get("propria") and j == 0: q = q[: max(int(.03 * SR), b_(c) - i)]
             if B.get("sobe") and j == len(B["vozes"]) - 1:
                 # A última sílaba forte vira ritmo: colcheias, semicolcheias, silêncio.
@@ -75,11 +74,11 @@ for iS, S in enumerate(P["secoes"]):
             for g in range(1, 5): poe(fade(F("low", 5200 / g ** .7, F("high", 300, cau)), .01, .03) * .30 ** (g * .8) * (np.array([1.15, .6]) if g % 2 else np.array([.6, 1.15])), i + len(q) - len(cau) + d_(.1875 * g), fx)
             pos += v["k"]
         for r in B["resp"]:
-            y, o = pega(r["voz"], "v", S, r["s"]); bt = BAR / 4; t = o + r["oa"] * BAR; a = quieto(y, t, bt, .03); e = quieto(y, t + r["k"] * BAR, bt * .9, bt * .3); q = F("high", 260, y[a:e], 3); q = nivel(comprime(nivel(q, -18), -24, 3), -20.5); m = q.mean(1, keepdims=True); dl = int(.013 * SR); q = np.c_[m[:, 0], np.r_[np.zeros(dl), m[:-dl, 0]]]; poe(fade(q, .02, .08), b_(c + r["em"]) + a - int(t * SR), res); marcas.append(dict(t=round(t0 + (c + r["em"]) * BAR, 3), fonte=round(src(r["voz"], r["oa"]), 3), vel=S["raz"][r["voz"]][0], bat=r["k"] * 4, dura=round(r["k"] * BAR, 3), voz=r["voz"], base=B["base"], secao=S["nome"], resposta=True))
+            y, o = pega(r["voz"], "v", S, r["s"]); bt = BAR / 4; t = o + r["oa"] * BAR; a = quieto(y, t, bt, .03); e = quieto(y, t + r["k"] * BAR, bt * .9, bt * .3); q = F("high", 260, y[a:e], 3); q = nivel(comprime(nivel(q, -18), -24, 3), -20.5); m = q.mean(1, keepdims=True); dl = int(.013 * SR); q = np.c_[m[:, 0], np.r_[np.zeros(dl), m[:-dl, 0]]]; poe(fade(q, .02, .08), b_(c + r["em"]) + a - int(t * SR), res)
     t0 += S["compassos"] * BAR
 # A resposta só aparece quando a principal respira; a principal abre espaço na base; o bumbo respira na harmonia.
 env = lambda y, f: F("low", f, np.abs(y).max(1), 1); g = np.clip(env(voz, 6) / .09, 0, 1)[:, None]; res *= 1 - .62 * g; base -= FF("band", [400, 3600], base, 1) * g * .30
 fx += sala(voz, 1.4, .02, 7000) * .15 + sala(res, 1.8, .03, 6000) * .35 + sala(voz, .4, .008, 8500) * .10
 b = base + cheio; gr = FF("low", 120, b); b += gr.mean(1, keepdims=True) - gr; L = int((TOTAL + P.get("cauda", 0)) * SR); m = (b + voz + res + fx)[:L]; m = FF("high", 28, m); m = comprime(m, -12, 1.4, .02, .16)
 m *= 10 ** ((P.get("lufs", -10.8) - lufs(m)) / 20); pk = np.abs(m).max(1); w = int(.004 * SR); mx = np.lib.stride_tricks.sliding_window_view(np.r_[np.zeros(w), pk, np.zeros(w)], 2 * w + 1).max(1); gn = np.minimum(1, .86 / np.maximum(mx, 1e-9)); gn = np.minimum(gn, FF("low", 28, gn, 1)); m = np.clip(m * gn[:, None], -.88, .88)
-sf.write(sys.argv[2], m, SR, subtype="FLOAT"); json.dump(dict(marcas=marcas, dura=TOTAL), open(sys.argv[2][:-4] + ".json", "w"), indent=0); print(f"{TOTAL:.1f}s LUFS {lufs(m):.1f} pico {20 * np.log10(np.abs(m).max()):.1f} limite {20 * np.log10(gn.min()):.1f} dB | musicas {len({x['voz'] for x in marcas} | {x['base'] for x in marcas})}"); print("voz", round(lufs(voz), 1), "base", round(lufs(b), 1), "resp", round(lufs(res), 1), "fx", round(lufs(fx), 1))
+sf.write(sys.argv[2], m, SR, subtype="FLOAT"); print(f"{TOTAL:.1f}s LUFS {lufs(m):.1f} pico {20 * np.log10(np.abs(m).max()):.1f} limite {20 * np.log10(gn.min()):.1f} dB"); print("voz", round(lufs(voz), 1), "base", round(lufs(b), 1), "resp", round(lufs(res), 1), "fx", round(lufs(fx), 1))

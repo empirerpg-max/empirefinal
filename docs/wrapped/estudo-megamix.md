@@ -36,3 +36,23 @@ quem já cantou. Trocar de tom a cada bloco soa como playlist.
    respondendo por baixo.
 3. A imagem segue quem canta.
 4. Volume do meio mais alto, abertura baixa.
+
+## Como o nosso é feito (scripts/mashup/megamix)
+1. `1-refroes.py` acha andamento, tom e o refrão de cada música; `2-primeiro-tempo.py` acerta o primeiro tempo do compasso.
+2. `3-separar.py` separa voz, bateria e harmonia só em volta do refrão.
+3. `4-casar.py` monta cada passagem (`secoes-*.json`): escolhe um tom e um andamento e decide quem canta sobre quem.
+4. `7-vozes-finas.py` separa de novo, em três passadas, só o que foi usado.
+5. `5-mixar.py` mixa; `6-conferir.py` mede batida, volume e buracos.
+6. `marcas.py` diz quem canta quando e em que segundo do clipe; `8-buscar-imagem.py` busca esse segundo pelo link do app;
+   `9-plano.py` decide os cortes; `scripts/filme/montagem.py` monta.
+
+## O que deixava a voz com som de robô (pedido do dono em 28/12)
+| Causa | Conserto |
+|---|---|
+| Trecho quase sem canto: o que se ouvia era só o resto da separação, aumentado | só entra voz que no original esteja a menos de 10 dB da base |
+| Esticar 20% e subir ou descer 3 semitons | a música entra na passagem do andamento dela (até 8% para a base, 15% para a voz) e o tom da passagem é escolhido para que os refrões mudem no máximo 1 semitom |
+| Mudar tom e velocidade com o motor simples | Rubber Band R3 (`rubberband -3`), com o timbre da voz preservado |
+| Sussurro de separação entre as palavras | expansor suave abaixo de -28 dB do pico da frase |
+
+E no instrumental: nos refrões com a própria base toca **a gravação original**, sem separar nada; nas outras bases,
+o instrumental anda numa peça só (bateria e harmonia juntas), sem palma nem chimbal por cima e com menos compressão.

@@ -10,11 +10,12 @@ import json, os, subprocess as sp, sys
 from multiprocessing import Pool
 import cv2, numpy as np
 cv2.setNumThreads(1); W, H, FPS = 1920, 1080, 30; PUB = "/home/user/empirefinal/video/public/"; FUNDO = (7, 8, 12)
-LEGENDA = {"emma-babylon", "max-gorghan-alchimia"}  # clipe com legenda queimada: corta a faixa de baixo
-P, G = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])); BT = 60 / P["alvo"]; f_de = lambda b: int(round(b * BT * FPS)); N = f_de(P["batidas"])
+LEGENDA = {"emma-babylon", "max-gorghan-alchimia", "stranger"}  # clipe com legenda queimada: corta a faixa de baixo
+P, G = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])); BT = 60 / P["alvo"]; T0 = P.get("t0", 0); f_de = lambda b: int(round((T0 + b * BT) * FPS)) - int(round(T0 * FPS)); N = f_de(P["batidas"])
 
 def conforma(j):
     """De onde e a que velocidade tocar a cena para a batida dela cair na do filme."""
+    if "arq" in j: return PUB + j["arq"], j["ini"], j["vel"], 99.  # voz e boca no mesmo instante
     g = G[j["clipe"]]; c = g["cenas"][j["cena"]]; fat = min((.5, 1, 2), key=lambda f: abs(np.log(P["alvo"] / g["bpm"] / f)) + (.12 if f != 1 else 0)); v = P["alvo"] / (g["bpm"] * fat); v = j.get("vel", v)
     p = 60 / g["bpm"]; dura = (j["ate"] - j["de"]) * BT * v; folga = c[1] - dura; t = c[2] + j.get("pula", 0); k = np.ceil((t - g["f0"]) / p - .02); ini = g["f0"] + k * p + j.get("desloca", 0) * p
     if ini - c[2] > folga + .02: ini = min(ini, c[2] + max(0, folga)) if folga < p else c[2] + ((ini - c[2]) % p)
@@ -31,8 +32,19 @@ def caixa_em(j, f):
 def carrega(j):
     arq, ini, v, tem = conforma(j); n = f_de(j["ate"]) - f_de(j["de"]); mx = max([W] if not j.get("caixas") else [c[3] for c in j["caixas"]]); mh = max([H] if not j.get("caixas") else [c[4] for c in j["caixas"]]); w, h = int(mx) // 2 * 2, int(mh) // 2 * 2
     c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if j["clipe"] in LEGENDA else "") + f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
-    q = np.frombuffer(sp.run(c, stdout=sp.PIPE).stdout, np.uint8); q = q[: len(q) // (w * h * 3) * w * h * 3].reshape(-1, h, w, 3); return q, v
+    q = np.frombuffer(sp.run(c, stdout=sp.PIPE).stdout, np.uint8); q = q[: len(q) // (w * h * 3) * w * h * 3].reshape(-1, h, w, 3)
+    # Corte do próprio clipe colado no nosso (até 5 quadros) viraria um piscar: a janela começa depois dele e termina antes.
+    if len(q) > 12 and j["ate"] - j["de"] >= 1:
+        m = q[:, ::40, ::40].astype(np.float32).mean(3); d = np.abs(np.diff(m, axis=0)).mean((1, 2)); lim = max(14, 4 * np.median(d)); k = [i + 1 for i in range(len(d)) if d[i] > lim]; u = int(n * v); a = max([x for x in k if x <= 5] or [0]); z = min([x for x in k if u - 5 <= x <= u] or [len(q)]); q = q[: max(z, a + 2)]; j["_pula"] = a if a < len(q) else 0
+    return q, v
 
+def rampa(pontos): return np.interp(np.arange(256), [0, 64, 128, 192, 255], pontos).clip(0, 255)
+# Uma cor por passagem, leve: puxa sombra e luz para um lado sem mudar a pele. (azul, verde, vermelho; saturação)
+CORES = {"ouro": ((0, 58, 118, 184, 238), (0, 62, 127, 193, 250), (4, 70, 138, 204, 255), .92), "palco": ((12, 76, 138, 200, 255), (0, 60, 125, 192, 253), (0, 60, 126, 194, 253), 1.12), "desbotado": ((20, 74, 126, 180, 232), (18, 74, 131, 188, 240), (24, 82, 142, 200, 248), .62), "por-do-sol": ((8, 62, 116, 176, 232), (0, 60, 125, 192, 250), (4, 74, 144, 210, 255), 1.05), "neon": ((14, 78, 140, 200, 255), (0, 54, 118, 188, 252), (8, 70, 136, 202, 255), 1.18), "brasa": ((2, 56, 118, 186, 246), (0, 54, 120, 190, 250), (2, 68, 140, 208, 255), 1.08)}
+COR = CORES.get(P.get("cor")); TAB = np.stack([rampa(COR[i]) for i in range(3)], 1).round().astype(np.uint8)[:, None] if COR else None
+def colore(q):
+    if COR is None: return q
+    q = cv2.LUT(q, TAB.transpose(1, 0, 2)); c = cv2.cvtColor(q, cv2.COLOR_BGR2GRAY)[..., None]; return cv2.addWeighted(q, COR[3], cv2.merge([c, c, c]), 1 - COR[3], 0)
 MASC = {}
 def mascara(w, h, r):
     k = (w, h, r)
@@ -55,7 +67,7 @@ def bloco(a):
             if i not in mem: mem[i] = carrega(j)
             q, v = mem[i]
             if len(q) == 0: continue
-            k = f - a0; idx = min(int(round(k * v)), len(q) - 1)
+            k = f - a0; idx = min(max(int(round(k * v)), j.get("_pula", 0)), len(q) - 1)
             if j.get("para"): m = a1 - a0; idx = min(int(round(v * m * (.42 * (1 - (1 - k / m) ** 2.25)))), len(q) - 1)
             im = q[idx]; x, y, w, h = caixa_em(j, f); cheio = w >= W - 1 and h >= H - 1; z = j.get("zoom", 1.0); s = 1 + .035 * z * k / max(40, a1 - a0) + .05 * z * np.exp(-k / 3.2)
             if j.get("pulsa"): fase = (f / FPS / BT) % 1; s += .018 * np.exp(-fase * 5)
@@ -66,7 +78,7 @@ def bloco(a):
             if xb <= xa or yb <= ya: continue
             if cheio: tela[ya:yb, xa:xb] = fig[ya - yi: yb - yi, xa - xi: xb - xi]; continue
             m, fio = mascara(wi, hi, max(4, int(round(wi * .031 + 4)))); s_ = np.s_[ya - yi: yb - yi, xa - xi: xb - xi]; tela[ya:yb, xa:xb] = (tela[ya:yb, xa:xb] * (1 - m[s_]) + fig[s_] * m[s_] * (1 - fio[s_]) + 255 * fio[s_]).astype(np.uint8)
-        out.append(tela)
+        out.append(colore(tela))
     return out
 
 def bobina(a):

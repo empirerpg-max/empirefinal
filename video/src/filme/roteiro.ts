@@ -1,17 +1,21 @@
 // O tempo do filme de boas-vindas, em segundos. Tudo cai no compasso da trilha.
 export const FPS = 30;
-const COMPASSO_A = 240 / 112;
-const COMPASSO_B = 240 / 130;
+/** O escuro do começo anda a 112; cada passagem do mashup tem o seu andamento. */
+const PROLOGO = 60 / 112;
+const passagens = (l: { alvo: number; compassos: number }[]) => l.reduce((t, p) => t + (p.compassos * 240) / p.alvo, 0);
+export const PASSA_A = [{ alvo: 116, compassos: 24 }, { alvo: 134, compassos: 32 }];
+export const PASSA_B = [{ alvo: 86, compassos: 8 }, { alvo: 108, compassos: 24 }, { alvo: 125, compassos: 32 }, { alvo: 137, compassos: 32 }];
 /** Oito compassos no escuro, depois a agulha já tocou. */
-export const LADO_A = 8 * COMPASSO_A;
-export const FIM_A = LADO_A + 27 * COMPASSO_A;
+export const LADO_A = 32 * PROLOGO;
+export const FIM_A = LADO_A + passagens(PASSA_A);
 export const VIRA = FIM_A + 5;
 export const LADO_B = VIRA + 4;
-export const FIM_B = LADO_B + 40 * COMPASSO_B;
+export const FIM_B = LADO_B + passagens(PASSA_B);
+const BATIDA_FIM = 60 / PASSA_B[3]!.alvo;
 /** A parede entra oito batidas antes do fim do Lado B. */
-export const PAREDE = FIM_B - 2 * COMPASSO_B;
+export const PAREDE = FIM_B - 8 * BATIDA_FIM;
 /** Quadros da parede até ela começar a se enrolar (VIRA, em parede.py). */
-export const VIRA_DISCO = Math.round(8 * (COMPASSO_B / 4) * FPS);
+export const VIRA_DISCO = Math.round(8 * BATIDA_FIM * FPS);
 /** Quanto dura o disco girando, depois da parede. */
 export const DISCO = 465;
 /**
@@ -28,8 +32,9 @@ export const ABERTURA = Math.round(FIM_B * FPS) + DISCO;
 /** Quando a câmera cai no primeiro clipe: a pancada em que a música volta, a 120. */
 export const VOLTA = ABERTURA / FPS + 4 - AB_ENTRA;
 export const TOTAL = ABERTURA + Math.round((AB_CORTA - AB_ENTRA + AB_FIM - AB_VOLTA) * FPS);
-export const BATIDA_A = COMPASSO_A / 4;
-export const BATIDA_B = COMPASSO_B / 4;
+export const BATIDA_P = PROLOGO;
+export const BATIDA_A = 60 / PASSA_A[0]!.alvo;
+export const BATIDA_B = 60 / PASSA_B[0]!.alvo;
 export const q = (segundos: number) => Math.round(segundos * FPS);
 
 /** O mesmo caminho do disco que está em scripts/filme/parede.py (disco_em). */

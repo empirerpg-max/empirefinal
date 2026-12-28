@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Fio, lugar } from "../categoria/pecas";
 import { misturaCaixa, type Caixa } from "../categoria/motion";
@@ -31,7 +30,7 @@ const Prologo: React.FC = () => {
     <AbsoluteFill style={{ opacity: passo(t, 0.1, 1.8) }}>
       <OffthreadVideo muted src={filme("agulha.mp4")} style={{ width: "100%", height: "100%" }} />
       {R.FALAS.map((f) => {
-        const de = f.de * R.BATIDA_A, ate = f.ate * R.BATIDA_A;
+        const de = f.de * R.BATIDA_P, ate = f.ate * R.BATIDA_P;
         return t < de - 0.05 || t > ate + 0.05 ? null : (
           <div key={f.linhas[0]} style={{ position: "absolute", left: 118, top: 112, textShadow: "0 6px 40px rgb(0 0 0 / 0.5)" }}>
             {f.linhas.map((l, i) => <Linha key={l} t={t} de={de + i * 0.12} ate={ate} corpo={168}>{l}</Linha>)}
@@ -50,37 +49,20 @@ const Disco: React.FC<{ x: number; y: number; d: number; lado: "a" | "b"; giro: 
   </div>
 );
 
-interface Credito { de: number; ate: number; mes: string; artista: string; titulo: string; caixa?: number[] }
-/** Quem é e em que mês estamos. O mês só se mexe quando muda. */
-const Creditos: React.FC<{ lista: Credito[]; batida: number }> = ({ lista, batida }) => {
+interface Credito { de: number; ate: number; artista: string; titulo: string }
+const depoisDoTitulo = (l: Credito[], t: number) => l.filter((c) => c.ate > t + 0.1).map((c) => ({ ...c, de: Math.max(c.de, t) }));
+/** Quem está cantando. Os tempos vêm em segundos, do mesmo cálculo que corta a imagem. */
+const Creditos: React.FC<{ lista: Credito[] }> = ({ lista }) => {
   const f = useCurrentFrame(), t = f / R.FPS;
-  // O nome troca no mesmo quadro do corte: a montagem arredonda assim.
-  const quadro = (b: number) => Math.round(b * batida * R.FPS);
-  const meses: { mes: string; de: number; ate: number }[] = [];
-  for (const c of lista) { const u = meses[meses.length - 1]; if (u?.mes === c.mes) u.ate = Math.max(u.ate, c.ate); else meses.push({ mes: c.mes, de: c.de, ate: c.ate }); }
   return (
     <>
-      <div style={{ position: "absolute", left: 80, top: 64, textShadow: "0 2px 26px rgb(0 0 0 / 0.55)" }}>
-        {meses.map((m) => { const de = quadro(m.de) / R.FPS, ate = quadro(m.ate) / R.FPS; return f < quadro(m.de) || f >= quadro(m.ate) ? null : <Linha key={m.mes} t={t} de={de} ate={ate} corpo={76}>{m.mes}</Linha>; })}
-      </div>
-      {lista.map((c) => {
-        const de = quadro(c.de) / R.FPS, ate = quadro(c.ate) / R.FPS;
-        if (f < quadro(c.de) || f >= quadro(c.ate)) return null;
-        const [x, y, w, h] = c.caixa ?? [0, 0, 1920, 1080];
-        const cheia = w! > 1500, k = cheia ? 1 : 0.76;
-        // Num corte de uma ou duas batidas o nome já chega pronto: não dá tempo de entrar.
-        const seco = ate - de < 1;
-        return (
-          <Fragment key={`${c.de}${c.artista}${c.titulo}`}>
-          {!cheia && <div style={{ position: "absolute", left: x, top: y! + h! * 0.42, width: w, height: h! * 0.58, borderRadius: `0 0 ${w! * 0.031 + 4}px ${w! * 0.031 + 4}px`, opacity: passo(t, de + 0.12, de + 0.3), background: "linear-gradient(0deg, rgb(4 5 8 / 0.74) 0%, rgb(4 5 8 / 0.42) 45%, rgb(4 5 8 / 0) 100%)" }} />}
-          <div style={{ position: "absolute", left: x! + (cheia ? 80 : 44), bottom: 1080 - y! - h! + (cheia ? 62 : 34), textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
-            <Linha t={t} de={de} ate={ate} corpo={68 * k} seco={seco}>{c.artista}</Linha>
-            <div style={{ height: 6 * k }} />
-            <Linha t={t} de={de + 0.05} ate={ate} corpo={38 * k} peso={500} seco={seco}>{c.titulo}</Linha>
-          </div>
-          </Fragment>
-        );
-      })}
+      {lista.map((c) => f < R.q(c.de) || f >= R.q(c.ate) ? null : (
+        <div key={c.de} style={{ position: "absolute", left: 80, bottom: 62, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
+          <Linha t={t} de={R.q(c.de) / R.FPS} ate={R.q(c.ate) / R.FPS} corpo={60}>{c.artista}</Linha>
+          <div style={{ height: 6 }} />
+          <Linha t={t} de={R.q(c.de) / R.FPS + 0.05} ate={R.q(c.ate) / R.FPS} corpo={34} peso={500}>{c.titulo}</Linha>
+        </div>
+      ))}
     </>
   );
 };
@@ -94,12 +76,12 @@ const LadoA: React.FC = () => {
   const c = misturaCaixa({ ...CAPA, y: CAPA.y + (1 - chega) * 130 }, TELA, abre);
   const raio = raioDoVidro(CAPA.w) * (1 - abre);
   const video = <OffthreadVideo muted src={filme("lado-a.mp4")} style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
-  const fim = 27 * 4 * b;
+  const fim = R.FIM_A - R.LADO_A;
   if (t >= 8 * b) return (
     <AbsoluteFill style={{ opacity: 1 - passo(t, fim - 0.75, fim - 0.05) }}>
       {video}
       <Sombra forca={1 - passo(t, fim - 2.2, fim - 1.6)} />
-      <Creditos lista={creditos.a} batida={b} />
+      <Creditos lista={depoisDoTitulo(creditos.a, 8 * b)} />
     </AbsoluteFill>
   );
   return (
@@ -160,7 +142,7 @@ const LadoB: React.FC = () => {
           <div style={{ paddingLeft: 12 }}><Linha t={t} de={1 * b} ate={7.4 * b} corpo={44} peso={600}>Julho a dezembro</Linha></div>
         </div>
       )}
-      <Creditos lista={creditos.b} batida={b} />
+      <Creditos lista={depoisDoTitulo(creditos.b, 8 * b)} />
       <AbsoluteFill className="bg-wrapped-texto" style={{ opacity: 0.5 * Math.exp(-t * 16) }} />
     </AbsoluteFill>
   );

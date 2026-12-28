@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A parede com todos os clipes do ano, que se enrola e vira o disco. parede.py batidas.json saida.mp4 [quadros folha.jpg]
 
-0 a 8 batidas (130 bpm): a câmera recua um degrau por batida, de 3x3 até 9x9.
+0 a 8 batidas (137 bpm): a câmera recua um degrau por batida, de 3x3 até 9x9.
 Depois cada clipe voa do seu lugar na parede para o seu lugar no sulco.
 O caminho do disco (centro e tamanho) está repetido em video/src/filme/roteiro.ts.
 """
@@ -9,7 +9,7 @@ import json, os, subprocess as sp, sys
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
 import cv2, numpy as np
-cv2.setNumThreads(1); W, H, FPS = 1920, 1080, 30; PUB = "/home/user/empirefinal/video/public/"; BT = 60 / 130 * FPS; G = json.load(open(sys.argv[1]))
+cv2.setNumThreads(1); W, H, FPS = 1920, 1080, 30; PUB = "/home/user/empirefinal/video/public/"; BPM = 137; BT = 60 / BPM * FPS; G = json.load(open(sys.argv[1]))
 CENTRO = "ted-oliver"
 A = "paul-carter-christmas-time-again paul-carter-end-of-an-era ted-bremm-only-option ted-prize-of-the-year eva-hot-lens-70mm-b kyeh-loreena-garoto-do-carnaval raven-lucky-strike rayna-paul-carter-kids-are-alright marco-haunting skorpion-solar-rio loreena-ganas-de-venganza ted-simulacra skorpion-rio ted-capital raven-relic matthew-phantom rose-thompson-marilyn-monroe paul-carter-lions-den rayna-boys-b ted-behind-the-curtains".split()
 B = "alexxa-hills-deal-with-it dagny-july mark-anne-gray-sailing marco-home rayna-nowhere-road rayna-who-would-i-be-without-you loreena-yo-tambien-cai loreena-el-nino loreena-hasta-la-vista emma-babylon sa5m-wisdom-tooth samantha-cooper-cursed-blessed hyun-backstreetboy loreena-mi-nombre-en-su-boca max-gorghan-fuori-rotta annibal-paris-bad-friend rose-thompson-boulangerie zoe-lane-zoe-osbourne emma-abaddon eva-bahia cowboy-fresh-el-club alexxa-hills-dance-till-you-die samantha-cooper-fucked-up marco-housewarm max-gorghan-follia matthew-reckoning dagny-july-mtv angela-stamp-on-it brida-bastarda rayna-i-am-hollywood loreena-alerta-rojo max-gorghan-alchimia ted-nostalgic-traveller alexxa-hills-doppelganger amanda-brokne-lighthouse brida-bastarda-remix cowboy-fresh-el-baile-de-los-muertos hayley-wonderwall-beautiful-distortion dagny-bad-advice marco-arthur-morgan brida-funkitalia hyun-ducati amanda-brokne-core eduarda-papper-theatrical samantha-cooper-its-over brida-al-la-al-larme tainted-ratchet-fight-song angela-man-i-need ashley-spring-clean rayna-dancing-with-a-stranger max-gorghan-paradise-artificiale kyeh-close dagny-tied-to-the-devil ted-oliver marco-one-road clara-kant-thorns annibal-paris-l-au-dela ted-speakers ted-told-you-so".split()
@@ -21,7 +21,7 @@ VOLTA = 96
 def melhor(n):
     c = G[n]["cenas"]; return CENA.get(n, max(range(len(c)), key=lambda i: (c[i][1] > 1.2) * 1.0 + c[i][5] + min(c[i][4], 18) / 30 + (45 < c[i][3] < 170) * .5))
 def carrega(a):
-    n, w, h = a; g = G[n]; c = g["cenas"][melhor(n)]; fat = min((.5, 1, 2), key=lambda f: abs(np.log(130 / g["bpm"] / f))); v = 130 / (g["bpm"] * fat); d = min(c[1] - .05, VOLTA / FPS * v)
+    n, w, h = a; g = G[n]; c = g["cenas"][melhor(n)]; fat = min((.5, 1, 2), key=lambda f: abs(np.log(BPM / g["bpm"] / f))); v = BPM / (g["bpm"] * fat); d = min(c[1] - .05, VOLTA / FPS * v)
     q = np.frombuffer(sp.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{c[0] + .02:.3f}", "-t", f"{d:.3f}", "-i", PUB + g["arq"], "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if n in ("emma-babylon", "max-gorghan-alchimia") else "") + f"setpts=PTS/{v:.4f},fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}:(iw-ow)/2:(ih-oh)*.35", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=sp.PIPE).stdout, np.uint8).reshape(-1, h, w, 3)
     return q if len(q) else np.zeros((1, h, w, 3), np.uint8)
 def lista():

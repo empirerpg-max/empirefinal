@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A trilha inteira do filme de boas-vindas. trilha.py pasta-do-mashup saida.wav
 
-A música é só o mashup (ladoA.wav, ladoB.wav e final.wav, de scripts/mashup/7-lado.py).
+A música é só o mashup (ladoA.wav e ladoB.wav, de scripts/mashup/megamix/5-mixar.py; final.wav, de 7-lado.py).
 Aqui entram o disco (agulha, chiado, rasgo), o ar das passagens e o sono da Fama.
 Os instantes vêm de video/src/filme/roteiro.ts.
 """
@@ -12,7 +12,7 @@ from scipy.signal import butter, sosfilt, resample_poly
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 RAIZ = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(RAIZ / "scripts")); import sons as s
 PASTA = Path(sys.argv[1]); SR = 44100; assert s.SR in (44100, 48000)
-R = json.loads(sp.check_output(["bun", "-e", f'import * as R from "{RAIZ}/video/src/filme/roteiro"; console.log(JSON.stringify({{ A: R.LADO_A, FA: R.FIM_A, V: R.VIRA, B: R.LADO_B, FB: R.FIM_B, AB: R.ABERTURA / R.FPS, VO: R.VOLTA, T: R.TOTAL / R.FPS, ba: R.BATIDA_A, bb: R.BATIDA_B, falas: R.FALAS.map((f) => f.de) }}))']))
+R = json.loads(sp.check_output(["bun", "-e", f'import * as R from "{RAIZ}/video/src/filme/roteiro"; console.log(JSON.stringify({{ A: R.LADO_A, FA: R.FIM_A, V: R.VIRA, B: R.LADO_B, FB: R.FIM_B, AB: R.ABERTURA / R.FPS, VO: R.VOLTA, T: R.TOTAL / R.FPS, ba: R.BATIDA_P, b1: R.BATIDA_A, falas: R.FALAS.map((f) => f.de) }}))']))
 N = int(R["T"] * SR); rng = np.random.default_rng(2026); musica, ar = np.zeros((N, 2)), np.zeros((N, 2))
 F = lambda t, f, y, o=2: sosfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
 def som(x): x = resample_poly(x, 147, 160, axis=0) if s.SR == 48000 else x; return x if x.ndim == 2 else np.stack([x, x], 1) * .707
@@ -50,9 +50,9 @@ for k in range(0, 24, 2): poe(ar, k * ba, coracao(), .20 + .010 * k)
 for k, f in enumerate(R["falas"]): poe(ar, f * ba, s.impacto(2.2), .16 + .03 * k); poe(ar, f * ba - .34, s.sopro(.5, .7, 200, 3500, 40 + k), .16, .4 if k % 2 else -.4)
 poe(ar, ENCOSTA, agulha(), .55); poe(ar, ENCOSTA, fade(chiado(R["B"] - ENCOSTA), .05, .02), .62)
 # A agulha encostou: o Lado A já toca, mas ainda dentro do sulco.
-a = le("ladoA.wav"); d = A - ENCOSTA; ini = 2 * 4 * ba - d; pre = a[int(ini * SR): int(2 * 4 * ba * SR)]
+a = le("ladoA.wav"); d = A - ENCOSTA; ini = 8 * R["b1"] - d; pre = a[int(ini * SR): int(8 * R["b1"] * SR)]
 poe(musica, ENCOSTA, fade(abre(pre, 260, 900) * 1.1, .08, .02)); poe(musica, A, a)
-poe(ar, A - 1.9, s.subida(1.9), .22); poe(ar, A, s.impacto(2.2), .30); poe(ar, A + 6.55 * ba - .1, s.sopro(1.0, .8, 250, 7000, 61), .24)
+poe(ar, A - 1.9, s.subida(1.9), .22); poe(ar, A, s.impacto(2.2), .30); poe(ar, A + 6.55 * R["b1"] - .1, s.sopro(1.0, .8, 250, 7000, 61), .24)
 # Maio: só o chiado. O silêncio também é do ano.
 poe(ar, R["FA"] + 1.0, coracao(), .20); poe(ar, R["FA"] + 1.9, coracao(), .16)
 # A virada: o disco sai, gira e o som volta rasgado.
