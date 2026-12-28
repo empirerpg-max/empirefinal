@@ -6,6 +6,7 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { dadosDoEncerramento } from "../video/src/cerimonia";
 import { roteiroDoEncerramento } from "../video/src/encerramento/tempos";
+import { elenco } from "../video/src/corredor/elenco";
 import * as P from "../video/src/corredor/planta";
 
 const PUB = new URL("../video/public/", import.meta.url).pathname;
@@ -18,3 +19,9 @@ for (const [nome, arquivo, quadros] of [
   test.skipIf(!existsSync(PUB + arquivo))(`a trilha do ${nome} dura o que o vídeo dura`, () => {
     expect(Math.abs(dura(arquivo) - quadros / 30)).toBeLessThan(0.1);
   });
+
+// 28/12: clipe novo na premiação sem a versão leve do corredor derrubou o render no meio.
+test.skipIf(!existsSync(`${PUB}corredor`))("todo clipe das paredes tem a versão do corredor (scripts/corredor-clipes.sh)", () => {
+  const faltam = elenco().paredes.flatMap(({ nome }) => [`${nome}.mp4`, `${nome}-halo.png`]).filter((a) => !existsSync(`${PUB}corredor/${a}`));
+  expect(faltam).toEqual([]);
+});
