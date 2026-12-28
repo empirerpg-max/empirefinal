@@ -397,3 +397,20 @@ test("a peca mostra ela levantando, uma vez so", () => {
   const vira = pontoDaVirada(frases, P);
   expect(Math.abs(viradas[0]!.t - vira)).toBeLessThan(3.5);
 });
+
+// O sol se poe durante o video base. Medida a temperatura de cada plano pelo
+// quanto o vermelho passa do azul, ha um salto: os dois primeiros dao +0,65 e
+// +0,66, e o proximo mais quente ja cai para +0,33 — a mesma faixa de um plano
+// dela no fim da peca. Trazer aquele sol de volta no meio e voltar no tempo: o
+// mesmo erro da cantora voltando ao piano, na luz em vez da posicao.
+test("respiro dourado so na abertura, antes de a voz entrar", () => {
+  const P = pedacos(planosJson as number[][]);
+  const abre = frases.frases[0]![0];
+  const quentes = new Set(
+    P.filter((p) => p.so === "abertura").map((p) => p.plano),
+  );
+  expect(quentes).toEqual(new Set([0, 1]));
+  for (const c of cortesClaraKant())
+    if (quentes.has(c.plano))
+      expect(c.t, `p${c.plano} em ${c.t.toFixed(1)}s`).toBeLessThan(abre);
+});

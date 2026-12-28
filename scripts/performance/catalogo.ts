@@ -36,6 +36,16 @@ export interface Plano {
   momento?: Momento;
   /** O trecho em que ela levanta. Entra na peca uma vez so, na fronteira. */
   vira?: boolean;
+  /**
+   * Plano preso a um trecho da peca. "abertura": so antes de a voz entrar.
+   *
+   * O sol se poe durante o video base. Medida a temperatura de cada plano
+   * pelo quanto o vermelho passa do azul, ha um salto claro: p0 e p1 dao
+   * +0,65 e +0,66, e o proximo mais quente ja cai para +0,33. Um sol daquele
+   * no meio da peca e a luz voltando no tempo. Os de +0,3 ficam livres: um
+   * plano dela no fim da peca mede +0,32, entao eles nao destoam.
+   */
+  so?: "abertura";
 }
 
 export interface Pedaco {
@@ -48,12 +58,13 @@ export interface Pedaco {
   boca?: Boca;
   momento?: Momento;
   vira?: boolean;
+  so?: "abertura";
 }
 
 export const PLANOS: Plano[] = [
   // Fade de preto na abertura: luz medida 6,6 -> 54,8, so estabiliza em 4,2 s.
-  { i: 0, tipo: "aoRedor", janela: [4.3, 6.27] },
-  { i: 1, tipo: "aoRedor" },
+  { i: 0, tipo: "aoRedor", janela: [4.3, 6.27], so: "abertura" },
+  { i: 1, tipo: "aoRedor", so: "abertura" },
   { i: 2, tipo: "canto", boca: "ilegivel", momento: 1 },
   { i: 3, tipo: "aoRedor" },
   { i: 4, tipo: "aoRedor" },
@@ -121,6 +132,7 @@ export function pedacos(planos: number[][], alvo = ALVO, apara = APARA): Pedaco[
         ...(p.boca ? { boca: p.boca } : {}),
         ...(p.momento ? { momento: p.momento } : {}),
         ...(p.vira ? { vira: true } : {}),
+        ...(p.so ? { so: p.so } : {}),
       });
   }
   return out;

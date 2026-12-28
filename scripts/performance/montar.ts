@@ -137,6 +137,9 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
 
   const out: Corte[] = [];
   const vira = pontoDaVirada(frases, pecas);
+  // Antes disto a musica e so instrumental: e a abertura, e e o unico lugar
+  // onde os planos de sol baixo nao brigam com a luz do resto da peca.
+  const abre = frases.frases[0]?.[0] ?? 0;
   const pecaDaVirada = pecas.find((p) => p.vira);
   let viradaFeita = false;
 
@@ -157,6 +160,7 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
         p.tipo === quer &&
         !p.vira &&
         (p.momento === undefined || p.momento === agora) &&
+        (p.so !== "abertura" || s < abre) &&
         (reservado || !forte || chave(p) !== chave(forte)),
     );
     const regras = [
