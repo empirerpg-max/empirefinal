@@ -134,7 +134,7 @@ export function comandos(
       "-filter_complex", `[1:a]loudnorm=I=${LUFS}:TP=-1.5:LRA=11[aa]`,
       "-map", "0:v", "-map", "[aa]",
       // o video ja esta encodado: juntar sem recodificar nao perde nada
-      "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+      "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
       "-map_metadata", "-1", "-map_chapters", "-1",
       "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1",
       "-movflags", "+faststart",

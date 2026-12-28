@@ -5,7 +5,7 @@
 // arredondamento de cada corte deixa buraco de um quadro entre eles — que no
 // video aparece como piscada preta.
 
-import type { Pedaco } from "./catalogo";
+import { APARA, type Pedaco } from "./catalogo";
 
 export interface Corte {
   /** Tempo na peca, em segundos. */
@@ -179,7 +179,12 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
         // Fundir pede imagem parecida dos dois lados E material entre os dois
         // trechos para a fusao sair de algum lugar. So o salto dentro do mesmo
         // plano tem as duas coisas; entre planos diferentes, fusao e enfeite.
-        fusao: mesmoPlano ? FUSAO : 0,
+        // A fusao come material DEPOIS do fim do corte anterior, e o unico
+        // material garantido ali e a apara: `pedacos` corta o plano em
+        // ini+apara .. ini+dur-apara, entao sobram apenas APARA segundos. Oito
+        // quadros nao cabem em 0,2 s a 30 fps — uma fusao lia 65 ms alem do
+        // plano, e o que vem depois do plano pode ser um dos excluidos.
+        fusao: mesmoPlano ? Math.min(FUSAO, Math.floor(APARA * fps)) : 0,
       });
       if (prev) pares.add(`${chave2(prev)}>${chave(p)}`);
       visto.set(chave(p), t / fps);

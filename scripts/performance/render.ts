@@ -11,11 +11,16 @@
 // pela metade nao pode passar por pronto.
 
 import { spawnSync } from "node:child_process";
-import { renameSync } from "node:fs";
+import { resolve } from "node:path";
+import { renameSync, writeFileSync, unlinkSync } from "node:fs";
 import planosJson from "./dados/planos.json";
-import frasesJson from "./dados/frases.json";
+// frases-v2: medidas sobre o audio novo, cuja voz foi refeita. As frases
+// caem nos mesmos lugares (desvio medido: 0,00 s) mas sairam menos
+// fragmentadas — 33 frases continuas no lugar de 37 com pausas curtas.
+import frasesJson from "./dados/frases-v2.json";
 import { pedacos, PLANOS } from "./catalogo";
 import { montar, type Corte, type Frases } from "./montar";
+import { rampaZoom } from "./zoom";
 
 export const FPS = 30;
 export const LUFS = -15;
@@ -28,7 +33,9 @@ export const cortesClaraKant = (): Corte[] =>
 function clipe(i: number, fonte: number, dur: number): string {
   return (
     `[0:v]trim=start=${fonte.toFixed(4)}:duration=${dur.toFixed(4)},setpts=PTS-STARTPTS,` +
-    `scale=1920:1080:in_range=tv:out_range=tv,fps=${FPS},setsar=1,format=yuv420p[v${i}]`
+    // A rampa entra no lugar do `scale` fixo: ela ja entrega 1920x1080 pelo
+    // crop central, e o indice do corte faz o sentido alternar.
+    `${rampaZoom(dur, i)},fps=${FPS},format=yuv420p[v${i}]`
   );
 }
 
@@ -49,7 +56,63 @@ function grupos(C: Corte[]): number[][] {
   return g;
 }
 
-export function comandoFfmpeg(C: Corte[], video: string, musica: string, saida: string): string[] {
+/**
+ * Quantos grupos de cortes cabem num grafo so.
+ *
+ * Com a rampa de zoom, `scale` com eval=frame guarda estado por clipe: os 133
+ * cortes de uma vez chegaram a 13,4 GB e o kernel matou o processo. Vinte
+ * grupos cabem com folga.
+ */
+export const GRUPOS_POR_BLOCO = 20;
+
+/**
+ * Os comandos que produzem a peca: um por bloco de video, depois o que junta
+ * tudo sem recodificar e poe a musica por cima.
+ */
+export function comandosEmBlocos(C: Corte[], video: string, musica: string, saida: string) {
+  const gs = grupos(C);
+  const blocos: string[][] = [];
+  const partes: string[] = [];
+  const fronteiras: number[] = [];
+  for (let k = 0; k < gs.length; k += GRUPOS_POR_BLOCO) {
+    const fatia = gs.slice(k, k + GRUPOS_POR_BLOCO);
+    // A fatia comeca no primeiro corte do seu primeiro grupo: cortar por
+    // GRUPO, e nao por corte, e o que mantem cada fusao inteira num grafo.
+    const de = fatia[0]![0]!;
+    if (k > 0) fronteiras.push(de);
+    const ate = (gs[k + GRUPOS_POR_BLOCO]?.[0] ?? C.length) as number;
+    const parte = `${saida}.b${blocos.length}.mp4`;
+    partes.push(parte);
+    blocos.push(comandoFfmpeg(C.slice(de, ate), video, musica, parte, true));
+  }
+  const lista = `${saida}.lista.txt`;
+  const concat = [
+    "ffmpeg", "-nostdin", "-v", "error", "-y",
+    "-f", "concat", "-safe", "0", "-i", lista,
+    "-i", musica,
+    "-filter_complex", `[1:a]loudnorm=I=${LUFS}:TP=-1.5:LRA=11[aa]`,
+    "-map", "0:v", "-map", "[aa]",
+    // -ar fixo: `loudnorm` reamostra por dentro e deixa a saida na taxa dele.
+    // Sem isto o AAC sai a 96 kHz, o dobro da fonte, sem ganho e fora do que
+    // alguns tocadores aceitam. As duas pecas entregues antes tem esse defeito.
+    "-c:v", "copy", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+    "-map_metadata", "-1", "-map_chapters", "-1",
+    "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1",
+    "-movflags", "+faststart",
+    "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
+    "-shortest",
+    `${saida}.parte.mp4`,
+  ];
+  return { blocos, concat, partes, lista, fronteiras };
+}
+
+export function comandoFfmpeg(
+  C: Corte[],
+  video: string,
+  musica: string,
+  saida: string,
+  soVideo = false,
+): string[] {
   const filtros: string[] = [];
   const entradas: string[] = [];
   for (const g of grupos(C)) {
@@ -71,7 +134,7 @@ export function comandoFfmpeg(C: Corte[], video: string, musica: string, saida: 
     entradas.push(`[${rotulo}]`);
   }
   filtros.push(`${entradas.join("")}concat=n=${entradas.length}:v=1:a=0[vv]`);
-  filtros.push(`[1:a]loudnorm=I=${LUFS}:TP=-1.5:LRA=11[aa]`);
+  if (!soVideo) filtros.push(`[1:a]loudnorm=I=${LUFS}:TP=-1.5:LRA=11[aa]`);
   // A fonte roda a 25 fps e a saida a 30: cada clipe erra ate um quadro na
   // conversao. O erro nao acumula (130 clipes deram +1 no total), mas o
   // comprimento do arquivo tem de bater com a musica, entao fica fixo aqui.
@@ -79,12 +142,12 @@ export function comandoFfmpeg(C: Corte[], video: string, musica: string, saida: 
   return [
     "ffmpeg", "-nostdin", "-v", "error", "-y",
     "-i", video,
-    "-i", musica,
+    ...(soVideo ? [] : ["-i", musica]),
     "-filter_complex", filtros.join(";"),
-    "-map", "[vv]", "-map", "[aa]",
+    "-map", "[vv]", ...(soVideo ? [] : ["-map", "[aa]"]),
     "-c:v", "libx264", "-preset", "medium", "-crf", "18",
     "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", String(FPS),
-    "-c:a", "aac", "-b:a", "192k",
+    ...(soVideo ? [] : ["-ar", "48000", "-c:a", "aac", "-b:a", "192k"]),
     // Nada de titulo, autor, comentario ou software herdados da origem.
     "-map_metadata", "-1", "-map_chapters", "-1",
     "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1",
@@ -92,8 +155,8 @@ export function comandoFfmpeg(C: Corte[], video: string, musica: string, saida: 
     // Sem isto o arquivo sai com a tag de quem encodou.
     "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
     "-frames:v", String(quadros),
-    "-shortest",
-    `${saida}.parte.mp4`,
+    ...(soVideo ? [] : ["-shortest"]),
+    soVideo ? saida : `${saida}.parte.mp4`,
   ];
 }
 
@@ -140,8 +203,15 @@ if (import.meta.main) {
     }
   } else if (qual === "video") {
     const [video, musica, saida] = a as [string, string, string];
-    roda(comandoFfmpeg(C, video, musica, saida));
+    const r = comandosEmBlocos(C, video, musica, saida);
+    r.blocos.forEach((b, k) => {
+      console.log(`bloco ${k + 1}/${r.blocos.length}`);
+      roda(b);
+    });
+    writeFileSync(r.lista, r.partes.map((x) => `file '${resolve(x)}'\n`).join(""));
+    roda(r.concat);
     renameSync(`${saida}.parte.mp4`, saida);
+    for (const x of [...r.partes, r.lista]) unlinkSync(x);
     console.log(saida);
   } else {
     console.error("use: folha | video | cortes");

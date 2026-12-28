@@ -1,9 +1,10 @@
 import { test, expect } from "bun:test";
 import planosJson from "./performance/dados/planos.json";
-import frasesJson from "./performance/dados/frases.json";
+import frasesJson from "./performance/dados/frases-v2.json";
 import { pedacos, PLANOS, APARA } from "./performance/catalogo";
-import { comandoFfmpeg } from "./performance/render";
-import { montar, type Corte, type Frases } from "./performance/montar";
+import { cortesClaraKant } from "./performance/render";
+import { comandoFfmpeg, comandosEmBlocos } from "./performance/render";
+import { montar, type Corte, type Frases, FUSAO } from "./performance/montar";
 
 const planos = planosJson as number[][];
 const frases = frasesJson as Frases;
@@ -46,7 +47,12 @@ test("frase longa quebra, e no maximo um pedaco dela e cena ao redor", () => {
 });
 
 test("boca legivel so em nota sustentada", () => {
-  const longa = (t: number) => frases.frases.some(([a, b]) => t >= a && t < b && b - a >= 3);
+  // Com a mesma folga de um quadro que `dentroDe` usa acima: a frase que
+  // comeca em 244,74 s nao cai em quadro, e o corte que a abre comeca em
+  // 244,733 — dez milissegundos antes, por arredondamento da grade, nao por
+  // estar fora da frase.
+  const longa = (t: number) =>
+    frases.frases.some(([a, b]) => t >= a - QUADRO && t < b && b - a >= 3);
   for (const c of plan()) if (peca(c).boca === "sustentada") expect(longa(c.t)).toBe(true);
 });
 
@@ -84,11 +90,14 @@ test("afrouxa a janela quando nao sobra pedaco, e nunca devolve buraco", () => {
 
 test("fusao so onde ha material para fundir, corte seco no resto", () => {
   const C = plan();
+  // A fusao vale o que a apara garante, nao o FUSAO cru: o material depois do
+  // fim de um pedaco e so APARA, e 8 quadros nao cabem em 0,2 s a 30 fps.
+  const F = Math.min(FUSAO, Math.floor(APARA * FPS));
   for (let i = 0; i < C.length; i++) {
-    expect([0, 8]).toContain(C[i]!.fusao);
+    expect([0, F]).toContain(C[i]!.fusao);
     // Fundir exige imagem parecida dos dois lados E material entre os dois
     // trechos. So o salto dentro do mesmo plano tem as duas coisas.
-    if (C[i]!.fusao === 8) expect(C[i - 1]!.plano).toBe(C[i]!.plano);
+    if (C[i]!.fusao === F) expect(C[i - 1]!.plano).toBe(C[i]!.plano);
   }
   expect(C[0]!.fusao).toBe(0);
 });
@@ -238,4 +247,82 @@ test("nao mais de dois cortes seguidos do mesmo plano", () => {
     corrida = C[i]!.plano === C[i - 1]!.plano ? corrida + 1 : 1;
     expect(corrida, `t=${C[i]!.t.toFixed(2)} plano ${C[i]!.plano}`).toBeLessThanOrEqual(2);
   }
+});
+
+test("a repeticao fica no piso que o material limpo permite", () => {
+  // O pedido foi "menos repeticao". Nao da, e o numero diz por que: o video
+  // base tem 108 s, dos quais 64 s entram no catalogo (os outros 44 s sao os
+  // cinco planos com marca de empresa, que a regra do dono mantem fora), para
+  // cobrir 256 s de musica. Cada pedaco PRECISA entrar cerca de cinco vezes.
+  //
+  // Um teto por plano foi tentado e PIOROU: redistribuir o tempo empurrou os
+  // pedacos a voltar mais (de 6x para 7x no pior caso) sem mexer na media. O
+  // que disfarca a repeticao aqui e o zoom, nao o agendador.
+  //
+  // Este teste trava o piso: se alguem reduzir o catalogo, a conta estoura.
+  const C = cortesClaraKant();
+  const vezes = new Map<string, number>();
+  for (const c of C) {
+    const k = `${c.plano}@${c.fonte.toFixed(2)}`;
+    vezes.set(k, (vezes.get(k) ?? 0) + 1);
+  }
+  const media = C.length / vezes.size;
+  expect(media, `media de ${media.toFixed(1)}x por pedaco`).toBeLessThanOrEqual(5.5);
+  const pior = Math.max(...vezes.values());
+  expect(pior, `um pedaco volta ${pior}x`).toBeLessThanOrEqual(7);
+});
+
+
+test("cada corte anima o enquadramento, e o sentido alterna", () => {
+  // A peca nao tinha movimento nenhum: 133 cortes secos de uma imagem parada.
+  // Com 26 pedacos cobrindo 256 s, cada pedaco volta cinco vezes, e o que
+  // disfarca isso e a camera nao ficar imovel em todas elas.
+  const f = comandoFfmpeg(plan(), "v.mp4", "m.m4a", "s.mp4").join(" ");
+  // `includes`, nao `startsWith`: o primeiro clipe vem colado a flag
+  // -filter_complex no join, e startsWith o descartava em silencio.
+  const clipes = f.split(";").filter((x) => x.includes("[0:v]trim="));
+  expect(clipes.length, "nenhum clipe de imagem no filtro").toBeGreaterThan(50);
+  for (const c of clipes) {
+    expect(c, "corte sem rampa animada").toMatch(/eval=frame|zoompan/);
+  }
+  // Sentido alternado, pelo indice do corte que o rotulo carrega: dois cortes
+  // vizinhos nunca abrem para o mesmo lado.
+  const de = (c: string) => Number(c.match(/scale=w='ceil\(1920\*\(([\d.]+)\+/)![1]);
+  const idx = (c: string) => Number(c.match(/\[v(\d+)\]$/)![1]);
+  for (const c of clipes) {
+    const esperado = idx(c) % 2 === 0 ? 1 : 1.06;
+    expect(de(c), `o corte ${idx(c)} abre no lado errado`).toBeCloseTo(esperado, 3);
+  }
+});
+
+test("a peca sai em blocos, e nenhuma fronteira parte uma fusao", () => {
+  // Um grafo unico com os 133 cortes chegou a 13,4 GB e foi morto pelo kernel
+  // assim que a rampa de zoom entrou: `scale` com eval=frame guarda estado por
+  // clipe. A peca passa a sair em blocos, juntados sem recodificar.
+  //
+  // A fronteira nunca pode cair dentro de um grupo fundido: os dois lados de
+  // um xfade tem de estar no mesmo grafo, senao a fusao nao acontece e a
+  // duracao do bloco muda.
+  const C = cortesClaraKant();
+  const r = comandosEmBlocos(C, "v.mp4", "m.m4a", "s.mp4");
+  expect(r.blocos.length, "deveria haver mais de um bloco").toBeGreaterThan(1);
+  for (const k of r.fronteiras) {
+    expect(C[k]?.fusao ?? 0, `a fronteira em ${k} cai dentro de uma fusao`).toBe(0);
+  }
+  // Juntos, os blocos cobrem todos os cortes, sem sobra nem falta.
+  const soma = r.fronteiras
+    .concat([C.length])
+    .map((f, i, a) => f - (i === 0 ? 0 : a[i - 1]!))
+    .reduce((s, n) => s + n, 0);
+  expect(soma, "os blocos nao cobrem a peca inteira").toBe(C.length);
+});
+
+test("o audio sai na taxa de video, nao na que o loudnorm deixa", () => {
+  // `loudnorm` reamostra internamente e arrasta a taxa para a saida: as duas
+  // pecas ja entregues sairam com AAC a 96 kHz, o dobro do que a fonte tem
+  // (44,1 kHz), sem ganho nenhum e fora do que alguns tocadores aceitam.
+  const r = comandosEmBlocos(cortesClaraKant(), "v.mp4", "m.m4a", "s.mp4");
+  const i = r.concat.indexOf("-ar");
+  expect(i, "o comando nao fixa a taxa de amostragem").toBeGreaterThan(-1);
+  expect(r.concat[i + 1]).toBe("48000");
 });

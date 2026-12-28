@@ -17,6 +17,8 @@ import type { Corte } from "../montar";
 import { PLANOS } from "./catalogo";
 import { DUR_MUSICA } from "./montar";
 import ritmo from "../dados/annibal-ritmo.json";
+import { rampaZoom as rampa, zoomDe, ZOOM_MAX } from "../zoom";
+export { zoomDe, ZOOM_MAX };
 
 /**
  * Amplitude maxima do zoom.
@@ -25,7 +27,6 @@ import ritmo from "../dados/annibal-ritmo.json";
  * efeito que se quer: dar vida a um plano repetido sem que a repeticao se
  * anuncie. Um pulso dessa amplitude a cada batida, a 99,38 BPM, seria tremor.
  */
-export const ZOOM_MAX = 1.06;
 /** Teto do telao, somando os dois tratamentos. */
 export const TETO_TELAO = 1 / 6;
 /** Duracao de cada backdrop. Os dois tem o mesmo tamanho. */
@@ -45,22 +46,10 @@ export type Modo = "nenhum" | "cheio" | "atras";
  * importa para o olho, mas alternar importa: uma peca inteira fechando o
  * enquadramento le como um aperto que nunca alivia.
  */
-export function zoomDe(k: number): [number, number] {
-  return k % 2 === 0 ? [1, ZOOM_MAX] : [ZOOM_MAX, 1];
-}
 
+/** A rampa comum, com a assinatura que esta peca ja usava. */
 export function rampaZoom(c: Corte, fps: number, k = 0): string {
-  const [de, para] = zoomDe(k);
-  const z = `(${de.toFixed(3)}+(${para.toFixed(3)}-${de.toFixed(3)})*min(t/${c.dur.toFixed(3)}\\,1))`;
-  // O zoom tem de ser um `scale` com eval=frame, nao um `crop` com a rampa em
-  // w/h: `crop` avalia w e h UMA VEZ, na configuracao do filtro — so x e y sao
-  // por quadro. A primeira versao escrevia a rampa em w/h e entregava um
-  // recorte FIXO de 6% nos cortes pares e nenhum nos impares, o que nao e zoom,
-  // e um salto de enquadramento entre cortes. Contar os quadros de saida nao
-  // via a diferenca; so `ffmpeg -v verbose`, que imprime o tamanho configurado.
-  // Aqui a imagem cresce por quadro e o crop central devolve o quadro cheio.
-  return `scale=w='ceil(1920*${z}/2)*2':h=-2:eval=frame:in_range=tv:out_range=tv,` +
-    `crop=1920:1080:(iw-1920)/2:(ih-1080)/2,setsar=1`;
+  return rampa(c.dur, k);
 }
 
 /**
