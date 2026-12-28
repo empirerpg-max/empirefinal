@@ -124,18 +124,31 @@ confere com espectrograma.** Nunca com um medidor de banda só.
 ## A restrição que manda em tudo
 
 **A música tem 4:18; o vídeo tem 1:48, dos quais 38,1 s são ela cantando.**
-Cobrir 2:34 de voz com 38 s de planos de canto é repetir o rosto dela ~6 vezes.
 
-E o ponto que fecha a discussão: **gerar cenas novas no Flow dá mais "ao redor",
-não dá mais "ela cantando"** — manter a mesma mulher, o mesmo vestido vermelho e
-o mesmo navio entre planos gerados é justamente onde esses modelos falham. Logo,
-material novo não resolve a conta; só alonga o lado que já sobra.
+Duas saídas foram consideradas, e o dono escolheu a segunda, no mesmo dia:
 
-Por isso a música é cortada. Decidido pelo dono em 28/12.
+1. Cortar a música para caber no material (~1:51, com uma emenda).
+2. **Tocar a música inteira e repetir planos** — "você pode repetir cenas, tá?
+   se quiser estender o vídeo e deixá-lo melhor. assim a música não perde tanto".
+
+A segunda ganhou, e ganhou bem: **sem corte na música não há emenda, não há
+fade, não há risco de áudio nenhum.** A música toca do primeiro ao último
+compasso, como foi gravada.
+
+O que fez a conta virar foi um reparo na própria contagem:
+**um plano de 9,87 s não é um plano, são 3 ou 4 pedaços usáveis.** O
+enquadramento se move dentro dele, então janelas de 2 a 3 s do mesmo plano leem
+como planos diferentes. Contando assim, o material sai de 8 planos de canto para
+**~15 pedaços** e de 11 cenas ao redor para **~20**.
+
+Continua valendo o que derrubou a terceira saída: **gerar cenas novas no Flow dá
+mais "ao redor", não dá mais "ela cantando"** — manter a mesma mulher, o mesmo
+vestido e o mesmo lugar entre planos gerados é justamente onde esses modelos
+falham. Material novo alongaria só o lado que já sobra.
 
 ## Metas
 
-- Uma performance de **~1:51** que pareça uma performance inteira, não um trecho.
+- Uma performance com **a música inteira, 4:18**, sem corte nem emenda.
 - Ela aparece cantando **em cima das frases cantadas**, com erro abaixo de meio
   segundo. É o que faz o olho aceitar.
 - Nos buracos sem voz, cenas ao redor que pertençam ao mesmo lugar e à mesma luz.
@@ -155,10 +168,16 @@ Por isso a música é cortada. Decidido pelo dono em 28/12.
 
 ## Anti-metas — o que faz a peça falhar mesmo rodando
 
-- **O mesmo plano dela voltando antes de ~25 s.** É o que entrega a repetição.
+- **O mesmo pedaço voltando logo, ou voltando sempre no mesmo lugar.** Repetir
+  foi liberado pelo dono; repetir *em padrão* não. O que entrega a repetição não
+  é um ângulo voltar — é ele voltar cedo, ou voltar sempre depois do mesmo
+  vizinho. A ordem tem de variar, não só a distância.
 - **Um plano de canto segurando uma frase de 13 s inteira.** Clipe nenhum segura
   um ângulo tanto tempo; e quanto mais tempo a boca fica na tela, mais a
   incompatibilidade aparece.
+- **Gastar os melhores pedaços cedo.** O refrão final e a frase de 9,3 s do fim
+  precisam dos planos mais fortes (17, de braço no alto; 21, aberto). Eles
+  voltam ao longo da peça, mas o fim não pode ser sobra.
 - **Marca, nome real ou outro programa em cena.** Regra do dono (28/12) e já
   escrita em `docs/eventos/erros-que-ja-custaram-caro.md`, no `editarvideos`:
   "evitar nudez, cartela de nomes e marca ou nome real na cena". Um quadro com
@@ -175,13 +194,20 @@ Por isso a música é cortada. Decidido pelo dono em 28/12.
 
 ## Caminhos considerados
 
-**Como cortar a música** (decidido pelo dono em 28/12):
+**O que fazer com a música** (decidido pelo dono em 28/12, em dois passos):
 
 | Caminho | O que dá | O que custa |
 |---|---|---|
-| **Início + final, uma emenda** ← escolhido | Abre no intro, sobe no refrão 1, emenda na reta final e **termina no fim de verdade da música** | Uma emenda, que precisa cair em trecho instrumental dos dois lados |
-| Miolo contínuo | Zero risco de emenda | Acaba no meio da música, com fade-out: soa como trecho, não como performance |
-| Só os refrões | Mais impacto por segundo | Duas emendas, e perde os versos, onde os planos curtos dela encaixam melhor |
+| **Música inteira, repetindo planos** ← escolhido | Nenhum corte, nenhuma emenda, nenhum risco de áudio. A obra chega ao jogador como foi gravada | Reuso de ~3,2× nos pedaços de canto |
+| Início + final, uma emenda (~1:51) | Reuso de só 1,7× | Perde 2/3 da música, e a emenda é um risco |
+| Miolo contínuo (~1:59) | Zero risco de emenda | Acaba no meio da música, com fade-out: soa como trecho |
+| Só os refrões (~1:48) | Mais impacto por segundo | Duas emendas, e perde os versos |
+
+O dono escolheu primeiro o corte de ~1:51 e, vendo a conta, voltou atrás no
+mesmo dia: "você pode repetir cenas, tá? (...) assim a música não perde tanto".
+Fica registrado porque a primeira escolha estava certa **para a contagem que eu
+tinha na hora** — eu contava 8 planos de canto, não ~15 pedaços. A recontagem é
+que mudou o que era possível, não o gosto.
 
 **Como montar** (decisão do Claude; o dono pediu "mínimo de custo"):
 
@@ -191,43 +217,51 @@ Por isso a música é cortada. Decidido pelo dono em 28/12.
 | Remotion, como as peças da cerimônia | Permitiria identidade Wrapped e títulos | Render de Chromium em horas, e a peça não usa identidade nenhuma |
 | Rascunho de CapCut pelo MCP | O dono ajusta na mão | Precisa do CapCut na máquina dele; fica como extra, gerado da mesma lista de cortes |
 
-## O corte da música
+## A música inteira
+
+Sem corte, sem emenda, sem fade: **0:00 a 4:18,5**, como foi gravada. A estrutura
+que a separação revelou vira o mapa da montagem:
 
 ```
-0:14 ────────────── 1:31      intro curto + verso 1 + REFRÃO 1
-                      │
-                      │ crossfade 1,5 s, instrumental dos dois lados
-                      ▼
-3:42 ────────── 4:18          reta final + frase de 9,3 s + fim
-
-≈ 1:51
+0:00 ─── intro instrumental 34,9s ─── só cena ao redor: o lugar se apresenta
+0:35 ─── verso 1, frases de 1 a 4 s ─── pedaços curtos dela, troca rápida
+1:02 ─── REFRÃO 1 (10,5s + 12,8s) ─── os planos fortes, quebrados em 3
+1:33 ─── verso 2 + refrão 2 ─── material do meio, o mais variado
+2:30 ─── ponte, fragmentos ─── cena ao redor ganha espaço
+2:58 ─── REFRÃO 3, o maior (10,4s + 13,8s) ─── volta dos planos fortes
+3:43 ─── reta final ───
+4:06 ─── frase final de 9,3 s ─── o melhor pedaço guardado para aqui
+4:16 ─── fim
 ```
 
-A emenda cai onde não há voz em nenhum dos dois lados: depois de 1:28,9 a música
-fica instrumental até 1:33,4; antes de 3:43,5 há uma respirada em 3:42,5. Uma
-fusão de 1,5 s dentro de instrumental dos dois lados não se ouve.
+O intro de 34,9 s sem voz não é problema, é presente: são exatamente as aéreas
+do porto, o navio ao pôr do sol e as mãos no piano. A performance abre
+apresentando o lugar, e ela entra aos 0:35.
 
-Os tempos exatos saem da grade de batidas, não destes arredondamentos: a emenda
-tem de cair em começo de compasso nos dois lados, senão o ouvido tropeça mesmo
-sem ouvir o corte.
-
-**A conta fecha.** Somando as frases que caem dentro do corte:
+**A conta, com a repetição liberada e os planos contados por pedaço:**
 
 | | Precisa | Tem | Reuso |
 |---|---|---|---|
-| Cantado | ~65,7 s | 38,1 s em 8 planos | **1,7×** |
-| Sem voz | ~47,3 s | 33,4 s limpos + 14,9 s recortados, em 11 planos | **1,0×** |
+| Cantado | ~123 s (154,1 s menos o que vai para cena ao redor dentro de frase longa) | 38,1 s em ~15 pedaços | **3,2×** |
+| Sem voz | ~135 s | 48,3 s em ~20 pedaços | **2,8×** |
 
-Reuso de 1,7× num plano de canto é o que qualquer clipe musical faz — o ângulo
-volta, e ninguém repara. Era 6× com a música inteira; é por isso que ela foi
-cortada.
+Com ~15 pedaços de canto e ~20 de cena ao redor numa peça de 4:18, cada pedaço
+aparece 3 vezes e volta a cada ~80 s. A 80 s de distância, num material que é
+sempre o mesmo lugar e a mesma luz, o ângulo que volta lê como continuidade, não
+como repetição — é assim que clipe musical funciona.
+
+**O limite honesto:** 3,2× é confortável, não folgado. Se na folha de contato a
+repetição aparecer, o caminho é encurtar — tirar o verso 2 ou a ponte leva a peça
+para ~3:10 e o reuso para ~2,4× — e não encher com transição ou efeito. Isso se
+decide olhando, antes de renderizar.
 
 ## A regra que gera a montagem
 
 1. **Frase cantada → plano dela. Buraco sem voz → cena ao redor.** É o pedido do
    dono, literal.
 2. **Frase acima de ~6 s quebra em 2 ou 3 planos.** Nenhum ângulo segura 13 s.
-3. **Nenhum plano se repete dentro de ~25 s.**
+3. **Repetir pedaço pode; repetir em padrão, não.** Um pedaço não volta antes
+   de ~20 s, e nunca volta depois do mesmo vizinho de antes. A ordem varia.
 4. **Boca legível entra pouco:** o 20 (1,6 s) e o 17 só em nota sustentada; o 21
    (plano aberto) carrega as frases mais longas; perfil e mic-na-frente (05, 07,
    12, 15) fazem o grosso.
@@ -238,13 +272,17 @@ cortada.
 6. **Nada de transição decorativa.** Não há uma única no material de referência.
 7. Planos 06, 13, 19 e 22 nunca entram; 02 e 11 só entram recortados.
 
-Os parâmetros (os ~25 s, os ~6 s, o tamanho da fusão) ficam no alto do script,
-para re-rodar sem reescrever nada.
+8. **Plano longo se parte em pedaços de 2 a 3 s**, e pedaços diferentes do
+   mesmo plano contam como material diferente — mas nunca entram colados, que
+   aí vira salto dentro da mesma imagem.
+
+Os parâmetros (os ~20 s, os ~6 s, o tamanho do pedaço, o tamanho da fusão) ficam
+no alto do script, para re-rodar sem reescrever nada.
 
 ### Quando as regras brigarem, quem cede
 
-As regras acima não cabem todas ao mesmo tempo o tempo inteiro — a conta é
-apertada. A ordem de prioridade, da que **nunca** cede para a que cede primeiro:
+As regras acima não cabem todas ao mesmo tempo o tempo inteiro. A ordem de
+prioridade, da que **nunca** cede para a que cede primeiro:
 
 1. **Nenhuma marca, nome real ou outro programa na tela.** Nunca cede. Se o
    recorte do 02 ou do 11 não ficar limpo, o plano sai e a falta se cobre com as
@@ -253,8 +291,9 @@ apertada. A ordem de prioridade, da que **nunca** cede para a que cede primeiro:
    segura a ilusão. O plano 20 (1,6 s) só entra em nota sustentada.
 3. **Ela aparece cantando nas frases cantadas.** Cede só na forma do item 5.
 4. **Frase longa quebra em 2 ou 3 planos.** Cede antes do item 3.
-5. **Nenhum plano se repete dentro de ~25 s.** Cede primeiro — a janela encolhe
-   até 18 s antes de qualquer outra coisa quebrar.
+5. **A janela de ~20 s entre repetições.** Cede primeiro — encolhe até 14 s
+   antes de qualquer outra coisa quebrar. O que não cede nunca é a variação da
+   ordem: dois pedaços não se repetem na mesma sequência.
 
 A folga que faz a conta fechar está no item 4: dentro de uma frase longa (as de
 10,5 s, 12,8 s, 13,8 s), **um dos 2 ou 3 pedaços pode ser cena ao redor** em vez
@@ -296,8 +335,8 @@ nativo dá imagem melhor e é uma linha de mudança.
 - A escolha fina de qual plano cai em qual frase, dentro da regra acima. A regra
   decide a família; o olho decide o resto, olhando a folha de contato.
 - Os recortes dos planos 02 e 11: onde cortar, e conferir no plano inteiro.
-- Se a emenda não ficar invisível na primeira tentativa, deslocá-la para o
-  compasso vizinho antes de inventar qualquer outra coisa.
+- A ordem em que os pedaços voltam. A regra garante a distância; variar a
+  vizinhança é trabalho de quem monta, e é o que separa repetição de padrão.
 - Se a peça for entrar na cerimônia, uma linha em
   `video/src/performance/performers.ts` com `{ artista: "Clara Kant" }`. Isso é
   decisão do dono, não do construtor — a performance também pode viver sozinha.
