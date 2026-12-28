@@ -11,11 +11,13 @@ import { Performance } from "./performance/Performance";
 import { TOTAL as TOTAL_PERFORMANCE } from "./performance/tempos";
 import { Encerramento } from "./encerramento/Encerramento";
 import { roteiroDoEncerramento } from "./encerramento/tempos";
-import { dadosDaPerformance, dadosDoCorredor, dadosDoEncerramento } from "./cerimonia";
+import { dadosDaPerformance, dadosDoCaminho, dadosDoCorredor, dadosDoEncerramento } from "./cerimonia";
 import { Despertar } from "./despertar/Despertar";
 import { DURACAO as DURACAO_ABERTURA } from "./despertar/roteiro";
 import { Explica } from "./explica/Explica";
 import { DURACAO as DURACAO_EXPLICA } from "./explica/roteiro";
+import { Caminho } from "./caminho/Caminho";
+import { TOTAL as TOTAL_CAMINHO } from "./caminho/planta";
 import { Corredor } from "./corredor/Corredor";
 import { TOTAL as TOTAL_CORREDOR } from "./corredor/planta";
 import { Teste, TOTAL_TESTE } from "./oi/Teste";
@@ -71,6 +73,7 @@ export const RemotionRoot = () => (
           durationInFrames: duracaoDaCategoria(props.dados.itens.length),
         })}
       />
+      <Composition id="Caminho" component={Caminho} durationInFrames={TOTAL_CAMINHO} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDoCaminho() }} />
       <Composition id="Performance" component={Performance} durationInFrames={TOTAL_PERFORMANCE} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }) }} />
       <Composition
         id="Encerramento"

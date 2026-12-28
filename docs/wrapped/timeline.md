@@ -49,9 +49,10 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
 - [x] 27/12: anúncio do Max Gorghan pronto, padrão aprovado pelo dono
 - [ ] Demais nomes de quem se apresenta (lista em 28/12), em `video/src/performance/performers.ts`
 - [x] Encerramento (64,2 s, 15 vencedores), contado dos pódios
-- [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
+- [x] Corredor com todos os clipes (`corredor`): fora da cerimônia desde 28/12, fica de reserva
 - [x] 26/12: enviados um a um os vídeos 50 a 53, o encerramento (53 categorias) e o corredor novos
-- [x] 28/12: categoria 54, Os Cinco nº 1 (apuração, vídeo, encerramento e corredor)
+- [x] 28/12: categoria 54, Os Cinco nº 1 (apuração, vídeo e encerramento). No ar e apurada: 54 categorias, 410 recortes, 73 artistas, iguais aos pódios
+- [x] 28/12: o corredor virou a **entrada da Música do Ano** (`caminho`, 29 s). A categoria 1 passa a ser a última da noite, depois das performances e logo antes do encerramento
 - [ ] Publicar a categoria 54 no app (precisa do ok do dono) e o dono apertar "Apurar 2026"
 - [x] 28/12: grande abertura com mais artistas e menos repetição de Marco e TED
 - [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)

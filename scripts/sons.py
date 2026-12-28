@@ -134,6 +134,51 @@ def nota(i):
     return s
 
 
+def salto(semente=0, forca=1.0):
+    """Um passo de salto alto em piso de pedra: a ponta fina do salto, seca e aguda,
+    e a sola que assenta logo depois. O corpo é da pedra: poucos modos, bem curtos."""
+    r = np.random.default_rng(900 + semente)
+    t = _t(0.42)
+    s = np.zeros(len(t))
+    v = 1 + r.uniform(-0.05, 0.05)
+    for hz, a, d in ((430, 0.35, 150), (980, 0.4, 260), (1730, 0.42, 380), (2650, 0.34, 480), (3900, 0.26, 620)):
+        s += a * r.uniform(0.6, 1.3) * np.sin(2 * np.pi * hz * v * r.uniform(0.92, 1.08) * t + r.uniform(0, 6)) * np.exp(-t * d)
+    # O estalo é ruído, não nota: com os modos mais longos o passo virava xilofone.
+    s += 2.2 * _faixa(_ruido(len(t), 910 + semente), 900, 6500) * np.exp(-t * 300)
+    s += 0.9 * _faixa(_ruido(len(t), 925 + semente), 350, 1800) * np.exp(-t * 130)
+    s += 0.8 * np.sin(2 * np.pi * 118 * t) * np.exp(-t * 48)
+    # A sola: 85 ms depois, mais surda, com um grão de atrito.
+    i = int(r.uniform(0.078, 0.094) * SR)
+    u = t[: len(t) - i]
+    sola = 0.3 * _faixa(_ruido(len(u), 940 + semente), 500, 3400) * np.exp(-u * 85) + 0.22 * np.sin(2 * np.pi * 260 * v * u) * np.exp(-u * 70)
+    s[i:] += sola
+    s *= np.minimum(1, t / 0.0004)
+    return forca * s / np.abs(s).max()
+
+
+def sala(x, tempo=2.2, molhado=0.35, semente=70):
+    """O mesmo som dentro de um corredor comprido e vazio. Entra mono ou estéreo, sai estéreo."""
+    x = x if x.ndim == 2 else np.stack([x, x], 1)
+    n = int(tempo * 1.3 * SR)
+    t = np.arange(n) / SR
+    saida = np.zeros((len(x) + n, 2))
+    m = 1 << int(np.ceil(np.log2(len(x) + n)))
+    for c in range(2):
+        cauda = np.zeros(n)
+        # Quanto mais agudo, mais cedo some.
+        for a, b, d in ((120, 700, 1.0), (700, 2600, 0.8), (2600, 8000, 0.45)):
+            cauda += _faixa(_ruido(n, semente + c + a), a, b) * np.exp(-6.9 * t / (tempo * d))
+        cauda *= 1 - np.exp(-t / 0.03)
+        cauda /= np.sqrt((cauda**2).sum())
+        # As duas paredes e o fundo devolvem o estalo antes da cauda.
+        for ms, g in ((11 + 3 * c, 0.5), (19 - 2 * c, 0.4), (37 + 5 * c, 0.3), (71 + 4 * c, 0.22)):
+            cauda[int(ms * SR / 1000)] += g
+        y = np.fft.irfft(np.fft.rfft(x[:, c], m) * np.fft.rfft(cauda, m), m)[: len(saida)]
+        saida[: len(x), c] += x[:, c]
+        saida[:, c] += molhado * y
+    return saida
+
+
 def ler(caminho):
     with wave.open(caminho) as w:
         assert w.getframerate() == SR and w.getnchannels() == 2

@@ -30,7 +30,21 @@ manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
 4. Na tela vai só o nome do artista, nunca o da música: é o mistério da noite
    (pedido do dono, 27/12).
 
-## Encerramento (58 s)
+## A entrada da Música do Ano (29 s)
+
+Pedido do dono (28/12): o corredor, mais curto, com salto alto no lugar da música, as luzes apagando, o telão ao fundo
+e as categorias à vista. Vem logo antes do vídeo da Música do Ano, que fecha a noite. `bun scripts/render-premiacao.ts caminho`.
+
+- 0 a 1,8 s: escuro, dois passos; no terceiro a sala acende.
+- 1,8 a 12,7 s: 22 categorias nas paredes, com quem levou. A cada dois passos um par apaga; os quatro últimos caem em fila.
+- 12,7 a 18,4 s: só o telão e as pegadas acesas no chão.
+- 18,4 a 22,9 s: o telão com as 53 já entregues, que apagam uma a uma até a disparada.
+- 23,7 a 27,1 s: acende a única que falta, no mesmo cartão em que o vídeo da categoria começa. Apaga, e dois passos vão embora.
+
+Regras: nada revela quem ganhou (sem a música, sem o clipe dela; as três categorias que ela levou aparecem só com a cor
+borrada). Tudo sai de `video/src/caminho/planta.ts`, até o som (`scripts/caminho-trilha.sh`). Trava: `scripts/caminho.test.ts`.
+
+## Encerramento (64 s)
 
 | Tempo | O que se vê |
 |---|---|

@@ -3,6 +3,7 @@
 //
 // Uso: bun scripts/montar-entrega.ts
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { ULTIMA } from "../video/src/caminho/categorias";
 import { CATEGORIAS } from "../video/src/categoria/dados";
 
 const RAIZ = new URL("..", import.meta.url).pathname;
@@ -27,20 +28,25 @@ bloco("1. Abertura");
 peca("Grande abertura: Lado A, Lado B e abertura emendada (6 min)", "grande-abertura.", "0-grande-abertura");
 peca("Abertura sozinha (28 s, já está dentro da grande abertura)", "abertura.", "1-abertura");
 bloco("2. Categorias");
-CATEGORIAS.forEach((c, i) => {
-  const num = String(i + 1).padStart(2, "0");
+const categoria = (nome: string, bloco: string) => {
+  const num = String(CATEGORIAS.findIndex((c) => c.categoria === nome) + 1).padStart(2, "0");
   const origem = arquivos.find((a) => a.startsWith(`${num}-`));
-  const slug = c.categoria.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  peca(`${num}. ${c.categoria}`, origem ?? `${num}-`, `2-categoria-${num}-${slug}`);
-});
+  const slug = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  peca(`${num}. ${nome}`, origem ?? `${num}-`, `${bloco}-categoria-${num}-${slug}`);
+};
+// A Música do Ano fica para o fim: a entrada dela conta com as outras 53 já entregues.
+CATEGORIAS.filter((c) => c.categoria !== ULTIMA).forEach((c) => categoria(c.categoria, "2"));
 bloco("3. Performances");
 peca("Modelo do anúncio (Rayna, só exemplo)", "modelo-performance.", "3-performance-modelo");
 arquivos.filter((a) => a.startsWith("performance-")).forEach((a) => peca(`Performance: ${a.replace(/^performance-\d+-|\.mp4$/g, "").split("-").map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" ")}`, a, `3-${a.replace(".mp4", "")}`));
-bloco("4. Fechamento");
-peca("Encerramento", "encerramento.", "4-encerramento");
-peca("Corredor com todos os clipes", "corredor.", "5-corredor-final");
-bloco("5. Divulgação (em pé, 9:16)");
-peca("O que é o Wrapped", "explica-wrapped-9x16.", "6-divulgacao-9x16");
+bloco("4. O último prêmio");
+peca("Entrada da Música do Ano: salto alto, luzes apagando e o telão", "caminho.", "4-entrada-musica-do-ano");
+categoria(ULTIMA, "5");
+bloco("5. Fechamento");
+peca("Encerramento", "encerramento.", "6-encerramento");
+bloco("Fora da cerimônia");
+peca("Divulgação em pé: o que é o Wrapped", "explica-wrapped-9x16.", "8-divulgacao-9x16");
+peca("Corredor antigo, com todos os clipes (revela a Música do Ano)", "corredor.", "9-reserva-corredor");
 
 writeFileSync(
   `${RAIZ}docs/wrapped/entrega.md`,
