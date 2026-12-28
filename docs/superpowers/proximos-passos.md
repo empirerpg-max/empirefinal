@@ -48,6 +48,15 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
 <!-- 71 a 75: entrega 4a da fase 8. -->
+81. **`loudnorm` muda a taxa de amostragem da saida.** Ele reamostra a 192 kHz por dentro e a
+    saida herda isso: as duas performances foram entregues com AAC a 96 kHz, o dobro da fonte,
+    sem ganho nenhum e fora do que alguns tocadores aceitam. Ninguem viu porque a conferencia
+    olhava duracao, LUFS e metadado, nao a taxa. Sempre `-ar 48000` depois do filtro, e a taxa
+    entra na conferencia junto com o resto.
+82. **Filtro que guarda estado por clipe multiplica a memoria.** Trocar `scale` fixo pela rampa
+    com `eval=frame` levou o mesmo grafo de 133 cortes de alguns GB para 13,4 GB, morto pelo
+    kernel. Peca longa sai em blocos, juntados com `concat` sem recodificar — o que nao custa
+    qualidade nenhuma. A fronteira do bloco nunca cai dentro de um grupo que tem fusao.
 78. **Filtro de ffmpeg não se verifica por string, nem contando quadros.** A rampa de zoom da
     performance do Anníbal passou em teste de string e "rodou no ffmpeg de verdade" — e nunca
     animou: `crop` avalia `w` e `h` UMA VEZ, na configuração do filtro, e só `x` e `y` por quadro.
