@@ -56,3 +56,12 @@ quem já cantou. Trocar de tom a cada bloco soa como playlist.
 
 E no instrumental: nos refrões com a própria base toca **a gravação original**, sem separar nada; nas outras bases,
 o instrumental anda numa peça só (bateria e harmonia juntas), sem palma nem chimbal por cima e com menos compressão.
+
+## O que a imagem ensinou (28/12)
+- **Sincronia exata é possível**: o segundo cantado mais o mesmo segundo do clipe dão boca e voz juntas. O script confere pelo som (0 a 1 ms de diferença).
+- **O instante certo nem sempre é um bom quadro.** `folha.py` mostra nove quadros de cada trecho; `escolher.py` guarda o que serve. Fora: cena íntima, legenda queimada, quase preto, letreiro. No lugar entra outra cena do mesmo clipe (`cenas-boas.json`), sem repetir enquanto houver opção.
+- Procurar sempre arquivo que falta ou que acaba antes da janela: vira quadro vazio, e no vídeo pronto passa como piscada.
+- Ler clipe aos pedaços pela rede trava. Baixar inteiro, cortar aqui e apagar. O Drive tem limite por dia: quem bateu nele usa as cenas que já estão no projeto.
+- Cena muito escura some no telão: `montagem.py` abre a meia-luz sozinho, sem mexer no preto nem no branco.
+- Base com um compasso vazio no meio derruba a música. A nota da base conta o pior compasso, não só a média.
+- O refrão com a gravação original precisa começar no compasso certo dele, não no múltiplo de quatro mais perto.
