@@ -46,7 +46,7 @@ Vencedor de nome novo: dos cinco, só a Brida já ganhou alguma das 49.
 - **A Volta** (mais semanas fora até voltar ao top 50): *Empty Cradle*, 31 semanas. Diverte, mas três empatam em 27 e 26.
 - **Melhor Convidado** (pontos em participações): Raven com o dobro do segundo; pouco suspense.
 
-## Revisão da Hayley Wonderwall (28/12, a pedido do dono; nada criado ainda)
+## Revisão da Hayley Wonderwall (28/12, a pedido do dono; o dono escolheu "Os Cinco nº 1", que virou a categoria 54, com ela em 2º)
 Nas 53 categorias ela não vence nenhuma. A melhor colocação é 4º em Artista Revelação (620). *Beautiful Distortion* fica em 7º na
 Melhor Semana do Lado B e 9º no Chiclete do Lado B. Motivo: estreou só em 28/10 e teve 9 semanas de chart.
 

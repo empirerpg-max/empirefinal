@@ -6,7 +6,7 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
 
 - [x] Modelo aprovado pelo dono (Música do Ano)
 - [x] Pódios conferidos contra os charts do app (`bun scripts/apurar-podios.ts`)
-- [x] Clipe escolhido para todo colocado do Geral, nas 53 categorias
+- [x] Clipe escolhido para todo colocado do Geral, nas 54 categorias
 - [x] Obra que trocou de nome no ano conta uma vez (25/12): `NOME_ATUAL`, em `apuracao.ts`. O Solivagant é um
       álbum só (decisão do dono), e com isso o TED leva o Álbum do Ano. `apurar-podios.ts` acusa caso novo sozinho.
 - [x] 25/12: refeitos e enviados um a um os 22 vídeos de categoria, o encerramento, o corredor e o 9:16
@@ -51,6 +51,9 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
 - [x] Encerramento (64,2 s, 15 vencedores), contado dos pódios
 - [x] Final: corredor com todos os clipes (`corredor`), ao som da Música do Ano
 - [x] 26/12: enviados um a um os vídeos 50 a 53, o encerramento (53 categorias) e o corredor novos
+- [x] 28/12: categoria 54, Os Cinco nº 1 (apuração, vídeo, encerramento e corredor)
+- [ ] Publicar a categoria 54 no app (precisa do ok do dono) e o dono apertar "Apurar 2026"
+- [x] 28/12: grande abertura com mais artistas e menos repetição de Marco e TED
 - [ ] Dono confirma a data da cerimônia (nenhum vídeo novo crava data)
 - [ ] Montagem final na ordem do programa
 

@@ -101,3 +101,14 @@ Foi preciso: a música nova em `B.json` (tom e velocidade medidos), `7-vozes-fin
 - Mudar uma música mexe na sobra das outras cenas. Comparar o plano novo com o antigo, janela por janela, e devolver os cortes que já estavam aprovados.
 - Refrão original que passa para outra base: a base nova entra subindo de zero. Cortada seca, estala (medido em 129,42 s; corrigido em `5-mixar.py`).
 - Só o trecho mudado é renderizado de novo, entre dois cortes secos; o resto do filme é o mesmo arquivo.
+
+## Mais artistas, menos repetição (28/12)
+O dono sentiu o Marco repetido. Ele estava certo: 30 s de voz em cinco músicas, enquanto dois artistas com clipe no app não apareciam.
+Antes de fechar um mashup, **somar os segundos de voz por artista** (de `marcas.py`) e cruzar com a lista de clipes do ano.
+
+- Entraram Lisa O'Keeffe (*Stay Here With Me*), Tori Bellini (*Bussola*) e RED (*3 AM*). Hayley e KYEH só apareciam; agora cantam.
+- O fim do Lado B passou de *Home* para o refrão de *Theatrical*, com a base dela.
+- `trocar.py` + um arquivo de trocas mudam só as frases pedidas; o resto do casamento fica como estava.
+- Cada vaga foi medida: harmonia de 0,38 para cima e no máximo 15% de velocidade na voz. A vaga escolhe a música, não o contrário.
+- Clipe com letra gravada na imagem: achar o trecho sem letra, ou recortar por clipe (`BORDA`, em `8-buscar-imagem.py`).
+- `costurar.py` fecha o filme: recebe o filme anterior e só os pedaços novos, com o número dos quadros no nome.

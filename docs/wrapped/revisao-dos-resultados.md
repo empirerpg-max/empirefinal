@@ -787,6 +787,20 @@ Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código
 | 4 | Emma - SANTISSIMA | 868.279 | 16/09 |
 | 5 | Raven - Losing is the new Winning! | 775.554 | 05/05 |
 
+### 54. Os Cinco nº 1
+
+**O que mede:** Músicas que ficaram em 1º lugar no Hot 100, Spotify, Apple Music, YouTube e Digital Sales na mesma semana. Quem fez isso mais de uma vez aparece uma vez só, com a melhor semana. A ordem é pelos streams daquela semana.
+
+**Leitura:** só cinco músicas de 2026 conseguiram. Theatrical foi a única a repetir: duas semanas seguidas com os cinco.
+
+| | | Streams na semana | Semana |
+|---|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 422,2 mi | 16/12 |
+| 2 | Hayley Wonderwall - Beautiful Distortion | 265,2 mi | 25/11 |
+| 3 | Alexxa Hills - deal with it | 157,8 mi | 28/07 |
+| 4 | Rayna - Boys | 30,68 mi | 02/06 |
+| 5 | Matthew - DUNGEON (feat. Raven) | 20,71 mi | 19/05 |
+
 ## Quem levou quantos
 
 | Artista | Prêmios |
@@ -803,7 +817,7 @@ Refiz as 49 categorias do zero, direto nas linhas dos charts, sem usar o código
 | Max Gorghan | 1 |
 | Anníbal Páris | 1 |
 | KYEH X LOREENA | 1 |
-| Eduarda Papper | 1 |
+| Eduarda Papper | 2 |
 | TED x BREMM | 1 |
 | Cowboy Fresh | 1 |
 
