@@ -107,17 +107,6 @@ const LadoA: React.FC = () => {
   );
 };
 
-const Maio: React.FC = () => {
-  const t = useCurrentFrame() / R.FPS;
-  return (
-    <AbsoluteFill style={{ opacity: passo(t, 0, 0.7) * (1 - passo(t, 4.72, 4.98)) }}>
-      <OffthreadVideo muted src={filme("maio.mp4")} style={{ width: "100%", height: "100%" }} />
-      <div style={{ position: "absolute", left: 1180, top: 118 }}><Linha t={t} de={1} ate={4.6} corpo={112}>Maio.</Linha></div>
-      <div className="text-wrapped-texto-fraco" style={{ position: "absolute", left: 1186, top: 252 }}><Linha t={t} de={1.9} ate={4.6} corpo={40} peso={500}>Nenhum lançamento.</Linha></div>
-    </AbsoluteFill>
-  );
-};
-
 const RASGOS: [number, number, number, number][][] = [
   [[44, 5, 0, 100]], [[6, 11, 52, 48], [71, 5, 0, 60]], [[27, 6, 0, 100]], [[6, 15, 52, 48], [27, 6, 0, 100], [72, 16, 40, 60], [93, 7, 0, 70]],
   [[10, 24, 0, 100], [60, 9, 30, 70]], [[0, 38, 0, 100], [52, 12, 0, 64], [80, 20, 22, 78]], [[0, 100, 0, 100]],
@@ -199,7 +188,6 @@ export const Filme: React.FC = () => {
     <AbsoluteFill className="bg-wrapped-palco-fundo text-wrapped-texto overflow-hidden" style={{ fontFamily: "'Geist Variable', sans-serif" }}>
       {cena(0, R.LADO_A, <Prologo />)}
       {cena(R.LADO_A, R.FIM_A, <LadoA />)}
-      {cena(R.FIM_A, R.VIRA, <Maio />)}
       {cena(R.VIRA, R.LADO_B, <Virada />)}
       {cena(R.LADO_B, R.PAREDE, <LadoB />)}
       <Sequence from={R.q(R.PAREDE)} durationInFrames={R.ABERTURA + 12 - R.q(R.PAREDE)}><Final /></Sequence>

@@ -11,7 +11,6 @@ Os instantes vivem em `video/src/filme/roteiro.ts`; imagem e trilha leem de lá.
 |---|---|---|---|
 | 1. Prólogo | 0:00 | A agulha desce. Letreiros: 2008. Orkut. / iCharts. / Music Wars. / Rise. / Hoje, somos todos Empire. | Colchão escuro; aos 13,4 s a agulha encosta e o Lado A começa dentro do sulco |
 | 2. Lado A | 0:17 | A capa abre e vira a tela; um clipe por vez, cortes na batida | Mashup a 112: 3 bases, 6 vozes |
-| 3. Maio | 1:15 | O disco parado: "Maio. Nenhum lançamento." | Só chiado |
 | 4. A virada | 1:20 | O disco vira no ar e o Lado B rasga a imagem | Raspada, subida, pancada |
 | 5. Lado B | 1:24 | A tela se divide conforme os meses enchem | Mashup a 130: 7 trechos, 9 vozes |
 | 6. A parede | 2:34 | Todos os videoclipes do ano; a parede se enrola e vira o disco, com a Fama de rótulo | A música para; sobra a base de longe, a 120 |

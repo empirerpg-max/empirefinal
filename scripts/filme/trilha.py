@@ -53,8 +53,8 @@ poe(ar, ENCOSTA, agulha(), .55); poe(ar, ENCOSTA, fade(chiado(R["B"] - ENCOSTA),
 a = le("ladoA.wav"); d = A - ENCOSTA; ini = 8 * R["b1"] - d; pre = a[int(ini * SR): int(8 * R["b1"] * SR)]
 poe(musica, ENCOSTA, fade(abre(pre, 260, 900) * 1.1, .08, .02)); poe(musica, A, a)
 poe(ar, A - 1.9, s.subida(1.9), .22); poe(ar, A, s.impacto(2.2), .30); poe(ar, A + 6.55 * R["b1"] - .1, s.sopro(1.0, .8, 250, 7000, 61), .24)
-# Maio: só o chiado. O silêncio também é do ano.
-poe(ar, R["FA"] + 1.0, coracao(), .20); poe(ar, R["FA"] + 1.9, coracao(), .16)
+# O último acorde do Lado A fica no ar enquanto o disco vira.
+fa = a[-int(.6 * SR):]; poe(ar, R["FA"], fade(sala(fa, 3.4)[int(.6 * SR):], .004, .5), .34); poe(ar, R["FA"], s.impacto(3.0), .34)
 # A virada: o disco sai, gira e o som volta rasgado.
 V, B = R["V"], R["B"]; poe(ar, V + .25, s.sopro(1.5, .55, 160, 3000, 71), .30, -.5); poe(ar, V + 1.5, s.sopro(1.6, .6, 200, 4500, 72), .34, .5); poe(ar, V + 3.0, agulha(), .40)
 b = le("ladoB.wav"); u = int(.0385 * SR); raspa = np.concatenate([b[int(4 * SR): int(4 * SR) + 6 * u][:: -1][: int(6 * u * q)] for q in (1, .75, .5, .5, .25, .25)]); m = int((B - V - 3.05) * SR); raspa = raspa[-m:] if len(raspa) >= m else raspa
@@ -77,5 +77,5 @@ e = uniform_filter1d(maximum_filter1d(np.abs(F("low", 200, ar)).max(1), 2205), 2
 tudo[int((R["T"] - .5) * SR):] *= np.linspace(1, 0, N - int((R["T"] - .5) * SR))[:, None]
 tudo, red = teto(tudo, SR, -1.5)
 sf.write(sys.argv[2], tudo, SR, subtype="PCM_16"); M = pyln.Meter(SR)
-print("s", round(N / SR, 2), "LUFS", round(M.integrated_loudness(tudo), 1), "pico", round(20 * np.log10(np.abs(tudo).max()), 2), "teto", round(red.min(), 1)); m = [("escuro", 0, ENCOSTA), ("sulco", ENCOSTA, A), ("lado A", A, R["FA"]), ("maio", R["FA"], V), ("virada", V, B), ("lado B", B, FB), ("disco", FB, AB), ("sono", AB, VO), ("subida", VO, ab(20)), ("2026", ab(20), R["T"])]
+print("s", round(N / SR, 2), "LUFS", round(M.integrated_loudness(tudo), 1), "pico", round(20 * np.log10(np.abs(tudo).max()), 2), "teto", round(red.min(), 1)); m = [("escuro", 0, ENCOSTA), ("sulco", ENCOSTA, A), ("lado A", A, R["FA"]), ("virada", V, B), ("lado B", B, FB), ("disco", FB, AB), ("sono", AB, VO), ("subida", VO, ab(20)), ("2026", ab(20), R["T"])]
 print(*(f"{n}: {i:.2f}-{z:.2f} {M.integrated_loudness(tudo[int(i * SR): int(z * SR)]):.1f}" for n, i, z in m), sep="\n")

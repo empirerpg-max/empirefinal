@@ -8,7 +8,8 @@ export const PASSA_B = [{ alvo: 86, compassos: 8 }, { alvo: 108, compassos: 24 }
 /** Oito compassos no escuro, depois a agulha já tocou. */
 export const LADO_A = 32 * PROLOGO;
 export const FIM_A = LADO_A + passagens(PASSA_A);
-export const VIRA = FIM_A + 5;
+/** O Lado A apaga e o disco já vira. */
+export const VIRA = FIM_A;
 export const LADO_B = VIRA + 4;
 export const FIM_B = LADO_B + passagens(PASSA_B);
 const BATIDA_FIM = 60 / PASSA_B[3]!.alvo;

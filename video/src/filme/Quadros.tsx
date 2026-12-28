@@ -49,14 +49,6 @@ const Disco: React.FC<{ x: number; y: number; d: number; lado: "a" | "b"; giro: 
   </div>
 );
 
-const Maio = () => (
-  <>
-    <Tela nome="maio.png" />
-    <Letreiro x={1180} y={118} corpo={112}>Maio.</Letreiro>
-    <div className="text-wrapped-texto-fraco" style={{ position: "absolute", left: 1186, top: 252, fontSize: 40, fontWeight: 500, letterSpacing: "-0.02em" }}>Nenhum lançamento.</div>
-  </>
-);
-
 /** O Lado B já aparece pelos rasgos do sinal. */
 const RASGOS: [number, number, number, number][] = [[6, 15, 52, 48], [27, 6, 0, 100], [72, 16, 40, 60], [93, 7, 0, 70]];
 const Virada = () => (
@@ -110,7 +102,7 @@ const Final = () => (
   </>
 );
 
-const CENAS = [Prologo, LadoA, Maio, Virada, LadoB, Final];
+const CENAS = [Prologo, LadoA, Virada, LadoB, Final];
 export const Quadros: React.FC = () => {
   const Cena = CENAS[useCurrentFrame()]!;
   return <AbsoluteFill className="bg-wrapped-palco-fundo overflow-hidden"><Cena /></AbsoluteFill>;
