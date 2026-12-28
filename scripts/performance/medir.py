@@ -174,11 +174,20 @@ def cmd_frases(voz, base, saida):
     absoluto = suav(20 * np.log10(ev + 1e-7))
     relativo = suav(20 * np.log10(ev + 1e-7) - 20 * np.log10(eb + 1e-7))
     piso = np.quantile(absoluto, 0.30)
+    # O degrau acima do piso nao pode ser fixo. Numa mistura comprimida a voz
+    # inteira cabe em pouco mais de 12 dB: um degrau de 9 dB fica acima de
+    # quase tudo e o mapa sai com "silencios" de meio minuto no meio de uma
+    # musica que canta o tempo todo, sem erro nenhum. Entao ele acompanha a
+    # faixa dinamica do material, com teto no valor antigo — onde a faixa e
+    # larga nada muda, onde e estreita o limiar desce junto.
+    faixa = np.quantile(absoluto, 0.98) - piso
+    entra = min(9.0, 0.45 * faixa)
+    segue = entra * 5.0 / 9.0
     dentro = False
     marca = np.zeros(len(absoluto), bool)
     for i in range(len(absoluto)):
-        dentro = ((absoluto[i] > piso + 9) and (relativo[i] > -14)) if not dentro \
-            else ((absoluto[i] > piso + 5) and (relativo[i] > -18))
+        dentro = ((absoluto[i] > piso + entra) and (relativo[i] > -14)) if not dentro \
+            else ((absoluto[i] > piso + segue) and (relativo[i] > -18))
         marca[i] = dentro
     t = np.arange(len(marca)) * P / SR
     bruto, i = [], 0
