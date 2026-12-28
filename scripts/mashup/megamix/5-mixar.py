@@ -6,15 +6,21 @@ from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
 SR = 44100; ME = pl.Meter(SR); rng = np.random.default_rng(2026); P = json.load(open(sys.argv[1])); PR = P["prep"]; os.makedirs("mm/r3", exist_ok=True)
 F = lambda t, f, y, o=2: sosfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
 FF = lambda t, f, y, o=2: sosfiltfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
+FAIXA = {}
+def anota(n, k, S, s, oa, kk): p = 240 / PR[n]["bpm"]; a = PR[n]["antes"]; c = FAIXA.setdefault((n, k, S["alvo"], s), [1e9, 0]); c[0] = min(c[0], max(0, a + oa * p - 1.6)); c[1] = max(c[1], a + (oa + kk) * p + 1.6)
+for S_ in P["secoes"]:
+    for b in S_["blocos"]:
+        anota(b["base"], "i", S_, b["sb"], b["ob"], b["k"]); b.get("propria") and anota(b["base"], "x", S_, b["sb"], b["ob"], b["vozes"][0]["k"]); b.get("meio") and anota(b["meio"]["base"], "i", S_, b["meio"]["sb"], b["meio"]["ob"], b["k"] - b["meio"]["em"])
+        for v in b["vozes"] + b["resp"]: anota(v["voz"], "v", S_, v["s"], v["oa"], v["k"])
 def faz(n, k, alvo, raz, s):
     """k: v voz, i instrumental inteiro, x a gravação original. Motor fino (R3); instrumental e original andam numa peça só, sem separar bateria."""
-    o = f"mm/r3/{n}-{k}-{alvo:g}{s:+d}.wav"
+    lo, hi = FAIXA[(n, k, alvo, s)]; o = f"mm/r3/{n}-{k}-{alvo:g}{s:+d}-{lo:.1f}-{hi:.1f}.wav"
     if os.path.exists(o): return o
     f = f"mm/fino/{n}-{k}.wav"; ped = o + ".e.wav"
     if k == "v": x, _ = sf.read(f if os.path.exists(f) else f"mm/st/{n}-v.wav"); x = limpa(x)
     else:
         v, _ = sf.read(f"mm/fino/{n}-v.wav" if os.path.exists(f"mm/fino/{n}-v.wav") else f"mm/st/{n}-v.wav"); d = json.load(open(f"mm/{n}.json")); x, _ = sf.read(f"full/{n}.wav", start=int(max(0, d["sep_ini"]) * SR), frames=len(v)); x = np.r_[x, np.zeros((len(v) - len(x), 2))] if len(x) < len(v) else x; x = x - v if k == "i" else x
-    sf.write(ped, x, SR, subtype="FLOAT"); sp.run(["rubberband", "-q", "-3", "-T", str(raz), "-p", str(s)] + (["-F"] if k == "v" else []) + [ped, o + ".s.wav"], check=True); os.remove(ped); os.rename(o + ".s.wav", o); return o
+    a, z = int(lo * SR), int(hi * SR); tam = int(len(x) / raz); sf.write(ped, x[a:z], SR, subtype="FLOAT"); sp.run(["rubberband", "-q", "-3", "-T", str(raz), "-p", str(s)] + (["-F"] if k == "v" else []) + [ped, o + ".s.wav"], check=True, stderr=sp.DEVNULL); os.remove(ped); y, _ = sf.read(o + ".s.wav"); os.remove(o + ".s.wav"); t = np.zeros((max(tam, int(a / raz) + len(y)), 2)); t[int(a / raz): int(a / raz) + len(y)] = y; sf.write(o + ".s.wav", t, SR, subtype="FLOAT"); os.rename(o + ".s.wav", o); return o
 def limpa(y):
     """O resto que a separação deixa entre as palavras é o que soa de robô: some com ele sem cortar a respiração."""
     e = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(882) / 882, "same")); r = np.percentile(e, 90) + 1e-9; a = np.clip((20 * np.log10(e / r + 1e-9) + 42) / 14, 0, 1); a = np.maximum.accumulate(np.lib.stride_tricks.sliding_window_view(np.r_[np.zeros(2646), a, np.zeros(2646)][::441], 13).max(1)[:, None], 1)[:, 0]; g = np.interp(np.arange(len(y)), np.arange(len(a)) * 441, a); return y * (.06 + .94 * FF("low", 12, g, 1))[:, None]
@@ -51,7 +57,7 @@ for iS, S in enumerate(P["secoes"]):
         H = base_de(B["base"], B["sb"], B["ob"], k); so = d_(B["vozes"][0]["k"]) if B.get("propria") else 0; x_ = int(.012 * SR); r_ = np.linspace(0, 1, x_)[:, None]
         if B.get("meio"): q = B["meio"]; m = d_(q["em"]); h2 = base_de(q["base"], q["sb"], q["ob"], k - q["em"])[: len(H) - m]; H[m: m + x_] = H[m: m + x_] * (1 - r_) + h2[:x_] * r_; H[m + x_: m + len(h2)] = h2[x_:]
         # Refrão com a própria base: toca a gravação original, sem separar nada.
-        if so: X = base_de(B["base"], B["sb"], B["ob"], B["vozes"][0]["k"], "x", -11.2); poe(fade(X, .004, .012), b_(c), cheio); H[:so] = 0
+        if so: X = base_de(B["base"], B["sb"], B["ob"], B["vozes"][0]["k"], "x", -10.3); poe(fade(X, .004, .012), b_(c), cheio); H[:so] = 0
         if B.get("entra"): m = d_(min(4, k)); H[:m] = varre(H[:m], 350, 16000)
         if B.get("sobe"):
             m = d_(2); w = np.linspace(0, 1, m)[:, None]; H[-m:] = H[-m:] * (1 - w) + FF("high", 420, H[-m:]) * w; H[-d_(.25):] = 0

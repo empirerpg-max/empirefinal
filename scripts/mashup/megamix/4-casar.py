@@ -31,6 +31,9 @@ def cai(n, T):
     esc = np.zeros(12); esc[(ESC + T) % 12] = 1; esc[(T + np.array([0, 9])) % 12] += .25; r = []
     for s in range(-3, 4): r.append((np.corrcoef(np.roll(M[n]["tot"], s), esc)[0, 1] - .06 * abs(s), s))
     return max(r)
+def cheia(n, ob, k):
+    """A base precisa segurar o trecho inteiro: um compasso vazio no meio derruba a música."""
+    r = M[n]["rh"][2 * ob: 2 * (ob + k)] / (np.percentile(M[n]["rh"], 90) + 1e-9); return float(.4 * r.mean() + .6 * r.reshape(-1, 2).mean(1).min()) if len(r) >= 2 * k else 0.
 def torce(n, alvo, s):
     """Quanto o som sofre: tom e velocidade que andam juntos (como um disco girando mais rápido) quase não deixam marca."""
     return abs(s - 12 * np.log2(razao(n, alvo)[0]))
@@ -66,11 +69,11 @@ for sec in esq["secoes"]:
     for bl in sec["blocos"]:
         k = sum(bl["frases"]); melhor = None; cand = [bl["base"]] if bl.get("base") else [b for b in mus if b not in bases and b not in fora and razao(b, alvo)[1] == 1 and abs(np.log(razao(b, alvo)[0])) < .1 and abs(sh[b][1]) < 3 and M[b]["habs"] > .02]
         for b in cand:
-            for ob in range(0, max(1, M[b]["m"] - k + 1), 4):
+            for ob in range(0, max(1, M[b]["m"] - k + 1), 1 if bl.get("propria") else 4):
                 if ob + k > M[b]["m"]: continue
                 # No auge, a música entra no começo do próprio refrão.
                 if bl.get("propria") and ob != M[b]["d"]["gancho"] - M[b]["d"]["sep_barra"]: continue
-                forca = float(M[b]["rh"][2 * ob: 2 * (ob + k)].mean() / (np.percentile(M[b]["rh"], 90) + 1e-9)); us = dict(usados); vs = []; tot = .9 * forca + .5 * sh[b][0] - .10 * torce(b, alvo, sh[b][1]); pos = 0; ult = None
+                forca = cheia(b, ob, 4 if k == 8 and not bl.get("inteira") else k); us = dict(usados); vs = []; tot = .9 * forca + .5 * sh[b][0] - .10 * torce(b, alvo, sh[b][1]); pos = 0; ult = None
                 for j, kf in enumerate(bl["frases"]):
                     if bl.get("propria") and j == 0: op = [(nota(b, ob, kf, sh[b][1], b, ob, sh[b][1], alvo) or (-9, 0), b, ob, sh[b][1])]
                     else:
@@ -99,8 +102,8 @@ for sec in esq["secoes"]:
                 if n in fora or n in bases[-3:] or n in [v[0][0] for v in vv] or M[n]["habs"] < .02 or abs(np.log(razao(n, alvo)[0])) > .1 or abs(sh[n][1]) > 2: continue
                 for on_ in range(0, M[n]["m"] - 3, 4):
                     q = [nota(v[0], v[1], v[3], v[2], n, on_ + pp, sh[n][1], alvo) for v, pp in vv]
-                    if all(q) and q: op.append((float(np.mean([x[1] for x in q])) + .25 * float(M[n]["rh"][2 * on_: 2 * on_ + 8].mean() / (np.percentile(M[n]["rh"], 90) + 1e-9)) - .06 * torce(n, alvo, sh[n][1]) - .3 * (n in feitas) - .1 * usados.get(n, 0), n, on_, sh[n][1]))
-            if op and max(op)[0] > .33: w = max(op); feitas.add(w[1]); meio = dict(base=w[1], ob=w[2], sb=w[3], em=4, nota=round(w[0], 2)); usados[w[1]] = usados.get(w[1], 0) + .5
+                    if all(q) and q: op.append((float(np.mean([x[1] for x in q])) + .6 * cheia(n, on_, 4) - .06 * torce(n, alvo, sh[n][1]) - .3 * (n in feitas) - .1 * usados.get(n, 0), n, on_, sh[n][1]))
+            if op and max(op)[0] > (.45 if bl.get("propria") else .62): w = max(op); feitas.add(w[1]); meio = dict(base=w[1], ob=w[2], sb=w[3], em=4, nota=round(w[0], 2)); usados[w[1]] = usados.get(w[1], 0) + .5
         # Resposta por baixo: outra voz nos buracos da principal, nas frases longas.
         resp = []; pos = 0
         for v in vs:
