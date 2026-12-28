@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Mede o material de uma performance: os planos do video e as frases cantadas.
+
+Roda uma vez por peca. A saida vai para dados/*.json e e lida pelo catalogo e
+pelo motor de montagem, em TypeScript.
+
+  medir.py planos  VIDEO SAIDA.json
+  medir.py separar MODELO.onnx MUSICA.wav VOZ.wav BASE.wav [threads]
+  medir.py frases  VOZ.wav BASE.wav SAIDA.json
+
+Os arquivos de origem vivem fora do repositorio: todo caminho e argumento.
+
+Depende de numpy e, so em `separar`, de onnxruntime. Nao usa scipy nem librosa,
+que nao estao instalados no ambiente de nuvem.
+
+A saida de `frases` NAO se aceita sozinha: confira contra um espectrograma
+(ffmpeg -lavfi showspectrumpic). Um medidor que olha so uma faixa de frequencia
+ja errou 31% contra 60% num cover em que a voz estava dobrada em estereo.
+"""
+import json
+import subprocess as sp
+import sys
+import wave
+
+import numpy as np
+
+# ---------------------------------------------------------------- planos
+
+L, A, FPS = 96, 54, 15
+
+
+def quadros(arq, de=0.0, dura=None):
+    """Os quadros do video, pequenos e em cinza-colorido, para medir diferenca."""
+    c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", str(de)]
+    if dura:
+        c += ["-t", str(dura)]
+    c += ["-i", arq, "-an", "-vf", f"fps={FPS},scale={L}:{A}",
+          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    b = np.frombuffer(sp.run(c, stdout=sp.PIPE, check=True).stdout, np.uint8)
+    return b[: len(b) // (L * A * 3) * L * A * 3].reshape(-1, A, L, 3).astype(np.float32)
+
+
+def partes(q):
+    """Trechos entre cortes: (quadro inicial, tamanho, luz, movimento).
+
+    Mesmo criterio de scripts/filme/cenas.py, no repositorio de edicao: corta
+    onde a diferenca passa de 6 E de 2,8x a mediana da vizinhanca mais 2,5. O
+    segundo termo e o que impede uma cena agitada de virar dezenas de cortes.
+    """
+    if len(q) < 4:
+        return []
+    d = np.abs(np.diff(q, axis=0)).mean((1, 2, 3))
+    viz = np.array([np.median(d[max(0, i - 5): i + 6]) for i in range(len(d))])
+    cortes = [0] + [i + 1 for i in range(len(d)) if d[i] > 6 and d[i] > 2.8 * viz[i] + 2.5] + [len(q)]
+    return [(a, b - a, float(q[a:b].mean()), float(d[a: b - 1].mean()) if b - a > 1 else 0.0)
+            for a, b in zip(cortes, cortes[1:])]
+
+
+def cmd_planos(video, saida):
+    q = quadros(video)
+    out = [[round(a / FPS, 2), round(n / FPS, 2), round(luz), round(mov, 1)]
+           for a, n, luz, mov in partes(q)]
+    json.dump(out, open(saida, "w"))
+    d = np.array([p[1] for p in out])
+    print(f"{len(out)} planos em {len(q)/FPS:.1f}s  "
+          f"mediana {np.median(d):.2f}s  min {d.min():.2f}s  max {d.max():.2f}s")
+    for i, (ini, dur, luz, mov) in enumerate(out):
+        print(f"  {i:2d} {ini:7.2f} {dur:6.2f}  luz {luz:3.0f}  mov {mov:4.1f}")
+
+
+# --------------------------------------------------------------- separar
+
+N, H, DF, DT = 7680, 1024, 3072, 256
+# Hann PERIODICA. np.hanning e simetrica e nao fecha a soma das janelas (COLA),
+# o que deixa ondulacao na reconstrucao.
+JANELA = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(N) / N)
+CH = H * (DT - 1)
+T = N // 2
+G = CH - 2 * T
+
+
+def _stft(x):
+    x = np.pad(x, ((0, 0), (T, T)), mode="reflect")
+    q = np.stack([x[:, i * H:i * H + N] * JANELA for i in range(DT)], 2)
+    return np.fft.rfft(q, axis=1)
+
+
+def _istft(Z):
+    q = np.fft.irfft(Z, n=N, axis=1) * JANELA[None, :, None]
+    y = np.zeros((2, CH + N))
+    w = np.zeros(CH + N)
+    for i in range(DT):
+        y[:, i * H:i * H + N] += q[:, :, i]
+        w[i * H:i * H + N] += JANELA ** 2
+    return (y / np.maximum(w, 1e-8))[:, T:-T]
+
+
+def ler_wav(p):
+    w = wave.open(p)
+    x = np.frombuffer(w.readframes(w.getnframes()), np.int16)
+    x = x.reshape(-1, w.getnchannels()).T.astype(np.float64) / 32768
+    return x if x.shape[0] == 2 else np.repeat(x, 2, 0)
+
+
+def grava_wav(p, y):
+    w = wave.open(p, "w")
+    w.setnchannels(2)
+    w.setsampwidth(2)
+    w.setframerate(44100)
+    w.writeframes((np.clip(y.T, -1, 1) * 32767).astype(np.int16).tobytes())
+    w.close()
+
+
+def cmd_separar(modelo, entrada, saida_voz, saida_base, threads=4):
+    import onnxruntime as ort
+
+    o = ort.SessionOptions()
+    o.intra_op_num_threads = int(threads)
+    S = ort.InferenceSession(modelo, o, providers=["CPUExecutionProvider"])
+    nome_in = S.get_inputs()[0].name
+    x = ler_wav(entrada)
+    n = x.shape[1]
+    pad = G - n % G
+    m = np.pad(x, ((0, 0), (T, pad + T)))
+    out = []
+    for k, i in enumerate(range(0, n + pad, G)):
+        z = _stft(m[:, i:i + CH])[:, :DF]
+        a = np.zeros((1, 4, DF, DT), np.float32)
+        a[0, 0::2] = z.real
+        a[0, 1::2] = z.imag
+        a[:, :, :3] = 0          # os 3 primeiros bins sao lixo de DC
+        r = S.run(None, {nome_in: a})[0][0]
+        Z = np.zeros((2, N // 2 + 1, DT), complex)
+        Z[:, :DF] = r[0::2] + 1j * r[1::2]
+        out.append(_istft(Z)[:, T:-T])
+        if k % 8 == 0:
+            print(f"  bloco {k}  {i/44100:.0f}s", flush=True)
+    v = np.concatenate(out, 1)[:, :n] * 1.009
+    grava_wav(saida_voz, v)
+    grava_wav(saida_base, x - v)
+    print(f"voz {20*np.log10(v.std()+1e-9):.1f} dB   base {20*np.log10((x-v).std()):.1f} dB")
+
+
+# ---------------------------------------------------------------- frases
+
+SR, P = 44100, 1024
+
+
+def cmd_frases(voz, base, saida):
+    mono = lambda w: ler_wav(w).mean(0)
+    v, b = mono(voz), mono(base)
+    n = min(len(v), len(b))
+    v, b = v[:n], b[:n]
+    dur = n / SR
+    nq = n // P
+    rms = lambda y: np.sqrt((y[:nq * P].reshape(nq, P) ** 2).mean(1))
+    ev, eb = rms(v), rms(b)
+    # A voz manda quando se destaca da base, nao so quando tem energia: assim um
+    # vazamento baixo de bateria na faixa de voz nao vira "canto".
+    suav = lambda a: np.convolve(a, np.ones(9) / 9, "same")
+    absoluto = suav(20 * np.log10(ev + 1e-7))
+    relativo = suav(20 * np.log10(ev + 1e-7) - 20 * np.log10(eb + 1e-7))
+    piso = np.quantile(absoluto, 0.30)
+    dentro = False
+    marca = np.zeros(len(absoluto), bool)
+    for i in range(len(absoluto)):
+        dentro = ((absoluto[i] > piso + 9) and (relativo[i] > -14)) if not dentro \
+            else ((absoluto[i] > piso + 5) and (relativo[i] > -18))
+        marca[i] = dentro
+    t = np.arange(len(marca)) * P / SR
+    bruto, i = [], 0
+    while i < len(marca):
+        if marca[i]:
+            j = i
+            while j < len(marca) and marca[j]:
+                j += 1
+            bruto.append([float(t[i]), float(t[min(j, len(t) - 1)])])
+            i = j
+        else:
+            i += 1
+    juntas = []
+    for a, z in bruto:
+        if juntas and a - juntas[-1][1] < 0.40:   # respiracao no meio da frase
+            juntas[-1][1] = z
+        else:
+            juntas.append([a, z])
+    fr = [[round(a, 2), round(z, 2)] for a, z in juntas if z - a >= 0.5]
+    vz = [[round(a, 2), round(z, 2)]
+          for a, z in zip([0] + [x[1] for x in fr], [x[0] for x in fr] + [dur]) if z - a >= 1.0]
+    json.dump({"dur": round(dur, 2), "frases": fr, "vazios": vz}, open(saida, "w"))
+    canta = sum(z - a for a, z in fr)
+    print(f"{dur:.1f}s  cantado {canta:.1f}s ({canta/dur*100:.0f}%)  {len(fr)} frases")
+    for a, z in fr:
+        print(f"  {a:7.2f} - {z:7.2f}  ({z-a:5.2f}s)")
+
+
+if __name__ == "__main__":
+    qual, args = sys.argv[1], sys.argv[2:]
+    {"planos": cmd_planos, "separar": cmd_separar, "frases": cmd_frases}[qual](*args)
