@@ -17,6 +17,8 @@ export interface DadosDoCaminho {
 
 const f = P.FPS;
 const CENTRO_Y = 43; // o meio do telão, para a tela dele cair em cima da nossa
+/** Daqui para o fundo cada parede tem poucos pontos na tela: imagem parada, sem reflexo. */
+const PERTO = 5600;
 const ar = (longe: number) => Math.exp(-Math.max(0, longe - 1400) / 3800);
 
 export const Caminho: React.FC<{ dados: DadosDoCaminho }> = ({ dados }) => {
@@ -35,7 +37,7 @@ export const Caminho: React.FC<{ dados: DadosDoCaminho }> = ({ dados }) => {
             const longe = P.zDoPar(k) - o.z;
             const brilho = P.luzDoPar(t, k) * ar(longe);
             if (longe < -P.QUADRO_W / 2 || brilho < 0.004) return null;
-            return <Parede key={p.categoria} p={p} lado={i % 2 ? 1 : -1} z={P.zDoPar(k)} brilho={brilho} />;
+            return <Parede key={p.categoria} p={p} lado={i % 2 ? 1 : -1} z={P.zDoPar(k)} brilho={brilho} longe={longe > PERTO} />;
           })}
         </div>
       </AbsoluteFill>
@@ -44,18 +46,23 @@ export const Caminho: React.FC<{ dados: DadosDoCaminho }> = ({ dados }) => {
   );
 };
 
-const Parede: React.FC<{ p: DadosDoCaminho["paredes"][number]; lado: -1 | 1; z: number; brilho: number }> = ({ p, lado, z, brilho }) => {
+const Parede: React.FC<{ p: DadosDoCaminho["paredes"][number]; lado: -1 | 1; z: number; brilho: number; longe: boolean }> = ({ p, lado, z, brilho, longe }) => {
   const { QUADRO_W: W, QUADRO_H: H } = P;
   const forca = Math.min(1.5, brilho);
   const texto = Math.min(1, forca * 1.25);
+  const estilo = { width: "100%", height: "100%", objectFit: "cover", objectPosition: p.proporcao < 1.35 ? "50% 28%" : "50% 50%" } as const;
   return (
     <div style={{ position: "absolute", width: W, height: H, left: -W / 2, top: -H / 2, transformStyle: "preserve-3d", transform: `translate3d(${lado * P.PAREDE}px, ${P.CHAO - 300 - H / 2}px, ${-z}px) rotateY(${-lado * 90}deg)` }}>
-      <Img src={staticFile(`corredor/${p.clipe}-halo.png`)} style={{ position: "absolute", left: -W * 0.5, top: -H * 0.6, width: W * 2, height: H * 2.2, maxWidth: "none", opacity: Math.min(1, forca) }} />
-      <div style={{ position: "absolute", inset: 0, filter: `brightness(${forca})`, WebkitBoxReflect: "below 600px linear-gradient(transparent 20%, rgb(0 0 0 / 0.42))" }}>
+      {!longe && <Img src={staticFile(`corredor/${p.clipe}-halo.png`)} style={{ position: "absolute", left: -W * 0.5, top: -H * 0.6, width: W * 2, height: H * 2.2, maxWidth: "none", opacity: Math.min(1, forca) }} />}
+      <div style={{ position: "absolute", inset: 0, filter: `brightness(${forca})`, WebkitBoxReflect: longe ? undefined : "below 600px linear-gradient(transparent 20%, rgb(0 0 0 / 0.42))" }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: 34, overflow: "hidden" }}>
-          <Sequence from={Math.round(P.ACENDE * f)} layout="none">
-            <OffthreadVideo muted src={staticFile(`corredor/${p.clipe}.mp4`)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: p.proporcao < 1.35 ? "50% 28%" : "50% 50%" }} />
-          </Sequence>
+          {longe ? (
+            <Img src={staticFile(`corredor/${p.clipe}-mini.jpg`)} style={estilo} />
+          ) : (
+            <Sequence from={Math.round(P.ACENDE * f)} layout="none">
+              <OffthreadVideo muted src={staticFile(`corredor/${p.clipe}.mp4`)} style={estilo} />
+            </Sequence>
+          )}
         </div>
         <Fio raio={34} pe={0.3} />
       </div>
@@ -95,14 +102,17 @@ const Sala: React.FC<{ t: number; z: number }> = ({ t, z }) => {
   );
 };
 
+/** Comprida no chão porque a câmera a vê quase de lado. */
+const PEGADA = 1060;
 /** A sola em gota e o salto: a marca acende onde o pé tocou e some como vapor. */
 const Pegada: React.FC<{ p: (typeof P.PEGADAS)[number]; t: number; z: number }> = ({ p, t, z }) => {
   const d = t - p.t;
-  if (d < 0 || d > 3.2 || p.z - z < 260) return null;
+  // Some antes de cruzar a câmera: ali ela já saiu do quadro, e a imagem dela cresceria sem fim (9 GB de memória).
+  if (d < 0 || d > 3.2 || p.z - z < PEGADA / 2 + 240) return null;
   const luz = (passo(d, 0, 0.05) * (0.55 + 0.45 * Math.exp(-d * 5))) * Math.exp(-d * 0.75) * (1 - passo(d, 2.4, 3.2));
   return (
-    <div style={{ position: "absolute", left: p.lado * 150 - 190, top: -700, width: 380, height: 1400, opacity: luz, transform: `translate3d(0, ${P.CHAO - 2}px, ${-p.z}px) rotateX(90deg) rotate(${p.lado * 4}deg)` }}>
-      <svg viewBox="-75 -130 150 260" width="380" height="1400" preserveAspectRatio="none">
+    <div style={{ position: "absolute", left: p.lado * 150 - 190, top: -PEGADA / 2, width: 380, height: PEGADA, opacity: luz, transform: `translate3d(0, ${P.CHAO - 2}px, ${-p.z}px) rotateX(90deg) rotate(${p.lado * 4}deg)` }}>
+      <svg viewBox="-75 -130 150 260" width="380" height={PEGADA} preserveAspectRatio="none">
         <defs>
           <radialGradient id="poca"><stop offset="0" stopColor="rgb(168 167 251)" stopOpacity="0.55" /><stop offset="1" stopColor="rgb(168 167 251)" stopOpacity="0" /></radialGradient>
         </defs>
@@ -140,7 +150,7 @@ const Telao: React.FC<{ dados: DadosDoCaminho; t: number; q: number }> = ({ dado
   return (
     <>
     {/* O clarão fica atrás e solto do telão: junto dele, o reflexo o cortava de um lado. */}
-    <div style={{ position: "absolute", left: -2300, top: CENTRO_Y - 1500, width: 4600, height: 3000, transform: `translateZ(${-P.zDoTelao - 40}px)`, background: "radial-gradient(closest-side, rgb(148 146 240 / 0.42) 30%, rgb(148 146 240 / 0))", opacity: claridade }} />
+    <div style={{ position: "absolute", left: -230, top: CENTRO_Y - 150, width: 460, height: 300, transform: `translateZ(${-P.zDoTelao - 40}px) scale(10)`, background: "radial-gradient(closest-side, rgb(148 146 240 / 0.42) 30%, rgb(148 146 240 / 0))", opacity: claridade }} />
     <div style={{ position: "absolute", left: -960, top: CENTRO_Y - 540, width: 1920, height: 1080, transform: `translateZ(${-P.zDoTelao}px) scale(${s})`, WebkitBoxReflect: "below 0px linear-gradient(transparent 62%, rgb(0 0 0 / 0.3))" }}>
       <div className="bg-wrapped-palco-fundo" style={{ position: "absolute", inset: 0, overflow: "hidden", boxShadow: "0 0 0 14px rgb(5 6 10)" }}>
         <div style={{ position: "absolute", inset: 0, filter: `brightness(${luz})` }}>
@@ -150,8 +160,8 @@ const Telao: React.FC<{ dados: DadosDoCaminho; t: number; q: number }> = ({ dado
             if (b < 0.01) return null;
             const { x, y } = canto(i < MEIO ? i : i + 1);
             return (
-              <div key={e.categoria} style={{ position: "absolute", left: x, top: y, width: TW, height: TH, borderRadius: 14, overflow: "hidden", filter: `brightness(${b})`, opacity: Math.min(1, b * 3) }}>
-                <Img src={staticFile(`categorias/${e.clipe}${e.velado ? "-luz" : ""}.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <div key={e.categoria} style={{ position: "absolute", left: x, top: y, width: TW, height: TH, borderRadius: 14, overflow: "hidden", filter: b === 1 ? undefined : `brightness(${b})`, opacity: Math.min(1, b * 3) }}>
+                <Img src={staticFile(`corredor/${e.clipe}${e.velado ? "-luz" : ""}-mini.jpg`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(0deg, rgb(4 5 8 / 0.9) 0%, rgb(4 5 8 / 0.62) 46%, rgb(4 5 8 / 0.12) 100%)" }} />
                 <div className="text-wrapped-texto" style={{ position: "absolute", left: 13, right: 10, bottom: 11, fontSize: 21, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.12, textWrap: "balance" }}>{e.categoria.replace(/Lado /, "Lado\u00a0")}</div>
                 <Fio raio={14} pe={0.2} />
