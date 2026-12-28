@@ -49,20 +49,26 @@ const Disco: React.FC<{ x: number; y: number; d: number; lado: "a" | "b"; giro: 
   </div>
 );
 
-interface Credito { de: number; ate: number; artista: string; titulo: string }
-const depoisDoTitulo = (l: Credito[], t: number) => l.filter((c) => c.ate > t + 0.1).map((c) => ({ ...c, de: Math.max(c.de, t) }));
-/** Quem está cantando. Os tempos vêm em segundos, do mesmo cálculo que corta a imagem. */
+interface Credito { artista: string; titulo: string; vistas: number[][] }
+const depoisDoTitulo = (l: Credito[], t: number) => l.map((c) => ({ ...c, vistas: c.vistas.filter(([, ate]) => ate! > t + 0.3).map(([de, ate]) => [Math.max(de!, t), ate!]) }));
+/**
+ * Quem está cantando, só enquanto a imagem é dele: o nome sai no corte para outro
+ * artista e volta com ele. Os tempos vêm em segundos, do cálculo que corta a imagem.
+ */
 const Creditos: React.FC<{ lista: Credito[] }> = ({ lista }) => {
   const f = useCurrentFrame(), t = f / R.FPS;
   return (
     <>
-      {lista.map((c) => f < R.q(c.de) || f >= R.q(c.ate) ? null : (
-        <div key={c.de} style={{ position: "absolute", left: 80, bottom: 62, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
-          <Linha t={t} de={R.q(c.de) / R.FPS} ate={R.q(c.ate) / R.FPS} corpo={60}>{c.artista}</Linha>
-          <div style={{ height: 6 }} />
-          <Linha t={t} de={R.q(c.de) / R.FPS + 0.05} ate={R.q(c.ate) / R.FPS} corpo={34} peso={500}>{c.titulo}</Linha>
-        </div>
-      ))}
+      {lista.flatMap((c) => c.vistas.map(([de, ate], i) => {
+        const a = R.q(de!), z = R.q(ate!);
+        return f < a || f >= z ? null : (
+          <div key={a} style={{ position: "absolute", left: 80, bottom: 62, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
+            <Linha t={t} de={a / R.FPS} ate={99999} seco={i > 0} corpo={60}>{c.artista}</Linha>
+            <div style={{ height: 6 }} />
+            <Linha t={t} de={a / R.FPS + 0.05} ate={99999} seco={i > 0} corpo={34} peso={500}>{c.titulo}</Linha>
+          </div>
+        );
+      }))}
     </>
   );
 };
