@@ -1,0 +1,107 @@
+{
+ "secoes": [
+  {
+   "nome": "A1",
+   "alvo": 118,
+   "musicas": [
+    "endera",
+    "hotlens",
+    "simulacra",
+    "only",
+    "lucky",
+    "capital",
+    "marilyn",
+    "phantom",
+    "haunting",
+    "relic",
+    "ted-behind-the-curtains",
+    "boys"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      4
+     ],
+     "entra": 1
+    },
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "hotlens",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    }
+   ]
+  },
+  {
+   "nome": "A2",
+   "alvo": 132,
+   "musicas": [
+    "kids",
+    "boys",
+    "relic",
+    "lions",
+    "ted-behind-the-curtains",
+    "skorpion-solar-rio",
+    "loreena-ganas-de-venganza",
+    "lucky",
+    "only",
+    "garoto",
+    "prize",
+    "capital",
+    "haunting"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "kids",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    },
+    {
+     "frases": [
+      4,
+      4
+     ],
+     "propria": 1,
+     "base": "lions",
+     "bate": 1
+    }
+   ]
+  }
+ ]
+}

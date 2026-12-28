@@ -4,7 +4,7 @@ from scipy.signal import get_window
 SR = 44100
 class Mdx:
     def __init__(s, arq, N, DF, DT, comp):
-        o = ort.SessionOptions(); o.intra_op_num_threads = 1; o.inter_op_num_threads = 1; s.S = ort.InferenceSession(arq, o, providers=["CPUExecutionProvider"]); s.IN = s.S.get_inputs()[0].name; s.N, s.H, s.DF, s.DT, s.c = N, 1024, DF, DT, comp; s.W = get_window("hann", N); s.CH = s.H * (DT - 1); s.T = N // 2; s.G = s.CH - 2 * s.T
+        o = ort.SessionOptions(); o.enable_cpu_mem_arena = False; o.intra_op_num_threads = 1; o.inter_op_num_threads = 1; s.S = ort.InferenceSession(arq, o, providers=["CPUExecutionProvider"]); s.IN = s.S.get_inputs()[0].name; s.N, s.H, s.DF, s.DT, s.c = N, 1024, DF, DT, comp; s.W = get_window("hann", N); s.CH = s.H * (DT - 1); s.T = N // 2; s.G = s.CH - 2 * s.T
     def __call__(s, x):
         n = x.shape[1]; pad = s.G - n % s.G; m = np.pad(x, ((0, 0), (s.T, pad + s.T))); out = []
         for i in range(0, n + pad, s.G):
