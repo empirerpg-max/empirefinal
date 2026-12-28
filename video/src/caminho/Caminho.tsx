@@ -27,6 +27,7 @@ export const Caminho: React.FC<{ dados: DadosDoCaminho }> = ({ dados }) => {
   const o = P.olhoEm(t);
   return (
     <AbsoluteFill className="bg-wrapped-palco-fundo overflow-hidden">
+      {t < P.CORTA && <Clarao t={t} o={o} n={dados.telao.length} />}
       <AbsoluteFill style={{ perspective: P.PERSPECTIVA, perspectiveOrigin: "50% 46%", opacity: t < P.CORTA ? 1 : 0 }}>
         <div style={{ position: "absolute", left: 960, top: 497, transformStyle: "preserve-3d", transform: `translateZ(${P.PERSPECTIVA}px) rotateY(${-o.giro}deg) translate3d(${-o.x}px, ${-o.y}px, ${o.z}px)` }}>
           <Sala t={t} z={o.z} />
@@ -134,28 +135,40 @@ const MEIO = 2 * COL + 4;
 /** A mesma caixa em que o vídeo da categoria começa: um emenda no outro. */
 const CARTAO = { x: 220, y: 118, w: 1480, h: 740 };
 
+// Embaralhada, sempre a mesma: 29 não divide 53, então passa por todas.
+const ordem = (i: number, n: number) => (i * 29 + 11) % n;
+
+/**
+ * O clarão atrás do telão, desenhado na tela e não na sala: como plano em 3D ele
+ * atravessava o chão e o teto, e o navegador o recortava em pedaços.
+ */
+const Clarao: React.FC<{ t: number; o: P.Olho; n: number }> = ({ t, o, n }) => {
+  const restam = Array.from({ length: n }, (_, i) => i).filter((i) => t < P.telaApagaEm(i, n)).length / n;
+  const forca = P.luzDoTelao(t) * (t < P.ULTIMA ? restam : 0.35 * passo(t, P.ULTIMA, P.ULTIMA + 0.1));
+  if (forca <= 0) return null;
+  const s = P.PERSPECTIVA / (P.zDoTelao - o.z);
+  const x = 960 - o.x * s - Math.tan((o.giro * Math.PI) / 180) * P.PERSPECTIVA;
+  const y = 497 + (CENTRO_Y - o.y) * s;
+  return <div style={{ position: "absolute", left: x - 230, top: y - 150, width: 460, height: 300, transform: `scale(${10 * s})`, background: "radial-gradient(closest-side, rgb(148 146 240 / 0.42) 30%, rgb(148 146 240 / 0))", opacity: forca }} />;
+};
+
 const Telao: React.FC<{ dados: DadosDoCaminho; t: number; q: number }> = ({ dados, t, q }) => {
   const n = dados.telao.length;
   const luz = P.luzDoTelao(t);
-  // Ordem embaralhada, sempre a mesma: 29 não divide 53, então passa por todas.
-  const ordem = (i: number) => (i * 29 + 11) % n;
   const canto = (c: number) => ({ x: MARGEM + (c % COL) * (TW + VAO), y: MARGEM + Math.floor(c / COL) * (TH + VAO) });
   const abre = t < P.ULTIMA ? 0 : mola(t - P.ULTIMA - 0.5, 7, 1);
   const c = canto(MEIO);
   const entre = (a: number, b: number) => a + (b - a) * abre;
   const acesa = t < P.ULTIMA ? 0.16 : 0.16 + 0.84 * passo(t, P.ULTIMA, P.ULTIMA + 0.08) + 0.5 * Math.exp(-(t - P.ULTIMA) * 5);
-  const restam = dados.telao.filter((_, i) => t < P.telaApagaEm(ordem(i), n)).length / n;
-  const claridade = luz * (t < P.ULTIMA ? restam : 0.35 * passo(t, P.ULTIMA, P.ULTIMA + 0.1));
-  const s = P.TELAO_W / 1920;
+  // Parada de todo a imagem morre: a câmera continua chegando, bem devagar.
+  const parada = P.CHEGA + 0.5;
+  const s = (P.TELAO_W / 1920) * (1 + 0.022 * passo(t, parada, P.CORTA) ** 1.25);
   return (
-    <>
-    {/* O clarão fica atrás e solto do telão: junto dele, o reflexo o cortava de um lado. */}
-    <div style={{ position: "absolute", left: -230, top: CENTRO_Y - 150, width: 460, height: 300, transform: `translateZ(${-P.zDoTelao - 40}px) scale(10)`, background: "radial-gradient(closest-side, rgb(148 146 240 / 0.42) 30%, rgb(148 146 240 / 0))", opacity: claridade }} />
     <div style={{ position: "absolute", left: -960, top: CENTRO_Y - 540, width: 1920, height: 1080, transform: `translateZ(${-P.zDoTelao}px) scale(${s})`, WebkitBoxReflect: "below 0px linear-gradient(transparent 62%, rgb(0 0 0 / 0.3))" }}>
       <div className="bg-wrapped-palco-fundo" style={{ position: "absolute", inset: 0, overflow: "hidden", boxShadow: "0 0 0 14px rgb(5 6 10)" }}>
         <div style={{ position: "absolute", inset: 0, filter: `brightness(${luz})` }}>
           {dados.telao.map((e, i) => {
-            const d = t - P.telaApagaEm(ordem(i), n);
+            const d = t - P.telaApagaEm(ordem(i, n), n);
             const b = d < 0 ? 1 : d < 0.04 ? 1.7 : 0.8 * Math.exp(-d * 16);
             if (b < 0.01) return null;
             const { x, y } = canto(i < MEIO ? i : i + 1);
@@ -179,6 +192,5 @@ const Telao: React.FC<{ dados: DadosDoCaminho; t: number; q: number }> = ({ dado
         </div>
       </div>
     </div>
-    </>
   );
 };
