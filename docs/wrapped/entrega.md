@@ -7,7 +7,7 @@ Gerado por `bun scripts/montar-entrega.ts`.
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 1 | Grande abertura: Lado A, Lado B e abertura emendada (6 min) | `0-grande-abertura.mp4` | pronto | 274 MB |
+| 1 | Grande abertura: Lado A, Lado B e abertura emendada (6 min) | `0-grande-abertura.mp4` | pronto | 266 MB |
 | 2 | Abertura sozinha (28 s, já está dentro da grande abertura) | `1-abertura.mp4` | pronto | 35 MB |
 
 ## 2. Categorias
