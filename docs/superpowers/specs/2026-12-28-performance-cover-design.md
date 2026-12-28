@@ -262,8 +262,9 @@ de mais um plano dela. É o que todo clipe musical faz, e alivia os dois lados d
 conta de uma vez — gasta menos plano de canto e dá destino ao material ao redor.
 Usado só dentro de frase longa, não como estilo da peça inteira.
 
-**Pendente da palavra do dono** (ver a entrega): se esse recurso vale. Se não
-valer, a peça encurta para ~1:35 em vez de afrouxar o item 5.
+**Aprovado pelo dono em 28/12**, com o limite que ele pôs: só dentro de frase
+longa. Fora delas a regra original vale inteira — canta, é ela; cala, é cena ao
+redor.
 
 ## Saída
 
