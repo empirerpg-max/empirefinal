@@ -50,6 +50,9 @@ scripts/navegador/saida/*
 saida/*.mp4
 # Folhas de contato: quadros do material de origem, que vive fora do repo.
 saida/folha-performance*.jpg
+# Apoio da performance do Annibal: quadros do video base e dos backdrops, e
+# graficos de medicao. Material de origem e rascunho, nao entregavel.
+saida/annibal-*
 saida/premiacao/
 saida/entrega/
 
