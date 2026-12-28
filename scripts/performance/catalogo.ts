@@ -8,6 +8,9 @@
 //
 //   tipo  — `canto` mostra ela cantando, `aoRedor` mostra o lugar, `fora` nao
 //           entra nunca.
+//   janela — so para plano cuja marca ANDA pelo quadro: o trecho em que ela
+//           ainda nao apareceu. Recorte fixo nao serve nesse caso, e recorte
+//           que corre atras da marca e efeito, nao edicao.
 //   boca  — so para `canto`: quanto da articulacao da para ler. A musica nao e
 //           a que ela canta no video, entao boca legivel sobre silaba rapida
 //           denuncia a peca. `escondida` e perfil ou microfone na frente;
@@ -16,18 +19,12 @@
 export type Boca = "escondida" | "media" | "sustentada" | "ilegivel";
 export type Tipo = "canto" | "aoRedor";
 
-export interface Recorte {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
 export interface Plano {
   i: number;
   tipo: Tipo | "fora";
   boca?: Boca;
-  recorte?: Recorte;
+  /** [inicio, fim] em segundos: o unico trecho do plano que pode ser usado. */
+  janela?: [number, number];
   motivo?: string;
 }
 
@@ -37,13 +34,12 @@ export interface Pedaco {
   dur: number;
   tipo: Tipo;
   boca?: Boca;
-  recorte?: Recorte;
 }
 
 export const PLANOS: Plano[] = [
   { i: 0, tipo: "aoRedor" },
   { i: 1, tipo: "aoRedor" },
-  { i: 2, tipo: "fora", motivo: "marca, recorte por verificar" },
+  { i: 2, tipo: "fora", motivo: "marca movel sem janela limpa" },
   { i: 3, tipo: "aoRedor" },
   { i: 4, tipo: "aoRedor" },
   { i: 5, tipo: "canto", boca: "escondida" },
@@ -52,7 +48,7 @@ export const PLANOS: Plano[] = [
   { i: 8, tipo: "aoRedor" },
   { i: 9, tipo: "aoRedor" },
   { i: 10, tipo: "canto", boca: "media" },
-  { i: 11, tipo: "fora", motivo: "marca, recorte por verificar" },
+  { i: 11, tipo: "aoRedor", janela: [45.0, 48.8] },
   { i: 12, tipo: "canto", boca: "escondida" },
   { i: 13, tipo: "fora", motivo: "marca" },
   { i: 14, tipo: "aoRedor" },
@@ -66,8 +62,15 @@ export const PLANOS: Plano[] = [
   { i: 22, tipo: "fora", motivo: "cartela de outro programa" },
 ];
 
-/** Segundos aparados de cada ponta: o quadro da transicao nunca entra. */
-export const APARA = 0.1;
+/**
+ * Segundos aparados de cada ponta.
+ *
+ * Nao e enfeite: o detector de cortes trabalha a 15 fps, entao a borda que ele
+ * aponta pode estar ate 0,067 s adiantada. Medido neste material — o quadro a
+ * 12,01 s, que o JSON poe dentro do plano 02, ja e o plano seguinte. 0,2 s da
+ * tres quadros do detector de folga em cada ponta.
+ */
+export const APARA = 0.2;
 /** Tamanho que um pedaco quer ter. O numero de pedacos sai da divisao por ele. */
 export const ALVO = 2.6;
 
@@ -85,18 +88,18 @@ export function pedacos(planos: number[][], alvo = ALVO, apara = APARA): Pedaco[
     const linha = planos[p.i];
     if (!linha) continue;
     const [ini, dur] = linha as [number, number];
-    const util = dur - 2 * apara;
+    const [de, ate] = p.janela ?? [ini + apara, ini + dur - apara];
+    const util = ate - de;
     if (util <= 0) continue;
     const n = Math.max(1, Math.round(util / alvo));
     const passo = util / n;
     for (let k = 0; k < n; k++)
       out.push({
         plano: p.i,
-        inicio: Number((ini + apara + k * passo).toFixed(3)),
+        inicio: Number((de + k * passo).toFixed(3)),
         dur: Number(passo.toFixed(3)),
         tipo: p.tipo,
         ...(p.boca ? { boca: p.boca } : {}),
-        ...(p.recorte ? { recorte: p.recorte } : {}),
       });
   }
   return out;

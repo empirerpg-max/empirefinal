@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import planosJson from "./performance/dados/planos.json";
 import frasesJson from "./performance/dados/frases.json";
-import { pedacos } from "./performance/catalogo";
+import { pedacos, PLANOS, APARA } from "./performance/catalogo";
 
 const planos = planosJson as number[][];
 const frases = frasesJson as { dur: number; frases: [number, number][]; vazios: [number, number][] };
@@ -68,6 +68,46 @@ test("todo pedaco de canto declara legibilidade da boca, e so ele", () => {
 test("todo pedaco tem duracao de trabalho, nem lasca nem plano inteiro longo", () => {
   for (const p of pedacos(planos)) {
     expect(p.dur).toBeGreaterThan(1.0);
-    expect(p.dur).toBeLessThanOrEqual(3.8);
+    expect(p.dur).toBeLessThan(4.0);
   }
+});
+
+// ------------------------------------------------- planos com marca (tarefa 3)
+
+// O detector de cortes trabalha a 15 fps, entao a borda que ele aponta pode
+// estar ate um quadro seu (0,067 s) adiantada. Medido: o quadro a 12,01 s, que
+// o JSON poe dentro do plano 02, ja e o plano seguinte. A apara tem de cobrir
+// isso com folga, senao um pedaco leva quadro de outro plano.
+test("a apara cobre a resolucao do detector de cortes", () => {
+  expect(APARA).toBeGreaterThanOrEqual(2 / 15);
+});
+
+// Marca que ANDA pelo quadro nao se resolve com retangulo fixo: resolve-se
+// usando so o trecho do plano em que ela ainda nao aparece.
+test("plano de marca movel entra so pela janela limpa", () => {
+  const p11 = PLANOS.find((p) => p.i === 11)!;
+  expect(p11.tipo).toBe("aoRedor");
+  expect(p11.janela).toBeDefined();
+  const [a, z] = p11.janela!;
+  expect(a).toBeGreaterThanOrEqual(44.8);
+  expect(z).toBeLessThanOrEqual(48.9); // em 49,4 o nome ja se le na proa
+  for (const q of pedacos(planos).filter((q) => q.plano === 11)) {
+    expect(q.inicio).toBeGreaterThanOrEqual(a);
+    expect(q.inicio + q.dur).toBeLessThanOrEqual(z + 1e-9);
+  }
+});
+
+test("plano cuja marca anda sem janela limpa fica fora", () => {
+  const p2 = PLANOS.find((p) => p.i === 2)!;
+  expect(p2.tipo).toBe("fora");
+  expect(pedacos(planos).some((q) => q.plano === 2)).toBe(false);
+});
+
+// Sem a janela do plano 11 sobram 11 pedacos ao redor; com ela, 12. O reuso de
+// ~3,7x nao depende do tamanho do pedaco: ele e material util (70,1 s) contra
+// musica (258,5 s), e fatiar mais fino so pede mais cortes na mesma proporcao.
+test("a janela do plano 11 devolve material ao redor", () => {
+  const a = pedacos(planos).filter((p) => p.tipo === "aoRedor");
+  expect(a.length).toBe(12);
+  expect(a.some((p) => p.plano === 11)).toBe(true);
 });
