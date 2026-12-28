@@ -48,6 +48,8 @@ scripts/navegador/saida/*
 # O MP4 da abertura tem 7 MB e muda a cada ajuste — versionar isso engorda o
 # clone para sempre sem guardar nada que o código não reproduza.
 saida/*.mp4
+# Folhas de contato: quadros do material de origem, que vive fora do repo.
+saida/folha-performance*.jpg
 saida/premiacao/
 saida/entrega/
 

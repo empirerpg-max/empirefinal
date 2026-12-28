@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
 import planosJson from "./performance/dados/planos.json";
 import frasesJson from "./performance/dados/frases.json";
-import { pedacos, PLANOS } from "./performance/catalogo";
+import { pedacos, PLANOS, APARA } from "./performance/catalogo";
 import { comandoFfmpeg } from "./performance/render";
 import { montar, type Corte, type Frases } from "./performance/montar";
 
@@ -180,4 +180,62 @@ test("o encode nao deixa nem a tag de quem encodou", () => {
   expect(a).toContain("-fflags +bitexact");
   expect(a).toContain("-map_metadata:s:v -1");
   expect(a).toContain("-map_metadata:s:a -1");
+});
+
+// ------------------------------------------------- achados da revisao final
+
+// O design poe ALVO e fps "no alto do script, para re-rodar sem reescrever
+// nada". Entao a regra que nunca cede — nenhum quadro de plano proibido — tem
+// de valer em QUALQUER ajuste dos dois, nao so no que esta gravado hoje.
+test("nenhum corte le quadro fora da regiao liberada, em qualquer ALVO e fps", () => {
+  for (const alvo of [2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2])
+    for (const fps of [25, 30]) {
+      const P = pedacos(planos, alvo);
+      for (const c of montar(frases, P, fps)) {
+        const p = PLANOS.find((x) => x.i === c.plano)!;
+        const [ini, dur] = planos[c.plano] as [number, number];
+        const onde = `alvo ${alvo} fps ${fps} plano ${c.plano} t=${c.t.toFixed(2)}`;
+        expect(c.fonte, onde).toBeGreaterThanOrEqual((p.janela?.[0] ?? ini + APARA) - 1e-9);
+        expect(c.fonte + c.dur, onde).toBeLessThanOrEqual(
+          (p.janela?.[1] ?? ini + dur - APARA) + 1e-9,
+        );
+      }
+    }
+});
+
+// Uma lasca de 0,27 s entre cortes de 1 a 3,8 s nao le como corte, le como
+// defeito.
+// A musica tem uma frase de 0,65 s, e mostra-la por 0,63 s e o certo. O que
+// nao pode e corte curto que seja sobra de divisao, e nao a propria frase.
+test("corte curto so onde a propria frase e curta", () => {
+  for (const c of plan().filter((c) => c.dur < 0.8 - 1e-9)) {
+    const fr = frases.frases.find(([a, b]) => c.t >= a - 0.05 && c.t < b);
+    const onde = `t=${c.t.toFixed(2)} dur=${c.dur.toFixed(2)}`;
+    expect(fr, `${onde}: corte curto fora de frase curta`).toBeDefined();
+    expect(fr![1] - fr![0], onde).toBeLessThan(0.8);
+  }
+});
+
+// Anti-meta do design: "nao e um angulo voltar — e ele voltar sempre depois do
+// mesmo vizinho. A ordem tem de variar". Alivio sempre no mesmo lugar da frase
+// e padrao do mesmo jeito.
+test("o alivio dentro de frase longa nao cai sempre na mesma posicao", () => {
+  const C = plan();
+  const pos = new Set<number>();
+  for (const [a, b] of frases.frases.filter(([a, b]) => b - a > 6)) {
+    const i = dentroDe(C, a, b).findIndex((c) => peca(c).tipo === "aoRedor");
+    if (i >= 0) pos.add(i);
+  }
+  expect(pos.size).toBeGreaterThanOrEqual(2);
+});
+
+// Dois pedacos do mesmo plano seguidos ja sao um salto dentro da mesma imagem;
+// quatro seguidos sao a imagem pulando para a frente e para tras dentro de si.
+test("nao mais de dois cortes seguidos do mesmo plano", () => {
+  const C = plan();
+  let corrida = 1;
+  for (let i = 1; i < C.length; i++) {
+    corrida = C[i]!.plano === C[i - 1]!.plano ? corrida + 1 : 1;
+    expect(corrida, `t=${C[i]!.t.toFixed(2)} plano ${C[i]!.plano}`).toBeLessThanOrEqual(2);
+  }
 });

@@ -71,6 +71,7 @@ def cmd_planos(video, saida):
 # --------------------------------------------------------------- separar
 
 N, H, DF, DT = 7680, 1024, 3072, 256
+TAXA_MODELO = 44100
 # Hann PERIODICA. np.hanning e simetrica e nao fecha a soma das janelas (COLA),
 # o que deixa ondulacao na reconstrucao.
 JANELA = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(N) / N)
@@ -96,17 +97,19 @@ def _istft(Z):
 
 
 def ler_wav(p):
+    """Devolve (amostras 2xN, taxa). A taxa anda junto: fixa-la no codigo faz um
+    arquivo a 48 kHz produzir um mapa de frases 8,8% errado, sem erro nenhum."""
     w = wave.open(p)
     x = np.frombuffer(w.readframes(w.getnframes()), np.int16)
     x = x.reshape(-1, w.getnchannels()).T.astype(np.float64) / 32768
-    return x if x.shape[0] == 2 else np.repeat(x, 2, 0)
+    return (x if x.shape[0] == 2 else np.repeat(x, 2, 0)), w.getframerate()
 
 
-def grava_wav(p, y):
+def grava_wav(p, y, taxa):
     w = wave.open(p, "w")
     w.setnchannels(2)
     w.setsampwidth(2)
-    w.setframerate(44100)
+    w.setframerate(taxa)
     w.writeframes((np.clip(y.T, -1, 1) * 32767).astype(np.int16).tobytes())
     w.close()
 
@@ -118,7 +121,12 @@ def cmd_separar(modelo, entrada, saida_voz, saida_base, threads=4):
     o.intra_op_num_threads = int(threads)
     S = ort.InferenceSession(modelo, o, providers=["CPUExecutionProvider"])
     nome_in = S.get_inputs()[0].name
-    x = ler_wav(entrada)
+    x, taxa = ler_wav(entrada)
+    # A STFT acima (N=7680, H=1024) e o modelo sao de 44,1 kHz. Com outra taxa a
+    # separacao sai errada em silencio, que e pior do que falhar.
+    if taxa != TAXA_MODELO:
+        raise SystemExit(f"entrada a {taxa} Hz; o modelo e de {TAXA_MODELO} Hz. "
+                         f"Reamostre antes: ffmpeg -i ... -ar {TAXA_MODELO} saida.wav")
     n = x.shape[1]
     pad = G - n % G
     m = np.pad(x, ((0, 0), (T, pad + T)))
@@ -136,19 +144,22 @@ def cmd_separar(modelo, entrada, saida_voz, saida_base, threads=4):
         if k % 8 == 0:
             print(f"  bloco {k}  {i/44100:.0f}s", flush=True)
     v = np.concatenate(out, 1)[:, :n] * 1.009
-    grava_wav(saida_voz, v)
-    grava_wav(saida_base, x - v)
+    grava_wav(saida_voz, v, taxa)
+    grava_wav(saida_base, x - v, taxa)
     print(f"voz {20*np.log10(v.std()+1e-9):.1f} dB   base {20*np.log10((x-v).std()):.1f} dB")
 
 
 # ---------------------------------------------------------------- frases
 
-SR, P = 44100, 1024
+P = 1024
 
 
 def cmd_frases(voz, base, saida):
-    mono = lambda w: ler_wav(w).mean(0)
-    v, b = mono(voz), mono(base)
+    (xv, sv), (xb, sb) = ler_wav(voz), ler_wav(base)
+    if sv != sb:
+        raise SystemExit(f"voz a {sv} Hz e base a {sb} Hz: as duas tem de bater")
+    SR = sv
+    v, b = xv.mean(0), xb.mean(0)
     n = min(len(v), len(b))
     v, b = v[:n], b[:n]
     dur = n / SR

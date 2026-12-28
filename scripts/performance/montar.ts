@@ -36,8 +36,13 @@ interface Trecho {
 
 /** Quadros de fusao, quando ha material para fundir. */
 export const FUSAO = 8;
-/** Nenhum corte e mais curto do que isto. */
-export const MIN_QUADROS = 8;
+/**
+ * Nenhum corte e mais curto do que isto, em segundos.
+ *
+ * Nao e so higiene: numa peca cujos outros cortes duram de 1 a 3,8 s, uma
+ * lasca de 0,27 s nao le como corte, le como defeito.
+ */
+export const MIN_SEG = 0.8;
 /** Respiracao: buraco menor do que isto nao vira cena ao redor. */
 export const RESPIRACAO = 1.0;
 
@@ -78,6 +83,9 @@ function trechos(fr: [number, number][], total: number, F: (s: number) => number
  */
 export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): Corte[] {
   const F = (s: number) => Math.round(s * fps);
+  // Para baixo ao medir PEDACO: arredondar para cima faz o corte terminar
+  // depois do fim do pedaco, e o que vem depois pode ser plano excluido.
+  const Fp = (s: number) => Math.floor(s * fps + 1e-9);
   const total = F(frases.dur);
   const segs = trechos(frases.frases, total, F);
 
@@ -88,11 +96,17 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
 
   // "O fim nao pode ser sobra": um pedaco forte sai da roda e fica guardado
   // para a frase final. Sem isso o ultimo trecho recebe o que sobrou.
+  const MIN = Math.max(1, F(MIN_SEG));
   const forte = pecas.find((p) => p.plano === 17) ?? pecas.find((p) => p.plano === 21);
   const ultimoCanto = segs.map((s) => s.tipo).lastIndexOf("canto");
 
   const out: Corte[] = [];
-  const escolher = (quer: Tipo, s: number, reservado: boolean): Pedaco | undefined => {
+  const escolher = (
+    quer: Tipo,
+    s: number,
+    reservado: boolean,
+    precisa: number,
+  ): Pedaco | undefined => {
     const prev = out.at(-1);
     const base = pecas.filter(
       (p) => p.tipo === quer && (reservado || !forte || chave(p) !== chave(forte)),
@@ -101,7 +115,18 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
       (p: Pedaco) => p.boca !== "sustentada" || notaLonga(s),
       (p: Pedaco) =>
         !prev || prev.plano !== p.plano || Math.abs(p.inicio - (prev.fonte + prev.dur)) > 0.5,
+      // Dois cortes seguidos do mesmo plano ja sao um salto dentro da mesma
+      // imagem. Quatro sao a imagem pulando para a frente e para tras dentro
+      // de si, que foi o que apareceu no primeiro corte do refrao 1.
+      (p: Pedaco) => {
+        let n = 0;
+        for (let i = out.length - 1; i >= 0 && out[i]!.plano === p.plano; i--) n++;
+        return n < 2;
+      },
       (p: Pedaco) => !prev || !pares.has(`${chave2(prev)}>${chave(p)}`),
+      // Trecho curto demais para dois cortes decentes: so serve pedaco que o
+      // cubra inteiro, senao o que sobra vira lasca.
+      (p: Pedaco) => precisa === 0 || Fp(p.dur) >= precisa,
     ];
     for (const jan of [janela, 17, 14, 0]) {
       const ok = base.filter(
@@ -120,20 +145,30 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
     return base[0] ?? pecas[0];
   };
 
+  let longas = 0;
   for (let si = 0; si < segs.length; si++) {
     const seg = segs[si]!;
     let t = seg.a;
     let noTrecho = 0;
+    // O alivio nao pode cair sempre no mesmo lugar da frase: nove frases longas
+    // quebrando todas no segundo corte e padrao, mesmo que cada corte varie.
+    const relevo = seg.longa ? 1 + (longas % 3) : -1;
     while (t < seg.z) {
       const resta = seg.z - t;
-      const quer: Tipo = seg.longa && noTrecho === 1 ? "aoRedor" : seg.tipo;
+      const quer: Tipo = noTrecho === relevo ? "aoRedor" : seg.tipo;
       const reservado = si === ultimoCanto && noTrecho === 0;
-      const p = (reservado && forte) || escolher(quer, t / fps, reservado);
+      const precisa = resta <= 2 * MIN ? resta : 0;
+      const p = (reservado && forte) || escolher(quer, t / fps, reservado, precisa);
       if (!p) break;
-      let d = Math.min(F(p.dur), resta);
-      // Nunca deixar lasca para tras: se o que sobraria do trecho e menor do
-      // que o corte minimo, este corte leva o trecho ate o fim.
-      if (resta - d < MIN_QUADROS) d = resta;
+      let d = Math.min(Fp(p.dur), resta);
+      // Se o que sobraria do trecho viraria lasca, este corte ENCOLHE e cede
+      // quadros ao proximo. Nunca o contrario: esticar o corte alem do fim do
+      // pedaco faz ele ler quadro depois do plano, e o plano seguinte pode ser
+      // um dos excluidos por marca. A apara e de 0,2 s e a lasca chegava a
+      // 0,28 s — a margem nao cobria.
+      const sobra = resta - d;
+      if (sobra > 0 && sobra < MIN) d = Math.max(MIN, resta - MIN);
+      if (d > Fp(p.dur)) d = Fp(p.dur);
       const prev = out.at(-1);
       const mesmoPlano = prev !== undefined && prev.plano === p.plano;
       out.push({
@@ -151,6 +186,7 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30, janela = 20): 
       t += d;
       noTrecho++;
     }
+    if (seg.longa) longas++;
   }
   return out;
 }
