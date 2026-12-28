@@ -72,3 +72,22 @@ o instrumental anda numa peça só (bateria e harmonia juntas), sem palma nem ch
 - `scripts/filme/quadros-lisos.py`: diz se a piscada é do próprio clipe (flash de montagem, fica) ou nossa.
 - O nome do artista só fica na tela enquanto a imagem é dele. Se ficar durante a passagem inteira, dá nome errado a quem aparece no meio.
 - Olhar a capa de cada lado com o título por cima, em tamanho grande: uma roupa tomara que caia cortada pelo título parece nudez.
+
+## Acabamento do som (28/12, a partir de três referências do dono)
+Lidas: `kajisho5/voice-enhance-skill`, `audio-quality-controller` (buildwithclaude) e `mastering-engineer` (claude-ai-music-skills).
+
+| Ideia | O que medimos | Decisão |
+|---|---|---|
+| Isolar voz (DeepFilterNet) | é feito para fala e apaga o que não é fala | fora: apaga canto |
+| Tirar vazamento entre faixas | o instrumental já está 20 a 39 dB abaixo na voz separada | fora: não há o que tirar |
+| Tirar sala (WPE) | tira mais do canto (até 2 dB) que das pausas | fora |
+| Medir antes e depois, voz por voz | `10-exame.py`: altura sobre a base, chiado do s, brilho, pico real, cliques, fase | dentro |
+| Timbre parecido entre as faixas | as vozes variavam 8 dB no brilho e 4,5 dB no s | `timbre()` no `5-mixar.py`: hoje 2,5 e 1,1 |
+| Curva de uma referência | agudo 2 dB acima do megamix | masterização pela curva dele, no máximo 2 dB |
+| Pico real | -0,3 dBTP | `teto.py`: -1,5 dBTP, solta em 150 ms |
+
+Voz robótica, na nossa medição, era voz **abafada**: a separação leva o que está acima de 10 kHz. Harmônicos feitos da própria voz devolvem.
+Sílaba que salta se segura na voz. Se chegar ao teto final, a música inteira afunda junto.
+
+## O nome na tela
+"Tocando:" fica parado do começo ao fim do lado; só música e artista trocam, quando a música troca. Nome que entra e sai a cada corte cansa.

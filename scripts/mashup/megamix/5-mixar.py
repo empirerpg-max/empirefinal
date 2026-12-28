@@ -88,7 +88,7 @@ for iS, S in enumerate(P["secoes"]):
         x = np.arange(int(1.1 * SR)) / SR; g = np.sin(2 * np.pi * (41 * x + 60 * (1 - np.exp(-x * 24)) / 24)) * np.exp(-x * 4.2); forte = B.get("bate", 0) or (ib == 0 and iS > 0); poe((g[:, None] * (.42 if forte else .12) + F("high", 4200, rng.normal(0, 1, (len(x), 2))) * np.exp(-x * 3)[:, None] * (.08 if forte else .02)), b_(c), fx)
         pos = 0
         for j, v in enumerate(B["vozes"]):
-            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = timbre(comprime(nivel(q, -18), -20, 2.2)); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR); q = q * 10 ** (altura(q, i) / 20)
+            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = timbre(comprime(nivel(q, -18), -20, 2.2)); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR); q = teto(q * 10 ** (altura(q, i) / 20), SR, -1.5, .09)[0]  # sílaba que salta é segurada aqui, e não derruba a música inteira
             if B.get("propria") and j == 0: q = q[: max(int(.03 * SR), b_(c) - i)]
             if B.get("sobe") and j == len(B["vozes"]) - 1:
                 # A última sílaba forte vira ritmo: colcheias, semicolcheias, silêncio.
