@@ -2958,3 +2958,49 @@ ela estava ao piano, no outro em pé, e nunca se via ela levantar.
     fora por marca. Perguntado, o dono liberou a do piano — e aquele plano
     era justamente o que faltava ao lado magro do catálogo. Excesso de zelo
     também é decisão tomada no lugar do dono.
+
+90. **A conta de reuso escolhe o agendador, e os dois são incompatíveis.**
+    Material útil dividido pela duração da música. Em 3x ou mais falta
+    material, e o que importa é espalhar as repetições: o agendador pergunta
+    "qual pedaço está há mais tempo sem aparecer". Perto de 1x não falta
+    nada, e o que importa é a ordem: ele pergunta "onde a cena está agora" e
+    carrega um ponteiro que só anda para a frente. Usar o primeiro onde cabe
+    o segundo espalha a coreografia ao acaso — e essa foi exatamente a
+    queixa do dono na peça anterior, por outro motivo.
+
+91. **Janela de busca sem teto desfaz o motor inteiro.** Na primeira vez em
+    que o tipo pedido faltava perto do ponteiro, a busca saltava para o fim
+    do material, o piso subia junto e a peça passava o resto presa lá: 17
+    planos dos 33, um pedaço usado 31 vezes, enquanto os testes de ordem
+    continuavam verdes (a ordem *estava* certa; o que quebrou foi a marcha).
+    Teste de propriedade quer um companheiro que meça distribuição.
+
+92. **Medidor que erra calado erra duas vezes.** O detector de frases tinha
+    degrau fixo de 9 dB acima do piso; numa mistura comprimida a voz inteira
+    cabe em 12,6 dB e passaram 15% dos quadros. O mapa saiu com "silêncios"
+    de 19, 23 e 31 segundos no meio de uma música que canta 64% do tempo,
+    sem erro nenhum. O docstring do próprio arquivo já mandava conferir
+    contra o espectrograma — e a conferência só aconteceu porque o número
+    (27% cantado) não batia com o que a música aparentava ser. **Todo
+    limiar fixo em dB é um limiar calibrado numa mistura só.**
+
+93. **Cobrir, não apagar.** `delogo` colado na marca interpola a partir de
+    bordas que ainda são marca e só a atenua — as letras continuam legíveis.
+    Com folga a marca some, mas sobre fundo texturizado devolve um retângulo
+    liso que destoa mais do que o logo. Blur é pior. E caixa a 90% de
+    opacidade não cobre nada: o nome original vazava por baixo.
+
+94. **O que é do jogo entra depois do zoom; o que é da imagem, antes.** Mas
+    o original viaja com a imagem, então cobrir no quadro parado não basta:
+    a peça de cobertura tem de conter o original em todo ponto da rampa.
+    Essa conta é que decide o zoom máximo — a 1,06 um selo de 252x96 passeia
+    por 288x148 e quem o esconde fica desproporcional; a 1,04 cabe.
+
+95. **Dizer não quando o "sim" ficaria mal feito.** O dono autorizou
+    desenhar o título novo sobre o telão do palco *se ficasse perfeito*, e
+    mandou não fazer nada se não ficasse. Não ficaria: a câmera dá zoom, as
+    letras mudam de tamanho e posição a cada quadro, têm relevo e seguem a
+    curvatura do painel. A saída não exigia nenhuma das duas coisas — os
+    dois planos entraram com janela limpa, usando só o trecho antes de o
+    texto subir. Antes de escolher entre duas opções ruins, procure a
+    terceira nos eixos que o catálogo já tem.

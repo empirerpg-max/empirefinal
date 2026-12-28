@@ -84,6 +84,24 @@ dominante por plano). Tudo vira JSON versionado em
 `scripts/performance/dados/`. Medição não entra em comentário nem na
 cabeça: entra em arquivo, com teste.
 
+**Dois deles mentem calados, e os dois já mentiram:**
+
+- **`planos` não serve para material de palco.** A luz piscando levanta a
+  mediana da vizinhança e engole corte real: devolveu 33 planos num vídeo
+  com 38, um deles de 28,67 s cobrindo 8 cortes. Confira com
+  `ffmpeg -vf "select='gt(scene,0.26)',metadata=print"` e funda o que ficar
+  abaixo de 0,8 s.
+- **`frases` erra feio em mistura comprimida.** Confira o número contra o
+  que a música parece ser: 27% cantado, com silêncios de 19, 23 e 31
+  segundos, não é uma música pop. Meça a faixa dinâmica da voz separada
+  (p99 − p30): abaixo de uns 15 dB, o degrau do limiar engole quase tudo.
+  O degrau agora acompanha a faixa, com teto no valor antigo, mas confira
+  assim mesmo — e com o espectrograma, como o próprio arquivo manda.
+
+Um contraste alto entre voz e base (p90 − p10 acima de 20 dB) diz que a
+**separação** funcionou. Se o contraste existe e o mapa de frases mesmo
+assim sai vazio, o erro é do limiar, não do modelo.
+
 ### 2. Ler o vídeo
 
 ```bash
@@ -100,6 +118,31 @@ PNGs em sequência e alimentar por `%03d.png`.
 Quando um detalhe decide alguma coisa (de quem é a mão no teclado, se o
 microfone está na haste ou na mão), recortar e ampliar aquele pedaço. Numa
 folha de 24 quadros não dá para ver pulseira nem anel.
+
+### A pergunta que escolhe o agendador
+
+Antes de montar, uma conta: **quanto material útil existe, dividido pela
+duração da música**. Ela decide qual agendador serve, e os dois são
+incompatíveis.
+
+| Reuso | O que falta | O agendador pergunta |
+|---|---|---|
+| 3x ou mais | material | "qual pedaço está há mais tempo sem aparecer" |
+| perto de 1x | nada | "onde a cena está agora" |
+
+Com pouco material, repetir é inevitável e o que importa é espalhar as
+repetições. Com material sobrando, repetir quase não é preciso, e o que
+importa é a **ordem**: uma coreografia, uma sequência de passos, um adereço
+que entra em cena e não sai. Aí o motor carrega um ponteiro pela linha do
+tempo do vídeo que só anda para a frente, e escolhe o pedaço mais próximo
+dele que sirva. A ordem sai por construção, sem eixo nenhum no catálogo.
+
+**A janela de busca desse ponteiro precisa de teto.** Sem ele, na primeira
+vez em que o tipo pedido faltar por perto, a busca salta para o fim do
+material, o piso sobe junto e a peça passa o resto presa lá: 17 planos dos
+33, um pedaço usado 31 vezes. A janela é a última coisa a ceder, e cede
+pouco — trocar o tipo que a música pede é só uma escolha diferente; alargar
+a janela é a coreografia fora de ordem.
 
 ### 3 e 4. Roteiro e catálogo
 
@@ -142,6 +185,28 @@ então o ato mais longo também repete os respiros — por isso `r` entra.
   depois do corte anterior. Supor a apara quebra em plano com janela própria,
   que não tem apara nenhuma.
 - **`-map_metadata -1`** na saída.
+
+### Quando o vídeo base tem coisa escrita por cima
+
+Selo do programa, logo da emissora, legendas da letra original, caixa de
+votação com nomes de terceiros. Mede cada um com uma grade sobre o quadro
+(`drawgrid`), em coordenadas reais, e em vários momentos — o selo encolhe
+na entrada e na saída, e a legenda muda de largura.
+
+- **Cobrir, não apagar.** `delogo` colado na marca interpola a partir de
+  bordas que ainda são marca, e só a atenua: as letras continuam legíveis.
+  Com folga a marca some, mas sobre fundo texturizado (um telão de leds) a
+  interpolação devolve um retângulo liso que destoa mais do que o logo.
+  Blur é pior: retângulo nítido de borrão.
+- **Opaco, sempre.** Uma caixa a 90% deixa o nome original legível por
+  baixo. Isso não é estética, é a regra de conteúdo.
+- **O que é do jogo entra DEPOIS do zoom; o que é da imagem, antes.** Um
+  letreiro com zoom denuncia que é parte da imagem filmada.
+- **Mas o original viaja com a imagem.** Cobrir no quadro parado não basta:
+  a peça de cobertura tem de conter o original em TODO ponto da rampa. A
+  conta é `(p − borda) * zoom`, com `borda = (lado − lado/zoom) / 2`. É ela
+  que decide o zoom máximo da peça: a 1,06 um selo de 252x96 passeia por
+  288x148 e quem o esconde fica desproporcional; a 1,04 cabe.
 
 ## Conteúdo: o que nunca entra
 
