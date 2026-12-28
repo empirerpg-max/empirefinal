@@ -1,0 +1,65 @@
+{
+ "secoes": [
+  {
+   "nome": "A2",
+   "alvo": 134,
+   "musicas": [
+    "kids",
+    "boys",
+    "relic",
+    "lions",
+    "ted-behind-the-curtains",
+    "loreena-ganas-de-venganza",
+    "lucky",
+    "only",
+    "capital",
+    "haunting",
+    "rio-rmx",
+    "skorpion-solar-rio"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "kids",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    },
+    {
+     "frases": [
+      4,
+      4
+     ],
+     "propria": 1,
+     "base": "lions",
+     "bate": 1
+    }
+   ],
+   "ja": [
+    "haunting",
+    "lucky",
+    "capital"
+   ]
+  }
+ ]
+}

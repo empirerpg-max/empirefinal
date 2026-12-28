@@ -1,6 +1,6 @@
 """Confere a mixagem: volume por compasso, buracos, batida e desvio medido em cada música. 6-conferir.py mix.wav casado.json"""
 import json, sys, numpy as np, librosa
-y, sr = librosa.load(sys.argv[1], sr=22050); P = json.load(open(sys.argv[2])); PR = json.load(open("mm/prep.json")); on = librosa.onset.onset_strength(y=y, sr=sr, hop_length=128); t = np.arange(len(on)) * 128 / sr; t0 = 0
+y, sr = librosa.load(sys.argv[1], sr=22050); P = json.load(open(sys.argv[2])); PR = P["prep"]; on = librosa.onset.onset_strength(y=y, sr=sr, hop_length=128); t = np.arange(len(on)) * 128 / sr; t0 = 0
 print("desvio da batida (ms):", " ".join(f"{n}{PR[n]['des'] * 1000:+.0f}" for n in sorted(PR)))
 for S in P["secoes"]:
     B = 240 / S["alvo"]; r = [20 * np.log10(np.sqrt((y[int((t0 + i * B) * sr): int((t0 + (i + 1) * B) * sr)] ** 2).mean()) + 1e-6) for i in range(S["compassos"])]; print(S["nome"], "dB por compasso", " ".join(f"{x:.0f}" for x in r))

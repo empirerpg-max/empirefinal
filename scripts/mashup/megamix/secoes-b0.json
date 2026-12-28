@@ -1,0 +1,28 @@
+{
+ "secoes": [
+  {
+   "nome": "B0",
+   "alvo": 86,
+   "musicas": [
+    "elnino",
+    "dagny-tied-to-the-devil",
+    "hyun-ducati",
+    "ashley-spring-clean",
+    "ted-told-you-so",
+    "loreena-alerta-rojo"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "entra": 1,
+     "sobe": 1
+    }
+   ]
+  }
+ ]
+}

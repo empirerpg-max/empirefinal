@@ -1,0 +1,53 @@
+{
+ "secoes": [
+  {
+   "nome": "B1",
+   "alvo": 108,
+   "musicas": [
+    "hyun",
+    "itsover",
+    "tainted-ratchet-fight-song",
+    "marco-arthur-morgan",
+    "badfriend",
+    "mark-anne-gray-sailing",
+    "rayna-nowhere-road",
+    "wwibwy",
+    "alexxa-hills-doppelganger",
+    "baile",
+    "loreena-hasta-la-vista",
+    "loreena-mi-nombre-en-su-boca",
+    "housewarm",
+    "stranger"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "hyun",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    }
+   ]
+  }
+ ]
+}
