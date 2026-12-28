@@ -7,7 +7,7 @@
 
 Montar uma performance em vídeo de "bad friend", do Anníbal Páris, para o
 jogo. O material é um registro de show ao vivo, e os dois backdrops gerados
-no Flow entram como o telão da turnê, ao fundo do palco.
+gerados fora do repositório entram como o telão da turnê, ao fundo do palco.
 
 A peça da Clara Kant respondia a uma pergunta só: *ela está cantando agora?*
 Esta responde a outra, e é o que o dono pediu de diferente: **as cenas

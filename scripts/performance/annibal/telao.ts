@@ -52,7 +52,15 @@ export function zoomDe(k: number): [number, number] {
 export function rampaZoom(c: Corte, fps: number, k = 0): string {
   const [de, para] = zoomDe(k);
   const z = `(${de.toFixed(3)}+(${para.toFixed(3)}-${de.toFixed(3)})*min(t/${c.dur.toFixed(3)}\\,1))`;
-  return `crop=w='iw/${z}':h='ih/${z}':x='(iw-ow)/2':y='(ih-oh)/2',scale=1920:1080`;
+  // O zoom tem de ser um `scale` com eval=frame, nao um `crop` com a rampa em
+  // w/h: `crop` avalia w e h UMA VEZ, na configuracao do filtro — so x e y sao
+  // por quadro. A primeira versao escrevia a rampa em w/h e entregava um
+  // recorte FIXO de 6% nos cortes pares e nenhum nos impares, o que nao e zoom,
+  // e um salto de enquadramento entre cortes. Contar os quadros de saida nao
+  // via a diferenca; so `ffmpeg -v verbose`, que imprime o tamanho configurado.
+  // Aqui a imagem cresce por quadro e o crop central devolve o quadro cheio.
+  return `scale=w='ceil(1920*${z}/2)*2':h=-2:eval=frame:in_range=tv:out_range=tv,` +
+    `crop=1920:1080:(iw-1920)/2:(ih-1080)/2,setsar=1`;
 }
 
 /**
@@ -161,8 +169,13 @@ export function filtroTelao(modo: Modo, s = ""): string {
     // o backdrop e baixando para 0,30 ele fica em 63, e o estouro em 0,4%. O
     // 0,42 do desenho original foi calibrado a olho, e o olho estava lendo como
     // "lavado" um feixe branco que ja era do proprio plano.
-    return `${bd}eq=brightness=${ESCURECE_BACKDROP}${d};` +
-      `${v}${d}blend=all_mode=screen:all_opacity=${OPACIDADE_ATRAS},` +
+    // gbrp nos DOIS fluxos, como no cheio: um blend em espaco YUV mistura a
+    // crominancia, e o backdrop laranja saia magenta — verde esmagado, azul
+    // empurrado. Medido: (124, 53, 100) em vez de (99, 70, 64). E o mesmo bug
+    // que a cadeia de cima documenta, na cadeia ao lado.
+    return `${bd}eq=brightness=${ESCURECE_BACKDROP},format=gbrp${d};` +
+      `${v}format=gbrp${g};` +
+      `${g}${d}blend=all_mode=screen:all_opacity=${OPACIDADE_ATRAS},` +
       `format=yuv420p,noise=alls=5:allf=t`;
   return "";
 }

@@ -45,6 +45,17 @@ const FIM_LIMPO = 224.0;
  */
 const PESO_TIPO = 1.5;
 
+/**
+ * Quanto um plano pode ocupar da peca, em fracao do total.
+ *
+ * O LRU espalha entre planos mas nao sabe quando um ja apareceu demais: o
+ * plano 43 chegava a 24 s — 14 aparicoes de um fragmento de 1,9 s. O design
+ * vendia esse reuso como aceitavel porque o zoom o disfarçaria, e o zoom nao
+ * estava funcionando. Um decimo e o teto; se nenhum plano couber nele, o
+ * agendador afrouxa, porque cobrir a musica vem antes.
+ */
+const TETO_PLANO = 1 / 10;
+
 const planoDe = (i: number) => PLANOS.find((p) => p.i === i)!;
 const emSopro = (t: number, d: number) =>
   sopro.some(([a, z]) => t >= a! - 0.05 && t + d <= z! + 0.05);
@@ -158,12 +169,19 @@ export function montar(fps = 30): Corte[] {
   const ultimo = new Map<number, number>();
   /** Segundos ja gastos em cada tipo de imagem, para nenhum dominar a peca. */
   const segundos = new Map<string, number>();
+  /** Segundos ja gastos por plano, para o teto por plano. */
+  const segPlano = new Map<number, number>();
   const corte = (p: Pedaco, t: number, dur: number, fonte: number): Corte => {
     usos.set(p.i, (usos.get(p.i) ?? 0) + 1);
     ultimo.set(p.i, out.length);
     segundos.set(p.tipo, (segundos.get(p.tipo) ?? 0) + dur);
+    segPlano.set(p.i, (segPlano.get(p.i) ?? 0) + dur);
     const antes = out.at(-1);
-    return { t, dur, plano: p.i, fonte, fusao: antes && antes.plano === p.i ? FUSAO : 0 };
+    // Sem fusao: o render desta peca concatena seco, e pedir um xfade que
+    // ninguem emite so faz a montagem em blocos gastar codigo protegendo um
+    // corte que nao existe. Como dois cortes seguidos do mesmo plano tambem
+    // nao acontecem mais, nao ha o que fundir.
+    return { t, dur, plano: p.i, fonte, fusao: 0 };
   };
 
   let j = 0;
@@ -190,14 +208,40 @@ export function montar(fps = 30): Corte[] {
 
     const anterior = out.at(-1);
     const musAnt = anterior ? planoDe(anterior.plano).musico : null;
+    /**
+     * Um plano que volta logo em seguida tem de ANDAR dentro da tomada.
+     *
+     * O ponto de entrada alterna dentro do pedaco, entao o segundo corte podia
+     * cair ATRAS de onde o primeiro parou: a imagem repetia o que acabara de
+     * mostrar, como corte seco. Proibir a volta de vez custa caro — em 158 s o
+     * agendador fica sem outro plano da cor e larga a cor, estrago maior — e
+     * saltar para a frente dentro de uma tomada e corte legitimo.
+     */
+    const recua = (p: Pedaco, dur: number) =>
+      anterior !== undefined && p.i === anterior.plano &&
+      pontoDeEntrada(p, dur) < anterior.fonte + anterior.dur - 1e-9;
+    /** Dois seguidos ja e o limite: o terceiro vira tela parada. */
     const corrida = out.length >= 2 && out.at(-1)!.plano === out.at(-2)!.plano;
+
+    /**
+     * Onde o corte entra no pedaco: alterna entre o inicio e o fim, para o
+     * mesmo plano nao devolver sempre o mesmo quadro.
+     */
+    const pontoDeEntrada = (p: Pedaco, dur: number) =>
+      p.t + (Math.max(0, p.dur - dur) ? ((usos.get(p.i) ?? 0) % 2) * (p.dur - dur) : 0);
+
+    /** Ja gastou a sua cota da peca? */
+    const saturado = (p: Pedaco, dur: number) =>
+      (segPlano.get(p.i) ?? 0) + dur > TETO_PLANO * DUR_MUSICA + 1e-9;
 
     const serve = (p: Pedaco, dur: number) =>
       (p.tipo !== "tpc" || emSopro(t, dur)) &&
       (p.i !== RESERVA_ALTO || t > DUR_MUSICA * 0.7) &&
       p.i !== RESERVA_FIM &&
       (musAnt === null || p.musico === null || p.musico === musAnt) &&
-      !(corrida && anterior && p.i === anterior.plano) &&
+      !recua(p, dur) &&
+      !saturado(p, dur) &&
+      !(corrida && anterior !== undefined && p.i === anterior.plano) &&
       p.dur >= MIN_SEG;
 
     // duracoes possiveis: ate a proxima posicao da grade que nao passe do
@@ -208,7 +252,10 @@ export function montar(fps = 30): Corte[] {
     // buraco: a proxima posicao nao cabe num corte e a peca perde uma batida.
     const inteiras = cabe.filter((x) => fimSeg - x < 1e-9 || fimSeg - x >= MIN_SEG);
     const opcoes = inteiras.length ? inteiras : cabe;
-    if (!opcoes.length) { j++; continue; }
+    // Pular uma posicao da grade deixa buraco na linha do tempo. Hoje nao
+    // acontece; se acontecer, e defeito do catalogo ou da grade, nao algo a
+    // engolir.
+    if (!opcoes.length) throw new Error(`sem duracao possivel em ${t.toFixed(3)}s`);
 
     // Dentro do sopro o close tem precedencia: 89,6 s de material existem so
     // para estes 5 segundos. Mas so vale forcar quando algum corte cabe
@@ -256,16 +303,17 @@ export function montar(fps = 30): Corte[] {
       melhor((p) => p.tipo !== "tpc" && p.cor === alvo) ??
       (corAnt && corAnt !== alvo ? melhor((p) => p.tipo !== "tpc" && p.cor === corAnt) : null) ??
       melhor((p) => p.tipo !== "tpc");
-    if (!escolha) { j++; continue; }
+    if (!escolha) throw new Error(`sem plano possivel em ${t.toFixed(3)}s`);
 
     const { p, dur } = escolha;
-    // dentro do pedaco, varia o ponto de entrada para o mesmo plano nao
-    // devolver sempre o mesmo quadro
-    const folga = Math.max(0, p.dur - dur);
-    const fonte = p.t + (folga ? ((usos.get(p.i) ?? 0) % 2) * folga : 0);
-    out.push(corte(p, t, dur, fonte));
-    j = g.indexOf(t + dur);
-    if (j < 0) break;
+    out.push(corte(p, t, dur, pontoDeEntrada(p, dur)));
+    // Com tolerancia, nao por igualdade exata: `dur` vem de `x - t` para algum
+    // x da grade, e `t + (x - t)` nem sempre devolve x em IEEE 754 — de 1514
+    // pares legais da grade atual, dois falham. E se mesmo assim a grade nao se
+    // reencontrar, o certo e gritar: um `break` aqui acabaria a peca no meio da
+    // musica, em silencio, e so a cobertura agregada notaria.
+    j = g.findIndex((y) => Math.abs(y - (t + dur)) < 1e-9);
+    if (j < 0) throw new Error(`a grade perdeu o instante ${(t + dur).toFixed(6)}`);
   }
   return out;
 }

@@ -127,7 +127,7 @@ function roda(args: string[]) {
 
 if (import.meta.main) {
   const [qual, ...a] = process.argv.slice(2);
-  const C = cortes();
+  const C = cortesClaraKant();
   if (qual === "cortes") {
     await Bun.write(a[0]!, JSON.stringify(C));
     console.log(`${C.length} cortes -> ${a[0]}`);

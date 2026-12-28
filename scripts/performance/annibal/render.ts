@@ -47,8 +47,8 @@ function clipe(i: number, c: { fonte: number; dur: number }, modo: string, q: nu
   // corte tem exatamente os quadros que a peca conta com ele
   const base =
     `[0:v]trim=start=${c.fonte.toFixed(4)}:duration=${(c.dur + SOBRA).toFixed(4)},` +
-    `setpts=PTS-STARTPTS,${rampaZoom(c as never, FPS, i)}:in_range=tv:out_range=tv,` +
-    `fps=${FPS},trim=end_frame=${q},setpts=PTS-STARTPTS,setsar=1,format=yuv420p`;
+    `setpts=PTS-STARTPTS,${rampaZoom(c as never, FPS, i)},` +
+    `fps=${FPS},trim=end_frame=${q},setpts=PTS-STARTPTS,format=yuv420p`;
   if (modo === "nenhum") return `${base}[v${i}]`;
 
   const qual = modo === "cheio" ? ROSTO : ABSTRATO;
@@ -83,15 +83,8 @@ export function comandos(
   const partes: string[] = [];
   const fronteiras: number[] = [];
 
-  /**
-   * Fronteiras dos blocos. Nunca no meio de uma fusao: os dois cortes fundidos
-   * tem de estar no mesmo grafo, senao o xfade nao acontece e a duracao muda.
-   */
-  const corta = (k: number) => {
-    let x = Math.min(k, C.length);
-    while (x < C.length && C[x]!.fusao > 0) x++;
-    return x;
-  };
+  /** Fronteira de bloco: sem fusao nesta peca, e so o limite. */
+  const corta = (k: number) => Math.min(k, C.length);
   /** Quadros ate o corte k, acumulados. Arredondar por bloco perderia quadros. */
   const ateQuadro = (k: number) =>
     Math.round(C.slice(0, k).reduce((s, c) => s + c.dur, 0) * FPS);
@@ -113,7 +106,12 @@ export function comandos(
       "-i", video, "-i", bdRosto, "-i", bdAbstrato,
       "-filter_complex", filtros.join(";"),
       "-map", "[vv]", "-an",
-      "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+      // CRF 20, nao 18: o material e escuro, granulado e cheio de luz
+      // piscando, o pior caso para o x264. Medido num bloco: CRF 18 projeta
+      // 547 MB para os 230 s, CRF 20 projeta 366 MB e CRF 22, 228 MB. 18 passa
+      // do limite de 500 MiB para enviar a peca, e 22 come o detalhe justamente
+      // nas sombras, que e quase toda a peca.
+      "-c:v", "libx264", "-preset", "medium", "-crf", "20",
       "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", String(FPS),
       "-map_metadata", "-1", "-map_chapters", "-1",
       "-fflags", "+bitexact", "-flags:v", "+bitexact",
@@ -145,4 +143,27 @@ export function comandos(
       `${saida}.parte.mp4`,
     ],
   };
+}
+
+/** Monta a peca: roda os blocos, junta sem recodificar e renomeia. */
+if (import.meta.main) {
+  const { spawnSync } = await import("node:child_process");
+  const { writeFileSync, renameSync, unlinkSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const [video, musica, bdRosto, bdAbstrato, saida] = process.argv.slice(2);
+  if (!saida) {
+    console.error("uso: bun annibal/render.ts <video> <musica> <bd-rosto> <bd-abstrato> <saida-sem-extensao>");
+    process.exit(2);
+  }
+  const r = comandos(video!, musica!, bdRosto!, bdAbstrato!, saida!);
+  const roda = (c: string[], o: string) => {
+    const p = spawnSync(c[0]!, c.slice(1), { stdio: ["ignore", "inherit", "inherit"] });
+    if (p.status !== 0) throw new Error(`${o}: ffmpeg saiu com ${p.status}`);
+  };
+  r.blocos.forEach((b, k) => { console.error(`bloco ${k + 1}/${r.blocos.length}`); roda(b, `bloco ${k}`); });
+  writeFileSync(r.lista, r.partes.map((p) => `file '${resolve(p)}'\n`).join(""));
+  roda(r.concat, "concat");
+  renameSync(`${saida}.parte.mp4`, `${saida}.mp4`);
+  for (const p of [...r.partes, r.lista]) unlinkSync(p);
+  console.error(`pronto: ${saida}.mp4`);
 }

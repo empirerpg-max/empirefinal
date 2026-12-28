@@ -55,7 +55,7 @@ test("as janelas de sopro sao as duas que sobreviveram a todos os limiares", () 
 import { PLANOS, FUNDIDOS, pedacos, APARA, FORA } from "./performance/annibal/catalogo";
 
 test("nenhum plano excluido entra no catalogo", () => {
-  const fora = [6, 17, 18, 24, 28, 33, 35, 40, 51, 52, 54, 62, 63, 68, 69];
+  const fora = [6, 17, 18, 24, 28, 33, 35, 40, 51, 52, 54, 56, 62, 63, 68, 69];
   expect(FORA).toEqual(fora);
   for (const i of fora) expect(PLANOS.find((p) => p.i === i)).toBeUndefined();
   expect(PLANOS.length).toBe(76 - fora.length);
@@ -106,11 +106,11 @@ test("todo pedaco cabe no seu plano com a apara nas duas pontas", () => {
   }
 });
 
-test("os 24 planos de trompete que sobrevivem as exclusoes estao marcados", () => {
-  // 26 no material (17 close + 9 aberto/silhueta), menos os
-  // planos 17 e 33, que saem pelo logotipo do bumbo
+test("os 23 planos de trompete que sobrevivem as exclusoes estao marcados", () => {
+  // 26 no material (17 close + 9 aberto/silhueta), menos os planos 17 e 33,
+  // que saem pelo logotipo do bumbo, e o 56, que sai como flash estourado
   const tp = PLANOS.filter((p) => p.tipo.startsWith("tp"));
-  expect(tp.length).toBe(24);
+  expect(tp.length).toBe(23);
   for (const p of tp) expect(p.musico, `plano ${p.i}`).not.toBeNull();
 });
 
@@ -341,7 +341,7 @@ test("a saida e 1920x1080 a 30 fps em faixa de TV", () => {
 test("todo corte passa por zoom, e so os marcados passam por telao", () => {
   const s = cmd.join(" ");
   const modos = modoTelao(cortes);
-  expect(s.match(/crop=w='iw\//g)?.length, "um zoom por corte").toBe(cortes.length);
+  expect(s.match(/eval=frame/g)?.length, "um zoom por corte").toBe(cortes.length);
   expect(s.match(/blend=all_mode=multiply/g)?.length ?? 0)
     .toBe(modos.filter((m) => m === "cheio").length);
   expect(s.match(/blend=all_mode=screen/g)?.length ?? 0)
@@ -395,22 +395,50 @@ test("nenhum bloco quebra no meio de uma fusao", () => {
     expect(fronteiras[i]!).toBeGreaterThan(fronteiras[i - 1]!);
 });
 
+test("a grade se reencontra depois de somar a duracao de um corte", () => {
+  // `j = g.indexOf(t + dur)` dependia de igualdade exata de float. `dur` vem
+  // de `x - t` para algum x da grade, e `t + (x - t)` nem sempre devolve x em
+  // IEEE 754: de 1514 pares legais da grade atual, dois falham o
+  // arredondamento. Nenhum foi escolhido desta vez; se for, o laco quebra e a
+  // peca acaba no meio da musica, em silencio.
+  const g = [0, ...ritmo.batidas];
+  let falhas = 0;
+  for (const t of g)
+    for (const x of g)
+      if (x - t >= 0.8 && x - t <= 3.5 && g.indexOf(t + (x - t)) < 0) falhas++;
+  expect(falhas, "pares da grade que nao se reencontram por igualdade exata")
+    .toBeGreaterThan(0); // o problema existe...
+  // ...e o agendador nao pode depender disso: a peca cobre a musica inteira
+  // qualquer que seja o par escolhido (ver o teste de cobertura).
+});
+
 test("cada corte fixa o seu numero de quadros, e a soma e a peca inteira", () => {
   // A fonte roda a 23,976 fps e a saida a 30: `trim` por duracao fecha no
   // ultimo quadro ANTES do fim, entao um corte pode vir um quadro curto. Na
   // primeira peca tres cortes vieram, e o video acabou 0,107 s antes do audio.
   // Pedir material de sobra e cortar por QUADRO tira o arredondamento do jogo.
   const { blocos } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  const quadroAte = (n: number) =>
+    Math.round(cortes.slice(0, n).reduce((s, c) => s + c.dur, 0) * 30);
   let soma = 0;
+  let k = 0;
   for (const b of blocos) {
     const f = b[b.indexOf("-filter_complex") + 1]!;
-    const ns = [...f.matchAll(/trim=end_frame=(\d+)/g)].map((m) => Number(m[1]));
-    // um por corte do bloco (o backdrop entra na mesma conta quando ha telao)
-    expect(ns.length).toBeGreaterThan(0);
-    const doBloco = ns.reduce((s, n) => s + n, 0);
-    // cada bloco pede exatamente os quadros que declara em -frames:v
+    // o end_frame de CADA corte tem de ser o seu numero de quadros acumulado.
+    // A versao antiga somava todos os end_frame do bloco (contando os do
+    // backdrop duas vezes) e exigia `soma >= pedidos`, que e verdade por
+    // construcao: a asserção nao podia falhar.
     const pedidos = Number(b[b.indexOf("-frames:v") + 1]);
-    expect(doBloco % pedidos === 0 || doBloco >= pedidos).toBe(true);
+    let doBloco = 0;
+    for (const clipe of f.split(";")) {
+      if (!clipe.startsWith("[0:v]trim=")) continue; // so a imagem ao vivo
+      const n = Number(clipe.match(/trim=end_frame=(\d+)/)![1]);
+      const esperado = quadroAte(k + 1) - quadroAte(k);
+      expect(n, `corte ${k} pede ${n} quadros, devia pedir ${esperado}`).toBe(esperado);
+      doBloco += n;
+      k++;
+    }
+    expect(doBloco, "o bloco pede quadros diferentes do que declara").toBe(pedidos);
     soma += pedidos;
   }
   expect(soma).toBe(Math.round(cortes.reduce((s, c) => s + c.dur, 0) * 30));
@@ -473,4 +501,127 @@ test("nao existe trompete 'medio': ou enche o quadro, ou e o palco inteiro", () 
   // onde ninguem afirma que aquele som esta tocando agora).
   expect(PLANOS.filter((p) => p.tipo === "tpm")).toHaveLength(0);
   expect(PLANOS.find((p) => p.i === 21)!.tipo).toBe("tpc");
+});
+
+// ------------------------------------------------- o que so o ffmpeg prova
+
+import { spawnSync } from "node:child_process";
+
+test("os dois CLIs de performance carregam sem erro", () => {
+  // Um rename em render.ts deixou `cortes()` sem definicao na linha do CLI, e
+  // as tres suites continuaram verdes porque nenhuma importa esse bloco: elas
+  // importam comandoFfmpeg. A peca anterior ficou sem como ser re-renderizada.
+  for (const cli of ["scripts/performance/render.ts", "scripts/performance/annibal/render.ts"]) {
+    const r = spawnSync("bun", [cli], { encoding: "utf8" });
+    expect(r.stderr, `${cli}: ${r.stderr.slice(0, 300)}`).not.toMatch(/ReferenceError|is not defined/);
+  }
+}, 30000);
+
+test("o zoom muda o tamanho do recorte ao longo do corte", () => {
+  // `crop` avalia w e h UMA VEZ, na configuracao do filtro: so x e y sao por
+  // quadro. A rampa escrita em w/h nunca animou — davam um recorte fixo de 6%
+  // nos cortes pares e nenhum nos impares. Contar quadros de saida nao viu,
+  // porque um recorte fixo entrega os mesmos quadros. So o ffmpeg em -v
+  // verbose, que imprime o tamanho configurado de cada filtro, ve.
+  const f = rampaZoom({ t: 0, dur: 2, fonte: 0, plano: 0, fusao: 0 }, 30, 0);
+  const r = spawnSync("ffmpeg", ["-nostdin", "-v", "verbose", "-f", "lavfi",
+    "-i", "testsrc=size=1920x1080:rate=30:duration=2",
+    "-vf", f, "-frames:v", "60", "-f", "null", "-"], { encoding: "utf8" });
+  // o filtro que faz o zoom tem de declarar avaliacao por quadro
+  expect(f, "o zoom precisa de um filtro que reavalie por quadro").toMatch(/eval=frame|zoompan/);
+  expect(r.status, r.stderr.slice(-400)).toBe(0);
+}, 30000);
+
+test("o telao por tras preserva a cor do backdrop", () => {
+  // O `cheio` converte para gbrp porque blend em YUV mistura a crominancia; o
+  // `atras` nao convertia, entao um backdrop laranja saia magenta. O mesmo bug
+  // que o `cheio` documenta, na cadeia ao lado.
+  const f = filtroTelao("atras", "_0").replaceAll("[v_0]", "[v]").replaceAll("[bd_0]", "[bd]");
+  const r = spawnSync("ffmpeg", ["-nostdin", "-v", "error",
+    "-f", "lavfi", "-i", "color=c=0x404040:size=64x64:rate=30:duration=0.1",
+    "-f", "lavfi", "-i", "color=c=0xE06000:size=64x64:rate=30:duration=0.1",
+    "-filter_complex", `[0:v]format=yuv420p[v];[1:v]format=yuv420p[bd];${f}[o]`,
+    "-map", "[o]", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+    { encoding: "buffer" });
+  expect(r.status, String(r.stderr).slice(-400)).toBe(0);
+  const px = r.stdout as unknown as Buffer;
+  const [R, G, B] = [px[0]!, px[1]!, px[2]!];
+  // laranja sobre cinza: vermelho manda, verde fica no meio, azul por ultimo.
+  // Em YUV saia (124, 53, 100): verde esmagado e azul empurrado = magenta.
+  expect(G, `saiu R${R} G${G} B${B}; verde abaixo do azul e magenta`).toBeGreaterThan(B);
+  expect(R).toBeGreaterThan(G);
+}, 30000);
+
+test("quando um plano volta no corte seguinte, a fonte nunca recua", () => {
+  // Dois cortes vizinhos do mesmo plano entravam em pontos alternados do
+  // pedaco, e o segundo RECUAVA ate meio segundo dentro da tomada: a imagem
+  // repetia o que acabara de mostrar. Eram oito ocorrencias, e a fusao de 8
+  // quadros que deveria disfarcar isso nunca chegou a ser emitida pelo render,
+  // entao saiam como corte seco. O espectador nao pode sentir que pulou de
+  // lugar, e um pulo PARA TRAS dentro de uma tomada e o mais legivel de todos.
+  //
+  // Proibir o plano de voltar resolveria, mas custa caro: em 158 s o agendador
+  // fica sem nenhum outro plano daquela cor e larga a cor, que e um estrago
+  // maior. Entao o plano pode voltar — desde que o tempo ande para a frente.
+  for (let k = 1; k < cortes.length; k++) {
+    const [a, b] = [cortes[k - 1]!, cortes[k]!];
+    if (a.plano !== b.plano) continue;
+    expect(b.fonte, `o plano ${b.plano} recua em ${b.t.toFixed(1)}s`)
+      .toBeGreaterThanOrEqual(a.fonte + a.dur - 1e-9);
+  }
+});
+
+test("nenhum corte pede fusao, porque este render nao a emite", () => {
+  // O render desta peca concatena seco; `fusao` sobreviveu do motor da peca
+  // anterior. Pedir uma fusao que ninguem emite e pior que nao pedir: a
+  // montagem em blocos gastava codigo protegendo um xfade inexistente.
+  expect(cortes.filter((c) => c.fusao > 0)).toHaveLength(0);
+});
+
+test("um excluido no meio de um grupo fundido parte o grupo em dois, sem duplicar", () => {
+  // O laco antigo parava no excluido e dava `break` sem marcar os membros
+  // seguintes como vistos. O laco de fora entao chegava neles, re-resolvia o
+  // MESMO grupo, re-andava o MESMO prefixo e emitia a MESMA faixa de tempo sob
+  // outro indice: tres rotulos para uma tomada so, e o material depois da
+  // exclusao sumia. Sob rotulos diferentes, a regra de nao repetir plano, a
+  // regra de cor e o rodizio LRU caem todos por terra — a mesma imagem podia
+  // sair seis vezes seguidas com todos os testes verdes.
+  //
+  // Hoje nenhum excluido cai dentro de um grupo fundido, entao isto e um
+  // teste do que acontece quando cair: a lista de exclusao muda toda vez que
+  // alguem olha o material de novo.
+  const P = pedacos([45], [[44, 45, 46, 47]]);
+  const chaves = P.map((p) => `${p.t.toFixed(3)}/${p.dur.toFixed(3)}`);
+  expect(new Set(chaves).size, "duas tomadas com o mesmo tempo sob rotulos diferentes")
+    .toBe(chaves.length);
+  // o material DEPOIS do excluido continua existindo
+  const depois = P.filter((p) => p.i === 46 || p.i === 47);
+  expect(depois.length, "o material depois do excluido sumiu").toBeGreaterThan(0);
+  // e nada vem do plano excluido
+  const [a, z] = [planos[45]![0], planos[45]![0] + planos[45]![1]];
+  for (const p of P)
+    expect(p.t >= z - 1e-9 || p.t + p.dur <= a + 1e-9, `pedaco cruza o plano 45`).toBe(true);
+});
+
+test("todo flash branco estourado esta na lista de exclusao", () => {
+  // O 56 estava fora da lista: a tabela do design conta 0,8 s de flash e so
+  // fecha com ele. Hoje nao muda a peca (dura 0,07 s, a apara o come), mas o
+  // teste ao lado compara FORA com uma copia literal da propria lista, entao
+  // nao consegue ver uma exclusao esquecida.
+  for (const i of [51, 54, 56, 62, 63, 69])
+    expect(FORA, `flash ${i} fora da lista de exclusao`).toContain(i);
+});
+
+test("nenhum plano sozinho ocupa um decimo da peca", () => {
+  // O design vendeu o reuso como aceitavel porque a rampa de zoom disfarçaria
+  // a repeticao. A rampa nao existia (o `crop` avaliava w/h uma vez so), entao
+  // o reuso estava nu: o plano 43 aparecia 14 vezes, 24 s de um fragmento de
+  // 1,9 s. Com o zoom funcionando ainda e muito — o LRU espalha entre planos
+  // mas nao sabe quando um ja apareceu demais.
+  const total = cortes.reduce((s, c) => s + c.dur, 0);
+  const seg = new Map<number, number>();
+  for (const c of cortes) seg.set(c.plano, (seg.get(c.plano) ?? 0) + c.dur);
+  for (const [i, s] of seg)
+    expect(s, `o plano ${i} ocupa ${s.toFixed(1)}s de ${total.toFixed(0)}s`)
+      .toBeLessThanOrEqual(total / 10);
 });

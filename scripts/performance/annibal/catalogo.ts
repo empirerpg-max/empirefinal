@@ -35,7 +35,7 @@ export interface Plano {
  *  - 6, 18, 35, 40, 52, 68: blackout.
  *  - 51, 54, 62, 63, 69: flash branco estourado.
  */
-export const FORA = [6, 17, 18, 24, 28, 33, 35, 40, 51, 52, 54, 62, 63, 68, 69];
+export const FORA = [6, 17, 18, 24, 28, 33, 35, 40, 51, 52, 54, 56, 62, 63, 68, 69];
 
 /**
  * Grupos que o detector partiu por flash de luz, mas que sao um plano continuo.
@@ -114,25 +114,37 @@ export interface Pedaco {
  * vence a fusao, senao um corte nascido dentro do grupo poderia cair num
  * quadro branco estourado que a lista de exclusao tinha tirado.
  */
-export function pedacos(): Pedaco[] {
+export function pedacos(fora: number[] = FORA, fundidos: number[][] = FUNDIDOS): Pedaco[] {
   const out: Pedaco[] = [];
   const vistos = new Set<number>();
   for (const p of PLANOS) {
     if (vistos.has(p.i)) continue;
-    const grupo = FUNDIDOS.find((g) => g.includes(p.i)) ?? [p.i];
-    // o grupo so vale enquanto nao topar num excluido
-    const corrido: number[] = [];
+    const grupo = fundidos.find((g) => g.includes(p.i)) ?? [p.i];
+    // Todo membro do grupo fica visto, excluido ou nao: parar no primeiro
+    // excluido e sair sem marcar os seguintes fazia o laco de fora chegar
+    // neles, re-resolver o mesmo grupo e emitir a MESMA faixa de tempo sob
+    // outro rotulo — tres rotulos para uma tomada so, e o material depois da
+    // exclusao perdido. Sob rotulos diferentes, as regras de repeticao, de cor
+    // e o rodizio LRU nao enxergam que e a mesma imagem.
+    for (const k of grupo) vistos.add(k);
+    // o grupo vira trechos corridos, um por faixa limpa entre exclusoes
+    const trechos: number[][] = [];
+    let corrido: number[] = [];
     for (const k of grupo) {
-      if (FORA.includes(k)) break;
+      if (fora.includes(k)) { if (corrido.length) trechos.push(corrido); corrido = []; continue; }
       corrido.push(k);
-      vistos.add(k);
     }
-    if (!corrido.length) continue;
-    const ini = planos[corrido[0]!]![0] + APARA;
-    const ult = corrido.at(-1)!;
-    const fim = planos[ult]![0] + planos[ult]![1] - APARA;
-    for (let t = ini; fim - t >= MIN; t += ALVO)
-      out.push({ i: p.i, t, dur: Math.min(ALVO, fim - t), ...{ tipo: p.tipo, cor: p.cor, musico: p.musico } });
+    if (corrido.length) trechos.push(corrido);
+
+    for (const t0 of trechos) {
+      const dono = PLANOS.find((x) => x.i === t0[0]!) ?? p;
+      const ini = planos[t0[0]!]![0] + APARA;
+      const ult = t0.at(-1)!;
+      const fim = planos[ult]![0] + planos[ult]![1] - APARA;
+      for (let t = ini; fim - t >= MIN; t += ALVO)
+        out.push({ i: dono.i, t, dur: Math.min(ALVO, fim - t),
+          ...{ tipo: dono.tipo, cor: dono.cor, musico: dono.musico } });
+    }
   }
   return out;
 }
