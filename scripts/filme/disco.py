@@ -68,7 +68,7 @@ def faixa(args):
     luzes = C["luzes"]; cen = np.asarray(C["centro"], F); N = uni(C.get("normal", [0, 1, 0]))
     den = d @ N; t = ((cen - olho) @ N) / np.where(np.abs(den) < 1e-5, 1e-5, den); P = olho + d * t[..., None]; q = P - cen; r = np.linalg.norm(q, axis=-1)
     disco = (t > 0) & (r < 151) & (r > 3.6); lado = -np.sign(den)[..., None]
-    rad = q / np.maximum(r, 1e-3)[..., None]; T1 = uni(np.cross(N, [0, 0, 1]) if abs(N[2]) < .9 else np.cross(N, [1, 0, 0])); T2 = np.cross(N, T1); ang = np.arctan2(q @ T2, q @ T1)
+    rad = q / np.maximum(r, 1e-3)[..., None]; T1 = uni(np.cross(N, [0, 0, 1]) if abs(N[2]) < .9 else np.cross(N, [1, 0, 0])); T2 = np.cross(N, T1); T1, T2 = (np.asarray(C["T1"], F), np.asarray(C["T2"], F)) if "T1" in C else (T1, T2); ang = np.arctan2(q @ T2, q @ T1)
     # Sulcos, com as faixas lisas entre uma música e outra.
     passo = C["passo"]; pes = np.minimum(t * px / np.maximum(np.abs(np.einsum('...i,...i', d, N * 1.0)), .05) * np.abs((d * rad).sum(-1)) + t * px, 40)
     amp = C.get("amp", .55) * (.72 + .28 * rng2(r, ang, 1.0))
@@ -112,8 +112,10 @@ def desfoca(cor, prof, foco, forca):
     return o
 
 def pinta(C, W, H, K, procs=4):
-    n = 24; ys = np.linspace(0, H, n + 1).astype(int)
-    with Pool(procs) as p: r = p.map(faixa, [(C, W, H, ys[i], ys[i + 1], K) for i in range(n)], 1)
+    n = 24 if procs > 1 else 6; ys = np.linspace(0, H, n + 1).astype(int); fila = [(C, W, H, ys[i], ys[i + 1], K) for i in range(n)]
+    if procs > 1:
+        with Pool(procs) as p: r = p.map(faixa, fila, 1)
+    else: r = [faixa(a) for a in fila]
     cor, alfa, prof = (np.concatenate([x[i] for x in r]) for i in range(3))
     if C.get("foco"): cor = desfoca(cor, prof, C["foco"], C["borrao"] * W / 1920)
     from scipy.ndimage import gaussian_filter
