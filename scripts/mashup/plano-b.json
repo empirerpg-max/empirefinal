@@ -17,9 +17,9 @@
 -1
 ],
 [
-"emma-babylon",
-4,
-3
+"club",
+14,
+1
 ]
 ]
 },
@@ -43,28 +43,37 @@
 ]
 },
 {
-"base": "emma-babylon",
-"ob": 0,
+"base": "follia",
+"ob": 4,
 "sb": 0,
-"forca": -0.2,
+"forca": -0.6,
 "calmo": 1,
 "cola": 0,
-"rufo": 1,
 "vozes": [
 [
 "amanda",
 8,
-2
-],
-[
-"stamp",
-0,
 1
 ]
 ]
 },
 {
 "base": "hyun",
+"ob": 4,
+"sb": 0,
+"forca": 0.2,
+"cola": 0.6,
+"rufo": 1,
+"vozes": [
+[
+"stamp",
+2,
+3
+]
+]
+},
+{
+"base": "follia",
 "ob": 0,
 "sb": 0,
 "forca": 0.8,
@@ -72,13 +81,22 @@
 "vozes": [
 [
 "dagny-bad-advice",
-14,
-1
-],
+10,
+3
+]
+]
+},
+{
+"base": "larme",
+"ob": 4,
+"sb": 0,
+"forca": 1.0,
+"cola": 1,
+"vozes": [
 [
 "hyun-ducati",
-2,
--1
+10,
+3
 ]
 ]
 },

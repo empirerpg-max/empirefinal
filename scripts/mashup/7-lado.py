@@ -10,10 +10,11 @@ import numpy as np, soundfile as sf, pyloudnorm as pl
 from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
 SB = os.environ.get("SB", "sB"); SR = 44100; M = pl.Meter(SR); rng = np.random.default_rng(2026)
 P = json.load(open(sys.argv[1])); ALVO = P["alvo"]; BAR = 240 / ALVO; b = lambda x: int(round(x * BAR * SR))
+AJ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ajuste.json")))
 def tom(n, k, s):
     d = json.load(open(f"{SB}/{n}.json")); o = f"{SB}/{n}-{k}{'%+d' % s if s else ''}.wav"
     if not os.path.exists(o): sp.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", f"{SB}/{n}-{k}0.wav", "-af", f"rubberband=tempo={d['razao']}:pitch={2 ** (s / 12)}:pitchq=quality:formant={'preserved' if k == 'v' else 'shifted'}", "-ar", "44100", "-c:a", "pcm_f32le", o], check=True)
-    x, _ = sf.read(o); return x, d["antes"]
+    x, _ = sf.read(o); return x, d["antes"] + AJ.get(n, 0) / 1000
 comp = lambda p: 4 * len(p["vozes"]) + p.get("mais", 0)
 F = lambda t, f, y, o=2: sosfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
 FF = lambda t, f, y, o=2: sosfiltfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
@@ -45,7 +46,7 @@ for k, p in enumerate(P["partes"]):
     q = nivel(q, -16 + f); fim = b(n) - b(.5)
     if p.get("calmo"):
         # Metade da parte sem o grave e mais baixa: é o descanso que faz a volta parecer grande.
-        m4 = b(4); r0 = FF("low", 3800, FF("high", 210, q)) * .62; w = np.clip((np.arange(len(q)) - m4 + 400) / 400, 0, 1)[:, None]; q = r0 * (1 - w) + q * w
+        m4 = b(4); r0 = nivel(FF("low", 4200, FF("high", 170, q)), -21.5); w = np.clip((np.arange(len(q)) - m4 + 400) / 400, 0, 1)[:, None]; q = r0 * (1 - w) + q * w
     if k == 0 and P["abre"]:
         a = y[max(0, s): s + b(P["abre"])]; a = nivel(a, -18 + f); poe(fade(varre(a, 260, 12000), .4, .004), 0, base)
     if not fecha:

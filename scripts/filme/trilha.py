@@ -63,7 +63,7 @@ poe(ar, B, s.impacto(3.2), .52); poe(musica, B, b)
 # A parede se enrola: a música para na pancada e o que sobra é a sala.
 FB, AB, VO = R["FB"], R["AB"], R["VO"]; cauda = b[-int(.5 * SR):]; poe(ar, FB, sala(cauda, 3.2)[int(.5 * SR):], .20); poe(ar, FB, s.impacto(3.6), .62); poe(ar, FB - .1, s.sopro(2.4, .3, 150, 5000, 81), .30)
 # O disco girando, ouvido de longe, a 120: nove compassos até a pancada da volta.
-h = json.load(open(PASTA / "s120/hyun.json")); y = le("s120/hyun-i.wav"); o = int(h["antes"] * SR); y = y[o: o + 8 * SR]; y = np.r_[y, y]; longe = F("low", 620, F("high", 70, y)); k = np.interp(np.arange(len(longe)) / SR, [0, 2, 5, 11, 15.4, 16], [0, .0, 1, 1, 0, 0])[:, None]; g = pyln.Meter(SR).integrated_loudness(longe); longe = longe * 10 ** ((-25 - g) / 20) * k
+h = json.load(open(PASTA / "s120/hyun.json")); y = le("s120/hyun-i.wav"); o = int((h["antes"] - .024) * SR); y = y[o: o + 8 * SR]; y = np.r_[y, y]; longe = F("low", 620, F("high", 70, y)); k = np.interp(np.arange(len(longe)) / SR, [0, 2, 5, 11, 15.4, 16], [0, .0, 1, 1, 0, 0])[:, None]; g = pyln.Meter(SR).integrated_loudness(longe); longe = longe * 10 ** ((-25 - g) / 20) * k
 poe(musica, FB, longe); poe(musica, FB, sala(longe, 2.4), .22); poe(ar, FB + .6, fade(chiado(AB - FB + .4), 1.5, 2.), .5); poe(ar, FB + 1, acorde([41, 53, 56, 60, 63], VO - FB - 2.2, 640, 3.), .15)
 # O sono, o susto e a pancada.
 ab = lambda t: AB + t - 1.5 - (6 if t > 6 else 0)
