@@ -29,7 +29,7 @@ mkdirSync(SAIDA, { recursive: true });
 // Sem teto, o cache de quadros de vídeo passa de 5 GB na abertura e o sistema mata o render.
 const CACHE = "--offthreadvideo-cache-size-in-bytes=1000000000";
 async function remotion(...a: string[]): Promise<void> {
-  const p = Bun.spawn(["npx", "remotion", ...a, "--log=error"], { cwd: VIDEO, stdout: "ignore", stderr: "pipe" });
+  const p = Bun.spawn(["npx", "remotion", ...a, "--log=error", ...(a[0] === "render" ? ["--timeout=120000"] : [])], { cwd: VIDEO, stdout: "ignore", stderr: "pipe" });
   const erro = await new Response(p.stderr).text();
   if ((await p.exited) !== 0) throw new Error(erro.slice(-800));
 }
