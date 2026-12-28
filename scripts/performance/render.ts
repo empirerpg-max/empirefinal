@@ -20,7 +20,7 @@ import planosJson from "./dados/planos.json";
 import frasesJson from "./dados/frases-v2.json";
 import { pedacos, PLANOS } from "./catalogo";
 import { montar, type Corte, type Frases } from "./montar";
-import { rampaZoom } from "./zoom";
+import { rampaZoom, ZOOM_MAX } from "./zoom";
 
 export const FPS = 30;
 export const LUFS = -15;
@@ -29,13 +29,29 @@ export const LUFS = -15;
 export const cortesClaraKant = (): Corte[] =>
   montar(frasesJson as Frases, pedacos(planosJson as number[][]), FPS);
 
+/**
+ * Ganchos de uma peca, para o que nao e igual entre elas.
+ *
+ * `antes` roda em cada corte, ANTES da rampa de zoom: e onde entra o que tem
+ * de acertar a imagem filmada enquanto ela ainda esta parada (apagar um logo,
+ * por exemplo — depois do zoom o alvo anda). `depois` roda na peca montada,
+ * uma vez: e onde entra o que e do jogo e nao da imagem (letreiro, tarja),
+ * que justamente nao pode receber zoom.
+ */
+export interface Pecas {
+  antes?: string;
+  depois?: string;
+  zoomMax?: number;
+}
+
 /** Um trecho do video base, normalizado para a grade de saida. */
-function clipe(i: number, fonte: number, dur: number): string {
+function clipe(i: number, fonte: number, dur: number, p: Pecas = {}): string {
   return (
     `[0:v]trim=start=${fonte.toFixed(4)}:duration=${dur.toFixed(4)},setpts=PTS-STARTPTS,` +
+    (p.antes ? `${p.antes},` : "") +
     // A rampa entra no lugar do `scale` fixo: ela ja entrega 1920x1080 pelo
     // crop central, e o indice do corte faz o sentido alternar.
-    `${rampaZoom(dur, i)},fps=${FPS},format=yuv420p[v${i}]`
+    `${rampaZoom(dur, i, p.zoomMax ?? ZOOM_MAX)},fps=${FPS},format=yuv420p[v${i}]`
   );
 }
 
@@ -69,7 +85,13 @@ export const GRUPOS_POR_BLOCO = 20;
  * Os comandos que produzem a peca: um por bloco de video, depois o que junta
  * tudo sem recodificar e poe a musica por cima.
  */
-export function comandosEmBlocos(C: Corte[], video: string, musica: string, saida: string) {
+export function comandosEmBlocos(
+  C: Corte[],
+  video: string,
+  musica: string,
+  saida: string,
+  pecas: Pecas = {},
+) {
   const gs = grupos(C);
   const blocos: string[][] = [];
   const partes: string[] = [];
@@ -83,7 +105,7 @@ export function comandosEmBlocos(C: Corte[], video: string, musica: string, said
     const ate = (gs[k + GRUPOS_POR_BLOCO]?.[0] ?? C.length) as number;
     const parte = `${saida}.b${blocos.length}.mp4`;
     partes.push(parte);
-    blocos.push(comandoFfmpeg(C.slice(de, ate), video, musica, parte, true));
+    blocos.push(comandoFfmpeg(C.slice(de, ate), video, musica, parte, true, pecas));
   }
   const lista = `${saida}.lista.txt`;
   const concat = [
@@ -112,12 +134,13 @@ export function comandoFfmpeg(
   musica: string,
   saida: string,
   soVideo = false,
+  pecas: Pecas = {},
 ): string[] {
   const filtros: string[] = [];
   const entradas: string[] = [];
   for (const g of grupos(C)) {
     const extra = (k: number) => (k < g.length - 1 ? g[k + 1] !== undefined ? C[g[k + 1]!]!.fusao / FPS : 0 : 0);
-    g.forEach((i, k) => filtros.push(clipe(i, C[i]!.fonte, C[i]!.dur + extra(k))));
+    g.forEach((i, k) => filtros.push(clipe(i, C[i]!.fonte, C[i]!.dur + extra(k), pecas)));
     let rotulo = `v${g[0]}`;
     let len = C[g[0]!]!.dur + extra(0);
     for (let k = 1; k < g.length; k++) {
@@ -133,7 +156,9 @@ export function comandoFfmpeg(
     }
     entradas.push(`[${rotulo}]`);
   }
-  filtros.push(`${entradas.join("")}concat=n=${entradas.length}:v=1:a=0[vv]`);
+  const alvo = pecas.depois ? "[cc]" : "[vv]";
+  filtros.push(`${entradas.join("")}concat=n=${entradas.length}:v=1:a=0${alvo}`);
+  if (pecas.depois) filtros.push(`[cc]${pecas.depois}[vv]`);
   if (!soVideo) filtros.push(`[1:a]loudnorm=I=${LUFS}:TP=-1.5:LRA=11[aa]`);
   // A fonte roda a 25 fps e a saida a 30: cada clipe erra ate um quadro na
   // conversao. O erro nao acumula (130 clipes deram +1 no total), mas o
