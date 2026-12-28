@@ -7,6 +7,8 @@ pelo motor de montagem, em TypeScript.
   medir.py planos  VIDEO SAIDA.json
   medir.py separar MODELO.onnx MUSICA.wav VOZ.wav BASE.wav [threads]
   medir.py frases  VOZ.wav BASE.wav SAIDA.json
+  medir.py ritmo   MUSICA.wav SAIDA.json
+  medir.py cor     VIDEO PLANOS.json SAIDA.json
 
 Os arquivos de origem vivem fora do repositorio: todo caminho e argumento.
 
@@ -205,6 +207,117 @@ def cmd_frases(voz, base, saida):
         print(f"  {a:7.2f} - {z:7.2f}  ({z-a:5.2f}s)")
 
 
+# ---------------------------------------------------------------- ritmo
+
+# Janela e passo da analise de ataque. A 44,1 kHz dao 86,13 quadros por
+# segundo, resolucao de sobra para uma grade de 0,6 s.
+N_RIT, H_RIT = 2048, 512
+
+
+def _ataque(x, sr):
+    """Curva de ataque: quanto o espectro SOBE de um quadro para o outro.
+
+    So a subida conta. Uma nota que acaba nao e um ataque, e somar a descida
+    faria o fim de cada nota pesar tanto quanto o comeco da seguinte.
+    """
+    m = x.mean(0)
+    w = np.hanning(N_RIT)
+    nq = 1 + (len(m) - N_RIT) // H_RIT
+    S = np.empty((nq, N_RIT // 2 + 1), np.float32)
+    for i in range(nq):
+        S[i] = np.abs(np.fft.rfft(m[i * H_RIT : i * H_RIT + N_RIT] * w))
+    f = np.maximum(np.diff(np.log1p(S), axis=0), 0).sum(1)
+    # Tira a tendencia: o que marca a batida e o pico contra a vizinhanca, nao
+    # o volume absoluto, que sobe e desce com o arranjo.
+    k = 41
+    return np.maximum(f - np.convolve(f, np.ones(k) / k, "same"), 0), sr / H_RIT
+
+
+def _secoes(x, sr, jan=2.0, limiar=1.2):
+    """Viradas de secao: onde a cor do espectro muda de uma janela para a outra.
+
+    Troca de secao e troca de instrumentacao, e isso aparece no espectro medio
+    muito antes de aparecer na curva de ataque.
+
+    A janela e de 2 s porque a secao mais curta deste material dura 2,5 s: uma
+    janela de 4 s nao consegue ver uma virada mais curta do que ela propria.
+    O limiar de 1,2 desvios e o joelho da curva de densidade — acima dele o
+    numero de viradas despenca (1,5 corta quase metade), abaixo ele cresce
+    devagar, que e a assinatura de estar pegando ruido.
+    """
+    m = x.mean(0)
+    passo = int(sr * jan)
+    nb = len(m) // passo
+    E = np.empty((nb, 32), np.float64)
+    bordas = np.geomspace(1, passo // 2 + 1, 33).astype(int)
+    for i in range(nb):
+        seg = m[i * passo : (i + 1) * passo]
+        S = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
+        E[i] = [np.log1p(S[bordas[j] : max(bordas[j] + 1, bordas[j + 1])].mean())
+                for j in range(32)]
+    d = np.linalg.norm(np.diff(E, axis=0), axis=1)
+    lim = d.mean() + limiar * d.std()
+    return [round((i + 1) * jan, 2) for i, v in enumerate(d) if v > lim]
+
+
+def cmd_ritmo(musica, saida):
+    x, sr = ler_wav(musica)
+    f, taxa = _ataque(x, sr)
+    # BPM pela autocorrelacao da curva de ataque, entre 60 e 180.
+    ac = np.correlate(f, f, "full")[len(f) - 1 :]
+    lo, hi = int(taxa * 60 / 180), int(taxa * 60 / 60)
+    atraso = lo + int(np.argmax(ac[lo:hi]))
+    bpm = 60 * taxa / atraso
+    # Fase: das 100 posicoes possiveis da grade, a que cai em cima dos ataques.
+    melhor, t0 = -1.0, 0.0
+    for p in range(100):
+        off = p * atraso / 100
+        idx = np.round(np.arange(off, len(f), atraso)).astype(int)
+        soma = float(f[idx[idx < len(f)]].sum())
+        if soma > melhor:
+            melhor, t0 = soma, off / taxa
+    dur = x.shape[1] / sr
+    r = {"bpm": round(bpm, 2), "t0": round(t0, 4),
+         "batidas": [round(t, 3) for t in np.arange(t0, dur, 60 / bpm)],
+         "secoes": _secoes(x, sr), "dur": round(dur, 2)}
+    json.dump(r, open(saida, "w"))
+    print(f"{bpm:.2f} BPM  t0 {t0:.3f}s  {len(r['batidas'])} batidas  "
+          f"{len(r['secoes'])} viradas  {dur:.2f}s")
+
+
+# ---------------------------------------------------------------- cor
+
+def cmd_cor(video, planos_json, saida):
+    """A cor dominante de cada plano: matiz circular pesada pela saturacao.
+
+    Pesar pela saturacao e o que faz o preto do palco nao votar. Media de
+    matiz sem peso daria cinza para um plano azul com fundo escuro.
+    """
+    # cmd_planos grava [inicio, duracao, luma, forca]; aqui so os dois
+    # primeiros interessam.
+    P = json.load(open(planos_json))
+    out = []
+    for ini, dur, *_ in P:
+        q = quadros(video, ini + min(0.2, dur / 4), max(dur - 0.4, dur / 2))
+        if not len(q):
+            q = quadros(video, ini, dur)
+        r, g, b = q[..., 0] / 255, q[..., 1] / 255, q[..., 2] / 255
+        mx, mn = np.maximum.reduce([r, g, b]), np.minimum.reduce([r, g, b])
+        dlt = np.maximum(mx - mn, 1e-9)
+        h = np.where(mx == r, (g - b) / dlt % 6,
+            np.where(mx == g, (b - r) / dlt + 2, (r - g) / dlt + 4)) * 60
+        sat = np.where(mx > 0, dlt / np.maximum(mx, 1e-9), 0)
+        a = np.deg2rad(h)
+        matiz = np.rad2deg(np.arctan2((np.sin(a) * sat).sum(),
+                                      (np.cos(a) * sat).sum())) % 360
+        out.append({"matiz": round(float(matiz), 1),
+                    "sat": round(float(sat.mean()), 3),
+                    "luma": round(float(mx.mean() * 255), 1)})
+    json.dump(out, open(saida, "w"))
+    print(f"{len(out)} planos medidos")
+
+
 if __name__ == "__main__":
     qual, args = sys.argv[1], sys.argv[2:]
-    {"planos": cmd_planos, "separar": cmd_separar, "frases": cmd_frases}[qual](*args)
+    {"planos": cmd_planos, "separar": cmd_separar, "frases": cmd_frases,
+     "ritmo": cmd_ritmo, "cor": cmd_cor}[qual](*args)
