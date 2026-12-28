@@ -2,7 +2,7 @@
 import json, sys, subprocess as sp, numpy as np, soundfile as sf
 from pathlib import Path
 from scipy.signal import butter, sosfilt
-RAIZ = Path(__file__).resolve().parents[2]; R = json.loads(sp.check_output(["bun", "-e", f'import * as R from "{RAIZ}/video/src/filme/roteiro"; console.log(JSON.stringify([...[[R.LADO_A, R.PASSA_A], [R.LADO_B, R.PASSA_B]].flatMap(([t, l]) => l.map((p) => { const a = t; t += p.compassos * 240 / p.alvo; return [a, t, 60 / p.alvo]; })), [R.VOLTA, R.TOTAL / 30 - 1.5, .5]]))']))
+RAIZ = Path(__file__).resolve().parents[2]; R = json.loads(sp.check_output(["bun", "-e", f'import * as R from "{RAIZ}/video/src/filme/roteiro"; console.log(JSON.stringify([...[[R.LADO_A, R.PASSA_A], [R.LADO_B, R.PASSA_B]].flatMap(([t, l]) => l.map((p) => {{ const a = t; t += p.compassos * 240 / p.alvo; return [a, t, 60 / p.alvo]; }})), [R.VOLTA, R.TOTAL / 30 - 1.5, .5]]))']))
 y, sr = sf.read(sys.argv[1]); y = y.mean(1); h = 128; ruim = 0
 def ataque(a, z):
     e = 0

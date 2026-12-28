@@ -33,6 +33,10 @@ def carrega(j):
     arq, ini, v, tem = conforma(j); n = f_de(j["ate"]) - f_de(j["de"]); mx = max([W] if not j.get("caixas") else [c[3] for c in j["caixas"]]); mh = max([H] if not j.get("caixas") else [c[4] for c in j["caixas"]]); w, h = int(mx) // 2 * 2, int(mh) // 2 * 2
     c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if j["clipe"] in LEGENDA else "crop=iw*.86:ih*.86," if j["clipe"] in TARJA else "crop=iw*.94:ih*.94," if j["clipe"] in BORDA else "") + f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     q = np.frombuffer(sp.run(c, stdout=sp.PIPE).stdout, np.uint8); q = q[: len(q) // (w * h * 3) * w * h * 3].reshape(-1, h, w, 3)
+    # Cena muito escura some no telão: abre a meia-luz, sem mexer no preto nem no branco.
+    if len(q):
+        am = q[::6, ::24, ::24].max(3); p9 = float(np.percentile(am, 92)); g = float(np.clip(np.log(135 / 255) / np.log(max(p9, 8) / 255), .62, 1)) if p9 < 135 else 1.
+        if g < .97: x = np.arange(256) / 255; lut = (255 * (x + (x ** g - x) * np.clip(x / .06, 0, 1))).round().clip(0, 255).astype(np.uint8); q = lut[q]
     # Corte do próprio clipe colado no nosso (até 5 quadros) viraria um piscar: a janela começa depois dele e termina antes.
     if len(q) > 12 and j["ate"] - j["de"] >= 1:
         m = q[:, ::40, ::40].astype(np.float32).mean(3); d = np.abs(np.diff(m, axis=0)).mean((1, 2)); lim = max(14, 4 * np.median(d)); k = [i + 1 for i in range(len(d)) if d[i] > lim]; u = int(n * v); a = max([x for x in k if x <= 5] or [0]); z = min([x for x in k if u - 5 <= x <= u] or [len(q)]); q = q[: max(z, a + 2)]; j["_pula"] = a if a < len(q) else 0
