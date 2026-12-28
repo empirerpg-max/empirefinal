@@ -37,12 +37,7 @@ for S in X["secoes"]:
             if w != "V" and alvo and (alvo["voz"] == m["voz"] or alvo["voz"] == ult): alvo = r if r and r["voz"] not in (m["voz"], ult) else None
             j = janela(alvo, t, t + d) if alvo else dict(de=t, ate=t + d, **extra(d, {NOME[m["voz"]]["clipe"], NOME[b["voz"]]["clipe"] if b else ""}))
             ult = alvo["voz"] if alvo else j["clipe"]; Q.append(j); t += d
-        x = NOME[m["voz"]]; vistas = []
-        for j in Q:  # o nome só fica na tela enquanto a imagem é de quem canta
-            if j["de"] < a or j["ate"] > a + n or not (j.get("quem") == m["voz"] or j["clipe"] in (m["voz"], x["clipe"])): continue
-            if vistas and abs(vistas[-1][1] - j["de"]) < 1e-6: vistas[-1][1] = j["ate"]
-            else: vistas.append([j["de"], j["ate"]])
-        cred.append(dict(artista=x["artista"], titulo=x["titulo"], vistas=[[round(t0 + v * B, 4) for v in p] for p in vistas]))
+        x = NOME[m["voz"]]; cred.append(dict(de=round(t0 + a * B, 4), titulo=x["titulo"], artista=x["artista"]))  # a música que está tocando, do começo dela até a próxima
     Q.sort(key=lambda j: j["de"]); assert all(abs(p["ate"] - q["de"]) < 1e-6 for p, q in zip(Q, Q[1:])) and Q[0]["de"] == 0 and Q[-1]["ate"] == dura, S["nome"]
     json.dump(dict(alvo=S["alvo"], t0=round(t0, 6), batidas=dura, cor=COR[S["nome"]], quadros=Q), open(f"{sys.argv[4]}-{S['nome']}.json", "w"), indent=0); print(S["nome"], len(Q), "janelas, média", round(dura * B / len(Q), 2), "s"); t0 += dura * B
 json.dump(cred, open(sys.argv[4] + "-creditos.json", "w"), ensure_ascii=False, indent=0); print("extras", len(usou), "de", len(set(usou)), "clipes")

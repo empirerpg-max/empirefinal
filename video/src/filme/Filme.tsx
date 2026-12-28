@@ -49,27 +49,29 @@ const Disco: React.FC<{ x: number; y: number; d: number; lado: "a" | "b"; giro: 
   </div>
 );
 
-interface Credito { artista: string; titulo: string; vistas: number[][] }
-const depoisDoTitulo = (l: Credito[], t: number) => l.map((c) => ({ ...c, vistas: c.vistas.filter(([, ate]) => ate! > t + 0.3).map(([de, ate]) => [Math.max(de!, t), ate!]) }));
+interface Faixa { de: number; titulo: string; artista: string }
 /**
- * Quem está cantando, só enquanto a imagem é dele: o nome sai no corte para outro
- * artista e volta com ele. Os tempos vêm em segundos, do cálculo que corta a imagem.
+ * O que está tocando, como na tela de um tocador: "Tocando" fica parado do começo ao
+ * fim do lado, e só o nome da música e o artista trocam, quando a música troca.
  */
-const Creditos: React.FC<{ lista: Credito[] }> = ({ lista }) => {
-  const f = useCurrentFrame(), t = f / R.FPS;
-  return (
-    <>
-      {lista.flatMap((c) => c.vistas.map(([de, ate], i) => {
-        const a = R.q(de!), z = R.q(ate!);
-        return f < a || f >= z ? null : (
-          <div key={a} style={{ position: "absolute", left: 80, bottom: 62, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
-            <Linha t={t} de={a / R.FPS} ate={99999} seco={i > 0} corpo={60}>{c.artista}</Linha>
-            <div style={{ height: 6 }} />
-            <Linha t={t} de={a / R.FPS + 0.05} ate={99999} seco={i > 0} corpo={34} peso={500}>{c.titulo}</Linha>
-          </div>
-        );
-      }))}
-    </>
+const Tocando: React.FC<{ lista: Faixa[]; de: number }> = ({ lista, de }) => {
+  const t = useCurrentFrame() / R.FPS, chega = passo(t, de, de + 0.5);
+  const n = Math.max(0, lista.filter((c) => c.de <= t + 1e-3).length - 1);
+  const antes = lista[n - 1], agora = lista[n]!, troca = agora.de <= de ? 1 : passo(t, agora.de, agora.de + 0.4);
+  const linha = (c: Faixa | undefined, sobe: number, some: number) => c && (
+    <div style={{ position: "absolute", left: 0, top: 0, whiteSpace: "nowrap", opacity: some, transform: `translateY(${sobe}px)` }}>
+      <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.03em" }}>{c.titulo}</div>
+      <div style={{ fontSize: 34, fontWeight: 500, lineHeight: 1.2, marginTop: 4, letterSpacing: "-0.02em" }}>{c.artista}</div>
+    </div>
+  );
+  return t < de ? null : (
+    <div style={{ position: "absolute", left: 80, bottom: 58, width: 1500, height: 146, opacity: chega, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
+      <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1, letterSpacing: "-0.01em", opacity: 0.72 }}>Tocando:</div>
+      <div style={{ position: "absolute", left: 0, top: 36 }}>
+        {troca < 1 && linha(antes, -14 * troca, (1 - Math.min(1, troca * 2)))}
+        {linha(agora, 14 * (1 - troca), Math.max(0, troca * 2 - 1))}
+      </div>
+    </div>
   );
 };
 
@@ -87,7 +89,7 @@ const LadoA: React.FC = () => {
     <AbsoluteFill style={{ opacity: 1 - passo(t, fim - 0.75, fim - 0.05) }}>
       {video}
       <Sombra forca={1 - passo(t, fim - 2.2, fim - 1.6)} />
-      <Creditos lista={depoisDoTitulo(creditos.a, 8 * b)} />
+      <Tocando lista={creditos.a} de={8 * b} />
     </AbsoluteFill>
   );
   return (
@@ -148,7 +150,7 @@ const LadoB: React.FC = () => {
           <div style={{ paddingLeft: 12 }}><Linha t={t} de={1 * b} ate={7.4 * b} corpo={44} peso={600}>Julho a dezembro</Linha></div>
         </div>
       )}
-      <Creditos lista={depoisDoTitulo(creditos.b, 8 * b)} />
+      <Tocando lista={creditos.b} de={8 * b} />
       <AbsoluteFill className="bg-wrapped-texto" style={{ opacity: 0.5 * Math.exp(-t * 16) }} />
     </AbsoluteFill>
   );

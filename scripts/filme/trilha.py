@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np, soundfile as sf, pyloudnorm as pyln
 from scipy.signal import butter, sosfilt, resample_poly
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
-RAIZ = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(RAIZ / "scripts")); import sons as s
+RAIZ = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(RAIZ / "scripts")); import sons as s; sys.path.insert(0, str(RAIZ / "scripts/mashup/megamix")); from teto import teto
 PASTA = Path(sys.argv[1]); SR = 44100; assert s.SR in (44100, 48000)
 R = json.loads(sp.check_output(["bun", "-e", f'import * as R from "{RAIZ}/video/src/filme/roteiro"; console.log(JSON.stringify({{ A: R.LADO_A, FA: R.FIM_A, V: R.VIRA, B: R.LADO_B, FB: R.FIM_B, AB: R.ABERTURA / R.FPS, VO: R.VOLTA, T: R.TOTAL / R.FPS, ba: R.BATIDA_P, b1: R.BATIDA_A, falas: R.FALAS.map((f) => f.de) }}))']))
 N = int(R["T"] * SR); rng = np.random.default_rng(2026); musica, ar = np.zeros((N, 2)), np.zeros((N, 2))
@@ -75,7 +75,7 @@ poe(ar, ab(20) - 4.2, s.subida(4.), .36); poe(ar, ab(20), s.impacto(3.6), .70); 
 # A música respira um pouco debaixo de cada pancada, e o teto segura o pico.
 e = uniform_filter1d(maximum_filter1d(np.abs(F("low", 200, ar)).max(1), 2205), 2205); tudo = musica * (1 - np.clip(e - .12, 0, .5) * .7)[:, None] + ar
 tudo[int((R["T"] - .5) * SR):] *= np.linspace(1, 0, N - int((R["T"] - .5) * SR))[:, None]
-teto = 10 ** (-1.6 / 20); p = maximum_filter1d(np.abs(resample_poly(tudo, 2, 1, axis=0)).max(1), 2 * 441)[::2][:N]; red = np.minimum(1, teto / np.maximum(p, 1e-9)); red = uniform_filter1d(np.minimum(red, uniform_filter1d(red, 441)), 441); tudo = tudo * red[:, None]; tudo = np.clip(tudo, -teto, teto)
+tudo, red = teto(tudo, SR, -1.5)
 sf.write(sys.argv[2], tudo, SR, subtype="PCM_16"); M = pyln.Meter(SR)
-print("s", round(N / SR, 2), "LUFS", round(M.integrated_loudness(tudo), 1), "pico", round(20 * np.log10(np.abs(tudo).max()), 2), "teto", round(20 * np.log10(red.min()), 1)); m = [("escuro", 0, ENCOSTA), ("sulco", ENCOSTA, A), ("lado A", A, R["FA"]), ("maio", R["FA"], V), ("virada", V, B), ("lado B", B, FB), ("disco", FB, AB), ("sono", AB, VO), ("subida", VO, ab(20)), ("2026", ab(20), R["T"])]
+print("s", round(N / SR, 2), "LUFS", round(M.integrated_loudness(tudo), 1), "pico", round(20 * np.log10(np.abs(tudo).max()), 2), "teto", round(red.min(), 1)); m = [("escuro", 0, ENCOSTA), ("sulco", ENCOSTA, A), ("lado A", A, R["FA"]), ("maio", R["FA"], V), ("virada", V, B), ("lado B", B, FB), ("disco", FB, AB), ("sono", AB, VO), ("subida", VO, ab(20)), ("2026", ab(20), R["T"])]
 print(*(f"{n}: {i:.2f}-{z:.2f} {M.integrated_loudness(tudo[int(i * SR): int(z * SR)]):.1f}" for n, i, z in m), sep="\n")

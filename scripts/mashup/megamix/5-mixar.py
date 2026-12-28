@@ -2,7 +2,8 @@
 Camadas: bateria e harmonia da base, voz principal, voz que responde, efeitos. -11 LUFS no fim."""
 import json, os, subprocess as sp, sys, hashlib, numpy as np, soundfile as sf, pyloudnorm as pl
 from concurrent.futures import ThreadPoolExecutor
-from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
+from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, welch
+from teto import teto
 SR = 44100; ME = pl.Meter(SR); rng = np.random.default_rng(2026); P = json.load(open(sys.argv[1])); PR = P["prep"]; os.makedirs("mm/r3", exist_ok=True)
 F = lambda t, f, y, o=2: sosfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
 FF = lambda t, f, y, o=2: sosfiltfilt(butter(o, f, t, fs=SR, output="sos"), y, axis=0)
@@ -34,6 +35,20 @@ def comprime(y, lim=-20., raz=2.5, at=.006, so=.12):
     e = np.sqrt((y ** 2).mean(1)); ca, cs = np.exp(-32 / (at * SR)), np.exp(-32 / (so * SR)); q = e[::32]; o = np.zeros_like(q); v = 0.
     for i, x in enumerate(q): c = ca if x > v else cs; v = c * v + (1 - c) * x; o[i] = v
     db = 20 * np.log10(o + 1e-9); g = np.where(db > lim, (lim - db) * (1 - 1 / raz), 0); return y * 10 ** (np.interp(np.arange(len(y)), np.arange(len(g)) * 32, g) / 20)[:, None]
+CENTRO = {"corpo": (200, 1000), "presenca": (1000, 2500), "aspera": (2500, 5000), "s": (5000, 10000), "ar": (10000, 16000)}
+def firme(y, w=1323): y = y[: len(y) // w * w]; e = np.sqrt((y ** 2).mean(1).reshape(-1, w).mean(1)); return 20 * np.log10(np.percentile(e, 95) + 1e-9) if len(e) else -90
+def segura(y, faixa, teto, forca, ref):
+    """Compressor de uma faixa só: abaixa o s ou a aspereza quando passa do teto, e só nesse instante."""
+    b = FF("band", faixa, y, 3); e = np.sqrt(FF("low", 45, (b ** 2).mean(1), 1).clip(1e-12)); g = np.minimum(1, (10 ** ((ref + teto) / 20) / e) ** forca); return y + b * (FF("low", 60, g, 1).clip(.35, 1) - 1)[:, None]
+def timbre(y):
+    """Leva cada voz para perto de uma mesma cor: a separação deixou umas abafadas e outras chiando. Correção parcial e com limite, para o artista continuar sendo ele."""
+    if len(y) < SR // 2: return y
+    r = firme(FF("band", CENTRO["corpo"], y, 3)); x = {k: firme(FF("band", f, y, 3)) - r for k, f in CENTRO.items()}
+    if x["ar"] < -20:  # abafada: harmônicos feitos da própria voz devolvem o brilho que a separação levou
+        b = FF("band", [2600, 6200], y, 3); pk = np.percentile(np.abs(b), 99.5) + 1e-9; h = FF("band", [6200, 15000], np.tanh(b / pk * 2.2) + .35 * (b / pk) ** 2, 3); falta = min(-19.5, x["ar"] + 11); y = y + h * 10 ** ((r + falta - firme(FF("band", CENTRO["ar"], h, 3))) / 20); x = {k: firme(FF("band", f, y, 3)) - r for k, f in CENTRO.items()}
+    q = {"presenca": (-3.2, .6, -2.5, 3.5), "aspera": (-8.2, .6, -3.5, 3), "s": (-11, .6, -5, 3.5), "ar": (-16.5, .5, -5, 4)}; g = [0, 0] + [float(np.clip(f * (a - x[k]), lo, hi)) for k, (a, f, lo, hi) in q.items()]
+    n = 2047; f = np.fft.rfftfreq(n + 1, 1 / SR); ir = np.fft.fftshift(np.fft.irfft(10 ** (np.interp(np.log2(f.clip(20)), np.log2([20, 500, 1600, 3500, 7000, 12500]), g) / 20))) * np.hanning(n + 1); y = np.stack([fftconvolve(y[:, c], ir)[n // 2 + 1:][: len(y)] for c in (0, 1)], 1)
+    return segura(segura(y, [5000, 11000], -11.5, .7, r), [2500, 5000], -7, .45, r)
 def sala(y, t60, pre, claro):
     n = int(t60 * 1.2 * SR); ir = rng.normal(0, 1, (n, 2)) * np.exp(-6.9 * np.arange(n) / SR / t60)[:, None]; ir = F("low", claro, F("high", 260, ir)); ir /= np.sqrt((ir ** 2).sum(0)); r = np.stack([fftconvolve(y[:, c], ir[:, c])[: len(y)] for c in (0, 1)], 1); p = int(pre * SR); return np.r_[np.zeros((p, 2)), r[: len(r) - p]]
 def varre(y, f0, f1, tipo="low", n=9):
@@ -49,6 +64,10 @@ TOTAL = sum(S["compassos"] * 240 / S["alvo"] for S in P["secoes"]); N = int((TOT
 def poe(y, i, dst):
     i = int(i); j = max(0, -i); n = min(len(y) - j, len(dst) - i - j)
     if n > 0: dst[i + j: i + j + n] += y[j: j + n]
+def altura(q, i):
+    """A voz fica sempre na mesma distância da base, medida onde a voz mora (400 a 4000 Hz)."""
+    i = max(0, i); b = (base + cheio)[i: i + len(q)]; d = lambda y: 10 * np.log10((FF("band", [400, 4000], y, 3) ** 2).mean() + 1e-9); return float(np.clip(.75 * (ACIMA - d(q) + d(b)), -3.5, 3)) if len(b) > SR // 2 else 0
+ACIMA = 7.6
 for iS, S in enumerate(P["secoes"]):
     BAR = 240 / S["alvo"]; b_ = lambda c: int(round((t0 + c * BAR) * SR)); d_ = lambda c: int(round(c * BAR * SR))
     for ib, B in enumerate(S["blocos"]):
@@ -69,7 +88,7 @@ for iS, S in enumerate(P["secoes"]):
         x = np.arange(int(1.1 * SR)) / SR; g = np.sin(2 * np.pi * (41 * x + 60 * (1 - np.exp(-x * 24)) / 24)) * np.exp(-x * 4.2); forte = B.get("bate", 0) or (ib == 0 and iS > 0); poe((g[:, None] * (.42 if forte else .12) + F("high", 4200, rng.normal(0, 1, (len(x), 2))) * np.exp(-x * 3)[:, None] * (.08 if forte else .02)), b_(c), fx)
         pos = 0
         for j, v in enumerate(B["vozes"]):
-            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = comprime(nivel(q, -18), -20, 2.2); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR)
+            y, o = pega(v["voz"], "v", S, v["s"]); bt = BAR / 4; t = o + v["oa"] * BAR; a = quieto(y, t, bt * 1., .03); e = quieto(y, t + v["k"] * BAR, bt * .9, bt * .3); q = F("high", 110, y[a:e], 3); q = timbre(comprime(nivel(q, -18), -20, 2.2)); q = nivel(q, -13.6 + v.get("ganho", 0)); q = fade(q, .010, .045); i = b_(c + pos) + a - int(t * SR); q = q * 10 ** (altura(q, i) / 20)
             if B.get("propria") and j == 0: q = q[: max(int(.03 * SR), b_(c) - i)]
             if B.get("sobe") and j == len(B["vozes"]) - 1:
                 # A última sílaba forte vira ritmo: colcheias, semicolcheias, silêncio.
@@ -80,11 +99,20 @@ for iS, S in enumerate(P["secoes"]):
             for g in range(1, 5): poe(fade(F("low", 5200 / g ** .7, F("high", 300, cau)), .01, .03) * .30 ** (g * .8) * (np.array([1.15, .6]) if g % 2 else np.array([.6, 1.15])), i + len(q) - len(cau) + d_(.1875 * g), fx)
             pos += v["k"]
         for r in B["resp"]:
-            y, o = pega(r["voz"], "v", S, r["s"]); bt = BAR / 4; t = o + r["oa"] * BAR; a = quieto(y, t, bt, .03); e = quieto(y, t + r["k"] * BAR, bt * .9, bt * .3); q = F("high", 260, y[a:e], 3); q = nivel(comprime(nivel(q, -18), -24, 3), -20.5); m = q.mean(1, keepdims=True); dl = int(.013 * SR); q = np.c_[m[:, 0], np.r_[np.zeros(dl), m[:-dl, 0]]]; poe(fade(q, .02, .08), b_(c + r["em"]) + a - int(t * SR), res)
+            y, o = pega(r["voz"], "v", S, r["s"]); bt = BAR / 4; t = o + r["oa"] * BAR; a = quieto(y, t, bt, .03); e = quieto(y, t + r["k"] * BAR, bt * .9, bt * .3); q = F("high", 260, y[a:e], 3); q = nivel(timbre(comprime(nivel(q, -18), -24, 3)), -20.5); m = q.mean(1, keepdims=True); dl = int(.013 * SR); q = np.c_[m[:, 0], np.r_[np.zeros(dl), m[:-dl, 0]]]; poe(fade(q, .02, .08), b_(c + r["em"]) + a - int(t * SR), res)
     t0 += S["compassos"] * BAR
 # A resposta só aparece quando a principal respira; a principal abre espaço na base; o bumbo respira na harmonia.
 env = lambda y, f: F("low", f, np.abs(y).max(1), 1); g = np.clip(env(voz, 6) / .09, 0, 1)[:, None]; res *= 1 - .62 * g; base -= FF("band", [400, 3600], base, 1) * g * .30
 fx += sala(voz, 1.4, .02, 7000) * .15 + sala(res, 1.8, .03, 6000) * .35 + sala(voz, .4, .008, 8500) * .10
 b = base + cheio; gr = FF("low", 120, b); b += gr.mean(1, keepdims=True) - gr; L = int((TOTAL + P.get("cauda", 0)) * SR); m = (b + voz + res + fx)[:L]; m = FF("high", 28, m); m = comprime(m, -12, 1.4, .02, .16)
-m *= 10 ** ((P.get("lufs", -10.8) - lufs(m)) / 20); pk = np.abs(m).max(1); w = int(.004 * SR); mx = np.lib.stride_tricks.sliding_window_view(np.r_[np.zeros(w), pk, np.zeros(w)], 2 * w + 1).max(1); gn = np.minimum(1, .86 / np.maximum(mx, 1e-9)); gn = np.minimum(gn, FF("low", 28, gn, 1)); m = np.clip(m * gn[:, None], -.88, .88)
-sf.write(sys.argv[2], m, SR, subtype="FLOAT"); print(f"{TOTAL:.1f}s LUFS {lufs(m):.1f} pico {20 * np.log10(np.abs(m).max()):.1f} limite {20 * np.log10(gn.min()):.1f} dB"); print("voz", round(lufs(voz), 1), "base", round(lufs(b), 1), "resp", round(lufs(res), 1), "fx", round(lufs(fx), 1))
+# Masterização: a curva do megamix de referência (por oitava, 31 Hz a 16 kHz), 60% do caminho e no máximo 2 dB; teto de pico real.
+REF = np.array([-6.5, -7., -9.3, -8.8, -8., -10., -13.9, -17.6, -20.3]); OIT = 31.25 * 2. ** np.arange(9)
+f, p = welch(m.T, SR, nperseg=8192); p = p.mean(0); e = np.array([10 * np.log10(p[(f >= a) & (f < 2 * a)].sum()) for a in OIT]); e -= 10 * np.log10((10 ** (e / 10)).sum()); g = np.clip(.6 * (REF - e), -2, 2); n = 8191; f = np.fft.rfftfreq(n + 1, 1 / SR); ir = np.fft.fftshift(np.fft.irfft(10 ** (np.interp(np.log2(f.clip(20)), np.log2(OIT * 1.41), g) / 20))) * np.hanning(n + 1); m = np.stack([fftconvolve(m[:, c], ir)[n // 2 + 1:][: len(m)] for c in (0, 1)], 1); print("curva", g.round(1).tolist())
+t0 = 0; pts = []  # cada bloco perto do volume da sua passagem (menos o trecho calmo, que é calmo de propósito)
+for S in P["secoes"]:
+    B_ = 240 / S["alvo"] * SR; L_ = [(int(t0 + b["c"] * B_), int(t0 + (b["c"] + b["k"]) * B_), lufs(m[int(t0 + b["c"] * B_): int(t0 + (b["c"] + b["k"]) * B_)])) for b in S["blocos"]]; md = 10 * np.log10(np.mean([10 ** (l / 10) for *_, l in L_])); t0 += S["compassos"] * B_
+    for a_, z_, l in L_: q = float(np.clip(.75 * (md - l), -1, 1.5)); pts += [(a_ + 900, q), (z_ - 900, q)]
+m *= 10 ** (np.interp(np.arange(len(m)), [x for x, _ in pts], [q for _, q in pts]) / 20)[:, None]; print("blocos", [round(q, 1) for _, q in pts[::2]])
+for _ in range(3): m *= 10 ** ((P.get("lufs", -11) - lufs(m)) / 20); m, gn = teto(m, SR); print("segurou no pior ponto", round(gn.min(), 1), "dB; acima de 3 dB em", f"{(gn < -3).mean():.1%}")
+if os.environ.get("PISTAS"): [sf.write(f"{os.environ['PISTAS']}-{k}.wav", y[:L].astype(np.float32), SR, subtype="FLOAT") for k, y in dict(voz=voz, resp=res, base=base, cheio=cheio, fx=fx).items()]
+sf.write(sys.argv[2], m, SR, subtype="FLOAT"); print(f"{TOTAL:.1f}s LUFS {lufs(m):.1f} pico {20 * np.log10(np.abs(m).max()):.1f} limite {gn.min():.1f} dB"); print("voz", round(lufs(voz), 1), "base", round(lufs(b), 1), "resp", round(lufs(res), 1), "fx", round(lufs(fx), 1))
