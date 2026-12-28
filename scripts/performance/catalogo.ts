@@ -18,6 +18,13 @@
 
 export type Boca = "escondida" | "media" | "sustentada" | "ilegivel";
 export type Tipo = "canto" | "aoRedor";
+/**
+ * Onde ela esta na cena. 1: sentada ao piano. 2: em pe, com o microfone na
+ * mao. A posicao muda UMA vez no video base e nunca volta — e o video mostra
+ * a mudanca (ela larga o microfone da haste e levanta). Plano sem ela nao tem
+ * momento: serve dos dois lados.
+ */
+export type Momento = 1 | 2;
 
 export interface Plano {
   i: number;
@@ -26,40 +33,50 @@ export interface Plano {
   /** [inicio, fim] em segundos: o unico trecho do plano que pode ser usado. */
   janela?: [number, number];
   motivo?: string;
+  momento?: Momento;
+  /** O trecho em que ela levanta. Entra na peca uma vez so, na fronteira. */
+  vira?: boolean;
 }
 
 export interface Pedaco {
   plano: number;
   inicio: number;
   dur: number;
+  /** Fim da regiao liberada do plano. A fusao nao pode ler alem disto. */
+  ate: number;
   tipo: Tipo;
   boca?: Boca;
+  momento?: Momento;
+  vira?: boolean;
 }
 
 export const PLANOS: Plano[] = [
   // Fade de preto na abertura: luz medida 6,6 -> 54,8, so estabiliza em 4,2 s.
   { i: 0, tipo: "aoRedor", janela: [4.3, 6.27] },
   { i: 1, tipo: "aoRedor" },
-  { i: 2, tipo: "fora", motivo: "marca movel sem janela limpa" },
+  { i: 2, tipo: "canto", boca: "ilegivel", momento: 1 },
   { i: 3, tipo: "aoRedor" },
   { i: 4, tipo: "aoRedor" },
-  { i: 5, tipo: "canto", boca: "escondida" },
+  { i: 5, tipo: "canto", boca: "escondida", momento: 1 },
   { i: 6, tipo: "fora", motivo: "marca" },
-  { i: 7, tipo: "canto", boca: "escondida" },
+  { i: 7, tipo: "canto", boca: "escondida", momento: 1 },
   { i: 8, tipo: "aoRedor" },
-  { i: 9, tipo: "aoRedor" },
-  { i: 10, tipo: "canto", boca: "media" },
+  { i: 9, tipo: "canto", boca: "ilegivel", momento: 1 },
+  { i: 10, tipo: "canto", boca: "media", momento: 1, janela: [38.93, 43.4] },
+  // O gesto: a mao sobe em 43,6, o microfone sai da haste em 44,0, e em 44,4
+  // ela ja anda com ele. Pedaco unico, sem apara, para o gesto sair inteiro.
+  { i: 10, tipo: "canto", boca: "media", momento: 2, vira: true, janela: [43.4, 44.78] },
   { i: 11, tipo: "aoRedor", janela: [45.0, 48.8] },
-  { i: 12, tipo: "canto", boca: "escondida" },
+  { i: 12, tipo: "canto", boca: "escondida", momento: 2 },
   { i: 13, tipo: "fora", motivo: "marca" },
   { i: 14, tipo: "aoRedor" },
-  { i: 15, tipo: "canto", boca: "escondida" },
+  { i: 15, tipo: "canto", boca: "escondida", momento: 2 },
   { i: 16, tipo: "aoRedor" },
-  { i: 17, tipo: "canto", boca: "sustentada" },
+  { i: 17, tipo: "canto", boca: "sustentada", momento: 2 },
   { i: 18, tipo: "aoRedor" },
   { i: 19, tipo: "fora", motivo: "marca" },
-  { i: 20, tipo: "canto", boca: "sustentada" },
-  { i: 21, tipo: "canto", boca: "ilegivel" },
+  { i: 20, tipo: "canto", boca: "sustentada", momento: 2 },
+  { i: 21, tipo: "canto", boca: "ilegivel", momento: 2 },
   { i: 22, tipo: "fora", motivo: "cartela de outro programa" },
 ];
 
@@ -92,15 +109,18 @@ export function pedacos(planos: number[][], alvo = ALVO, apara = APARA): Pedaco[
     const [de, ate] = p.janela ?? [ini + apara, ini + dur - apara];
     const util = ate - de;
     if (util <= 0) continue;
-    const n = Math.max(1, Math.round(util / alvo));
+    const n = p.vira ? 1 : Math.max(1, Math.round(util / alvo));
     const passo = util / n;
     for (let k = 0; k < n; k++)
       out.push({
         plano: p.i,
+        ate: Number(ate.toFixed(3)),
         inicio: Number((de + k * passo).toFixed(3)),
         dur: Number(passo.toFixed(3)),
         tipo: p.tipo,
         ...(p.boca ? { boca: p.boca } : {}),
+        ...(p.momento ? { momento: p.momento } : {}),
+        ...(p.vira ? { vira: true } : {}),
       });
   }
   return out;

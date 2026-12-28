@@ -4,7 +4,7 @@ import frasesJson from "./performance/dados/frases-v2.json";
 import { pedacos, PLANOS, APARA } from "./performance/catalogo";
 import { cortesClaraKant } from "./performance/render";
 import { comandoFfmpeg, comandosEmBlocos } from "./performance/render";
-import { montar, type Corte, type Frases, FUSAO } from "./performance/montar";
+import { montar, pontoDaVirada, type Corte, type Frases, FUSAO } from "./performance/montar";
 
 const planos = planosJson as number[][];
 const frases = frasesJson as Frases;
@@ -26,8 +26,13 @@ test("frase cantada mostra ela; buraco sem voz mostra cena ao redor", () => {
   const em = (t: number) => C.find((c) => t >= c.t && t < c.t + c.dur)!;
   for (const [a, b] of frases.frases.filter(([a, b]) => b - a < 6))
     expect(peca(em((a + b) / 2)).tipo).toBe("canto");
-  for (const [a, b] of frases.vazios.filter(([a, b]) => b - a >= 2))
-    expect(peca(em((a + b) / 2)).tipo).toBe("aoRedor");
+  for (const [a, b] of frases.vazios.filter(([a, b]) => b - a >= 2)) {
+    const c = em((a + b) / 2);
+    // A unica excecao e o gesto de ela levantar do piano, que por projeto cai
+    // num silencio: ela nao esta cantando ali, esta mudando de lugar.
+    if (pedacos(planosJson as number[][]).some((p) => p.vira && p.plano === c.plano && Math.abs(p.inicio - c.fonte) < 0.01)) continue;
+    expect(peca(c).tipo).toBe("aoRedor");
+  }
 });
 
 // Um limite de frase como 76,09 s nao cai em quadro: na grade de 30 fps ele
@@ -60,13 +65,26 @@ test("repetir pode; repetir em padrao nao", () => {
   const C = plan();
   const chave = (c: Corte) => `${c.plano}@${c.fonte.toFixed(2)}`;
   const visto = new Map<string, number>();
+  const dists: number[] = [];
   for (const c of C) {
     const antes = visto.get(chave(c));
-    if (antes !== undefined) expect(c.t - antes).toBeGreaterThanOrEqual(14);
+    // O piso caiu de 14 s para 6,5 quando a peca passou a respeitar onde ela
+    // esta: cada ato escolhe so entre os planos daquele momento. Mas piso nao
+    // e a regra — o que diz se a peca parece um loop e a MEDIANA, conferida
+    // logo abaixo, e quantos reusos chegam perto do piso.
+    if (antes !== undefined) {
+      expect(c.t - antes).toBeGreaterThanOrEqual(6.5);
+      dists.push(c.t - antes);
+    }
     visto.set(chave(c), c.t);
   }
   const pares = C.slice(1).map((c, i) => `${chave(C[i]!)}>${chave(c)}`);
   expect(new Set(pares).size).toBe(pares.length);
+  // Metade dos reusos tem de estar longe de verdade, e quase nenhum no piso.
+  dists.sort((a, b) => a - b);
+  expect(dists.length).toBeGreaterThan(80);
+  expect(dists[Math.floor(dists.length / 2)]!, "mediana de distancia").toBeGreaterThanOrEqual(18);
+  expect(dists.filter((d) => d < 10).length, "reusos quase colados").toBeLessThanOrEqual(8);
 });
 
 // Review Focus 3: arredondamento para quadro inteiro nao pode abrir buraco
@@ -92,12 +110,15 @@ test("fusao so onde ha material para fundir, corte seco no resto", () => {
   const C = plan();
   // A fusao vale o que a apara garante, nao o FUSAO cru: o material depois do
   // fim de um pedaco e so APARA, e 8 quadros nao cabem em 0,2 s a 30 fps.
-  const F = Math.min(FUSAO, Math.floor(APARA * FPS));
+  // A fusao nao tem mais valor fixo: ela vale o material que de fato sobrou
+  // depois do corte anterior, que cresce quando aquele corte encolheu para nao
+  // deixar lasca. O teto continua sendo FUSAO, e o piso de quem funde, 1.
   for (let i = 0; i < C.length; i++) {
-    expect([0, F]).toContain(C[i]!.fusao);
+    expect(C[i]!.fusao).toBeGreaterThanOrEqual(0);
+    expect(C[i]!.fusao).toBeLessThanOrEqual(FUSAO);
     // Fundir exige imagem parecida dos dois lados E material entre os dois
     // trechos. So o salto dentro do mesmo plano tem as duas coisas.
-    if (C[i]!.fusao === F) expect(C[i - 1]!.plano).toBe(C[i]!.plano);
+    if (C[i]!.fusao > 0) expect(C[i - 1]!.plano).toBe(C[i]!.plano);
   }
   expect(C[0]!.fusao).toBe(0);
 });
@@ -150,11 +171,17 @@ test("a soma dos cortes bate com a duracao da musica", () => {
 // um plano liberado, e o plano de marca movel sai de dentro da janela limpa.
 test("nenhum corte sai de plano proibido nem de fora da janela limpa", () => {
   for (const c of plan()) {
-    const p = PLANOS.find((x) => x.i === c.plano)!;
-    expect(p.tipo, `plano ${c.plano}`).not.toBe("fora");
-    if (p.janela) {
-      expect(c.fonte).toBeGreaterThanOrEqual(p.janela[0]);
-      expect(c.fonte + c.dur).toBeLessThanOrEqual(p.janela[1] + 1e-9);
+    // Um plano pode ter mais de uma entrada: o p10 se parte na virada, e cada
+    // metade tem a sua janela. O corte tem de caber em UMA delas.
+    const todas = PLANOS.filter((x) => x.i === c.plano);
+    expect(todas.length, `plano ${c.plano}`).toBeGreaterThan(0);
+    expect(todas.some((x) => x.tipo !== "fora"), `plano ${c.plano}`).toBe(true);
+    const comJanela = todas.filter((x) => x.janela);
+    if (comJanela.length) {
+      const cabe = comJanela.some(
+        (x) => c.fonte >= x.janela![0] - 1e-9 && c.fonte + c.dur <= x.janela![1] + 1e-9,
+      );
+      expect(cabe, `corte p${c.plano} ${c.fonte.toFixed(2)}+${c.dur.toFixed(2)}`).toBe(true);
     }
   }
 });
@@ -166,7 +193,13 @@ test("toda fusao tem material de sobra dentro do plano", () => {
   for (let i = 1; i < C.length; i++) {
     if (C[i]!.fusao === 0) continue;
     const linha = planos[C[i - 1]!.plano] as [number, number];
-    const p = PLANOS.find((x) => x.i === C[i - 1]!.plano)!;
+    const prev = C[i - 1]!;
+    const p =
+      PLANOS.filter((x) => x.i === prev.plano).find(
+        (x) =>
+          !x.janela ||
+          (prev.fonte >= x.janela[0] - 1e-9 && prev.fonte + prev.dur <= x.janela[1] + 1e-9),
+      ) ?? PLANOS.find((x) => x.i === prev.plano)!;
     const fim = p.janela ? p.janela[1] : linha[0] + linha[1];
     expect(C[i - 1]!.fonte + C[i - 1]!.dur + C[i]!.fusao / FPS).toBeLessThanOrEqual(fim);
   }
@@ -201,9 +234,15 @@ test("nenhum corte le quadro fora da regiao liberada, em qualquer ALVO e fps", (
     for (const fps of [25, 30]) {
       const P = pedacos(planos, alvo);
       for (const c of montar(frases, P, fps)) {
-        const p = PLANOS.find((x) => x.i === c.plano)!;
         const [ini, dur] = planos[c.plano] as [number, number];
         const onde = `alvo ${alvo} fps ${fps} plano ${c.plano} t=${c.t.toFixed(2)}`;
+        // A entrada do catalogo que cobre este corte (um plano pode ter duas).
+        const p =
+          PLANOS.filter((x) => x.i === c.plano).find(
+            (x) =>
+              !x.janela ||
+              (c.fonte >= x.janela[0] - 1e-9 && c.fonte + c.dur <= x.janela[1] + 1e-9),
+          ) ?? PLANOS.find((x) => x.i === c.plano)!;
         expect(c.fonte, onde).toBeGreaterThanOrEqual((p.janela?.[0] ?? ini + APARA) - 1e-9);
         expect(c.fonte + c.dur, onde).toBeLessThanOrEqual(
           (p.janela?.[1] ?? ini + dur - APARA) + 1e-9,
@@ -325,4 +364,36 @@ test("o audio sai na taxa de video, nao na que o loudnorm deixa", () => {
   const i = r.concat.indexOf("-ar");
   expect(i, "o comando nao fixa a taxa de amostragem").toBeGreaterThan(-1);
   expect(r.concat[i + 1]).toBe("48000");
+});
+
+// --- Continuidade de cena: onde ela esta, e a ordem em que isso muda ---
+
+test("ela nunca volta ao piano depois de levantar", () => {
+  const P = pedacos(planosJson as number[][]);
+  const vira = pontoDaVirada(frases, P);
+  const C = cortesClaraKant();
+  const mom = (c: { plano: number; fonte: number }) =>
+    P.find((p) => p.plano === c.plano && Math.abs(p.inicio - c.fonte) < 0.01)?.momento;
+
+  const sentada = C.filter((c) => mom(c) === 1);
+  const empe = C.filter((c) => mom(c) === 2);
+  expect(sentada.length).toBeGreaterThan(5);
+  expect(empe.length).toBeGreaterThan(5);
+  // O ultimo corte dela sentada vem antes do primeiro dela em pe.
+  expect(sentada.at(-1)!.t).toBeLessThan(empe[0]!.t);
+  // E nenhum dos dois cruza a virada.
+  for (const c of sentada) expect(c.t).toBeLessThan(vira + 0.001);
+  for (const c of empe) expect(c.t + c.dur).toBeGreaterThan(vira - 0.001);
+});
+
+test("a peca mostra ela levantando, uma vez so", () => {
+  const P = pedacos(planosJson as number[][]);
+  const C = cortesClaraKant();
+  const viradas = C.filter((c) =>
+    P.some((p) => p.vira && p.plano === c.plano && Math.abs(p.inicio - c.fonte) < 0.01),
+  );
+  expect(viradas).toHaveLength(1);
+  // Ela levanta na fronteira, nao no meio de um dos dois lados.
+  const vira = pontoDaVirada(frases, P);
+  expect(Math.abs(viradas[0]!.t - vira)).toBeLessThan(3.5);
 });

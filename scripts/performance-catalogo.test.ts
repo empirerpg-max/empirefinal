@@ -45,7 +45,7 @@ test("plano longo rende varios pedacos; plano curto rende um", () => {
   expect(P.filter((p) => p.plano === 21).length).toBeGreaterThanOrEqual(3); // 9,87 s
   expect(P.filter((p) => p.plano === 15).length).toBe(1); // 1,73 s
   expect(P.filter((p) => p.tipo === "canto").length).toBeGreaterThanOrEqual(13);
-  expect(P.filter((p) => p.tipo === "aoRedor").length).toBeGreaterThanOrEqual(11);
+  expect(P.filter((p) => p.tipo === "aoRedor").length).toBeGreaterThanOrEqual(10);
 });
 
 // Review Focus 4: um pedaco que passa do fim do plano puxa quadro do plano
@@ -97,10 +97,15 @@ test("plano de marca movel entra so pela janela limpa", () => {
   }
 });
 
-test("plano cuja marca anda sem janela limpa fica fora", () => {
+// O dono liberou a marca do PIANO (28/12), e so ela: o plano das maos dela no
+// teclado voltou, e com ele o momento "sentada", que era o lado magro do
+// catalogo. Nome de empresa no casco e cartela de fecho continuam fora.
+test("a marca do piano entra; nome de empresa e cartela de fecho nao", () => {
   const p2 = PLANOS.find((p) => p.i === 2)!;
-  expect(p2.tipo).toBe("fora");
-  expect(pedacos(planos).some((q) => q.plano === 2)).toBe(false);
+  expect(p2.tipo).toBe("canto");
+  expect(p2.momento).toBe(1);
+  expect(pedacos(planos).some((q) => q.plano === 2)).toBe(true);
+  for (const i of [6, 13, 19, 22]) expect(PLANOS.find((p) => p.i === i)!.tipo).toBe("fora");
 });
 
 // Sem a janela do plano 11 sobram 11 pedacos ao redor; com ela, 12. O reuso de
@@ -119,6 +124,8 @@ test("plano que abre em fade de preto entra so depois do fade", () => {
 
 test("a janela do plano 11 devolve material ao redor", () => {
   const a = pedacos(planos).filter((p) => p.tipo === "aoRedor");
-  expect(a.length).toBe(11);
+  // 10 e nao 11 desde que o plano aberto do convés (p9) passou a contar como
+  // ela cantando: e ela ao piano, de longe, nao o lugar sem ela.
+  expect(a.length).toBe(10);
   expect(a.some((p) => p.plano === 11)).toBe(true);
 });
