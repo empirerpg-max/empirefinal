@@ -291,7 +291,10 @@ blocos verde e ciano ficam inteiros e o orçamento não muda.
 5. **Telão.** O telão cheio aparece nas viradas de seção; o telão por trás,
    dentro das seções. Nenhum dos dois ocupa mais de um sexto da peça, e os
    oito segundos de backdrop entram em laço vai-e-volta para não costurar.
-6. **Duração.** Pedaços entre 0,8 s e 3,5 s, salvo o plano de abertura.
+6. **Duração.** Pedaços entre 0,8 s e 3,5 s, sem exceção. (A versão anterior
+   abria uma exceção para o plano de abertura; ela morreu com a decisão do
+   dono de prender os closes ao sopro, porque esse plano é justamente um
+   close e não abre mais a peça.)
 7. **Fusão.** Corte seco entre planos diferentes; fusão de oito quadros só
    entre pedaços do mesmo plano. Nenhuma transição decorativa.
 8. **Saída.** 1920×1080, 30 fps, faixa de TV, número de quadros fixado pela
