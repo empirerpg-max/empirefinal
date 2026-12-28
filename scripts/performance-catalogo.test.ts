@@ -106,8 +106,19 @@ test("plano cuja marca anda sem janela limpa fica fora", () => {
 // Sem a janela do plano 11 sobram 11 pedacos ao redor; com ela, 12. O reuso de
 // ~3,7x nao depende do tamanho do pedaco: ele e material util (70,1 s) contra
 // musica (258,5 s), e fatiar mais fino so pede mais cortes na mesma proporcao.
+// Achado na folha de contato: o primeiro plano abre com fade de preto. Luz
+// medida quadro a quadro, 6,6 -> 54,8, so estabilizando em 4,2 s. Os cortes que
+// caiam ali sairam pretos na folha.
+test("plano que abre em fade de preto entra so depois do fade", () => {
+  const p0 = PLANOS.find((p) => p.i === 0)!;
+  expect(p0.janela).toBeDefined();
+  expect(p0.janela![0]).toBeGreaterThanOrEqual(4.2);
+  for (const q of pedacos(planos).filter((q) => q.plano === 0))
+    expect(q.inicio).toBeGreaterThanOrEqual(p0.janela![0]);
+});
+
 test("a janela do plano 11 devolve material ao redor", () => {
   const a = pedacos(planos).filter((p) => p.tipo === "aoRedor");
-  expect(a.length).toBe(12);
+  expect(a.length).toBe(11);
   expect(a.some((p) => p.plano === 11)).toBe(true);
 });

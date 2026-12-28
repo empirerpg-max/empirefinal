@@ -8,9 +8,9 @@
 //
 //   tipo  — `canto` mostra ela cantando, `aoRedor` mostra o lugar, `fora` nao
 //           entra nunca.
-//   janela — so para plano cuja marca ANDA pelo quadro: o trecho em que ela
-//           ainda nao apareceu. Recorte fixo nao serve nesse caso, e recorte
-//           que corre atras da marca e efeito, nao edicao.
+//   janela — o unico trecho do plano que presta. Dois motivos ate agora: marca
+//           que ANDA pelo quadro (recorte fixo nao serve, e recorte que corre
+//           atras da marca e efeito, nao edicao) e abertura em fade de preto.
 //   boca  — so para `canto`: quanto da articulacao da para ler. A musica nao e
 //           a que ela canta no video, entao boca legivel sobre silaba rapida
 //           denuncia a peca. `escondida` e perfil ou microfone na frente;
@@ -37,7 +37,8 @@ export interface Pedaco {
 }
 
 export const PLANOS: Plano[] = [
-  { i: 0, tipo: "aoRedor" },
+  // Fade de preto na abertura: luz medida 6,6 -> 54,8, so estabiliza em 4,2 s.
+  { i: 0, tipo: "aoRedor", janela: [4.3, 6.27] },
   { i: 1, tipo: "aoRedor" },
   { i: 2, tipo: "fora", motivo: "marca movel sem janela limpa" },
   { i: 3, tipo: "aoRedor" },

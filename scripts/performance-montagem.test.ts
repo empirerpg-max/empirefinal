@@ -1,7 +1,8 @@
 import { test, expect } from "bun:test";
 import planosJson from "./performance/dados/planos.json";
 import frasesJson from "./performance/dados/frases.json";
-import { pedacos } from "./performance/catalogo";
+import { pedacos, PLANOS } from "./performance/catalogo";
+import { comandoFfmpeg } from "./performance/render";
 import { montar, type Corte, type Frases } from "./performance/montar";
 
 const planos = planosJson as number[][];
@@ -115,4 +116,68 @@ test("a lista de cortes nao carrega texto livre", () => {
   for (const c of plan())
     for (const [k, v] of Object.entries(c))
       expect(typeof v, `campo ${k}`).toBe("number");
+});
+
+// ------------------------------------------------------------ render (tarefa 5)
+
+test("o encode respeita as regras globais", () => {
+  const a = comandoFfmpeg(plan(), "v.mp4", "m.m4a", "s.mp4").join(" ");
+  expect(a).toContain("-map_metadata -1");
+  expect(a).toContain("-color_range tv");
+  expect(a).toContain("out_range=tv");
+  expect(a).toContain(".parte.mp4"); // nunca grava direto no final
+  expect(a).toMatch(/loudnorm|I=-1[4-7]/);
+  expect(a).toContain("1920:1080");
+  expect(a).toContain("fps=30");
+});
+
+// Review Focus 5: video e audio tem de ter a mesma duracao
+test("a soma dos cortes bate com a duracao da musica", () => {
+  const total = plan().reduce((s, c) => s + c.dur, 0);
+  expect(Math.abs(total - frases.dur)).toBeLessThan(1 / 30);
+});
+
+// A conferencia de marca que nao depende de olho: todo quadro que entra sai de
+// um plano liberado, e o plano de marca movel sai de dentro da janela limpa.
+test("nenhum corte sai de plano proibido nem de fora da janela limpa", () => {
+  for (const c of plan()) {
+    const p = PLANOS.find((x) => x.i === c.plano)!;
+    expect(p.tipo, `plano ${c.plano}`).not.toBe("fora");
+    if (p.janela) {
+      expect(c.fonte).toBeGreaterThanOrEqual(p.janela[0]);
+      expect(c.fonte + c.dur).toBeLessThanOrEqual(p.janela[1] + 1e-9);
+    }
+  }
+});
+
+// A fusao estende o corte anterior 8 quadros dentro do proprio plano, para a
+// duracao total nao mudar. Esses quadros tem de existir mesmo.
+test("toda fusao tem material de sobra dentro do plano", () => {
+  const C = plan();
+  for (let i = 1; i < C.length; i++) {
+    if (C[i]!.fusao === 0) continue;
+    const linha = planos[C[i - 1]!.plano] as [number, number];
+    const p = PLANOS.find((x) => x.i === C[i - 1]!.plano)!;
+    const fim = p.janela ? p.janela[1] : linha[0] + linha[1];
+    expect(C[i - 1]!.fonte + C[i - 1]!.dur + C[i]!.fusao / FPS).toBeLessThanOrEqual(fim);
+  }
+});
+
+// Medido no primeiro render: 7755 quadros para uma lista de 7754. A fonte roda
+// a 25 fps e a saida a 30, entao cada clipe erra ate um quadro na conversao —
+// e o erro NAO acumula (130 clipes deram +1 no total, nao +130). Mesmo assim o
+// arquivo tem de ter o comprimento da musica, senao o fim some ou sobra.
+test("o encode fixa o numero de quadros pela lista de cortes", () => {
+  const C = plan();
+  const quadros = Math.round(C.reduce((s, c) => s + c.dur, 0) * FPS);
+  const a = comandoFfmpeg(C, "v.mp4", "m.m4a", "s.mp4");
+  expect(a).toContain("-frames:v");
+  expect(a[a.indexOf("-frames:v") + 1]).toBe(String(quadros));
+});
+
+test("o encode nao deixa nem a tag de quem encodou", () => {
+  const a = comandoFfmpeg(plan(), "v.mp4", "m.m4a", "s.mp4").join(" ");
+  expect(a).toContain("-fflags +bitexact");
+  expect(a).toContain("-map_metadata:s:v -1");
+  expect(a).toContain("-map_metadata:s:a -1");
 });
