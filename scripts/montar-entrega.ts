@@ -24,7 +24,8 @@ function peca(titulo: string, comeco: string, nome: string) {
 const bloco = (titulo: string) => linhas.push("", `## ${titulo}`, "", "| # | Vídeo | Arquivo | Situação | Tamanho |", "|---|---|---|---|---|");
 
 bloco("1. Abertura");
-peca("Abertura (28 s)", "abertura.", "1-abertura");
+peca("Grande abertura: Lado A, Lado B e abertura emendada (6 min)", "grande-abertura.", "0-grande-abertura");
+peca("Abertura sozinha (28 s, já está dentro da grande abertura)", "abertura.", "1-abertura");
 bloco("2. Categorias");
 CATEGORIAS.forEach((c, i) => {
   const num = String(i + 1).padStart(2, "0");
