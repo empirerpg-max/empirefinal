@@ -61,10 +61,38 @@ function grade(): number[] {
  * cor cairia no corte seguinte, que pode estar segundos adiante, e a virada
  * deixaria de se ver.
  */
-function viradas(g: number[]): number[] {
+/**
+ * Teto para um segmento de cor, em segundos.
+ *
+ * As viradas de secao medidas deixam vaos enormes: 44 s a 112 s e 114 s a
+ * 152 s. Uma cor por segmento dava 68 s de azul e 38 s de escuro seguidos —
+ * no escuro, 22 cortes quase pretos, metade do mesmo plano. Um vao maior que
+ * isto se divide, e a divisao cai na batida como qualquer virada, entao a cor
+ * continua sem piscar de corte em corte.
+ */
+const MAX_COR = 16;
+
+export function viradas(g: number[] = grade()): number[] {
   const perto = (s: number) => g.reduce((a, b) => (Math.abs(b - s) < Math.abs(a - s) ? b : a));
   const v = [...new Set(ritmo.secoes.map(perto))].sort((a, b) => a - b);
-  return v.filter((x) => x > MIN_SEG && x < DUR_MUSICA - MIN_SEG);
+  const dentro = v.filter((x) => x > MIN_SEG && x < DUR_MUSICA - MIN_SEG);
+  // divide cada vao longo em partes iguais, cada corte na batida mais proxima.
+  // Uma divisao dentro de uma janela de sopro trocaria a cor no meio do solo e
+  // deixaria a janela sem close de trompete, entao essas nao entram.
+  const noSopro = (x: number) => sopro.some(([a, z]) => x > a! - MIN_SEG && x < z! + MIN_SEG);
+  const out = new Set(dentro);
+  const bordas = [0, ...dentro, DUR_MUSICA];
+  for (let i = 1; i < bordas.length; i++) {
+    const [a, z] = [bordas[i - 1]!, bordas[i]!];
+    const partes = Math.ceil((z - a) / MAX_COR);
+    for (let k = 1; k < partes; k++) {
+      const x = perto(a + ((z - a) * k) / partes);
+      // nem colada numa virada que ja existe, nem dentro de um solo
+      if (!noSopro(x) && ![...out].some((y) => Math.abs(y - x) < MAX_COR / 2)) out.add(x);
+    }
+  }
+  return [...out].sort((x, y) => x - y)
+    .filter((x) => x > MIN_SEG && x < DUR_MUSICA - MIN_SEG);
 }
 
 /**
@@ -146,10 +174,16 @@ export function montar(fps = 30): Corte[] {
     const alvo = corSeg[s === -1 ? corSeg.length - 1 : s]!;
     const fimSeg = paradas.find((x) => x > t + 1e-9) ?? DUR_MUSICA;
 
-    // O fecho: assim que o que resta cabe num corte so, e o plano reservado.
-    if (resta <= MAX_SEG) {
-      const p = P.filter((q) => q.i === RESERVA_FIM && q.t + resta <= FIM_LIMPO)
-        .sort((a, b) => b.dur - a.dur)[0];
+    // O fecho, num corte so: o plano reservado do fim.
+    //
+    // O gatilho e o maior pedaco que esse plano TEM, nao MAX_SEG. Os pedacos
+    // dele duram 2,60 s, entao com MAX_SEG (3,5 s) o fecho podia precisar de
+    // mais do que qualquer um deles oferece: ou lia alem do fim do pedaco, ou
+    // nao saia e deixava a musica descoberta. Com dois cortes o segundo nao
+    // cairia na batida, e o fecho deixaria de ser um gesto so.
+    const fecho = P.filter((q) => q.i === RESERVA_FIM && q.t + q.dur <= FIM_LIMPO);
+    if (resta <= Math.max(...fecho.map((q) => q.dur)) + 1e-9) {
+      const p = fecho.filter((q) => q.dur >= resta).sort((a, b) => b.dur - a.dur)[0];
       if (p) out.push(corte(p, t, resta, p.t));
       break;
     }

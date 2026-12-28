@@ -66,15 +66,30 @@ export function rampaZoom(c: Corte, fps: number, k = 0): string {
  * de atribuir. Oito segundos de backdrop espalhados por quatro minutos cansam
  * antes do que parece.
  */
+/** Cortes seguidos com telao, no maximo. */
+const CORRIDA = 3;
+/** Folga do orcamento corrente, para o telao nao ficar refem do arredondamento. */
+const FOLGA = 4;
+
 export function modoTelao(cortes: Corte[]): Modo[] {
   const escuro = (i: number) => PLANOS.find((p) => p.i === i)!.cor === "escuro";
   const naVirada = (t: number) => ritmo.secoes.some((s) => Math.abs(s - t) < 0.7);
+  const total = cortes.reduce((s, c) => s + c.dur, 0);
   const out: Modo[] = [];
   let soma = 0;
+  let corrida = 0;
   for (const c of cortes) {
-    const cabe = soma + c.dur <= TETO_TELAO * DUR_MUSICA + 1e-9;
+    // O orcamento e CORRENTE, nao global: ate aqui o telao so pode ter gasto a
+    // fatia proporcional do teto. Com um teto global ele gastava tudo nos
+    // primeiros 43 s, porque os planos escuros estao todos no comeco da peca —
+    // 14 cortes seguidos de backdrop, o "excesso" que o dono pediu para evitar.
+    const orcamento = Math.min(
+      ((c.t + c.dur) / total) * TETO_TELAO * total + FOLGA,
+      TETO_TELAO * total,
+    );
+    const cabe = soma + c.dur <= orcamento + 1e-9 && corrida < CORRIDA;
     const m: Modo = !cabe ? "nenhum" : naVirada(c.t) ? "cheio" : escuro(c.plano) ? "atras" : "nenhum";
-    if (m !== "nenhum") soma += c.dur;
+    if (m !== "nenhum") { soma += c.dur; corrida++; } else corrida = 0;
     out.push(m);
   }
   return out;

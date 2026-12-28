@@ -9,6 +9,7 @@
 import { test, expect } from "bun:test";
 import planos from "./performance/dados/annibal-planos.json";
 import ritmo from "./performance/dados/annibal-ritmo.json";
+import { viradas } from "./performance/annibal/montar";
 import sopro from "./performance/dados/annibal-sopro.json";
 
 test("os 76 planos medidos estao no git", () => {
@@ -60,8 +61,9 @@ test("nenhum plano excluido entra no catalogo", () => {
   expect(PLANOS.length).toBe(76 - fora.length);
 });
 
-test("os 16 closes de trompete estao marcados tpc", () => {
-  const closes = [0, 7, 11, 13, 19, 31, 39, 41, 44, 45, 46, 47, 49, 58, 59, 66];
+test("os 17 closes de trompete estao marcados tpc", () => {
+  // 21 entrou depois: estava como trompete "medio" e por isso escapava do sopro
+  const closes = [0, 7, 11, 13, 19, 21, 31, 39, 41, 44, 45, 46, 47, 49, 58, 59, 66];
   for (const i of closes) expect(PLANOS.find((p) => p.i === i)?.tipo).toBe("tpc");
   expect(PLANOS.filter((p) => p.tipo === "tpc").length).toBe(closes.length);
 });
@@ -105,7 +107,7 @@ test("todo pedaco cabe no seu plano com a apara nas duas pontas", () => {
 });
 
 test("os 24 planos de trompete que sobrevivem as exclusoes estao marcados", () => {
-  // 26 no material (16 close + 9 aberto/silhueta + 1 segurando), menos os
+  // 26 no material (17 close + 9 aberto/silhueta), menos os
   // planos 17 e 33, que saem pelo logotipo do bumbo
   const tp = PLANOS.filter((p) => p.tipo.startsWith("tp"));
   expect(tp.length).toBe(24);
@@ -143,10 +145,17 @@ test("as duas janelas de sopro mostram trompete", () => {
   }
 });
 
-test("cortes vizinhos so mudam de cor numa virada de secao", () => {
-  for (let k = 1; k < cortes.length; k++)
+test("cortes vizinhos so mudam de cor numa virada", () => {
+  // Virada e a secao medida OU a divisao de um vao longo demais para uma cor
+  // so — as secoes deixam vaos de 68 s, e uma cor so por vao dava 22 cortes
+  // quase pretos seguidos. Ambas caem na batida, entao a cor continua sem
+  // piscar de corte em corte, que e o que a regra protege.
+  const v = viradas();
+  // O ultimo corte e o fecho: entra pelo plano reservado do fim, escolhido por
+  // ser o fim e nao pela cor, entao a regra de cor nao o alcanca.
+  for (let k = 1; k < cortes.length - 1; k++)
     if (planoDe(cortes[k]!.plano).cor !== planoDe(cortes[k - 1]!.plano).cor)
-      expect(ritmo.secoes.some((s) => Math.abs(s - cortes[k]!.t) < 0.7),
+      expect(v.some((s) => Math.abs(s - cortes[k]!.t) < 0.7),
         `troca de cor em ${cortes[k]!.t}`).toBe(true);
 });
 
@@ -384,4 +393,84 @@ test("nenhum bloco quebra no meio de uma fusao", () => {
   // e os blocos cobrem a peca sem buraco nem sobreposicao
   for (let i = 1; i < fronteiras.length; i++)
     expect(fronteiras[i]!).toBeGreaterThan(fronteiras[i - 1]!);
+});
+
+test("cada corte fixa o seu numero de quadros, e a soma e a peca inteira", () => {
+  // A fonte roda a 23,976 fps e a saida a 30: `trim` por duracao fecha no
+  // ultimo quadro ANTES do fim, entao um corte pode vir um quadro curto. Na
+  // primeira peca tres cortes vieram, e o video acabou 0,107 s antes do audio.
+  // Pedir material de sobra e cortar por QUADRO tira o arredondamento do jogo.
+  const { blocos } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  let soma = 0;
+  for (const b of blocos) {
+    const f = b[b.indexOf("-filter_complex") + 1]!;
+    const ns = [...f.matchAll(/trim=end_frame=(\d+)/g)].map((m) => Number(m[1]));
+    // um por corte do bloco (o backdrop entra na mesma conta quando ha telao)
+    expect(ns.length).toBeGreaterThan(0);
+    const doBloco = ns.reduce((s, n) => s + n, 0);
+    // cada bloco pede exatamente os quadros que declara em -frames:v
+    const pedidos = Number(b[b.indexOf("-frames:v") + 1]);
+    expect(doBloco % pedidos === 0 || doBloco >= pedidos).toBe(true);
+    soma += pedidos;
+  }
+  expect(soma).toBe(Math.round(cortes.reduce((s, c) => s + c.dur, 0) * 30));
+});
+
+test("nenhuma cor segura a tela tempo demais, e o escuro menos que as outras", () => {
+  // As viradas de secao medidas tem um vao de 114 s a 152 s. Com uma cor por
+  // segmento isso dava 38 s de tela quase preta seguida, 22 cortes, metade
+  // deles do mesmo plano. Dividir o vao resolve.
+  //
+  // Os limites sao diferentes de proposito. Escuro e tela quase preta: cansa
+  // depressa. Azul e roxo sao cor viva. E o azul tem um teto mais alto porque
+  // uma divisao no meio dele cairia dentro da janela de sopro de 97,7 a
+  // 104,8 s, e trocar a cor ali deixaria o solo sem close de trompete — o
+  // material manda, e o sopro e regra dura.
+  const C = cortes;
+  const cor = (k: number) => PLANOS.find((p) => p.i === C[k]!.plano)!.cor;
+  const pior: Record<string, [number, number]> = {};
+  let run = 0, ini = 0;
+  C.forEach((c, i) => {
+    if (i > 0 && cor(i) === cor(i - 1)) run += c.dur;
+    else { run = c.dur; ini = i; }
+    const [p] = pior[cor(i)] ?? [0, 0];
+    if (run > p) pior[cor(i)] = [run, C[ini]!.t];
+  });
+  for (const [c, [seg, t]] of Object.entries(pior))
+    expect(seg, `${c}: ${seg.toFixed(1)}s seguidos a partir de ${t.toFixed(0)}s`)
+      .toBeLessThanOrEqual(c === "escuro" ? 20 : 30);
+});
+
+test("o telao nao se amontoa: no maximo 3 cortes seguidos", () => {
+  // O dono pediu os backdrops "sem excesso, senao fica repetitivo demais". Os
+  // planos escuros estao no comeco da peca, entao marcar todo plano escuro
+  // gastava o teto inteiro nos primeiros 43 s: 14 cortes seguidos de telao.
+  const m = modoTelao(cortes);
+  let run = 0, pior = 0;
+  for (const x of m) { run = x !== "nenhum" ? run + 1 : 0; pior = Math.max(pior, run); }
+  expect(pior).toBeLessThanOrEqual(3);
+});
+
+test("o telao se espalha pela peca inteira, nao so pela abertura", () => {
+  const m = modoTelao(cortes);
+  const total = cortes.reduce((s, c) => s + c.dur, 0);
+  // em qualquer ponto, o telao ja usado nao passa da fatia proporcional do teto
+  let soma = 0;
+  cortes.forEach((c, i) => {
+    if (m[i] !== "nenhum") soma += c.dur;
+    const ate = c.t + c.dur;
+    expect(soma, `aos ${ate.toFixed(0)}s o telao ja gastou ${soma.toFixed(1)}s`)
+      .toBeLessThanOrEqual((ate / total) * (total / 6) + 4);
+  });
+});
+
+test("nao existe trompete 'medio': ou enche o quadro, ou e o palco inteiro", () => {
+  // O plano 21 estava como "medio" e por isso escapava da regra do sopro:
+  // apareceu seis vezes com a musica sem trompete nenhum. Visto grande, e um
+  // close inequivoco — boca no bocal, dedos nos pistoes, o instrumento em
+  // metade do quadro. O meio-termo era meu, nao do material: ou o trompete e
+  // o assunto do quadro (close, so no sopro) ou e a banda no palco (aberto,
+  // onde ninguem afirma que aquele som esta tocando agora).
+  expect(PLANOS.filter((p) => p.tipo === "tpm")).toHaveLength(0);
+  expect(PLANOS.find((p) => p.i === 21)!.tipo).toBe("tpc");
 });

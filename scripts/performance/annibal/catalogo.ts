@@ -16,7 +16,7 @@
 import planos from "../dados/annibal-planos.json";
 import cores from "../dados/annibal-cor.json";
 
-export type Tipo = "voc" | "tpc" | "tpa" | "tpm" | "bat" | "pal" | "pla";
+export type Tipo = "voc" | "tpc" | "tpa" | "bat" | "pal" | "pla";
 export type Cor = "azul" | "ciano" | "verde" | "roxo" | "quente" | "escuro";
 
 export interface Plano {
@@ -51,14 +51,12 @@ export const ALVO = 2.6;
 export const MIN = 0.8;
 
 /** Close com o bocal na boca: so pode entrar onde a musica tem sopro. */
-const TPC = [0, 7, 11, 13, 19, 31, 39, 41, 44, 45, 46, 47, 49, 58, 59, 66];
+const TPC = [0, 7, 11, 13, 19, 21, 31, 39, 41, 44, 45, 46, 47, 49, 58, 59, 66];
 /**
  * Trompete em plano aberto ou silhueta: nao se le se o som esta saindo.
  * 17 e 33 tambem sao, mas saem pelo logotipo do bumbo.
  */
 const TPA = [15, 42, 43, 55, 56, 57, 60];
-/** Segurando o instrumento, bocal longe da boca. */
-const TPM = [21];
 const BAT = [1, 2, 3, 4, 5, 9, 12, 14, 16, 22, 26, 32, 34, 48, 53, 61, 64, 71, 73];
 const VOC = [8, 10, 20, 23, 25, 27, 29, 30];
 const PLA = [74];
@@ -66,7 +64,6 @@ const PLA = [74];
 function tipoDe(i: number): Tipo {
   if (TPC.includes(i)) return "tpc";
   if (TPA.includes(i)) return "tpa";
-  if (TPM.includes(i)) return "tpm";
   if (BAT.includes(i)) return "bat";
   if (VOC.includes(i)) return "voc";
   if (PLA.includes(i)) return "pla";

@@ -30,23 +30,36 @@ export const POR_BLOCO = 16;
 const ROSTO = 1;
 const ABSTRATO = 2;
 
+/**
+ * Material de sobra pedido a cada trim, antes de cortar por quadro.
+ *
+ * A fonte roda a 23,976 fps e a saida a 30: um `trim` por duracao fecha no
+ * ultimo quadro ANTES do fim, entao o corte pode vir um quadro curto. A folga
+ * no fim da fonte e de 18,5 s, bem mais do que isto pede.
+ */
+const SOBRA = 0.25;
+
 /** Um corte, com zoom e, se marcado, telao. Entrada 0 e o video base. */
-function clipe(i: number, c: { fonte: number; dur: number }, modo: string): string {
+function clipe(i: number, c: { fonte: number; dur: number }, modo: string, q: number): string {
   // A fonte ja e 1920x1080, entao um unico scale basta — e e DEPOIS do crop,
   // que e quem muda o tamanho. Escalar antes e depois dobrava o custo por corte.
+  // pede sobra, corta por QUADRO: assim o arredondamento sai do jogo e o
+  // corte tem exatamente os quadros que a peca conta com ele
   const base =
-    `[0:v]trim=start=${c.fonte.toFixed(4)}:duration=${c.dur.toFixed(4)},setpts=PTS-STARTPTS,` +
-    `${rampaZoom(c as never, FPS, i)}:in_range=tv:out_range=tv,` +
-    `fps=${FPS},setsar=1,format=yuv420p`;
+    `[0:v]trim=start=${c.fonte.toFixed(4)}:duration=${(c.dur + SOBRA).toFixed(4)},` +
+    `setpts=PTS-STARTPTS,${rampaZoom(c as never, FPS, i)}:in_range=tv:out_range=tv,` +
+    `fps=${FPS},trim=end_frame=${q},setpts=PTS-STARTPTS,setsar=1,format=yuv420p`;
   if (modo === "nenhum") return `${base}[v${i}]`;
 
   const qual = modo === "cheio" ? ROSTO : ABSTRATO;
   // o ponto de entrada no backdrop anda com o corte, para nao mostrar sempre
   // o mesmo segundo do mesmo clipe
-  const inicio = ((i * 0.7) % Math.max(0.1, 4.011 - c.dur)).toFixed(3);
+  const inicio = ((i * 0.7) % Math.max(0.1, 4.011 - c.dur - SOBRA)).toFixed(3);
   const fundo =
-    `[${qual}:v]trim=start=${inicio}:duration=${c.dur.toFixed(4)},setpts=PTS-STARTPTS,` +
-    `scale=1920:1080,fps=${FPS},setsar=1,${lacoBackdrop(c.dur, modo === "cheio" ? 1 : 0)}`;
+    `[${qual}:v]trim=start=${inicio}:duration=${(c.dur + SOBRA).toFixed(4)},` +
+    `setpts=PTS-STARTPTS,scale=1920:1080,fps=${FPS},` +
+    `${lacoBackdrop(c.dur + SOBRA, modo === "cheio" ? 1 : 0)},` +
+    `trim=end_frame=${q},setpts=PTS-STARTPTS,setsar=1`;
   return `${base}[v_${i}];${fundo}[bd_${i}];${filtroTelao(modo as never, `_${i}`)}[v${i}]`;
 }
 
@@ -87,7 +100,8 @@ export function comandos(
     const ate = corta(de + POR_BLOCO);
     fronteiras.push(de);
     const filtros: string[] = [];
-    for (let i = de; i < ate; i++) filtros.push(clipe(i, C[i]!, modos[i]!));
+    for (let i = de; i < ate; i++)
+      filtros.push(clipe(i, C[i]!, modos[i]!, ateQuadro(i + 1) - ateQuadro(i)));
     filtros.push(
       `${Array.from({ length: ate - de }, (_, k) => `[v${de + k}]`).join("")}` +
         `concat=n=${ate - de}:v=1:a=0[vv]`,
