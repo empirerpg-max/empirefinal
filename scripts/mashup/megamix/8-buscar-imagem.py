@@ -4,7 +4,7 @@ import json, os, subprocess as sp, sys, numpy as np, soundfile as sf
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[3]; SAI = RAIZ / "video/public/filme/mm"; SAI.mkdir(parents=True, exist_ok=True); ID = json.load(open(RAIZ / "scripts/mashup/megamix/clipes.json")); U = "https://tanstack-start-app.empirerpg-forum.workers.dev/api/media/video?id="
-FFM = ["ffmpeg", "-nostdin", "-v", "error", "-y"]; M = [m for a in sys.argv[1:] for m in json.load(open(a))["marcas"]]; ped = {(m["voz"], round(m["fonte"] - .3, 2), round(m["dura"] * m["vel"] + 1.2, 2)) for m in M}; ped = {max(p for p in ped if p[:2] == k) for k in {p[:2] for p in ped}}; BORDA = {}
+FFM = ["ffmpeg", "-nostdin", "-v", "error", "-y"]; M = [m for a in sys.argv[1:] for m in json.load(open(a))["marcas"]]; ped = {(m["voz"], round(m["fonte"] - .3, 2), round(m["dura"] * m["vel"] + 1.2, 2)) for m in M}; ped = {max(p for p in ped if p[:2] == k) for k in {p[:2] for p in ped}}; BORDA = {"tori": "iw*.86:ih*.86:iw*.07:0", "red": "iw*.555:ih*.555:iw*.2225:ih*.22"}  # recorte à mão: tira a letra gravada na imagem
 def baixa(n):
     """O clipe inteiro, num arquivo passageiro: ler aos pedaços pela rede trava no meio."""
     o = f"mm/bruto/{n}.bin"; os.makedirs("mm/bruto", exist_ok=True)

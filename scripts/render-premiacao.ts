@@ -56,7 +56,13 @@ const fila: Peca[] = escolhidas
   .filter((c) => c.q || pedidas.size || !existsSync(`${c.base}.mp4`));
 
 const pacote = join(tmpdir(), `premiacao-${process.pid}`);
-await remotion("bundle", "src/index.ts", "--out-dir", pacote);
+// Os clipes entram por atalho (hard link): copiar os quase 6 GB deles a cada rodada enche o disco.
+const vazio = `${pacote}-vazio`;
+mkdirSync(vazio, { recursive: true });
+await remotion("bundle", "src/index.ts", "--out-dir", pacote, `--public-dir=${vazio}`);
+rmSync(vazio, { recursive: true, force: true });
+rmSync(join(pacote, "public"), { recursive: true, force: true });
+if (Bun.spawnSync(["cp", "-al", join(VIDEO, "public"), join(pacote, "public")]).exitCode !== 0) throw new Error("não deu para ligar os clipes ao pacote");
 
 // Imagem parada: quatro por vez. Vídeo: um por vez, que já usa a máquina toda.
 await Promise.all(
@@ -75,5 +81,4 @@ await Promise.all(
     }
   }),
 );
-// O pacote leva quase 1 GB de clipes: sobrando, enche o disco em poucas rodadas.
 rmSync(pacote, { recursive: true, force: true });
