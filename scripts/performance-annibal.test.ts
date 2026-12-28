@@ -111,3 +111,106 @@ test("os 24 planos de trompete que sobrevivem as exclusoes estao marcados", () =
   expect(tp.length).toBe(24);
   for (const p of tp) expect(p.musico, `plano ${p.i}`).not.toBeNull();
 });
+
+// ---------------------------------------------------------------- agendamento
+
+import { montar, MIN_SEG, MAX_SEG, DUR_MUSICA, RESERVA_FIM, RESERVA_ALTO } from "./performance/annibal/montar";
+const cortes = montar();
+const planoDe = (i: number) => PLANOS.find((p) => p.i === i)!;
+const naBatida = (t: number) =>
+  t === 0 || ritmo.batidas.some((b) => Math.abs(b - t) < 1 / 60);
+
+test("todo corte comeca numa batida, salvo o primeiro", () => {
+  // a musica entra 0,5675 s antes da primeira batida: o corte de abertura
+  // cobre essa sobra, senao a peca comecaria com video mudo
+  expect(cortes[0]!.t).toBe(0);
+  for (const c of cortes) expect(naBatida(c.t), `corte em ${c.t}`).toBe(true);
+});
+
+test("close de trompete so dentro de janela de sopro", () => {
+  for (const c of cortes.filter((x) => planoDe(x.plano).tipo === "tpc"))
+    expect(sopro.some(([a, z]) => c.t >= a! - 0.05 && c.t + c.dur <= z! + 0.05),
+      `corte do plano ${c.plano} em ${c.t}`).toBe(true);
+});
+
+test("as duas janelas de sopro mostram trompete", () => {
+  // 89,6 s de close existem no material inteiro so para preencher estes 5
+  // segundos; uma janela que passa em branco desperdica a regra toda
+  for (const [a, z] of sopro) {
+    const tem = cortes.some((c) => planoDe(c.plano).tipo === "tpc" &&
+      c.t < z! && c.t + c.dur > a!);
+    expect(tem, `janela ${a}-${z} sem close de trompete`).toBe(true);
+  }
+});
+
+test("cortes vizinhos so mudam de cor numa virada de secao", () => {
+  for (let k = 1; k < cortes.length; k++)
+    if (planoDe(cortes[k]!.plano).cor !== planoDe(cortes[k - 1]!.plano).cor)
+      expect(ritmo.secoes.some((s) => Math.abs(s - cortes[k]!.t) < 0.7),
+        `troca de cor em ${cortes[k]!.t}`).toBe(true);
+});
+
+test("nunca corta de um trompetista direto para o outro", () => {
+  for (let k = 1; k < cortes.length; k++) {
+    const a = planoDe(cortes[k - 1]!.plano).musico;
+    const b = planoDe(cortes[k]!.plano).musico;
+    expect(a === null || b === null || a === b, `${cortes[k]!.t}`).toBe(true);
+  }
+});
+
+test("nao mais de dois cortes seguidos do mesmo plano", () => {
+  let corrida = 1;
+  for (let k = 1; k < cortes.length; k++) {
+    corrida = cortes[k]!.plano === cortes[k - 1]!.plano ? corrida + 1 : 1;
+    expect(corrida, `plano ${cortes[k]!.plano} em ${cortes[k]!.t}`).toBeLessThanOrEqual(2);
+  }
+});
+
+test("fusao so entre pedacos do mesmo plano", () => {
+  for (let k = 1; k < cortes.length; k++)
+    if (cortes[k]!.fusao > 0) expect(cortes[k]!.plano).toBe(cortes[k - 1]!.plano);
+  expect(cortes[0]!.fusao).toBe(0);
+});
+
+// Review Focus 1 e 5
+test("os cortes cobrem a musica inteira e nenhum fica fora da faixa", () => {
+  for (let k = 1; k < cortes.length; k++)
+    expect(cortes[k]!.t).toBeCloseTo(cortes[k - 1]!.t + cortes[k - 1]!.dur, 6);
+  // a ultima batida cai em 230,017 e o MP3 dura 230,04: o fim e esticado
+  expect(cortes.at(-1)!.t + cortes.at(-1)!.dur).toBeGreaterThanOrEqual(DUR_MUSICA);
+  for (const c of cortes) {
+    expect(c.dur, `corte em ${c.t}`).toBeGreaterThanOrEqual(MIN_SEG - 1e-9);
+    expect(c.dur, `corte em ${c.t}`).toBeLessThanOrEqual(MAX_SEG + 1e-9);
+  }
+});
+
+test("a plateia abre o ponto alto e o plano final fecha a peca", () => {
+  expect(cortes.at(-1)!.plano).toBe(RESERVA_FIM);
+  // o plano final termina em ~8 s de preto puro: nenhum corte dele entra ali
+  expect(cortes.at(-1)!.fonte + cortes.at(-1)!.dur).toBeLessThanOrEqual(224.0);
+  for (const c of cortes.filter((x) => x.plano === RESERVA_ALTO))
+    expect(c.t, "plateia fora do ponto alto").toBeGreaterThan(DUR_MUSICA * 0.7);
+});
+
+test("nenhum corte le quadro fora do pedaco de onde saiu", () => {
+  const P = pedacos();
+  for (const c of cortes) {
+    const p = P.find((q) => q.i === c.plano && c.fonte >= q.t - 1e-9 && c.fonte + c.dur <= q.t + q.dur + 1e-9);
+    expect(p, `corte do plano ${c.plano} em ${c.t} (fonte ${c.fonte})`).toBeDefined();
+  }
+});
+
+// Global Constraint
+test("a lista de cortes nao carrega texto livre", () => {
+  for (const c of cortes)
+    for (const [k, v] of Object.entries(c)) expect(typeof v, `campo ${k}`).toBe("number");
+});
+
+test("nenhum tipo de plano domina a peca", () => {
+  // uma peca em que metade do tempo e o mesmo tipo de imagem nao le como
+  // apresentacao, le como falta de material
+  const dur: Record<string, number> = {};
+  for (const c of cortes) dur[planoDe(c.plano).tipo] = (dur[planoDe(c.plano).tipo] ?? 0) + c.dur;
+  for (const [tipo, s] of Object.entries(dur))
+    expect(s / DUR_MUSICA, `${tipo} ocupa ${((s / DUR_MUSICA) * 100).toFixed(0)}%`).toBeLessThanOrEqual(0.4);
+});
