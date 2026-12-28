@@ -10,6 +10,7 @@ import json, os, subprocess as sp, sys
 from multiprocessing import Pool
 import cv2, numpy as np
 cv2.setNumThreads(1); W, H, FPS = 1920, 1080, 30; PUB = "/home/user/empirefinal/video/public/"; FUNDO = (7, 8, 12)
+LEGENDA = {"emma-babylon", "max-gorghan-alchimia"}  # clipe com legenda queimada: corta a faixa de baixo
 P, G = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])); BT = 60 / P["alvo"]; f_de = lambda b: int(round(b * BT * FPS)); N = f_de(P["batidas"])
 
 def conforma(j):
@@ -29,7 +30,7 @@ def caixa_em(j, f):
     return r
 def carrega(j):
     arq, ini, v, tem = conforma(j); n = f_de(j["ate"]) - f_de(j["de"]); mx = max([W] if not j.get("caixas") else [c[3] for c in j["caixas"]]); mh = max([H] if not j.get("caixas") else [c[4] for c in j["caixas"]]); w, h = int(mx) // 2 * 2, int(mh) // 2 * 2
-    c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if j["clipe"] in LEGENDA else "") + f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     q = np.frombuffer(sp.run(c, stdout=sp.PIPE).stdout, np.uint8); q = q[: len(q) // (w * h * 3) * w * h * 3].reshape(-1, h, w, 3); return q, v
 
 MASC = {}

@@ -1,0 +1,711 @@
+{
+"a": [
+{
+"de": 8,
+"ate": 12,
+"mes": "Janeiro",
+"artista": "Paul Carter",
+"titulo": "Christmas Time Again"
+},
+{
+"de": 12,
+"ate": 16,
+"mes": "Janeiro",
+"artista": "Paul Carter",
+"titulo": "end of an era"
+},
+{
+"de": 16,
+"ate": 20,
+"mes": "Janeiro",
+"artista": "TED, Bremm",
+"titulo": "Only Option"
+},
+{
+"de": 20,
+"ate": 24,
+"mes": "Janeiro",
+"artista": "TED",
+"titulo": "Prize of the Year"
+},
+{
+"de": 24,
+"ate": 32,
+"mes": "Fevereiro",
+"artista": "EVA",
+"titulo": "Hot Lens 70mm"
+},
+{
+"de": 32,
+"ate": 36,
+"mes": "Fevereiro",
+"artista": "KYEH, LoReina",
+"titulo": "Garoto do Carnaval"
+},
+{
+"de": 36,
+"ate": 40,
+"mes": "Fevereiro",
+"artista": "Raven",
+"titulo": "Lucky Strike"
+},
+{
+"de": 40,
+"ate": 44,
+"mes": "Fevereiro",
+"artista": "Rayna, Paul Carter",
+"titulo": "Kids Are Alright"
+},
+{
+"de": 44,
+"ate": 48,
+"mes": "Fevereiro",
+"artista": "Marco",
+"titulo": "Haunting"
+},
+{
+"de": 48,
+"ate": 52,
+"mes": "Fevereiro",
+"artista": "SKORPION, Solar",
+"titulo": "RIO"
+},
+{
+"de": 52,
+"ate": 56,
+"mes": "Fevereiro",
+"artista": "LoReina",
+"titulo": "Ganas de Venganza"
+},
+{
+"de": 56,
+"ate": 62,
+"mes": "Março",
+"artista": "TED",
+"titulo": "Simulacra"
+},
+{
+"de": 62,
+"ate": 66,
+"mes": "Março",
+"artista": "SKORPION",
+"titulo": "RIO RMX"
+},
+{
+"de": 66,
+"ate": 69,
+"mes": "Março",
+"artista": "TED",
+"titulo": "Capital"
+},
+{
+"de": 69,
+"ate": 72,
+"mes": "Março",
+"artista": "Raven",
+"titulo": "Relic"
+},
+{
+"de": 72,
+"ate": 78,
+"mes": "Março",
+"artista": "Matthew",
+"titulo": "Phantom"
+},
+{
+"de": 78,
+"ate": 84,
+"mes": "Março",
+"artista": "Rose Thompson",
+"titulo": "Marilyn Monroe"
+},
+{
+"de": 84,
+"ate": 88,
+"mes": "Março",
+"artista": "Paul Carter",
+"titulo": "Lion's Den"
+},
+{
+"de": 88,
+"ate": 94,
+"mes": "Abril",
+"artista": "Rayna",
+"titulo": "Boys"
+},
+{
+"de": 94,
+"ate": 98,
+"mes": "Abril",
+"artista": "TED",
+"titulo": "Behind the Curtains"
+},
+{
+"de": 98,
+"ate": 104,
+"mes": "Abril",
+"artista": "Rayna",
+"titulo": "Boys"
+}
+],
+"b": [
+{
+"de": 8,
+"ate": 12,
+"mes": "Julho",
+"artista": "Alexxa Hills",
+"titulo": "deal with it"
+},
+{
+"de": 12,
+"ate": 15,
+"mes": "Julho",
+"artista": "Dagny",
+"titulo": "JULY"
+},
+{
+"de": 15,
+"ate": 17,
+"mes": "Julho",
+"artista": "Mark, Anne Gray",
+"titulo": "Sailing"
+},
+{
+"de": 17,
+"ate": 20,
+"mes": "Julho",
+"artista": "Marco",
+"titulo": "Home"
+},
+{
+"de": 20,
+"ate": 22,
+"mes": "Julho",
+"artista": "Rayna",
+"titulo": "Nowhere Road"
+},
+{
+"de": 22,
+"ate": 24,
+"mes": "Julho",
+"artista": "Rayna",
+"titulo": "Who Would I Be Without You"
+},
+{
+"de": 24,
+"ate": 28,
+"mes": "Agosto",
+"artista": "Emma",
+"titulo": "BABYLON"
+},
+{
+"de": 28,
+"ate": 30,
+"mes": "Agosto",
+"artista": "LoReina",
+"titulo": "Yo También Caí"
+},
+{
+"de": 30,
+"ate": 32,
+"mes": "Agosto",
+"artista": "LoReina",
+"titulo": "El Niño"
+},
+{
+"de": 32,
+"ate": 35,
+"mes": "Agosto",
+"artista": "LoReina, Marco",
+"titulo": "Hasta La Vista"
+},
+{
+"de": 35,
+"ate": 38,
+"mes": "Agosto",
+"artista": "SA5M",
+"titulo": "WISDOM TOOTH"
+},
+{
+"de": 38,
+"ate": 40,
+"mes": "Agosto",
+"artista": "Samantha Cooper",
+"titulo": "CURSED BLESSED"
+},
+{
+"de": 40,
+"ate": 44,
+"mes": "Setembro",
+"artista": "Hyun",
+"titulo": "BackstreetBoy"
+},
+{
+"de": 44,
+"ate": 52,
+"mes": "Setembro",
+"artista": "Hyun",
+"titulo": "BackstreetBoy",
+"caixa": [
+6,
+4,
+1268,
+711
+]
+},
+{
+"de": 45,
+"ate": 52,
+"mes": "Setembro",
+"artista": "LoReina",
+"titulo": "Mi Nombre En Su Boca",
+"caixa": [
+1286,
+4,
+628,
+351
+]
+},
+{
+"de": 46,
+"ate": 52,
+"mes": "Setembro",
+"artista": "Max Gorghan",
+"titulo": "Fuori Rotta",
+"caixa": [
+1286,
+364,
+628,
+351
+]
+},
+{
+"de": 47,
+"ate": 52,
+"mes": "Setembro",
+"artista": "Anníbal Páris",
+"titulo": "Bad Friend",
+"caixa": [
+6,
+724,
+628,
+351
+]
+},
+{
+"de": 48,
+"ate": 52,
+"mes": "Setembro",
+"artista": "Rose Thompson",
+"titulo": "Boulangerie",
+"caixa": [
+646,
+724,
+628,
+351
+]
+},
+{
+"de": 49,
+"ate": 52,
+"mes": "Setembro",
+"artista": "Zoe Lane",
+"titulo": "ZOE OSBOURNE",
+"caixa": [
+1286,
+724,
+628,
+351
+]
+},
+{
+"de": 52.5,
+"ate": 56,
+"mes": "Setembro",
+"artista": "Zoe Lane",
+"titulo": "ZOE OSBOURNE"
+},
+{
+"de": 56,
+"ate": 60,
+"mes": "Setembro",
+"artista": "EVA",
+"titulo": "BAHIA"
+},
+{
+"de": 60,
+"ate": 62,
+"mes": "Setembro",
+"artista": "Emma",
+"titulo": "ABADDON"
+},
+{
+"de": 62,
+"ate": 64,
+"mes": "Setembro",
+"artista": "Cowboy Fresh",
+"titulo": "El Club De Los Corazones Rotos"
+},
+{
+"de": 64,
+"ate": 66,
+"mes": "Setembro",
+"artista": "Alexxa Hills",
+"titulo": "Dance Till You Die"
+},
+{
+"de": 66,
+"ate": 67,
+"mes": "Setembro",
+"artista": "Samantha Cooper",
+"titulo": "FUCKED UP"
+},
+{
+"de": 67,
+"ate": 68,
+"mes": "Setembro",
+"artista": "Marco",
+"titulo": "Housewarm"
+},
+{
+"de": 68,
+"ate": 72,
+"mes": "Setembro",
+"artista": "Max Gorghan",
+"titulo": "Follia"
+},
+{
+"de": 72,
+"ate": 76,
+"mes": "Outubro",
+"artista": "Amanda Brokne",
+"titulo": "Lighthouse"
+},
+{
+"de": 76,
+"ate": 79,
+"mes": "Outubro",
+"artista": "Matthew, SA5M",
+"titulo": "Reckoning"
+},
+{
+"de": 79,
+"ate": 82,
+"mes": "Outubro",
+"artista": "Rayna",
+"titulo": "I Am Hollywood"
+},
+{
+"de": 82,
+"ate": 85,
+"mes": "Outubro",
+"artista": "LoReina",
+"titulo": "Alerta Rojo"
+},
+{
+"de": 85,
+"ate": 88,
+"mes": "Outubro",
+"artista": "Max Gorghan",
+"titulo": "Alchimia"
+},
+{
+"de": 88,
+"ate": 92,
+"mes": "Outubro",
+"artista": "Angela, Anne Gray",
+"titulo": "Stamp On It"
+},
+{
+"de": 92,
+"ate": 94,
+"mes": "Outubro",
+"artista": "Brida",
+"titulo": "Bastarda"
+},
+{
+"de": 94,
+"ate": 96,
+"mes": "Outubro",
+"artista": "TED",
+"titulo": "nostalgic traveller"
+},
+{
+"de": 96,
+"ate": 98,
+"mes": "Outubro",
+"artista": "Alexxa Hills",
+"titulo": "Doppelgänger"
+},
+{
+"de": 98,
+"ate": 100,
+"mes": "Outubro",
+"artista": "Cowboy Fresh",
+"titulo": "El Baile De Los Muertos"
+},
+{
+"de": 100,
+"ate": 102,
+"mes": "Outubro",
+"artista": "Hayley Wonderwall",
+"titulo": "Beautiful Distortion"
+},
+{
+"de": 102,
+"ate": 104,
+"mes": "Outubro",
+"artista": "Brida",
+"titulo": "Bastarda (FunkItalia Remix)"
+},
+{
+"de": 104,
+"ate": 108,
+"mes": "Novembro",
+"artista": "Dagny",
+"titulo": "BAD ADVICE"
+},
+{
+"de": 108,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Dagny",
+"titulo": "BAD ADVICE",
+"caixa": [
+646,
+364,
+1268,
+711
+]
+},
+{
+"de": 109,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Marco",
+"titulo": "Arthur Morgan",
+"caixa": [
+6,
+4,
+628,
+351
+]
+},
+{
+"de": 110,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Brida",
+"titulo": "FunkItalia Esperienza",
+"caixa": [
+646,
+4,
+628,
+351
+]
+},
+{
+"de": 111,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Amanda Brokne",
+"titulo": "Core",
+"caixa": [
+1286,
+4,
+628,
+351
+]
+},
+{
+"de": 112,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Samantha Cooper",
+"titulo": "IT’S OVER",
+"caixa": [
+6,
+364,
+628,
+351
+]
+},
+{
+"de": 113,
+"ate": 116,
+"mes": "Novembro",
+"artista": "Eduarda Papper",
+"titulo": "Theatrical",
+"caixa": [
+6,
+724,
+628,
+351
+]
+},
+{
+"de": 116.5,
+"ate": 120,
+"mes": "Novembro",
+"artista": "Eduarda Papper",
+"titulo": "Theatrical"
+},
+{
+"de": 120,
+"ate": 124,
+"mes": "Novembro",
+"artista": "Hyun",
+"titulo": "Ducati"
+},
+{
+"de": 124,
+"ate": 126,
+"mes": "Novembro",
+"artista": "Brida",
+"titulo": "Al-la-al-larme"
+},
+{
+"de": 126,
+"ate": 128,
+"mes": "Novembro",
+"artista": "tainted / ratchet",
+"titulo": "FIGHT SONG"
+},
+{
+"de": 128,
+"ate": 136,
+"mes": "Novembro",
+"artista": "Hyun",
+"titulo": "Ducati",
+"caixa": [
+6,
+4,
+948,
+531
+]
+},
+{
+"de": 129,
+"ate": 136,
+"mes": "Novembro",
+"artista": "Brida",
+"titulo": "Al-la-al-larme",
+"caixa": [
+966,
+4,
+948,
+531
+]
+},
+{
+"de": 130,
+"ate": 136,
+"mes": "Novembro",
+"artista": "tainted / ratchet",
+"titulo": "FIGHT SONG",
+"caixa": [
+6,
+544,
+948,
+531
+]
+},
+{
+"de": 131,
+"ate": 136,
+"mes": "Novembro",
+"artista": "Angela",
+"titulo": "Man I Need",
+"caixa": [
+966,
+544,
+948,
+531
+]
+},
+{
+"de": 136,
+"ate": 140,
+"mes": "Dezembro",
+"artista": "TED",
+"titulo": "oliver"
+},
+{
+"de": 140,
+"ate": 141,
+"mes": "Dezembro",
+"artista": "Ashley Spring",
+"titulo": "Clean"
+},
+{
+"de": 141,
+"ate": 142,
+"mes": "Dezembro",
+"artista": "Rayna",
+"titulo": "Dancing with a Stranger"
+},
+{
+"de": 142,
+"ate": 143,
+"mes": "Dezembro",
+"artista": "Max Gorghan",
+"titulo": "Paradise Artificiale"
+},
+{
+"de": 143,
+"ate": 144,
+"mes": "Dezembro",
+"artista": "KYEH",
+"titulo": "CLOSE"
+},
+{
+"de": 144,
+"ate": 145,
+"mes": "Dezembro",
+"artista": "Dagny",
+"titulo": "TIED TO THE DEVIL"
+},
+{
+"de": 145,
+"ate": 146,
+"mes": "Dezembro",
+"artista": "Marco",
+"titulo": "One Road"
+},
+{
+"de": 146,
+"ate": 147,
+"mes": "Dezembro",
+"artista": "Clara Kant",
+"titulo": "thorns"
+},
+{
+"de": 147,
+"ate": 148,
+"mes": "Dezembro",
+"artista": "Anníbal Páris",
+"titulo": "L’au-delà"
+},
+{
+"de": 148,
+"ate": 149,
+"mes": "Dezembro",
+"artista": "TED",
+"titulo": "speakers"
+},
+{
+"de": 149,
+"ate": 150,
+"mes": "Dezembro",
+"artista": "TED",
+"titulo": "told you so"
+},
+{
+"de": 150,
+"ate": 152,
+"mes": "Dezembro",
+"artista": "TED",
+"titulo": "oliver"
+}
+]
+}

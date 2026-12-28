@@ -1,0 +1,100 @@
+{
+"alvo": 130,
+"abre": 2,
+"fecha": 2,
+"sobe": 1,
+"partes": [
+{
+"base": "hayley",
+"ob": 0,
+"sb": 0,
+"forca": 0,
+"cola": 0.5,
+"vozes": [
+[
+"dealwith",
+2,
+-1
+],
+[
+"emma-babylon",
+4,
+3
+]
+]
+},
+{
+"base": "larme",
+"ob": 8,
+"sb": 0,
+"forca": 0.6,
+"cola": 0.8,
+"vozes": [
+[
+"hyun",
+14,
+-3
+],
+[
+"eva-bahia",
+2,
+-3
+]
+]
+},
+{
+"base": "emma-babylon",
+"ob": 0,
+"sb": 0,
+"forca": -0.2,
+"calmo": 1,
+"cola": 0,
+"rufo": 1,
+"vozes": [
+[
+"amanda",
+8,
+2
+],
+[
+"stamp",
+0,
+1
+]
+]
+},
+{
+"base": "hyun",
+"ob": 0,
+"sb": 0,
+"forca": 0.8,
+"cola": 0.9,
+"vozes": [
+[
+"dagny-bad-advice",
+14,
+1
+],
+[
+"hyun-ducati",
+2,
+-1
+]
+]
+},
+{
+"base": "stamp",
+"ob": 12,
+"sb": 0,
+"forca": 1.4,
+"cola": 1,
+"vozes": [
+[
+"ted-oliver",
+14,
+-3
+]
+]
+}
+]
+}

@@ -1,0 +1,39 @@
+{
+"alvo": 120,
+"abre": 0,
+"fecha": 0,
+"cauda": 1.5,
+"partes": [
+{
+"base": "hyun",
+"ob": 0,
+"sb": 0,
+"forca": -1,
+"cola": 0.6,
+"rufo": 1,
+"mudo": 1,
+"mais": 1,
+"vozes": [
+[
+"hayley",
+10,
+2
+]
+]
+},
+{
+"base": "follia",
+"ob": 0,
+"sb": 0,
+"forca": 1.4,
+"cola": 1,
+"vozes": [
+[
+"club",
+12,
+0
+]
+]
+}
+]
+}

@@ -1,4 +1,66 @@
-{"alvo":112,"abre":2,"fecha":1,"partes":[
-{"base":"capital","ob":4,"sb":0,"forca":0.8,"vozes":[["endera",0,1],["hotlens",2,-2]]},
-{"base":"kids","ob":8,"sb":0,"forca":0.5,"vozes":[["haunting",10,-2],["simulacra",0,0]]},
-{"base":"lions","ob":0,"sb":1,"forca":0.6,"vozes":[["phantom",0,1],["boys",4,-2]]}]}
+{
+"alvo": 112,
+"abre": 2,
+"fecha": 1,
+"partes": [
+{
+"base": "capital",
+"ob": 4,
+"sb": 0,
+"forca": 0.8,
+"vozes": [
+[
+"endera",
+0,
+1
+],
+[
+"hotlens",
+2,
+-2
+]
+],
+"cola": 0.4,
+"rufo": 0
+},
+{
+"base": "kids",
+"ob": 8,
+"sb": 0,
+"forca": 0.5,
+"vozes": [
+[
+"haunting",
+10,
+-2
+],
+[
+"simulacra",
+0,
+0
+]
+],
+"cola": 0.6,
+"rufo": 1
+},
+{
+"base": "lions",
+"ob": 0,
+"sb": 1,
+"forca": 0.6,
+"vozes": [
+[
+"phantom",
+0,
+1
+],
+[
+"boys",
+4,
+-2
+]
+],
+"cola": 0.8
+}
+]
+}

@@ -1,3 +1,5 @@
+import { Filme } from "./filme/Filme";
+import { TOTAL as TOTAL_FILME } from "./filme/roteiro";
 import { Composition } from "remotion";
 import { Sonda, SondaAurora, SondaAuroraComparada, SondaFama, SondaAlturas } from "./Sonda";
 import { Chegada } from "./abertura/Chegada";
@@ -83,6 +85,7 @@ export const RemotionRoot = () => (
         })}
       />
       <Composition id="OiTeste" component={Teste} durationInFrames={TOTAL_TESTE} fps={30} width={1920} height={1080} />
+      <Composition id="Filme" component={Filme} durationInFrames={TOTAL_FILME} fps={30} width={1920} height={1080} />
       <Composition id="FilmeQuadros" component={Quadros} durationInFrames={TOTAL_QUADROS} fps={30} width={1920} height={1080} />
       <Composition id="Despertar" component={Despertar} durationInFrames={DURACAO_ABERTURA * 30} fps={30} width={1920} height={1080} />
       <Composition id="Explica" component={Explica} durationInFrames={DURACAO_EXPLICA * 30} fps={30} width={1080} height={1920} />
