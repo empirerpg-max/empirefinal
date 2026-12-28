@@ -91,3 +91,13 @@ Sílaba que salta se segura na voz. Se chegar ao teto final, a música inteira a
 
 ## O nome na tela
 "Tocando:" fica parado do começo ao fim do lado; só música e artista trocam, quando a música troca. Nome que entra e sai a cada corte cansa.
+
+## Trocar uma música sem refazer o filme (SA5M no lugar da Amanda, 28/12)
+Foi preciso: a música nova em `B.json` (tom e velocidade medidos), `7-vozes-finas.py`, `5-mixar.py`, `marcas.py`,
+`8-buscar-imagem.py`, `9-plano.py`, e só depois montar as seções que mudaram.
+
+- Escolher a passagem pela conta, não pelo gosto: *WISDOM TOOTH* vai de 140 para 125 bpm, o que já desce os 2 semitons que o trecho pedia. Quase nada é esticado.
+- Voz quase falada não tem tom que case com outra base: vai com a gravação original dela.
+- Mudar uma música mexe na sobra das outras cenas. Comparar o plano novo com o antigo, janela por janela, e devolver os cortes que já estavam aprovados.
+- Refrão original que passa para outra base: a base nova entra subindo de zero. Cortada seca, estala (medido em 129,42 s; corrigido em `5-mixar.py`).
+- Só o trecho mudado é renderizado de novo, entre dois cortes secos; o resto do filme é o mesmo arquivo.

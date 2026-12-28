@@ -44,8 +44,8 @@ momento. Imagens em `video/public/filme/` (fora do git), refeitas com:
     disco.py maio maio.png 1920 12 rotulo=rotulo-a.png giro=150 rot_luz=.03
     disco.py virada virada.png 1920 14 rotulo=rotulo-b.png giro=165
 
-`lado-a.jpg` é o segundo 1,3 do trecho de EVA, Hot Lens 70mm; `lado-b.jpg`, o segundo 1 de
-Amanda Brokne, Lighthouse.
+`lado-a.jpg` é o segundo 1,3 do trecho de EVA, Hot Lens 70mm; `lado-b.jpg`, a entrada de
+Ashley, Spring Clean.
 
 Aprendizados:
 

@@ -74,9 +74,10 @@ for iS, S in enumerate(P["secoes"]):
         c, k = B["c"], B["k"]; z = lambda y, m: np.r_[y, np.zeros((m - len(y), 2))] if len(y) < m else y; alvoH = -21 if B.get("calmo") else -13.2 if B.get("bate") else -13.8
         def base_de(n, s, ob, kk, q="i", a=None): h, o = pega(n, q, S, s); i = int(o * SR) + d_(ob); return nivel(z(h[i: i + d_(kk)], d_(kk)), a or alvoH)
         H = base_de(B["base"], B["sb"], B["ob"], k); so = d_(B["vozes"][0]["k"]) if B.get("propria") else 0; x_ = int(.012 * SR); r_ = np.linspace(0, 1, x_)[:, None]
+        if so: H[:so] = 0; H[so: so + x_] *= r_ * (not (B.get("meio") and d_(B["meio"]["em"]) == so))  # a base entra subindo de zero depois do refrão original, senão estala
         if B.get("meio"): q = B["meio"]; m = d_(q["em"]); h2 = base_de(q["base"], q["sb"], q["ob"], k - q["em"])[: len(H) - m]; H[m: m + x_] = H[m: m + x_] * (1 - r_) + h2[:x_] * r_; H[m + x_: m + len(h2)] = h2[x_:]
         # Refrão com a própria base: toca a gravação original, sem separar nada.
-        if so: X = base_de(B["base"], B["sb"], B["ob"], B["vozes"][0]["k"], "x", -10.3); poe(fade(X, .004, .012), b_(c), cheio); H[:so] = 0
+        if so: X = base_de(B["base"], B["sb"], B["ob"], B["vozes"][0]["k"], "x", -10.3); poe(fade(X, .004, .012), b_(c), cheio)
         if B.get("entra"): m = d_(min(4, k)); H[:m] = varre(H[:m], 350, 16000)
         if B.get("sobe"):
             m = d_(2); w = np.linspace(0, 1, m)[:, None]; H[-m:] = H[-m:] * (1 - w) + FF("high", 420, H[-m:]) * w; H[-d_(.25):] = 0

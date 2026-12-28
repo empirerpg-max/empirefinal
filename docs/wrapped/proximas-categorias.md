@@ -45,3 +45,17 @@ Vencedor de nome novo: dos cinco, só a Brida já ganhou alguma das 49.
 - **Mais semanas no top 10**: TED, EVA e Rose Thompson, os mesmos da Música do Ano.
 - **A Volta** (mais semanas fora até voltar ao top 50): *Empty Cradle*, 31 semanas. Diverte, mas três empatam em 27 e 26.
 - **Melhor Convidado** (pontos em participações): Raven com o dobro do segundo; pouco suspense.
+
+## Revisão da Hayley Wonderwall (28/12, a pedido do dono; nada criado ainda)
+Nas 53 categorias ela não vence nenhuma. A melhor colocação é 4º em Artista Revelação (620). *Beautiful Distortion* fica em 7º na
+Melhor Semana do Lado B e 9º no Chiclete do Lado B. Motivo: estreou só em 28/10 e teve 9 semanas de chart.
+
+Três recortes em que ela aparece, comparados com todas as músicas dos charts de 2026:
+
+| Ideia | Resultado |
+|---|---|
+| **Os Cinco nº 1**: 1º lugar em Hot 100, Spotify, Apple Music, YouTube e Digital Sales na mesma semana | só cinco músicas no ano: *Theatrical* (2 semanas, 422,2 mi), ***Beautiful Distortion* (265,2 mi)**, *deal with it* (157,8 mi), *Boys* (30,7 mi), *DUNGEON* (20,7 mi). Ordem por semanas e depois por streams (Spotify + Apple) da melhor semana. Ela é 2ª e a única estreante |
+| **Melhor Semana no Apple Music** | 1 *Theatrical* 47,7 mi; **2 *Beautiful Distortion* 42,7 mi**; 3 *THE FAME* 39,4; 4 *SLUT* 38,0; 5 *TAL DO SKORPION* 37,4 |
+| **Hit Revelação**, só músicas de artistas estreantes | por semanas no top 10 do Hot 100 ela é **1ª (7)**, na frente de Hyun e Cowboy Fresh (6). Pela régua oficial de pontos fica em 3º (560; *Y Ahora Ves* 690, *BackstreetBoy* 660) |
+
+Escolher a medida para ela vencer seria forçar o resultado. *Os Cinco nº 1* é a mais honesta e a mais bonita: um clube de cinco, com pódio completo.
