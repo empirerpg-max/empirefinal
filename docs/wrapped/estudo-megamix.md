@@ -65,3 +65,10 @@ o instrumental anda numa peça só (bateria e harmonia juntas), sem palma nem ch
 - Cena muito escura some no telão: `montagem.py` abre a meia-luz sozinho, sem mexer no preto nem no branco.
 - Base com um compasso vazio no meio derruba a música. A nota da base conta o pior compasso, não só a média.
 - O refrão com a gravação original precisa começar no compasso certo dele, não no múltiplo de quatro mais perto.
+
+## Conferir o filme pronto
+- `scripts/filme/quadros-vazios.py filme.mp4`: trechos escuros, parados e piscadas de um quadro.
+- `scripts/filme/quadros-perdidos.py filme.mp4 lado-a.mp4 514`: compara cada quadro do filme com a montagem. O render às vezes perde o clipe em um quadro só (aconteceu no 3483) e, a olho, parece uma piscada. Conserta-se com o quadro refeito por cima, sem renderizar tudo.
+- `scripts/filme/quadros-lisos.py`: diz se a piscada é do próprio clipe (flash de montagem, fica) ou nossa.
+- O nome do artista só fica na tela enquanto a imagem é dele. Se ficar durante a passagem inteira, dá nome errado a quem aparece no meio.
+- Olhar a capa de cada lado com o título por cima, em tamanho grande: uma roupa tomara que caia cortada pelo título parece nudez.
