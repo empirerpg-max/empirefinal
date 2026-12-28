@@ -214,3 +214,82 @@ test("nenhum tipo de plano domina a peca", () => {
   for (const [tipo, s] of Object.entries(dur))
     expect(s / DUR_MUSICA, `${tipo} ocupa ${((s / DUR_MUSICA) * 100).toFixed(0)}%`).toBeLessThanOrEqual(0.4);
 });
+
+// ------------------------------------------------------------- zoom e telao
+
+import { rampaZoom, zoomDe, modoTelao, lacoBackdrop, filtroTelao, ZOOM_MAX, TETO_TELAO, DUR_BACKDROP }
+  from "./performance/annibal/telao";
+
+// Review Focus 3
+test("a rampa de zoom nunca desce abaixo de 1,0 nem passa do teto", () => {
+  cortes.forEach((c, k) => {
+    const [de, para] = zoomDe(k);
+    for (const v of [de, para]) {
+      expect(v, `zoom ${v} em ${c.t}`).toBeGreaterThanOrEqual(1);
+      expect(v, `zoom ${v} em ${c.t}`).toBeLessThanOrEqual(ZOOM_MAX);
+    }
+    // os dois extremos aparecem na cadeia de filtros do corte
+    const e = rampaZoom(c, 30, k);
+    expect(e).toContain(de.toFixed(3));
+    expect(e).toContain(para.toFixed(3));
+  });
+});
+
+test("o zoom alterna de sentido, nao empurra sempre para o mesmo lado", () => {
+  const sentidos = cortes.map((_, k) => zoomDe(k)[0] < zoomDe(k)[1]);
+  expect(new Set(sentidos).size).toBe(2);
+  // e alterna de verdade a cada corte, nao em blocos
+  for (let k = 1; k < sentidos.length; k++) expect(sentidos[k]).not.toBe(sentidos[k - 1]);
+});
+
+test("o telao nao passa de um sexto da peca, somando os dois tratamentos", () => {
+  const modos = modoTelao(cortes);
+  expect(modos.length).toBe(cortes.length);
+  const comTelao = cortes.filter((_, k) => modos[k] !== "nenhum").reduce((s, c) => s + c.dur, 0);
+  expect(comTelao / DUR_MUSICA).toBeLessThanOrEqual(TETO_TELAO + 1e-9);
+  expect(comTelao, "o telao nao pode simplesmente nao aparecer").toBeGreaterThan(10);
+});
+
+test("o telao cheio so aparece em virada de secao", () => {
+  const modos = modoTelao(cortes);
+  cortes.forEach((c, k) => {
+    if (modos[k] === "cheio")
+      expect(ritmo.secoes.some((s) => Math.abs(s - c.t) < 0.7), `cheio em ${c.t}`).toBe(true);
+  });
+});
+
+// Review Focus 4
+test("o backdrop abstrato faz laco ate cobrir qualquer duracao pedida", () => {
+  for (const d of [1, 4.011, 8, 12.5]) expect(lacoBackdrop(d, 0)).toContain("loop");
+});
+
+test("o backdrop do rosto nunca faz laco e nunca passa dos seus 4,011 s", () => {
+  // ele tem movimento de camera proprio: um laco vai-e-volta o faria rebobinar
+  // a vista, e esticar o ultimo quadro congelaria em silencio
+  expect(lacoBackdrop(3, 1)).not.toContain("loop");
+  expect(() => lacoBackdrop(DUR_BACKDROP + 0.1, 1)).toThrow();
+});
+
+test("o telao cheio converte para gbrp antes de multiplicar", () => {
+  // multiply em espaco YUV multiplica a crominancia: um backdrop de fogo
+  // laranja sai verde-limao. Os DOIS fluxos tem de ir para gbrp antes.
+  const f = filtroTelao("cheio");
+  expect(f.match(/gbrp/g)?.length, "os dois fluxos precisam de gbrp").toBe(2);
+  expect(f).toContain("multiply");
+  expect(f).toContain("vignette");
+});
+
+test("o telao por tras preserva o musico na frente", () => {
+  const f = filtroTelao("atras");
+  expect(f).toContain("screen");
+  // o backdrop escurece antes do screen: sem isso o contraste da imagem ao
+  // vivo cai de 67 para 58, medido num plano de contraluz
+  expect(f).toMatch(/brightness=-/);
+  const op = Number(f.match(/all_opacity=([\d.]+)/)![1]);
+  expect(op).toBeLessThan(0.42);
+  expect(f).not.toContain("multiply");
+});
+
+test("sem telao nao ha cadeia nenhuma", () => {
+  expect(filtroTelao("nenhum")).toBe("");
+});
