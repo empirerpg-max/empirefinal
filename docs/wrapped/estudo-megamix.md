@@ -106,7 +106,7 @@ Foi preciso: a música nova em `B.json` (tom e velocidade medidos), `7-vozes-fin
 O dono sentiu o Marco repetido. Ele estava certo: 30 s de voz em cinco músicas, enquanto dois artistas com clipe no app não apareciam.
 Antes de fechar um mashup, **somar os segundos de voz por artista** (de `marcas.py`) e cruzar com a lista de clipes do ano.
 
-- Entraram Lisa O'Keeffe (*Stay Here With Me*), Tori Bellini (*Bussola*) e RED (*3 AM*). Hayley e KYEH só apareciam; agora cantam.
+- Entraram Lisa O'Keeffe (*Stay Here With Me*), Tori Bellini (*Bussola*), RED (*3 AM*) e Sebastian (*Don't Look Back In Anger*, arquivo mandado pelo dono; entrou no tom original). Hayley e KYEH só apareciam; agora cantam.
 - O fim do Lado B passou de *Home* para o refrão de *Theatrical*, com a base dela.
 - `trocar.py` + um arquivo de trocas mudam só as frases pedidas; o resto do casamento fica como estava.
 - Cada vaga foi medida: harmonia de 0,38 para cima e no máximo 15% de velocidade na voz. A vaga escolhe a música, não o contrário.
