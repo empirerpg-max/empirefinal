@@ -134,7 +134,12 @@ conferi quadro a quadro que não há janela limpa dentro deles.
 | closes de trompete (presos ao sopro) | 89,6 s |
 | **livre** | **126,0 s** |
 | música | 230,0 s |
-| **reuso necessário** | **1,83×** (a Clara Kant precisou de 3,70×) |
+| **reuso necessário** | **1,79×** (a Clara Kant precisou de 3,70×) |
+
+Os 89,6 s de close de trompete não entram nessa conta de reuso: eles cabem
+nos 5,0 s de sopro e nada mais. Na prática a peça inteira sai dos 126,0 s
+livres, o que é folgado — mas significa que 39% do vídeo existe para preencher
+cinco segundos.
 
 ## O que foi medido e não serviu
 
@@ -151,8 +156,11 @@ devolveu zero frases porque seu piso é o quantil 30% da própria faixa.
 pente harmônico no espectro, e autocorrelação no tempo com votação entre seis
 limiares. A primeira deu zero trechos, a segunda deu dois, a terceira deu dois
 diferentes. Um indicador que pula assim quando se mexe num número não é
-medição. **Decisão do dono (28/12): seguir pela medição conservadora** —
-só o que sobreviveu a todos os seis limiares.
+medição. **Decisão do dono (28/12): seguir pela medição conservadora** — só o que
+sobreviveu a todos os seis limiares, que é exatamente **97,70–99,13 s e
+101,25–104,84 s, 5,0 s no total**. Os outros três resultados
+(10,8 s em dois trechos; 16 s em sete) ficam registrados como descartados,
+para ninguém reaproveitá-los por engano.
 
 ## Abordagens consideradas
 
@@ -197,6 +205,77 @@ Nota sobre realismo: o dono disse em 28/12 que o Anníbal é ao mesmo tempo o
 vocalista do vídeo e o rosto do backdrop, e que **não é para se prender ao
 realismo, porque é um jogo**. Então o rosto no telão pode aparecer junto com
 o vocalista em cena sem que isso seja tratado como erro.
+
+## Decisões tomadas na checagem de construtor
+
+Um construtor fresco leu este documento e levantou dez pontos. Oito eram
+decisões que cabiam a mim; ficam registradas aqui com o motivo, porque todas
+mudam o que se constrói.
+
+1. **"Mesmo bloco de cor" quer dizer mesma COR, não o mesmo bloco contíguo.**
+   Contíguo é insatisfazível: a música tem um trecho de 61,4 s sem virada de
+   seção (37,9 → 99,4 s), e o bloco azul de 41,4–77,0 s tem só ~19 s de
+   material livre — daria 3,2× de reuso dentro de um trecho ininterrupto, que
+   é justamente o que o número global de 1,83× esconde. Com a cor como
+   etiqueta, o azul reúne ~75 s em quatro blocos e o trecho fecha.
+2. **Todo plano carrega sua cor; não existe plano "fora de bloco".** Os
+   blocos da tabela são leitura, não estrutura. Medi a cor dos 76, inclusive
+   dos ~105 s que ficaram fora de bloco contíguo — entre eles o plano de
+   abertura e os últimos 20 s.
+3. **A exclusão vence a fusão.** Onde um plano fundido contiver quadros da
+   lista de excluídos, vale o mecanismo de `janela` da Clara Kant: o pedaço
+   só pode nascer dentro da parte limpa. Um corte nunca pode cair em quadro
+   branco estourado, mesmo dentro de um plano que o detector partiu por flash.
+4. **As medições vão para o git**, em `scripts/performance/dados/`, com nome
+   próprio desta peça, e `medir.py` ganha os subcomandos que faltam (ritmo,
+   cor, sopro). Hoje elas vivem só num rascunho de sessão, que some — e as
+   listas de exclusão são por índice de plano, então uma re-exportação
+   diferente renumeraria tudo e os índices passariam a apontar para o material
+   errado, em silêncio. É exatamente a falha que a regra do logotipo existe
+   para impedir.
+5. **Um motor, não dois.** O `render.ts` (encode, metadados, contagem de
+   quadros, folha de contato) é genuinamente comum e fica parametrizado. O
+   agendamento é que difere: a Clara Kant agenda por frase, esta agenda por
+   batida, então nasce um módulo de agendamento novo ao lado do existente, sem
+   tocar no dela. Catálogo é por peça e nasce novo. Duplicar o render criaria
+   duas cópias da lógica de metadado e de quadro que divergiriam.
+6. **O limite do telão é um sexto no total**, somando os dois tratamentos.
+   O tratamento (c) — telão por trás, em screen — **conta como pedaço novo**
+   para a regra de não repetir: ele muda o que se vê, não só a cor. Isso alivia
+   o orçamento de reuso de verdade, e o catálogo ganha esse eixo.
+7. **Os dois backdrops não se misturam.** O do rosto tem movimento de câmera
+   próprio dentro dos seus 4 s, então laço vai-e-volta o faria rebobinar à
+   vista; ele entra inteiro, uma vez por aparição, e é o preferido para o
+   tratamento (c) atrás do vocalista. O abstrato, sem rosto e sem movimento
+   marcado, é o que faz laço e o que serve ao telão cheio.
+8. **Zoom é rampa por corte, não pulso por batida.** Começa e termina em
+   batidas medidas, amplitude até 6%, e **nunca abaixo de 100%**, para a borda
+   do quadro não aparecer. Um pulso de 6% a 99,38 BPM seria um tremor visível;
+   o pedido foi "mais bem produzido", e rampa é o que soa produzido.
+9. **O fim do material é o fim da peça.** O plano 75 (20,47 s) fica reservado
+   para o fecho, pelo mesmo mecanismo que a Clara Kant já usa para guardar um
+   plano para a última frase; seus últimos ~8 s, que são preto puro, ficam fora
+   por janela. O plano 74 (a plateia, 8,73 s) fica reservado para o ponto alto.
+   Sem isso, ~25 s de material que lê como "o show acabou" entrariam em
+   qualquer lugar da peça.
+10. **Os trompetistas são dois.** O plano de abertura é um homem; os outros 25
+    planos de trompete são outro, de camisa e barba diferentes. Nunca cortar de
+    um direto para o outro: lê como erro de continuidade, que é o que esta peça
+    existe para evitar.
+
+## Decisões do dono (28/12, depois da checagem)
+
+**Sopro: medição ao pé da letra.** Os closes ficam presos aos 5,0 s medidos,
+sem exceção para a abertura. O custo foi dito e aceito: o plano 00, que são
+41,4 s de trompete em close e a abertura natural do show, representa 46% de
+todo o material de close e fica praticamente fora. A peça abre com outro
+plano. Se o dono ouvir as seis amostras depois e aparecer sopro no começo da
+música, essa decisão se revisita sem refazer nada — só muda a janela.
+
+**Baterista: entra.** Ele toca de sunga e máscara em 9 planos (09, 12, 14,
+16, 26, 32, 34, 71, 73). Levantei porque a regra permanente do dono fala em
+evitar nudez em cena; ele decidiu que para esta peça os planos entram. Os
+blocos verde e ciano ficam inteiros e o orçamento não muda.
 
 ## A peça: regras de montagem
 
