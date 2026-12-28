@@ -1,0 +1,13 @@
+"""As escolhas feitas olhando a folha (9 quadros por trecho, mm/folha.py) viram tempo. escolher.py mA.json mB.json  -> escolhas.json e cenas-boas.json
+Fora: cena íntima, legenda queimada que não dá para cortar, quase preto, letreiro. Os números são os quadros bons da folha, de 0 a 8."""
+import json, sys
+from pathlib import Path
+G = Path(__file__).parent; M = [m for f in sys.argv[1:3] for m in json.load(open(f))["marcas"]]; D = {}
+for m in M: k = f"{m['voz']}-{round(m['fonte'] - .3, 2):.2f}"; D[k] = max(D.get(k, 0), m["dura"] * m["vel"])
+NAO = "abaddon-232.56 annibal-paris-l-au-dela-137.38 annibal-paris-l-au-dela-161.34 clara-kant-thorns-69.53 clara-kant-thorns-81.05 cursed-100.44 endera-133.44 fucked-46.16 mark-anne-gray-sailing-126.59 stranger-47.72".split()
+SIM = {"alexxa-hills-doppelganger-157.50": "0-0 3-8", "amanda-37.53": "0-0 2-3 7-8", "ashley-spring-clean-64.13": "0-6", "badfriend-93.86": "3-8", "baile-174.31": "0-3", "baile-178.60": "0-5", "brida-bastarda-remix-205.44": "1-3", "brida-funkitalia-134.69": "0-3 5-6", "capital-99.61": "0-5 8-8", "club-64.81": "0-2 4-4", "dagny-july-187.39": "0-7", "dance-135.15": "2-4 6-8", "dealwith-80.83": "3-4 8-8", "elnino-71.46": "0-5 7-8", "eva-bahia-83.24": "0-6", "follia-185.80": "1-7", "haunting-47.03": "0-4 7-8", "haunting-50.96": "2-8", "hayley-88.06": "3-8", "home-91.10": "2-8", "home-97.50": "0-2 6-8", "hotlens-80.90": "1-5 7-8", "hotlens-98.84": "0-3 5-6 8-8", "housewarm-112.82": "0-0 6-8", "itsover-42.13": "2-2 4-4", "kids-100.59": "0-3 7-8", "kyeh-close-149.14": "1-7", "lions-107.85": "0-1 5-8", "lions-111.33": "6-7", "lions-121.77": "0-2 4-8", "loreena-ganas-de-venganza-141.61": "5-8", "loreena-hasta-la-vista-164.75": "2-7", "marco-arthur-morgan-104.46": "0-3 5-8", "marco-arthur-morgan-85.64": "4-5 7-8", "marco-one-road-170.33": "0-7", "matthew-reckoning-120.15": "1-5", "needman-89.28": "0-7", "nostalgic-102.95": "0-4", "only-88.90": "1-8", "rayna-i-am-hollywood-41.80": "1-1 4-7", "rayna-nowhere-road-64.68": "3-3 5-5 8-8", "rio-rmx-16.72": "0-0 2-8", "simulacra-131.91": "0-4", "stamp-95.59": "0-6", "tainted-ratchet-fight-song-117.99": "0-7", "ted-speakers-45.56": "0-1 4-4", "ted-speakers-69.56": "5-5 7-8", "ted-told-you-so-16.28": "1-5 7-8", "wwibwy-27.35": "0-1 5-8", "wwibwy-49.17": "1-8"}
+falta = [k for k in SIM if k not in D]; E = {k: "nao" for k in NAO}
+for k, v in SIM.items():
+    if k in D:
+        d = D[k]; q = lambda i: .3 + d * (.03 + .1175 * i); E[k] = [[round(0 if a == "0" else q(int(a)) - .045 * d, 3), round(99 if b == "8" else q(int(b)) + .045 * d, 3)] for a, b in (p.split("-") for p in v.split())]
+json.dump(E, open(G / "escolhas.json", "w"), indent=0); print("trechos", len(D), "nao", len(NAO), "em parte", len(SIM), "sem trecho", falta)

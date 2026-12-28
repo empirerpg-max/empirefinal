@@ -10,7 +10,7 @@ import json, os, subprocess as sp, sys
 from multiprocessing import Pool
 import cv2, numpy as np
 cv2.setNumThreads(1); W, H, FPS = 1920, 1080, 30; PUB = "/home/user/empirefinal/video/public/"; FUNDO = (7, 8, 12)
-LEGENDA = {"emma-babylon", "max-gorghan-alchimia", "stranger"}  # clipe com legenda queimada: corta a faixa de baixo
+LEGENDA = {"emma-babylon", "max-gorghan-alchimia", "stranger", "follia", "bastarda"}; TARJA = {"amanda"}; BORDA = {"max-gorghan-paradise-artificiale", "simulacra", "ted-simulacra", "kids", "brida-bastarda-remix", "kyeh-close", "alexxa-hills-doppelganger", "rayna-paul-carter-kids-are-alright", "samantha-cooper-fucked-up"}  # clipe com legenda queimada: corta a faixa de baixo
 P, G = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])); BT = 60 / P["alvo"]; T0 = P.get("t0", 0); f_de = lambda b: int(round((T0 + b * BT) * FPS)) - int(round(T0 * FPS)); N = f_de(P["batidas"])
 
 def conforma(j):
@@ -31,7 +31,7 @@ def caixa_em(j, f):
     return r
 def carrega(j):
     arq, ini, v, tem = conforma(j); n = f_de(j["ate"]) - f_de(j["de"]); mx = max([W] if not j.get("caixas") else [c[3] for c in j["caixas"]]); mh = max([H] if not j.get("caixas") else [c[4] for c in j["caixas"]]); w, h = int(mx) // 2 * 2, int(mh) // 2 * 2
-    c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if j["clipe"] in LEGENDA else "") + f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    c = ["ffmpeg", "-nostdin", "-v", "error", "-ss", f"{max(0, ini):.3f}", "-t", f"{n / FPS * v + .1:.3f}", "-i", arq, "-an", "-vf", ("crop=iw*.84:ih*.84:iw*.08:0," if j["clipe"] in LEGENDA else "crop=iw*.86:ih*.86," if j["clipe"] in TARJA else "crop=iw*.94:ih*.94," if j["clipe"] in BORDA else "") + f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase:flags=bicubic,crop={w}:{h}:(iw-ow)/2:(ih-oh)*{j.get('alto', .4)}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     q = np.frombuffer(sp.run(c, stdout=sp.PIPE).stdout, np.uint8); q = q[: len(q) // (w * h * 3) * w * h * 3].reshape(-1, h, w, 3)
     # Corte do próprio clipe colado no nosso (até 5 quadros) viraria um piscar: a janela começa depois dele e termina antes.
     if len(q) > 12 and j["ate"] - j["de"] >= 1:

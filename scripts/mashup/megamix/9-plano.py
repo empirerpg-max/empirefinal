@@ -3,17 +3,17 @@ Quem canta aparece no instante em que canta (o mesmo segundo do clipe). O corte 
 e abre uma ou duas batidas para um clipe que não está no som. Todo corte cai na batida."""
 import json, sys
 from pathlib import Path
-G = Path(__file__).parent; X = json.load(open(sys.argv[1])); BAT = json.load(open(sys.argv[2])); LADO = sys.argv[3]; NOME = json.load(open(G / "nomes.json")); EXTRA = json.load(open(G / "extras.json"))[LADO]; ESC = json.load(open(G / "escolhas.json")); CENAS = json.load(open(G / "cenas-boas.json"))
+G = Path(__file__).parent; PUB = G.parents[2] / "video/public"; X = json.load(open(sys.argv[1])); BAT = json.load(open(sys.argv[2])); LADO = sys.argv[3]; NOME = json.load(open(G / "nomes.json")); EXTRA = json.load(open(G / "extras.json"))[LADO]; ESC = json.load(open(G / "escolhas.json")); CENAS = json.load(open(G / "cenas-boas.json"))
 COR = dict(A1="ouro", A2="palco", B0="desbotado", B1="por-do-sol", B2="neon", B3="brasa"); arq = lambda m: f"filme/mm/{m['voz']}-{round(m['fonte'] - .3, 2):.2f}.mp4"
 # V voz, R resposta ou base, B base, X clipe que não está no som.
 OITO = [[("V", 3), ("B", 1), ("V", 2), ("X", 1), ("V", 1)], [("V", 2), ("X", 1), ("V", 2), ("B", 1), ("V", 2)], [("V", 4), ("X", 1), ("B", 1), ("V", 2)], [("V", 2), ("B", 2), ("V", 3), ("X", 1)]]
 DEZESSEIS = [[("V", 4), ("R", 2), ("V", 3), ("B", 1), ("R", 2), ("X", 1), ("V", 3)], [("V", 3), ("B", 1), ("V", 2), ("R", 2), ("X", 2), ("V", 3), ("R", 1), ("V", 2)]]
 SOBE8 = [[("V", 2), ("B", 1), ("V", 1), ("X", .5), ("B", .5), ("X", .5), ("X", .5), ("V", 2)]]
-q_ex = list(EXTRA); usou = []; t0 = 0.; cred = []
+q_ex = list(EXTRA); FOI = set(); usou = []; t0 = 0.; cred = []
 def extra(n, evita):
     """O próximo da fila que não é de quem está em cena e tem cena com tempo de sobra."""
     for i, (clipe, cena) in enumerate(q_ex):
-        if clipe not in evita: q_ex.append(q_ex.pop(i)); usou.append(clipe); return dict(clipe=clipe, cena=cena, pulsa=True)
+        if clipe not in evita and (clipe, cena) not in FOI: FOI.add((clipe, cena)); q_ex.append(q_ex.pop(i)); usou.append(clipe); return dict(clipe=clipe, cena=cena, pulsa=True)
     raise SystemExit("faltam extras")
 i8 = i16 = 0
 for S in X["secoes"]:
@@ -21,8 +21,8 @@ for S in X["secoes"]:
     voz = sorted([m for m in ms if not m.get("resposta") and not m.get("soBase")], key=lambda m: m["t"]); resp = [m for m in ms if m.get("resposta")]; base = [m for m in ms if m.get("soBase")]; Q = []
     def janela(m, de, ate):
         """O instante cantado, se a imagem dele serve naquele pedaço (escolhas.json); senão, uma cena aprovada do mesmo clipe, que dança no tempo."""
-        d = de - bt(m); i = .3 + d * B * m["vel"]; f = i + (ate - de) * B * m["vel"]; e = ESC.get(arq(m).split("/")[-1][:-4], "sim"); ok = e == "sim" or (e != "nao" and any(a - .05 <= i and f <= z + .05 for a, z in e)); L = CENAS.get(NOME[m["voz"]]["clipe"], [])
-        if not ok and L: c = L.pop(0); L.append(c); return dict(de=de, ate=ate, clipe=c[0], cena=c[1], quem=m["voz"], pulsa=ate - de >= 2)
+        d = de - bt(m); i = .3 + d * B * m["vel"]; f = i + (ate - de) * B * m["vel"]; e = ESC.get(arq(m).split("/")[-1][:-4], "sim") if (PUB / arq(m)).exists() else "nao"; ok = e == "sim" or (e != "nao" and any(a - .05 <= i and f <= z + .05 for a, z in e)); L = CENAS.get(NOME[m["voz"]]["clipe"], [])
+        if not ok and L: c = next((c for c in L if tuple(c) not in FOI), L[0]); L.remove(c); L.append(c); FOI.add(tuple(c)); return dict(de=de, ate=ate, clipe=c[0], cena=c[1], quem=m["voz"], pulsa=ate - de >= 2)
         if not ok: print("sem cena boa:", m["voz"])
         return dict(de=de, ate=ate, clipe=m["voz"], arq=arq(m), ini=round(.3 + d * B * m["vel"], 3), vel=m["vel"], sinc=True)
     def dentro(L, de, ate): return next((m for m in L if bt(m) <= de and bt(m) + m["bat"] >= ate), None)
