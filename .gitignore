@@ -26,7 +26,11 @@ dist-ssr
 !.env.example
 
 # Scratch dir dos agentes em background do Claude Code (worktrees isolados)
-.claude/
+# (conteudo, e nao a pasta: git nao desce num diretorio ignorado, entao
+# ".claude/" deixaria de fora ate o que a linha seguinte libera.)
+.claude/*
+# As skills do projeto sao do repositorio, nao da maquina.
+!.claude/skills/
 
 # Editor directories and files
 .vscode/*
