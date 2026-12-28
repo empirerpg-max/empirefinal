@@ -20,7 +20,8 @@ import { montar, type Corte, type Frases } from "./montar";
 export const FPS = 30;
 export const LUFS = -15;
 
-export const cortes = (): Corte[] =>
+/** A lista de cortes da peca da Clara Kant. O nome diz de qual peca e. */
+export const cortesClaraKant = (): Corte[] =>
   montar(frasesJson as Frases, pedacos(planosJson as number[][]), FPS);
 
 /** Um trecho do video base, normalizado para a grade de saida. */

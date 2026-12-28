@@ -260,7 +260,10 @@ test("o telao cheio so aparece em virada de secao", () => {
 
 // Review Focus 4
 test("o backdrop abstrato faz laco ate cobrir qualquer duracao pedida", () => {
-  for (const d of [1, 4.011, 8, 12.5]) expect(lacoBackdrop(d, 0)).toContain("loop");
+  // acima dos 4,011 s do arquivo o laco e obrigatorio; abaixo basta aparar
+  for (const d of [4.5, 8, 12.5]) expect(lacoBackdrop(d, 0)).toContain("loop");
+  for (const d of [1, 3.5])
+    expect(lacoBackdrop(d, 0)).toContain(`trim=duration=${d.toFixed(3)}`);
 });
 
 test("o backdrop do rosto nunca faz laco e nunca passa dos seus 4,011 s", () => {
@@ -292,4 +295,93 @@ test("o telao por tras preserva o musico na frente", () => {
 
 test("sem telao nao ha cadeia nenhuma", () => {
   expect(filtroTelao("nenhum")).toBe("");
+});
+
+// ---------------------------------------------------------------- render
+
+import { comandos, POR_BLOCO } from "./performance/annibal/render";
+const saida = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+const cmd = [...saida.blocos.flat(), ...saida.concat];
+
+test("o comando descarta todo metadado e todo audio da origem", () => {
+  for (const c of [...saida.blocos, saida.concat])
+    expect(c[c.indexOf("-map_metadata") + 1]).toBe("-1");
+  // o audio sai da musica, nunca do video
+  expect(saida.concat.join(" ")).toContain("[1:a]loudnorm");
+  expect(cmd.join(" ")).not.toContain("[0:a]");
+});
+
+test("cada bloco abre o video e os dois backdrops, e nenhum abre a musica", () => {
+  for (const b of saida.blocos) {
+    const ins = b.filter((_, k) => b[k - 1] === "-i");
+    expect(ins).toEqual(["v.mp4", "b0.mp4", "b1.mp4"]);
+    expect(b).toContain("-an");
+  }
+});
+
+
+
+test("a saida e 1920x1080 a 30 fps em faixa de TV", () => {
+  const s = cmd.join(" ");
+  expect(s).toContain("-color_range tv");
+  for (const b of saida.blocos) expect(b[b.indexOf("-r") + 1]).toBe("30");
+  expect(s).toContain("loudnorm=I=-15:TP=-1.5:LRA=11");
+  expect(s).toContain("scale=1920:1080");
+});
+
+test("todo corte passa por zoom, e so os marcados passam por telao", () => {
+  const s = cmd.join(" ");
+  const modos = modoTelao(cortes);
+  expect(s.match(/crop=w='iw\//g)?.length, "um zoom por corte").toBe(cortes.length);
+  expect(s.match(/blend=all_mode=multiply/g)?.length ?? 0)
+    .toBe(modos.filter((m) => m === "cheio").length);
+  expect(s.match(/blend=all_mode=screen/g)?.length ?? 0)
+    .toBe(modos.filter((m) => m === "atras").length);
+});
+
+test("o telao nomeia todos os seus rotulos com o sufixo dado", () => {
+  // Sem isto dois cortes com telao colidem: o segundo redefine [g], [d] ou [l]
+  // e o ffmpeg recusa o grafo. Renomear com regex sobre a cadeia pronta ja
+  // falhou aqui — pegava a definicao do rotulo e deixava o uso para tras.
+  for (const m of ["cheio", "atras"] as const) {
+    const f = filtroTelao(m, "_7");
+    for (const r of f.matchAll(/\[(\w+)\]/g))
+      expect(r[1], `rotulo ${r[1]} sem sufixo em ${m}`).toMatch(/_7$/);
+  }
+});
+
+test("a peca sai em blocos, nao num grafo so", () => {
+  // Um grafo unico com 126 trim do mesmo arquivo faz o ffmpeg bufferizar o
+  // video decodificado para cada um: medido, 13,6 GB de pico e morto pelo
+  // kernel em 17 s.
+  const { blocos, concat } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  expect(blocos.length).toBeGreaterThanOrEqual(Math.floor(cortes.length / POR_BLOCO));
+  expect(blocos.length).toBeLessThanOrEqual(Math.ceil(cortes.length / POR_BLOCO));
+  expect(concat[0]).toBe("ffmpeg");
+});
+
+test("os blocos somados dao exatamente os quadros da peca", () => {
+  const { blocos } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  const soma = blocos.reduce((s, b) => s + Number(b[b.indexOf("-frames:v") + 1]), 0);
+  expect(soma).toBe(Math.round(cortes.reduce((s, c) => s + c.dur, 0) * 30));
+});
+
+test("o concat nao recodifica o video e tira os metadados", () => {
+  const { concat } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  expect(concat[concat.indexOf("-c:v") + 1]).toBe("copy");
+  expect(concat[concat.indexOf("-map_metadata") + 1]).toBe("-1");
+  expect(concat.join(" ")).toContain("loudnorm=I=-15");
+});
+
+test("nenhum bloco quebra no meio de uma fusao", () => {
+  // os dois cortes de uma fusao tem de estar no mesmo grafo, senao o xfade nao
+  // acontece e a duracao do bloco muda
+  const { fronteiras } = comandos("v.mp4", "m.mp3", "b0.mp4", "b1.mp4", "s.mp4");
+  expect(fronteiras[0]).toBe(0);
+  expect(fronteiras.at(-1)).toBe(cortes.length);
+  for (const k of fronteiras.slice(1, -1))
+    expect(cortes[k]!.fusao, `bloco quebra em fusao no corte ${k}`).toBe(0);
+  // e os blocos cobrem a peca sem buraco nem sobreposicao
+  for (let i = 1; i < fronteiras.length; i++)
+    expect(fronteiras[i]!).toBeGreaterThan(fronteiras[i - 1]!);
 });

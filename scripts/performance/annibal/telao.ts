@@ -52,7 +52,7 @@ export function zoomDe(k: number): [number, number] {
 export function rampaZoom(c: Corte, fps: number, k = 0): string {
   const [de, para] = zoomDe(k);
   const z = `(${de.toFixed(3)}+(${para.toFixed(3)}-${de.toFixed(3)})*min(t/${c.dur.toFixed(3)}\\,1))`;
-  return `crop=w='iw/${z}':h='ih/${z}':x='(iw-ow)/2':y='(ih-oh)/2',scale=1920:1080,setsar=1`;
+  return `crop=w='iw/${z}':h='ih/${z}':x='(iw-ow)/2':y='(ih-oh)/2',scale=1920:1080`;
 }
 
 /**
@@ -95,6 +95,10 @@ export function lacoBackdrop(dur: number, qual: 0 | 1): string {
       throw new Error(`backdrop do rosto tem ${DUR_BACKDROP}s, pedidos ${dur}s`);
     return `trim=duration=${dur.toFixed(3)},setpts=PTS-STARTPTS`;
   }
+  // Abaixo do tamanho do arquivo nao ha nada a repetir: aparar basta, e um
+  // loop ali so encareceria o grafo.
+  if (dur <= DUR_BACKDROP + 1e-9)
+    return `trim=duration=${dur.toFixed(3)},setpts=PTS-STARTPTS`;
   const voltas = Math.max(1, Math.ceil(dur / (2 * DUR_BACKDROP)));
   return (
     `split[ida][volta];[volta]reverse[rev];[ida][rev]concat=n=2:v=1:a=0,` +
@@ -122,24 +126,28 @@ const OPACIDADE_ATRAS = 0.3;
  * A cadeia de um tratamento de telao.
  *
  * Os rotulos [v] (imagem ao vivo) e [bd] (backdrop) sao de quem chama; a
- * cadeia devolve o resultado sem rotulo, para o render encadear.
+ * cadeia devolve o resultado sem rotulo, para o render encadear. O sufixo
+ * torna unicos TODOS os rotulos, inclusive os internos: dois cortes com telao
+ * no mesmo grafo colidiriam, e renomear depois, por regex sobre a cadeia
+ * pronta, ja falhou aqui — pegava a definicao e deixava o uso para tras.
  *
  * O `format=gbrp` nos DOIS fluxos antes do blend nao e enfeite: multiply em
  * espaco YUV multiplica a crominancia, e o backdrop de fogo laranja sai
  * verde-limao. Foi assim que a primeira tentativa saiu.
  */
-export function filtroTelao(modo: Modo): string {
+export function filtroTelao(modo: Modo, s = ""): string {
+  const [bd, v, g, p, l, d] = ["bd", "v", "g", "p", "l", "d"].map((r) => `[${r}${s}]`);
   if (modo === "cheio")
-    return `[bd]format=gbrp[g];[v]${PIXEL_LED}[p];` +
-      `[p][g]blend=all_mode=multiply:all_opacity=0.5[l];[l]${CAMERA}`;
+    return `${bd}format=gbrp${g};${v}${PIXEL_LED}${p};` +
+      `${p}${g}blend=all_mode=multiply:all_opacity=0.5${l};${l}${CAMERA}`;
   if (modo === "atras")
     // O backdrop escurece antes de entrar. Medido num plano de contraluz: com
     // screen a 0,42 direto o contraste da imagem cai de 67 para 58; escurecendo
     // o backdrop e baixando para 0,30 ele fica em 63, e o estouro em 0,4%. O
     // 0,42 do desenho original foi calibrado a olho, e o olho estava lendo como
     // "lavado" um feixe branco que ja era do proprio plano.
-    return `[bd]eq=brightness=${ESCURECE_BACKDROP}[d];` +
-      `[v][d]blend=all_mode=screen:all_opacity=${OPACIDADE_ATRAS},` +
+    return `${bd}eq=brightness=${ESCURECE_BACKDROP}${d};` +
+      `${v}${d}blend=all_mode=screen:all_opacity=${OPACIDADE_ATRAS},` +
       `format=yuv420p,noise=alls=5:allf=t`;
   return "";
 }
