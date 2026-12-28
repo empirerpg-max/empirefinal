@@ -4303,3 +4303,17 @@ Obra sai em top 100, artista em top 50; aqui vão os cinco primeiros.
 | 3 | The Rich White Lady - Hottest Of The Year (Hottest Edition) | 8.000 · nº 1, semana de 23/06 |
 | 4 | Anníbal Páris - The New DiSoRdEr | 3.301 · nº 8, semana de 16/09 |
 | 5 | Nathan - The N World | 315 · nº 26, semana de 07/01 |
+
+## Os Cinco nº 1
+
+*Nº 1 no Hot 100, Spotify, Apple Music, YouTube e Digital Sales na mesma semana. Vence a de mais streams.*
+
+**Geral**
+
+| | | |
+|---|---|---|
+| 1 | Eduarda Papper - Theatrical | 422,2 mi · 2 semanas nº 1 nos cinco, semana de 16/12 |
+| 2 | Hayley Wonderwall - Beautiful Distortion | 265,2 mi · 1 semana nº 1 nos cinco, semana de 25/11 |
+| 3 | Alexxa Hills - deal with it | 157,8 mi · 1 semana nº 1 nos cinco, semana de 28/07 |
+| 4 | Rayna - Boys | 30,68 mi · 1 semana nº 1 nos cinco, semana de 02/06 |
+| 5 | Matthew - DUNGEON (feat. Raven) | 20,71 mi · 1 semana nº 1 nos cinco, semana de 19/05 |

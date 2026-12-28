@@ -1,5 +1,5 @@
-// As quatro categorias que entraram depois das 49 (pedido do dono, 26/12):
-// Artista Revelação, Parceria do Ano, Maior Salto e Melhor Semana de um Álbum.
+// As cinco categorias que entraram depois das 49 (pedidos do dono): Artista Revelação, Parceria do Ano,
+// Maior Salto e Melhor Semana de um Álbum em 26/12, Os Cinco nº 1 em 28/12.
 // Uso: bun test scripts/wrapped-extras.test.ts
 import { expect, test } from "bun:test";
 import type { ChartWrapped, LinhaAno } from "../backend/src/services/wrapped/apuracao";
@@ -94,9 +94,28 @@ test("Melhor Semana de um Álbum: a maior semana de vendas, com a posição e a 
   ]);
 });
 
+test("Os Cinco nº 1: só a semana em que a música liderou os cinco charts, pelos streams dela", () => {
+  const nas = (titulo: string, data: string, spotify: number, fora?: ChartWrapped) =>
+    (["BILLBOARD HOT 100", "SPOTIFY", "APPLE MUSIC", "YOUTUBE", "DIGITAL SALES"] as const).map((c) =>
+      l(c, titulo, data, c === fora ? 2 : 1, c === "SPOTIFY" ? spotify : c === "APPLE MUSIC" ? 10_000_000 : 5));
+  const linhas = [
+    ...nas("Hayley Wonderwall - Beautiful Distortion", "25/11/2026", 200_000_000),
+    ...nas("Eduarda Papper - Theatrical", "09/12/2026", 280_000_000),
+    ...nas("Eduarda Papper - Theatrical", "16/12/2026", 380_000_000),
+    // A maior semana dela não conta: faltou o Apple Music.
+    ...nas("Eduarda Papper - Theatrical", "23/12/2026", 900_000_000, "APPLE MUSIC"),
+    ...nas("Rose Thompson - Marilyn Monroe", "14/04/2026", 999_000_000, "APPLE MUSIC"),
+  ];
+  expect(podio(linhas, "cinco-numero-1")).toEqual([
+    ["Eduarda Papper - Theatrical", 390_000_000, "2 semanas nº 1 nos cinco, semana de 16/12"],
+    ["Hayley Wonderwall - Beautiful Distortion", 210_000_000, "1 semana nº 1 nos cinco, semana de 25/11"],
+  ]);
+  expect(recortesDe(CATEGORIAS.find((c) => c.id === "cinco-numero-1")!)).toEqual(["geral"]);
+});
+
 test("entram no fim da lista: a numeração dos 49 vídeos não muda", () => {
-  expect(CATEGORIAS.length).toBe(53);
-  expect(CATEGORIAS.slice(-4).map((c) => c.rotulo)).toEqual(["Artista Revelação", "Parceria do Ano", "Maior Salto", "Melhor Semana de um Álbum"]);
+  expect(CATEGORIAS.length).toBe(54);
+  expect(CATEGORIAS.slice(-5).map((c) => c.rotulo)).toEqual(["Artista Revelação", "Parceria do Ano", "Maior Salto", "Melhor Semana de um Álbum", "Os Cinco nº 1"]);
   // Parceria tem mais de um artista: "a parceria feminina" seria só o primeiro nome.
   expect(recortesDe(CATEGORIAS.find((c) => c.id === "parceria-do-ano")!)).not.toContain("feminino");
 });
@@ -105,5 +124,5 @@ test("no ano de cada artista, só a Revelação aparece: as de obra não viram \
   const linhas = [l(HOT, "Hyun - BackstreetBoy", "20/01/2026", 90), l(HOT, "Hyun - BackstreetBoy", "27/01/2026", 2)];
   const hyun = anosDosArtistas(linhas, apurarTudo(linhas, new Set(), new Map(), new Set()), new Set(), () => "").find((a) => a.rotulo === "Hyun")!;
   expect(hyun.colocacoes.find((c) => c.categoria === "artista-revelacao")?.pos).toBe(1);
-  expect(hyun.maiores.map((m) => m.categoria).filter((c) => ["parceria-do-ano", "maior-salto", "album-semana"].includes(c))).toEqual([]);
+  expect(hyun.maiores.map((m) => m.categoria).filter((c) => ["parceria-do-ano", "maior-salto", "album-semana", "cinco-numero-1"].includes(c))).toEqual([]);
 });

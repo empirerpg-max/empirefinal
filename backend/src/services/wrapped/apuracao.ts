@@ -579,6 +579,8 @@ export function rankingDeSemanas(
   info: ReadonlyMap<string, InfoArtista>,
   filtro: Filtro = {},
   topo = TOPO_OBRA,
+  /** Quando vem, só estas semanas de cada música concorrem. */
+  valem?: ReadonlyMap<string, ReadonlySet<string>>,
 ): Colocado[] {
   const porMusica = new Map<string, Corrida[]>();
   for (const chart of charts)
@@ -590,10 +592,34 @@ export function rankingDeSemanas(
     if (filtro.genero && r.genero !== filtro.genero.toUpperCase()) continue;
     const soma = new Map<string, number>();
     for (const { obra } of corridas) for (const c of obra.corrida) soma.set(c.ordem, (soma.get(c.ordem) ?? 0) + c.valor);
-    const melhor = [...soma].sort((a, b) => b[1] - a[1])[0];
+    const melhor = [...soma].filter(([ordem]) => !valem || valem.get(chave)?.has(ordem)).sort((a, b) => b[1] - a[1])[0];
     if (melhor) itens.push(naSemana(chave, corridas, melhor[0], charts.length > 1));
   }
   return ordenar(itens, topo);
+}
+
+/** Os cinco charts de música. O Billboard 200 é de álbum e fica fora. */
+const OS_CINCO: readonly ChartWrapped[] = [CHART_DO_ANO, "SPOTIFY", "APPLE MUSIC", "YOUTUBE", "DIGITAL SALES"];
+
+/** Quem foi nº 1 nos cinco charts de música na mesma semana, pela maior dessas semanas em streams. */
+export function rankingDosCinco(
+  linhas: readonly LinhaAno[],
+  charts: readonly ChartWrapped[],
+  cadastrados: ReadonlySet<string>,
+  info: ReadonlyMap<string, InfoArtista>,
+): Colocado[] {
+  const lideradas = OS_CINCO.map((c) => obrasDoChart(linhas, c, cadastrados));
+  const valem = new Map<string, Set<string>>();
+  for (const [chave, obra] of lideradas[0]!) {
+    const semanas = obra.corrida
+      .filter((c) => c.pos === 1 && lideradas.every((l) => l.get(chave)?.corrida.some((x) => x.ordem === c.ordem && x.pos === 1)))
+      .map((c) => c.ordem);
+    if (semanas.length) valem.set(chave, new Set(semanas));
+  }
+  return rankingDeSemanas(linhas, charts, cadastrados, info, {}, TOPO_OBRA, valem).map((c) => ({
+    ...c,
+    detalhe: `${contado(valem.get(c.chave)!.size, "semana")} nº 1 nos cinco, ${c.detalhe!.split(", ").at(-1)}`,
+  }));
 }
 
 /**

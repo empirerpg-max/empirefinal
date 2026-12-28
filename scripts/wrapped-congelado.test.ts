@@ -35,7 +35,7 @@ describe("catálogo de categorias", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test("as 27 famílias do ano, em cinco grupos, e as quatro extras medem o que o nome promete", () => {
+  test("as 27 famílias do ano, em cinco grupos, e as cinco extras medem o que o nome promete", () => {
     const doAno = CATEGORIAS.filter((c) => !c.semestre && !c.extra);
     const conta = (m: string) => doAno.filter((c) => c.medida === m).length;
     expect(doAno).toHaveLength(27);
@@ -44,7 +44,7 @@ describe("catálogo de categorias", () => {
     expect(conta("presenca")).toBe(5);
     expect(conta("estreia")).toBe(4); // a primeira semana do single: 3 charts e uma soma
     expect(conta("semana")).toBe(1);
-    expect(CATEGORIAS.filter((c) => c.extra).map((c) => c.medida)).toEqual(["posicao", "posicao", "salto", "semana"]);
+    expect(CATEGORIAS.filter((c) => c.extra).map((c) => c.medida)).toEqual(["posicao", "posicao", "salto", "semana", "semana"]);
     // Volume não existe para o Hot 100: o "valor" semanal dele varia 70 vezes.
     expect(CATEGORIAS.filter((c) => c.medida === "volume").map((c) => c.chart)).not.toContain(
       "BILLBOARD HOT 100",

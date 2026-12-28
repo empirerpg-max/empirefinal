@@ -13858,5 +13858,46 @@ export const PODIOS: CategoriaDaPremiacao[] = [
         ]
       }
     ]
+  },
+  {
+    "categoria": "Os Cinco nº 1",
+    "criterio": "Nº 1 no Hot 100, Spotify, Apple Music, YouTube e Digital Sales na mesma semana. Vence a de mais streams.",
+    "recortes": [
+      {
+        "recorte": "Geral",
+        "itens": [
+          {
+            "pos": 1,
+            "rotulo": "Eduarda Papper - Theatrical",
+            "valor": 422200000,
+            "detalhe": "2 semanas nº 1 nos cinco, semana de 16/12"
+          },
+          {
+            "pos": 2,
+            "rotulo": "Hayley Wonderwall - Beautiful Distortion",
+            "valor": 265200000,
+            "detalhe": "1 semana nº 1 nos cinco, semana de 25/11"
+          },
+          {
+            "pos": 3,
+            "rotulo": "Alexxa Hills - deal with it",
+            "valor": 157800000,
+            "detalhe": "1 semana nº 1 nos cinco, semana de 28/07"
+          },
+          {
+            "pos": 4,
+            "rotulo": "Rayna - Boys",
+            "valor": 30680000,
+            "detalhe": "1 semana nº 1 nos cinco, semana de 02/06"
+          },
+          {
+            "pos": 5,
+            "rotulo": "Matthew - DUNGEON (feat. Raven)",
+            "valor": 20710000,
+            "detalhe": "1 semana nº 1 nos cinco, semana de 19/05"
+          }
+        ]
+      }
+    ]
   }
 ];

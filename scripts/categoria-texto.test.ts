@@ -10,7 +10,7 @@ test("a abreviação da apuração vira frase", () => {
   expect(unidadePorExtenso("pts")).toBe("pontos");
 });
 
-test("nenhum colocado das 53 categorias fica com abreviação na tela", () => {
+test("nenhum colocado das 54 categorias fica com abreviação na tela", () => {
   const ruins = PODIOS.flatMap((c) => c.recortes.flatMap((r) => r.itens.flatMap((i) => detalhes(i.detalhe))))
     .filter((d) => /sem\.|\dx /.test(d));
   expect([...new Set(ruins)].slice(0, 5)).toEqual([]);
@@ -50,6 +50,8 @@ test("a obra é chamada pelo que ela é em cada chart", () => {
   expect(unidadeDe("Melhor Semana do Lado B")).toBe("streams");
   expect(unidadeDe("Melhor Semana de um Álbum")).toBe("vendas");
   expect(unidadeDe("Maior Salto")).toBe("posições");
+  expect(unidadeDe("Os Cinco nº 1")).toBe("streams");
+  expect(detalhes("2 semanas nº 1 nos cinco, semana de 16/12", "Os Cinco nº 1")).toEqual(["2 semanas nº 1 nos cinco", "semana de 16/12"]);
   expect(unidadeDe("Artista Revelação")).toBe("pts");
   expect(detalhes("do 93º ao 2º lugar, semana de 05/05", "Maior Salto")).toEqual(["do 93º ao 2º lugar", "semana de 05/05"]);
   expect(detalhes("56 obras", "Artista do Ano")).toEqual(["56 músicas no chart"]);

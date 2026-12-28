@@ -46,7 +46,7 @@ export const LADOS: LadoWrapped[] = [
       { id: "premios", rotulo: "Grandes prêmios", explica: "Os maiores do ano: cada semana no chart vale pontos pela posição.", ids: ["musica-do-ano", "artista-do-ano", "album-do-ano", "album-artista", "youtube-video", "artista-revelacao", "parceria-do-ano"] },
       { id: "plataformas", rotulo: "Plataformas", explica: "A mesma conta de pontos, agora dentro de cada plataforma.", ids: ["spotify-musica", "spotify-artista", "apple-musica", "apple-artista", "youtube-artista", "digital-musica", "digital-artista"] },
       { id: "recordes", rotulo: "Mais ouvidos e vendidos", explica: "Aqui a posição não conta: vence quem somou mais streams, views ou vendas.", ids: ["spotify-volume", "apple-volume", "youtube-volume", "digital-volume", "album-volume"] },
-      { id: "picos", rotulo: "Estreias e picos", explica: "O que coube em uma semana só: a melhor estreia, o maior pico, o maior salto.", ids: ["semana-do-ano", "album-semana", "spotify-estreia", "apple-estreia", "youtube-estreia", "streaming-estreia", "maior-salto"] },
+      { id: "picos", rotulo: "Estreias e picos", explica: "O que coube em uma semana só: a melhor estreia, o maior pico, o maior salto.", ids: ["semana-do-ano", "cinco-numero-1", "album-semana", "spotify-estreia", "apple-estreia", "youtube-estreia", "streaming-estreia", "maior-salto"] },
       { id: "catalogo", rotulo: "Catálogo", explica: "Quem ocupou mais espaço nos charts, em obras e em semanas.", ids: ["albuns-lancados", "albuns-distintos", "albuns-permanencia", "hot-obras", "hot-permanencia"] },
     ],
   },

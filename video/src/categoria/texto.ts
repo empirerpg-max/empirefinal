@@ -15,7 +15,7 @@ export function unidadeDe(categoria: string): string {
   if (categoria === "Maior Salto") return "posições";
   if (categoria === "Melhor Semana de um Álbum") return "vendas";
   if (/Estreia|Estouro/.test(categoria)) return categoria.includes("YouTube") ? "views" : "streams";
-  if (/Mais Ouvida|Chiclete|Melhor Semana/.test(categoria)) return "streams";
+  if (/Mais Ouvida|Chiclete|Melhor Semana|Os Cinco/.test(categoria)) return "streams";
   if (categoria.includes("Mais Visto")) return "views";
   if (categoria.includes("Mais Vendid")) return "vendas";
   if (categoria.includes("Permanência")) return "semanas";

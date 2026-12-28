@@ -26,7 +26,9 @@ export interface Categoria {
   soParcerias?: boolean;
   /** Conta só quem nunca tinha aparecido nos charts antes do ano. */
   soEstreantes?: boolean;
-  /** Uma das quatro que entraram depois das 49 (26/12). */
+  /** Conta só a semana em que a música foi nº 1 em todos os charts de música. */
+  soNosCinco?: boolean;
+  /** Uma das cinco que entraram depois das 49 (26 e 28/12). */
   extra?: true;
   /** Quantos colocados a categoria guarda. */
   topo: number;
@@ -38,7 +40,7 @@ const OBRA = 100;
 const ARTISTA = 50;
 
 /**
- * As 53 famílias, em sete grupos, cada uma medindo o que o nome dela promete.
+ * As 54 famílias, em sete grupos, cada uma medindo o que o nome dela promete.
  *
  * 1. **"do Ano"** (12): ordenadas por pontos de posição no chart. É o prêmio.
  *    A escala de volume de uma semana varia até 49 vezes ao longo do ano, e a
@@ -60,8 +62,8 @@ const ARTISTA = 50;
  *    (janeiro a junho) ou no Lado B (julho a dezembro). As seis semanas de
  *    impulso recomeçam em cada lado, como recomeçam em cada ano. A estreia
  *    é do lado em que o single estreou: quem segue tocando não estreia de novo.
- * 7. **Extras** (4, pedido do dono em 26/12): Artista Revelação, Parceria do Ano, Maior Salto e Melhor
- *    Semana de um Álbum. Ficam no fim da lista porque a ordem numera os vídeos.
+ * 7. **Extras** (5): Artista Revelação, Parceria do Ano, Maior Salto e Melhor Semana de um Álbum (pedido do
+ *    dono em 26/12) e Os Cinco nº 1 (28/12). Ficam no fim da lista porque a ordem numera os vídeos.
  */
 const PRINCIPAIS: ReadonlyArray<{
   chart: ChartWrapped;
@@ -373,6 +375,18 @@ export const CATEGORIAS: readonly Categoria[] = [
     topo: OBRA,
     explica: "A maior semana de vendas de um álbum no Billboard 200 em 2026.",
   },
+  {
+    id: "cinco-numero-1",
+    rotulo: "Os Cinco nº 1",
+    chart: "SPOTIFY",
+    charts: ["SPOTIFY", "APPLE MUSIC"],
+    tipo: "musica",
+    medida: "semana",
+    soNosCinco: true,
+    extra: true,
+    topo: OBRA,
+    explica: "Nº 1 no Hot 100, Spotify, Apple Music, YouTube e Digital Sales na mesma semana. Vence a de mais streams.",
+  },
 ];
 
 export const categoriaPorId = (id: string): Categoria | undefined =>
@@ -400,7 +414,8 @@ export const SEXOS: ReadonlyArray<{ recorte: string; rotulo: string; sexo: Sexo 
  * recorte a mais é um lote de escrita no D1.
  */
 export function recortesDe(cat: Categoria): string[] {
-  if (cat.medida === "presenca") return ["geral"];
+  // Os Cinco nº 1 é um clube de poucas músicas: por gênero sobraria uma em cada.
+  if (cat.medida === "presenca" || cat.soNosCinco) return ["geral"];
   // Parceria tem mais de um artista, e o recorte olharia só o primeiro nome.
   const r = ["geral", ...(cat.soParcerias ? [] : SEXOS.map((s) => s.recorte))];
   // Gênero musical só nas famílias de obra: o cadastro guarda um gênero por

@@ -117,6 +117,7 @@ export const CLIPES: Record<string, Clipe> = {
   "alexxa-hills-baddest-of-them-all": { titulo: "Alexxa Hills - baddest of them all", id: "1LBZl0GXgY7YIAjk6skEusuUEDqwl5dFR", de: 126.5, foto: 6.5 },
   "ted-oliver": { titulo: "TED - oliver", id: "18oEqvhnFRYT-QBzVMUdIAu_hE6BPMieY", de: 200, album: "TED - end of route", foto: 11 },
   "samantha-cooper-its-over": { titulo: "Samantha Cooper - IT’S OVER (Official Music Video)", id: "1j813Q4cB8Anph1JRUOF5YxME363vgTEr", de: 150, album: "Samantha Cooper - WELL, IT’S OVER", foto: 2 },
+  "matthew-dungeon": { titulo: "Matthew - DUNGEON (feat. Raven)", id: "1WywEEntc2uaxWDOIhfcW1RpwaRMWr0gn", de: 90.6 },
 };
 
 /**
@@ -255,6 +256,11 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "max-gorghan-follia-palco": { clipe: "max-gorghan-follia", categoria: "Performance", de: 266, foto: 5 },
   "emma-abaddon-b": { clipe: "emma-abaddon", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
   "raven-relic-c": { clipe: "raven-relic", categoria: "Melhor Semana de um Álbum", de: 118, foto: 1 },
+  // Os Cinco nº 1 (28/12)
+  "eduarda-papper-theatrical-f": { clipe: "eduarda-papper-theatrical", categoria: "Os Cinco nº 1", de: 43.93, foto: 8.3 },
+  "hayley-wonderwall-beautiful-distortion-b": { clipe: "hayley-wonderwall-beautiful-distortion", categoria: "Os Cinco nº 1", de: 95.2, foto: 3.2 },
+  "alexxa-hills-deal-with-it-e": { clipe: "alexxa-hills-deal-with-it", categoria: "Os Cinco nº 1", de: 4.53, foto: 0.8 },
+  "rayna-boys-c": { clipe: "rayna-boys", categoria: "Os Cinco nº 1", de: 21, foto: 5 },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */
