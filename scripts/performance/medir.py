@@ -288,10 +288,14 @@ def cmd_ritmo(musica, saida):
 # ---------------------------------------------------------------- cor
 
 def cmd_cor(video, planos_json, saida):
-    """A cor dominante de cada plano: matiz circular pesada pela saturacao.
+    """A cor dominante de cada plano: matiz circular pesada pelo CROMA.
 
-    Pesar pela saturacao e o que faz o preto do palco nao votar. Media de
-    matiz sem peso daria cinza para um plano azul com fundo escuro.
+    O peso e o croma (max - min), nao a saturacao. Em HSV um pixel quase preto
+    mas azulado tem saturacao 1,0, entao pesar por saturacao faz o fundo
+    escuro do palco — que e a maior parte de cada quadro num show — abafar a
+    luz colorida que de fato define a cena. Medido com peso de saturacao, TODO
+    plano deste material saiu entre 150 e 250 graus, inclusive os que a olho
+    sao laranja e magenta.
     """
     # cmd_planos grava [inicio, duracao, luma, forca]; aqui so os dois
     # primeiros interessam.
@@ -306,12 +310,12 @@ def cmd_cor(video, planos_json, saida):
         dlt = np.maximum(mx - mn, 1e-9)
         h = np.where(mx == r, (g - b) / dlt % 6,
             np.where(mx == g, (b - r) / dlt + 2, (r - g) / dlt + 4)) * 60
-        sat = np.where(mx > 0, dlt / np.maximum(mx, 1e-9), 0)
+        peso = np.where(mx - mn > 0.02, mx - mn, 0)
         a = np.deg2rad(h)
-        matiz = np.rad2deg(np.arctan2((np.sin(a) * sat).sum(),
-                                      (np.cos(a) * sat).sum())) % 360
+        matiz = np.rad2deg(np.arctan2((np.sin(a) * peso).sum(),
+                                      (np.cos(a) * peso).sum())) % 360
         out.append({"matiz": round(float(matiz), 1),
-                    "sat": round(float(sat.mean()), 3),
+                    "croma": round(float(peso.mean()), 3),
                     "luma": round(float(mx.mean() * 255), 1)})
     json.dump(out, open(saida, "w"))
     print(f"{len(out)} planos medidos")

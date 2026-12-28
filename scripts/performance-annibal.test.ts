@@ -48,3 +48,66 @@ test("o ritmo medido tem as 381 batidas e as 16 viradas", () => {
 test("as janelas de sopro sao as duas que sobreviveram a todos os limiares", () => {
   expect(sopro).toEqual([[97.7, 99.13], [101.25, 104.84]]);
 });
+
+// ------------------------------------------------------------------ catalogo
+
+import { PLANOS, FUNDIDOS, pedacos, APARA, FORA } from "./performance/annibal/catalogo";
+
+test("nenhum plano excluido entra no catalogo", () => {
+  const fora = [6, 17, 18, 24, 28, 33, 35, 40, 51, 52, 54, 62, 63, 68, 69];
+  expect(FORA).toEqual(fora);
+  for (const i of fora) expect(PLANOS.find((p) => p.i === i)).toBeUndefined();
+  expect(PLANOS.length).toBe(76 - fora.length);
+});
+
+test("os 16 closes de trompete estao marcados tpc", () => {
+  const closes = [0, 7, 11, 13, 19, 31, 39, 41, 44, 45, 46, 47, 49, 58, 59, 66];
+  for (const i of closes) expect(PLANOS.find((p) => p.i === i)?.tipo).toBe("tpc");
+  expect(PLANOS.filter((p) => p.tipo === "tpc").length).toBe(closes.length);
+});
+
+test("so o plano de abertura e do primeiro trompetista", () => {
+  expect(PLANOS.find((p) => p.i === 0)?.musico).toBe("A");
+  for (const p of PLANOS.filter((q) => q.tipo.startsWith("tp") && q.i !== 0))
+    expect(p.musico).toBe("B");
+  for (const p of PLANOS.filter((q) => !q.tipo.startsWith("tp")))
+    expect(p.musico).toBeNull();
+});
+
+test("os quatro pedacos que o detector partiu por flash sao um plano so", () => {
+  expect(FUNDIDOS).toContainEqual([44, 45, 46, 47]);
+});
+
+test("a cor vem da medicao, nao de valor digitado", () => {
+  // o plano 20 e o magenta mais forte do material; o 0 e quase sem cor
+  expect(PLANOS.find((p) => p.i === 20)?.cor).toBe("roxo");
+  expect(PLANOS.find((p) => p.i === 0)?.cor).toBe("escuro");
+  for (const p of PLANOS) expect(["azul", "ciano", "verde", "roxo", "quente", "escuro"]).toContain(p.cor);
+});
+
+// Review Focus 2
+test("nenhum pedaco cruza quadro excluido, nem dentro de plano fundido", () => {
+  const proibido = FORA.map((i) => [planos[i]![0], planos[i]![0] + planos[i]![1]]);
+  for (const p of pedacos())
+    for (const [a, z] of proibido)
+      expect(p.t >= z! || p.t + p.dur <= a!, `pedaco ${p.i} @ ${p.t}`).toBe(true);
+});
+
+test("todo pedaco cabe no seu plano com a apara nas duas pontas", () => {
+  for (const p of pedacos()) {
+    const grupo = FUNDIDOS.find((g) => g.includes(p.i)) ?? [p.i];
+    const ini = planos[grupo[0]!]![0];
+    const ult = grupo.at(-1)!;
+    const fim = planos[ult]![0] + planos[ult]![1];
+    expect(p.t).toBeGreaterThanOrEqual(ini + APARA - 1e-9);
+    expect(p.t + p.dur).toBeLessThanOrEqual(fim - APARA + 1e-9);
+  }
+});
+
+test("os 24 planos de trompete que sobrevivem as exclusoes estao marcados", () => {
+  // 26 no material (16 close + 9 aberto/silhueta + 1 segurando), menos os
+  // planos 17 e 33, que saem pelo logotipo do bumbo
+  const tp = PLANOS.filter((p) => p.tipo.startsWith("tp"));
+  expect(tp.length).toBe(24);
+  for (const p of tp) expect(p.musico, `plano ${p.i}`).not.toBeNull();
+});
