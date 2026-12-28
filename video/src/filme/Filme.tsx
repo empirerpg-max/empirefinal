@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Fio, lugar } from "../categoria/pecas";
 import { misturaCaixa, type Caixa } from "../categoria/motion";
@@ -15,9 +16,9 @@ import * as R from "./roteiro";
 const filme = (nome: string) => staticFile(`filme/${nome}`);
 const TELA: Caixa = { x: 0, y: 0, w: 1920, h: 1080 };
 
-const Linha: React.FC<{ t: number; de: number; ate: number; corpo: number; peso?: number; children: React.ReactNode }> = ({ t, de, ate, corpo, peso = 700, children }) => (
+const Linha: React.FC<{ t: number; de: number; ate: number; corpo: number; peso?: number; seco?: boolean; children: React.ReactNode }> = ({ t, de, ate, corpo, peso = 700, seco, children }) => (
   <div style={{ overflow: "hidden", whiteSpace: "nowrap", padding: "0.06em 0.12em 0.2em 0.04em", margin: "-0.06em 0 -0.2em -0.04em", fontSize: corpo, fontWeight: peso, lineHeight: 1.02, letterSpacing: corpo > 60 ? "-0.05em" : "-0.025em" }}>
-    <div style={{ transform: `translateY(${(1 - mola(t - de, 11, 1)) * 130 - passo(t, ate - 0.22, ate) ** 2 * 130}%)` }}>{children}</div>
+    <div style={{ transform: seco ? undefined : `translateY(${(1 - mola(t - de, 11, 1)) * 130 - passo(t, ate - 0.22, ate) ** 2 * 130}%)` }}>{children}</div>
   </div>
 );
 const Sombra: React.FC<{ forca: number }> = ({ forca }) => (
@@ -52,25 +53,32 @@ const Disco: React.FC<{ x: number; y: number; d: number; lado: "a" | "b"; giro: 
 interface Credito { de: number; ate: number; mes: string; artista: string; titulo: string; caixa?: number[] }
 /** Quem é e em que mês estamos. O mês só se mexe quando muda. */
 const Creditos: React.FC<{ lista: Credito[]; batida: number }> = ({ lista, batida }) => {
-  const t = useCurrentFrame() / R.FPS;
+  const f = useCurrentFrame(), t = f / R.FPS;
+  // O nome troca no mesmo quadro do corte: a montagem arredonda assim.
+  const quadro = (b: number) => Math.round(b * batida * R.FPS);
   const meses: { mes: string; de: number; ate: number }[] = [];
   for (const c of lista) { const u = meses[meses.length - 1]; if (u?.mes === c.mes) u.ate = Math.max(u.ate, c.ate); else meses.push({ mes: c.mes, de: c.de, ate: c.ate }); }
   return (
     <>
       <div style={{ position: "absolute", left: 80, top: 64, textShadow: "0 2px 26px rgb(0 0 0 / 0.55)" }}>
-        {meses.map((m) => { const de = m.de * batida, ate = m.ate * batida; return t < de || t > ate ? null : <Linha key={m.mes} t={t} de={de} ate={ate} corpo={76}>{m.mes}</Linha>; })}
+        {meses.map((m) => { const de = quadro(m.de) / R.FPS, ate = quadro(m.ate) / R.FPS; return f < quadro(m.de) || f >= quadro(m.ate) ? null : <Linha key={m.mes} t={t} de={de} ate={ate} corpo={76}>{m.mes}</Linha>; })}
       </div>
       {lista.map((c) => {
-        const de = c.de * batida, ate = c.ate * batida;
-        if (t < de || t > ate) return null;
+        const de = quadro(c.de) / R.FPS, ate = quadro(c.ate) / R.FPS;
+        if (f < quadro(c.de) || f >= quadro(c.ate)) return null;
         const [x, y, w, h] = c.caixa ?? [0, 0, 1920, 1080];
-        const k = w! > 1500 ? 1 : 0.68;
+        const cheia = w! > 1500, k = cheia ? 1 : 0.76;
+        // Num corte de uma ou duas batidas o nome já chega pronto: não dá tempo de entrar.
+        const seco = ate - de < 1;
         return (
-          <div key={`${c.de}${c.artista}${c.titulo}`} style={{ position: "absolute", left: x! + 80 * k, bottom: 1080 - y! - h! + 62 * k, textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
-            <Linha t={t} de={de} ate={ate} corpo={68 * k}>{c.artista}</Linha>
+          <Fragment key={`${c.de}${c.artista}${c.titulo}`}>
+          {!cheia && <div style={{ position: "absolute", left: x, top: y! + h! * 0.42, width: w, height: h! * 0.58, borderRadius: `0 0 ${w! * 0.031 + 4}px ${w! * 0.031 + 4}px`, opacity: passo(t, de + 0.12, de + 0.3), background: "linear-gradient(0deg, rgb(4 5 8 / 0.74) 0%, rgb(4 5 8 / 0.42) 45%, rgb(4 5 8 / 0) 100%)" }} />}
+          <div style={{ position: "absolute", left: x! + (cheia ? 80 : 44), bottom: 1080 - y! - h! + (cheia ? 62 : 34), textShadow: "0 2px 26px rgb(0 0 0 / 0.6)" }}>
+            <Linha t={t} de={de} ate={ate} corpo={68 * k} seco={seco}>{c.artista}</Linha>
             <div style={{ height: 6 * k }} />
-            <Linha t={t} de={de + 0.05} ate={ate} corpo={38 * k} peso={500}>{c.titulo}</Linha>
+            <Linha t={t} de={de + 0.05} ate={ate} corpo={38 * k} peso={500} seco={seco}>{c.titulo}</Linha>
           </div>
+          </Fragment>
         );
       })}
     </>
@@ -159,7 +167,7 @@ const LadoB: React.FC = () => {
 };
 
 const Final: React.FC = () => {
-  const f = useCurrentFrame() - R.q(R.FIM_B) + R.q(R.PAREDE), t = f / R.FPS;
+  const f = useCurrentFrame(), t = f / R.FPS; // contado do começo da parede
   const { x, y } = R.discoEm(f - R.VIRA_DISCO), m = R.mergulho(f - R.VIRA_DISCO);
   // No disco ela é o rótulo; no fim, está do tamanho em que a abertura começa.
   const altura = 200 + (430 * (1 + R.AB_ENTRA * 0.018) - 200) * m;
@@ -174,11 +182,11 @@ const Final: React.FC = () => {
           <Fama acao="dormir" de={pose} ate={pose} altura={Math.round(altura)} />
         </div>
       )}
-      <div style={{ position: "absolute", left: 1150, top: 424 }}>
-        <Linha t={t} de={5.4} ate={9.4} corpo={112}>Obrigado por</Linha>
-        <Linha t={t} de={5.52} ate={9.4} corpo={112}>tudo em 2026.</Linha>
+      <div style={{ position: "absolute", left: 1136, top: 432 }}>
+        <Linha t={t} de={5.4} ate={9.4} corpo={104}>Obrigado por</Linha>
+        <Linha t={t} de={5.52} ate={9.4} corpo={104}>tudo em 2026.</Linha>
       </div>
-      <div style={{ position: "absolute", left: 1150, top: 480 }}><Linha t={t} de={9.8} ate={14.2} corpo={112}>Feliz ano novo.</Linha></div>
+      <div style={{ position: "absolute", left: 1136, top: 484 }}><Linha t={t} de={9.8} ate={14.2} corpo={104}>Feliz ano novo.</Linha></div>
     </AbsoluteFill>
   );
 };
