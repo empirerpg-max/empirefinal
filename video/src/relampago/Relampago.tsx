@@ -15,6 +15,8 @@ export interface DadosDoRelampago { titulo: string; cartazes: Cartaz[] }
 
 const PALCO: Caixa = { x: 150, y: 96, w: 1620, h: 806 };
 const MINI = { w: 216, h: 122, vao: 26, sobe: 50 };
+/** Miniatura de outro trecho do mesmo clipe, quando a do próprio mostra só o convidado. */
+const CAPAS: Record<string, string> = { "raven-the-fame": "raven-the-fame-b" };
 const NUMEROS = ["Nenhum", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete", "Oito", "Nove", "Dez"];
 
 export const Relampago: React.FC<{ dados: DadosDoRelampago }> = ({ dados }) => {
@@ -103,6 +105,7 @@ const CartazDoVencedor: React.FC<{ cartaz: Cartaz; tempo: TempoDoCartaz }> = ({ 
           {estreito && <Img src={luz(clipe.nome)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "brightness(0.8) saturate(1.2)" }} />}
           <OffthreadVideo
             src={staticFile(`categorias/${clipe.nome}.mp4`)}
+            startFrom={Math.round(cartaz.entra * 30)}
             // Atrás do vidro a música já toca, baixa: ela entrega o vencedor um instante antes do nome.
             volume={(f) => interpolate(f, [0, 14, v - 6, v + 16, tempo.dura - 4, tempo.dura + SAIDA], [0, 0.2, 0.26, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
             style={estreito
@@ -112,7 +115,7 @@ const CartazDoVencedor: React.FC<{ cartaz: Cartaz; tempo: TempoDoCartaz }> = ({ 
         </AbsoluteFill>
       )}
       <AbsoluteFill style={{ opacity: claro, background: `linear-gradient(0deg, rgb(4 5 8 / 0.88) 0%, rgb(4 5 8 / 0.6) ${premios.length > 1 ? 44 : 30}%, rgb(4 5 8 / 0) ${premios.length > 1 ? 82 : 68}%)${premios.length > 1 ? ", linear-gradient(270deg, rgb(4 5 8 / 0.55) 0%, rgb(4 5 8 / 0) 46%)" : ""}` }} />
-      {premios.map((p, i) => <NomeENumero key={p.categoria} p={p} i={i} n={premios.length} q={q} vidro={v} />)}
+      {premios.map((p, i) => <NomeENumero key={p.categoria} p={p} i={i} n={premios.length} letras={Math.max(...premios.map((x) => x.nome.length))} q={q} vidro={v} />)}
       <div className="text-wrapped-texto" style={{ position: "absolute", left: 70, bottom: MINI.sobe + 44, width: 960 }}>
         <div style={{ fontSize: titulo.length > 24 ? 66 : 100, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.04, textWrap: "balance" }}>
           <Sobe q={q} atraso={v + 10}>{titulo}</Sobe>
@@ -125,10 +128,11 @@ const CartazDoVencedor: React.FC<{ cartaz: Cartaz; tempo: TempoDoCartaz }> = ({ 
 };
 
 /** O nome do prêmio: grande no vidro; depois, pequeno em cima do seu número. */
-const NomeENumero: React.FC<{ p: Premio; i: number; n: number; q: number; vidro: number }> = ({ p, i, n, q, vidro }) => {
+const NomeENumero: React.FC<{ p: Premio; i: number; n: number; letras: number; q: number; vidro: number }> = ({ p, i, n, letras, q, vidro }) => {
   const valor = valorNaTela(p.valor, p.unidade);
   const t = mola((q - vidro + 4) / 30, 7.5, 1);
-  const corpo = n > 1 ? 104 : p.nome.length > 14 ? 124 : 168;
+  // O nome oficial entra inteiro, numa linha só: a letra é que se ajusta à largura.
+  const corpo = Math.min(n > 1 ? 104 : letras > 14 ? 124 : 168, 1440 / (letras * 0.56));
   const passoY = 186;
   // No vidro: coluna à esquerda, centrada na altura. No fim: coluna à direita, rente ao pé.
   const alto = n > 1 ? 40 : 0;
@@ -170,7 +174,7 @@ const Fileira: React.FC<{ dados: DadosDoRelampago; tempos: TempoDoCartaz[]; q: n
         const chega = cai(q, 44 + i * 5);
         return (
           <div key={i} style={{ ...lugar({ x: x0 + i * (MINI.w + MINI.vao), y: PALCO.y + PALCO.h - MINI.sobe, w: MINI.w, h: MINI.h }), borderRadius: raio, overflow: "hidden", opacity: 1 - chega, transform: `translateY(${chega * 70}px) scale(${1 + 0.13 * (aceso ? mola(dentro / 30, 8, 1) : 0)})`, zIndex: aceso ? 2 : 1, boxShadow: "0 14px 34px rgb(0 0 0 / 0.5)", ...fundoDeVidro(26), background: "rgb(255 255 255 / 0.07)" }}>
-            {nome && abre > 0 && <Img src={poster(nome)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%", clipPath: `inset(${(1 - abre) * 100}% 0 0 0)`, filter: aceso ? undefined : "brightness(0.5) saturate(0.8)" }} />}
+            {nome && abre > 0 && <Img src={poster(CAPAS[nome] ?? nome)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 30%", clipPath: `inset(${(1 - abre) * 100}% 0 0 0)`, filter: aceso ? undefined : "brightness(0.5) saturate(0.8)" }} />}
             {aceso && <div className="bg-wrapped-texto" style={{ position: "absolute", left: 0, bottom: 0, height: 5, width: `${(dentro / c.dura) * 100}%` }} />}
             <Fio raio={raio} forca={aceso ? 1.3 : 0.85} pe={0.24} />
           </div>

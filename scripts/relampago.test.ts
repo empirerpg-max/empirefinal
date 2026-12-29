@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BLOCOS, cartazesDoBloco } from "../video/src/relampago/blocos";
 import { ABRE, roteiroDoRelampago } from "../video/src/relampago/tempos";
-import { daCategoria } from "../video/src/categoria/dados";
+import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 
 const ladoA = cartazesDoBloco(BLOCOS["lado-a"]!);
 
@@ -33,4 +33,28 @@ test("os cartazes não deixam buraco nem se atropelam", () => {
   for (const c of cartazes) { expect(c.de).toBe(t); t += c.dura; }
   expect(total).toBe(t);
   expect(total / 30).toBeLessThanOrEqual(62);
+});
+
+const COMPLETAS = [1, 2, 7, 11, 27, 28, 29, 39, 40, 50, 51, 54];
+
+test("completas e relâmpagos juntos entregam as 54 categorias, sem repetir nem esquecer", () => {
+  const relampago = Object.values(BLOCOS).flatMap((b) => b.premios.map(([c]) => c));
+  const completas = COMPLETAS.map((n) => CATEGORIAS[n - 1]!.categoria);
+  expect(relampago.length).toBe(42);
+  expect([...relampago, ...completas].sort()).toEqual(CATEGORIAS.map((c) => c.categoria).sort());
+});
+
+test("todo vencedor de relâmpago tem clipe próprio e cabe na tela", () => {
+  for (const b of Object.values(BLOCOS)) {
+    const cartazes = cartazesDoBloco(b);
+    expect(cartazes.length).toBeLessThanOrEqual(7);
+    for (const c of cartazes) {
+      expect(c.item.clipe?.nome).toBeTruthy();
+      expect(c.premios.length).toBeLessThanOrEqual(3);
+      // O trecho cortado tem 31,6 s: o cartaz não pode passar do fim dele.
+      expect(c.entra + 13.6).toBeLessThanOrEqual(31.6 + (c.premios.length > 1 ? 0 : 3));
+      // O nome na tela é o oficial; só o lado, que já está na cartela, sai.
+      for (const p of c.premios) expect(p.nome + b.sufixo).toBe(p.categoria);
+    }
+  }
 });
