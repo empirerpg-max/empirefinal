@@ -3,8 +3,10 @@
 Pedido do dono: o programa inteiro em 1h20, estourando 1h30, com 11 performances de 5 minutos em média.
 
 - O programa cheio (54 categorias de 76 s) daria 2h13 com 11 performances.
-- Proposta: 12 categorias completas e 42 em cinco vídeos relâmpago (10 s cada, só o vencedor). Nenhuma sai.
-- Total, com 3 s de respiro: 1h29 com performances de 5 min; 1h18 com 4 min.
+- Proposta: 12 categorias completas e 42 em cinco vídeos relâmpago (10 s por vencedor; quem levou vários prêmios do bloco entra uma vez, com todos: 13 s). Nenhuma sai.
+- Total, com 3 s de respiro: 1h27 com performances de 5 min; 1h16 com 4 min. Os cinco relâmpagos somam 5 min (Lado A 60 s, Lado B 70 s, plataformas 53 s, recordes 57 s, estreias e catálogo 63 s).
+- Modelo pronto: `saida/premiacao/relampago-lado-a.mp4`, refeito com `bun scripts/render-premiacao.ts relampagos`. Os outros quatro esperam o ok do dono (é acrescentar o bloco em `video/src/relampago/blocos.ts`).
+- Os horários da tabela foram calculados antes de juntar prêmios do mesmo vencedor: o fim real vem uns 2 min mais cedo.
 - A entrada da Música do Ano e o encerramento continuam valendo: as 54 seguem entregues.
 
 | Início | Categorias | Performance |

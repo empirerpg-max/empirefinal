@@ -4,6 +4,7 @@
 //   bun scripts/render-premiacao.ts "Artista do Ano"    só essa, de novo
 //   bun scripts/render-premiacao.ts performances        um anúncio por nome de performers.ts
 //   bun scripts/render-premiacao.ts performance-3-rayna só um deles, pelo nome do arquivo
+//   bun scripts/render-premiacao.ts relampagos          os prêmios sem vídeo completo, só com o vencedor
 //   bun scripts/render-premiacao.ts encerramento        o quadro dos vencedores
 //   bun scripts/render-premiacao.ts caminho             a entrada da Música do Ano: salto alto, luzes apagando e o telão
 //   bun scripts/render-premiacao.ts corredor            a versão antiga: o corredor com todos os clipes
@@ -17,6 +18,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 import { dadosDaPerformance, dadosDoCaminho, dadosDoCorredor, dadosDoEncerramento } from "../video/src/cerimonia";
+import { BLOCOS, dadosDoRelampago } from "../video/src/relampago/blocos";
 import { PERFORMERS } from "../video/src/performance/performers";
 
 const RAIZ = join(import.meta.dir, "..");
@@ -40,13 +42,14 @@ const arquivo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""
 interface Peca { composicao: string; dados: unknown; base: string; q: string }
 const categorias = CATEGORIAS.map((c, i) => ({ grupo: c.categoria, composicao: "Categoria", dados: daCategoria(c.categoria, "Geral"), base: `${String(i + 1).padStart(2, "0")}-${arquivo(c.categoria)}` }));
 const performances = PERFORMERS.map((p, i) => ({ grupo: "performances", composicao: "Performance", dados: dadosDaPerformance(p), base: `performance-${i + 1}-${arquivo(p.artista)}` }));
+const relampagos = Object.keys(BLOCOS).map((n) => ({ grupo: "relampagos", composicao: "Relampago", dados: dadosDoRelampago(n), base: `relampago-${n}` }));
 const final = { grupo: "encerramento", composicao: "Encerramento", dados: dadosDoEncerramento(), base: "encerramento" };
 const corredor = { grupo: "corredor", composicao: "Corredor", dados: dadosDoCorredor(), base: "corredor" };
 const caminho = { grupo: "caminho", composicao: "Caminho", dados: dadosDoCaminho(), base: "caminho" };
 const explica = { grupo: "explica", composicao: "Explica", dados: null, base: "explica-wrapped-9x16" };
 const abertura = { grupo: "abertura", composicao: "Despertar", dados: null, base: "abertura" };
 const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }), base: "modelo-performance" };
-const todas = [...categorias, ...performances, final, caminho, corredor, abertura, explica, modelo];
+const todas = [...categorias, ...performances, ...relampagos, final, caminho, corredor, abertura, explica, modelo];
 const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo) || pedidas.has(c.base)) : categorias;
 const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p || c.base === p));
 if (semPeca.length) {

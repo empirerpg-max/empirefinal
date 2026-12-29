@@ -16,6 +16,9 @@ import { Despertar } from "./despertar/Despertar";
 import { DURACAO as DURACAO_ABERTURA } from "./despertar/roteiro";
 import { Explica } from "./explica/Explica";
 import { DURACAO as DURACAO_EXPLICA } from "./explica/roteiro";
+import { Relampago } from "./relampago/Relampago";
+import { dadosDoRelampago } from "./relampago/blocos";
+import { roteiroDoRelampago } from "./relampago/tempos";
 import { Caminho } from "./caminho/Caminho";
 import { TOTAL as TOTAL_CAMINHO } from "./caminho/planta";
 import { Corredor } from "./corredor/Corredor";
@@ -72,6 +75,16 @@ export const RemotionRoot = () => (
         calculateMetadata={({ props }) => ({
           durationInFrames: duracaoDaCategoria(props.dados.itens.length),
         })}
+      />
+      <Composition
+        id="Relampago"
+        component={Relampago}
+        durationInFrames={900}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ dados: dadosDoRelampago("lado-a") }}
+        calculateMetadata={({ props }) => ({ durationInFrames: roteiroDoRelampago(props.dados.cartazes.map((c) => c.premios.length)).total })}
       />
       <Composition id="Caminho" component={Caminho} durationInFrames={TOTAL_CAMINHO} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDoCaminho() }} />
       <Composition id="Performance" component={Performance} durationInFrames={TOTAL_PERFORMANCE} fps={30} width={1920} height={1080} defaultProps={{ dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }) }} />
