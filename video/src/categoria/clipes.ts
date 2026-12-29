@@ -286,6 +286,7 @@ export const PALCO: Record<string, Clipe> = {
   "palco-annibal-paris": { titulo: "Anníbal Páris - L'au-delà", id: "1hPVP46ZJfTjiZQsfIMAB6B3Hkwx7GRSz", de: 36.6, foto: 4.8, clarear: 1.6, planos: [{ aos: 9, de: 133.2 }] },
   "palco-clara-kant": { titulo: "Clara Kant - thorns", id: "1z6TXObqLR9Ul8P0fA8NI1Fo0Ir5834QE", de: 201, foto: 5, planos: [{ aos: 9.3, de: 222 }] },
   "palco-sa5m": { titulo: "SA5M - WISDOM TOOTH", id: "17Jjw1EQS0NcGMdCojQWSmcXPVV2IqbBh", de: 5, foto: 6 },
+  "palco-samantha-cooper": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo", de: 179, foto: 4.5, planos: [{ aos: 7.4, de: 58.8 }] },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */

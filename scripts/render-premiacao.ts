@@ -3,6 +3,7 @@
 //   bun scripts/render-premiacao.ts                     todas as categorias, pulando as prontas
 //   bun scripts/render-premiacao.ts "Artista do Ano"    só essa, de novo
 //   bun scripts/render-premiacao.ts performances        um anúncio por nome de performers.ts
+//   bun scripts/render-premiacao.ts performance-3-rayna só um deles, pelo nome do arquivo
 //   bun scripts/render-premiacao.ts encerramento        o quadro dos vencedores
 //   bun scripts/render-premiacao.ts caminho             a entrada da Música do Ano: salto alto, luzes apagando e o telão
 //   bun scripts/render-premiacao.ts corredor            a versão antiga: o corredor com todos os clipes
@@ -46,8 +47,8 @@ const explica = { grupo: "explica", composicao: "Explica", dados: null, base: "e
 const abertura = { grupo: "abertura", composicao: "Despertar", dados: null, base: "abertura" };
 const modelo = { grupo: "modelo-performance", composicao: "Performance", dados: dadosDaPerformance({ artista: "Rayna", musica: "Girls Night Out" }), base: "modelo-performance" };
 const todas = [...categorias, ...performances, final, caminho, corredor, abertura, explica, modelo];
-const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo)) : categorias;
-const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p));
+const escolhidas = pedidas.size ? todas.filter((c) => pedidas.has(c.grupo) || pedidas.has(c.base)) : categorias;
+const semPeca = [...pedidas].filter((p) => !todas.some((c) => c.grupo === p || c.base === p));
 if (semPeca.length) {
   console.log(semPeca[0] === "performances" ? "Nenhum nome em video/src/performance/performers.ts ainda." : `Não existe: ${semPeca.join(", ")}`);
   process.exit(1);
