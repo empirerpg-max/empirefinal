@@ -48,6 +48,23 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
 <!-- 71 a 75: entrega 4a da fase 8. -->
+78. **Filtro de ffmpeg não se verifica por string, nem contando quadros.** A rampa de zoom da
+    performance do Anníbal passou em teste de string e "rodou no ffmpeg de verdade" — e nunca
+    animou: `crop` avalia `w` e `h` UMA VEZ, na configuração do filtro, e só `x` e `y` por quadro.
+    Contar os quadros de saída não vê a diferença, porque um recorte fixo entrega os mesmos
+    quadros. Quem vê é `ffmpeg -v verbose`, que imprime o tamanho configurado de cada filtro.
+    Para animar tamanho: `scale` com `eval=frame`, ou `zoompan`. Teste novo:
+    `scripts/performance-annibal.test.ts`, "o zoom muda o tamanho do recorte ao longo do corte".
+79. **`blend` fora de `gbrp` mistura a crominância — e conferir a olho no material errado não
+    acusa.** O telão por trás fazia `screen` em YUV e o backdrop laranja saía magenta; o mesmo bug
+    que a cadeia ao lado já documentava. A conferência visual usou um trecho do backdrop que já era
+    magenta, então não viu. Teste de cor roda o filtro em duas cores sólidas e lê o RGB de volta
+    (mesma ideia do aprendizado 77: segundo programa, não segundo olhar).
+80. **Teste que não pode falhar é pior que teste nenhum.** Três testes desta fase afirmavam menos
+    que o nome prometia: um somava todos os `end_frame` do bloco e exigia `soma >= pedidos`,
+    verdadeiro por construção; outro comparava uma lista com uma cópia literal de si mesma, então
+    não via item esquecido; o do Review Focus 2 passava sem exercitar uma linha da lógica que
+    deveria cobrir. Antes de escrever a asserção: qual mudança no código faria isto falhar?
 77. **Resultado se confere com um segundo programa.** A apuração do Wrapped tinha testes verdes e
     contava em dobro obra que mudou de nome no ano. A conta refeita à parte, lendo os charts brutos
     sem importar nada do app, confirma as 22 categorias em segundos. Antes de juntar dois nomes

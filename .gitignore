@@ -48,6 +48,11 @@ scripts/navegador/saida/*
 # O MP4 da abertura tem 7 MB e muda a cada ajuste — versionar isso engorda o
 # clone para sempre sem guardar nada que o código não reproduza.
 saida/*.mp4
+# Folhas de contato: quadros do material de origem, que vive fora do repo.
+saida/folha-performance*.jpg
+# Apoio da performance do Annibal: quadros do video base e dos backdrops, e
+# graficos de medicao. Material de origem e rascunho, nao entregavel.
+saida/annibal-*
 saida/premiacao/
 saida/entrega/
 
