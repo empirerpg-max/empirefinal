@@ -2,9 +2,9 @@
 
 Feito por `bun scripts/montar-programa.ts`; não editar à mão. A ordem mora em `scripts/montar-programa.ts`.
 
-- Duração total: **1h16**, com 3 s de troca entre os vídeos.
+- Duração total: **1h19**, com 3 s de troca entre os vídeos.
 - As 54 categorias são entregues: 12 com o top 5 inteiro e 42 em cinco relâmpagos.
-- As 11 performances têm o anúncio emendado na frente.
+- As 12 performances têm o anúncio emendado na frente.
 
 | Nº | Começa | Momento | Duração | Situação |
 |---|---|---|---|---|
@@ -25,17 +25,18 @@ Feito por `bun scripts/montar-programa.ts`; não editar à mão. A ordem mora em
 | 15 | 0h39 | Parceria do Ano | 1:16 | pronto |
 | 16 | 0h40 | Performance Samantha Cooper | 3:26 | pronto |
 | 17 | 0h44 | Relâmpago Recordes | 1:47 | pronto |
-| 18 | 0h46 | Melhor Semana do Ano | 1:16 | pronto |
-| 19 | 0h47 | Performance Cowboy Fresh | 3:29 | pronto |
-| 20 | 0h50 | Os Cinco nº 1 | 1:16 | pronto |
-| 21 | 0h52 | Performance Kyeh | 3:21 | pronto |
-| 22 | 0h55 | Relâmpago Plataformas | 1:33 | pronto |
-| 23 | 0h57 | Performance Anníbal Páris | 4:01 | pronto |
-| 24 | 1h01 | Vídeo do Ano | 1:16 | pronto |
-| 25 | 1h02 | Performance Clara Kant | 4:27 | pronto |
-| 26 | 1h07 | Álbum do Ano | 1:16 | pronto |
-| 27 | 1h08 | Performance SA5M | 3:27 | pronto |
-| 28 | 1h11 | Artista do Ano | 1:16 | pronto |
-| 29 | 1h13 | As luzes apagam | 0:29 | pronto |
-| 30 | 1h13 | Música do Ano | 1:16 | pronto |
-| 31 | 1h15 | Encerramento | 1:05 | pronto |
+| 18 | 0h46 | Performance Eduarda Papper | 3:23 | pronto |
+| 19 | 0h49 | Melhor Semana do Ano | 1:16 | pronto |
+| 20 | 0h50 | Performance Cowboy Fresh | 3:29 | pronto |
+| 21 | 0h54 | Os Cinco nº 1 | 1:16 | pronto |
+| 22 | 0h55 | Performance Kyeh | 3:21 | pronto |
+| 23 | 0h59 | Relâmpago Plataformas | 1:33 | pronto |
+| 24 | 1h00 | Performance Anníbal Páris | 4:01 | pronto |
+| 25 | 1h04 | Vídeo do Ano | 1:16 | pronto |
+| 26 | 1h06 | Performance Clara Kant | 4:27 | pronto |
+| 27 | 1h10 | Álbum do Ano | 1:16 | pronto |
+| 28 | 1h11 | Performance SA5M | 3:27 | pronto |
+| 29 | 1h15 | Artista do Ano | 1:16 | pronto |
+| 30 | 1h16 | As luzes apagam | 0:29 | pronto |
+| 31 | 1h17 | Música do Ano | 1:16 | pronto |
+| 32 | 1h18 | Encerramento | 1:05 | pronto |
