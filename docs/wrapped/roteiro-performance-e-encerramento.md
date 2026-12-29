@@ -39,7 +39,7 @@ manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
    passava da borda. Clipe escuro demais para telão usa `clarear`.
 
 **Ordem confirmada pelo dono em 29/12:** Max Gorghan, Hayley Wonderwall, Rayna, Marco,
-Loreena, Cowboy Fresh, Kyeh, Anníbal Páris, Clara Kant e SA5M; no mesmo dia entrou a Samantha Cooper. A performance do Anníbal
+Loreena, Cowboy Fresh, Kyeh, Anníbal Páris, Clara Kant e SA5M; no mesmo dia entraram a Samantha Cooper e, por último, a Eduarda Papper. A performance do Anníbal
 é de *Bad Friend*; por isso o anúncio dele toca *L'au-delà*.
 
 ## A entrada da Música do Ano (29 s)

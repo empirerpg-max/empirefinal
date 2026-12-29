@@ -31,6 +31,7 @@ export const PERFORMERS: Performer[] = [
   { artista: "Clara Kant", clipe: "palco-clara-kant" },
   { artista: "SA5M", clipe: "palco-sa5m" },
   { artista: "Samantha Cooper", clipe: "palco-samantha-cooper" },
+  { artista: "Eduarda Papper", clipe: "palco-eduarda-papper" },
 ];
 
 export function clipeDoPerformer(p: Performer): string | undefined {

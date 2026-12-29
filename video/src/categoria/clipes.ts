@@ -287,6 +287,9 @@ export const PALCO: Record<string, Clipe> = {
   "palco-clara-kant": { titulo: "Clara Kant - thorns", id: "1z6TXObqLR9Ul8P0fA8NI1Fo0Ir5834QE", de: 201, foto: 5, planos: [{ aos: 9.3, de: 222 }] },
   "palco-sa5m": { titulo: "SA5M - WISDOM TOOTH", id: "17Jjw1EQS0NcGMdCojQWSmcXPVV2IqbBh", de: 5, foto: 6 },
   "palco-samantha-cooper": { titulo: "Samantha Cooper - CURSED BLESSED", id: "1XAKpDanA9fkWh2Odms5q-651QWb2eaDo", de: 179, foto: 4.5, planos: [{ aos: 7.4, de: 58.8 }] },
+  "palco-eduarda-papper": { titulo: "Eduarda Papper - Theatrical", id: "11C5vXnfegVUKH2g4djTYm9hncZi2vhRj", de: 41, foto: 3.6, planos: [
+    { aos: 1.93, de: 18.7 }, { aos: 2.84, de: 30.6 }, { aos: 4.5, de: 45.5 }, { aos: 6.88, de: 57.9 }, { aos: 8.85, de: 25.63 }, { aos: 10.43, de: 53.2 },
+  ] },
 };
 
 /** O pedaço do clipe que toca nesta categoria. */

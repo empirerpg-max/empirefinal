@@ -4,7 +4,7 @@ import { PERFORMERS } from "../video/src/performance/performers";
 import { BLOCOS } from "../video/src/relampago/blocos";
 import { ORDEM, nomeNaPasta } from "./montar-programa";
 
-test("ninguém fica de fora: os onze performers entram uma vez cada", () => {
+test("ninguém fica de fora: todos os performers entram uma vez cada", () => {
   const nomes = ORDEM.filter((i) => i.tipo === "performance").map((i) => i.titulo.replace("Performance ", ""));
   expect([...nomes].sort()).toEqual(PERFORMERS.map((p) => p.artista).sort());
 });

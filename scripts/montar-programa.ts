@@ -34,7 +34,8 @@ export const ORDEM: Item[] = [
   cat(40), palco("Marco"),
   raio("estreias"), cat(50), palco("Loreena"),
   cat(51), palco("Samantha Cooper"),
-  raio("recordes"), cat(27), palco("Cowboy Fresh"),
+  raio("recordes"), palco("Eduarda Papper"),
+  cat(27), palco("Cowboy Fresh"),
   cat(54), palco("Kyeh"),
   raio("plataformas"), palco("Anníbal Páris"),
   cat(7), palco("Clara Kant"),
@@ -85,7 +86,7 @@ Feito por \`bun scripts/montar-programa.ts\`; não editar à mão. A ordem mora 
 
 - Duração total: **${relogio(t - RESPIRO)}**, com ${RESPIRO} s de troca entre os vídeos.
 - As 54 categorias são entregues: 12 com o top 5 inteiro e 42 em cinco relâmpagos.
-- As 11 performances têm o anúncio emendado na frente.
+- As ${PERFORMERS.length} performances têm o anúncio emendado na frente.
 ${faltam.length ? `- Faltam: ${faltam.join(", ")}. O horário reserva ${curta(RESERVA)} para cada uma.\n` : ""}
 | Nº | Começa | Momento | Duração | Situação |
 |---|---|---|---|---|

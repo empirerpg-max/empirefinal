@@ -29,10 +29,10 @@ describe("performance", () => {
       if (c) expect((PALCO[c] ?? CLIPES[TRECHOS[c]?.clipe ?? c])!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
     }
   });
-  test("os onze confirmados têm clipe cortado, cada um o seu, com folga para os 12 s", () => {
-    expect(PERFORMERS.map((p) => p.artista)).toEqual(["Max Gorghan", "Hayley Wonderwall", "Rayna", "Marco", "Loreena", "Cowboy Fresh", "Kyeh", "Anníbal Páris", "Clara Kant", "SA5M", "Samantha Cooper"]);
+  test("os doze confirmados têm clipe cortado, cada um o seu, com folga para os 12 s", () => {
+    expect(PERFORMERS.map((p) => p.artista)).toEqual(["Max Gorghan", "Hayley Wonderwall", "Rayna", "Marco", "Loreena", "Cowboy Fresh", "Kyeh", "Anníbal Páris", "Clara Kant", "SA5M", "Samantha Cooper", "Eduarda Papper"]);
     const clipes = PERFORMERS.map((p) => dadosDaPerformance(p).clipe?.nome);
-    expect(new Set(clipes).size).toBe(11);
+    expect(new Set(clipes).size).toBe(12);
     expect(clipes).not.toContain(undefined);
     for (const c of Object.keys(PALCO)) expect(duraDoClipe(c)).toBe(12);
   });
