@@ -47,7 +47,7 @@ Atualizado em 26/12/2026. Marque aqui a cada etapa concluída.
       A v3 (`video/src/abertura/`, `video/src/mundo/`) sai do repositório quando o dono aprovar a nova.
 - [x] Modelo do anúncio de performance (12 s)
 - [x] 27/12: anúncio do Max Gorghan pronto, padrão aprovado pelo dono
-- [ ] Demais nomes de quem se apresenta (lista em 28/12), em `video/src/performance/performers.ts`
+- [x] 29/12: os dez nomes de quem se apresenta, com os dez anúncios prontos, em `video/src/performance/performers.ts`
 - [x] Encerramento (64,2 s, 15 vencedores), contado dos pódios
 - [x] Corredor com todos os clipes (`corredor`): fora da cerimônia desde 28/12, fica de reserva
 - [x] 26/12: enviados um a um os vídeos 50 a 53, o encerramento (53 categorias) e o corredor novos

@@ -72,25 +72,33 @@ Gerado por `bun scripts/montar-entrega.ts`.
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 56 | Modelo do anúncio (Rayna, só exemplo) | `3-performance-modelo.mp4` | pronto | 8 MB |
-| 57 | Performance: Max Gorghan | `3-performance-1-max-gorghan.mp4` | pronto | 7 MB |
+| 56 | Performance: Max Gorghan | `3-performance-01-max-gorghan.mp4` | pronto | 7 MB |
+| 57 | Performance: Hayley Wonderwall | `3-performance-02-hayley-wonderwall.mp4` | pronto | 9 MB |
+| 58 | Performance: Rayna | `3-performance-03-rayna.mp4` | pronto | 5 MB |
+| 59 | Performance: Marco | `3-performance-04-marco.mp4` | pronto | 8 MB |
+| 60 | Performance: Loreena | `3-performance-05-loreena.mp4` | pronto | 7 MB |
+| 61 | Performance: Cowboy Fresh | `3-performance-06-cowboy-fresh.mp4` | pronto | 7 MB |
+| 62 | Performance: Kyeh | `3-performance-07-kyeh.mp4` | pronto | 6 MB |
+| 63 | Performance: Anníbal Páris | `3-performance-08-annibal-paris.mp4` | pronto | 5 MB |
+| 64 | Performance: Clara Kant | `3-performance-09-clara-kant.mp4` | pronto | 6 MB |
+| 65 | Performance: SA5M | `3-performance-10-sa5m.mp4` | pronto | 8 MB |
 
 ## 4. O último prêmio
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 58 | Entrada da Música do Ano: salto alto, luzes apagando e o telão | `4-entrada-musica-do-ano.mp4` | pronto | 31 MB |
-| 59 | 01. Música do Ano | `5-categoria-01-musica-do-ano.mp4` | pronto | 31 MB |
+| 66 | Entrada da Música do Ano: salto alto, luzes apagando e o telão | `4-entrada-musica-do-ano.mp4` | pronto | 31 MB |
+| 67 | 01. Música do Ano | `5-categoria-01-musica-do-ano.mp4` | pronto | 31 MB |
 
 ## 5. Fechamento
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 60 | Encerramento | `6-encerramento.mp4` | pronto | 47 MB |
+| 68 | Encerramento | `6-encerramento.mp4` | pronto | 47 MB |
 
 ## Fora da cerimônia
 
 | # | Vídeo | Arquivo | Situação | Tamanho |
 |---|---|---|---|---|
-| 61 | Divulgação em pé: o que é o Wrapped | `8-divulgacao-9x16.mp4` | pronto | 15 MB |
-| 62 | Corredor antigo, com todos os clipes (revela a Música do Ano) | `9-reserva-corredor.mp4` | pronto | 86 MB |
+| 69 | Divulgação em pé: o que é o Wrapped | `8-divulgacao-9x16.mp4` | pronto | 15 MB |
+| 70 | Corredor antigo, com todos os clipes (revela a Música do Ano) | `9-reserva-corredor.mp4` | pronto | 86 MB |

@@ -5,6 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { ULTIMA } from "../video/src/caminho/categorias";
 import { CATEGORIAS } from "../video/src/categoria/dados";
+import { PERFORMERS } from "../video/src/performance/performers";
 
 const RAIZ = new URL("..", import.meta.url).pathname;
 const DE = `${RAIZ}saida/premiacao/`;
@@ -37,8 +38,10 @@ const categoria = (nome: string, bloco: string) => {
 // A Música do Ano fica para o fim: a entrada dela conta com as outras 53 já entregues.
 CATEGORIAS.filter((c) => c.categoria !== ULTIMA).forEach((c) => categoria(c.categoria, "2"));
 bloco("3. Performances");
-peca("Modelo do anúncio (Rayna, só exemplo)", "modelo-performance.", "3-performance-modelo");
-arquivos.filter((a) => a.startsWith("performance-")).forEach((a) => peca(`Performance: ${a.replace(/^performance-\d+-|\.mp4$/g, "").split("-").map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" ")}`, a, `3-${a.replace(".mp4", "")}`));
+PERFORMERS.forEach((p, i) => {
+  const slug = arquivos.find((a) => a.startsWith(`performance-${i + 1}-`))?.replace(/^performance-\d+-|\.mp4$/g, "") ?? "";
+  peca(`Performance: ${p.artista}`, `performance-${i + 1}-`, `3-performance-${String(i + 1).padStart(2, "0")}-${slug}`);
+});
 bloco("4. O último prêmio");
 peca("Entrada da Música do Ano: salto alto, luzes apagando e o telão", "caminho.", "4-entrada-musica-do-ano");
 categoria(ULTIMA, "5");

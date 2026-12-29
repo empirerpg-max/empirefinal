@@ -21,7 +21,8 @@ Para usar: uma linha por nome em `video/src/performance/performers.ts`, depois
 **Padrão aprovado pelo dono em 27/12** (exemplo: Max Gorghan, *Follia*). Ele
 manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
 
-1. Cada um ganha um corte próprio em `TRECHOS`, com `categoria: "Performance"`
+1. Cada um ganha um corte próprio em `PALCO` (clipe que não está nas categorias; não muda
+   nenhuma delas nem o corredor) ou em `TRECHOS`, com `categoria: "Performance"`
    (dura 13,5 s: o anúncio tem 12). Depois, `bun scripts/cortar-clipes.ts`.
 2. De 0 a 2,3 s o clipe está atrás do vidro: vale movimento, com mais gente ou
    de longe. De 2,3 s em diante o artista fica sozinho, de frente e no alto do
@@ -29,6 +30,17 @@ manda os nomes; a música e o trecho somos nós que escolhemos, sempre com som:
 3. Evitar no trecho: legenda, cartela, nudez e corte de cena logo quando o vidro limpa.
 4. Na tela vai só o nome do artista, nunca o da música: é o mistério da noite
    (pedido do dono, 27/12).
+5. O rosto do artista precisa estar na tela em dois momentos: com o nome (3,2 a
+   9,6 s) e quando a caixa cresce (9,6 s até o fim, a deixa da performance). Quando o
+   clipe corta para outra pessoa ou para um plano vazio, `planos` troca só a imagem por
+   outro trecho do mesmo clipe e a música segue corrida. Emendar em corte que já
+   existe, medido quadro a quadro.
+6. Conferir quadros parados antes do render: nome comprido ("Hayley Wonderwall")
+   passava da borda. Clipe escuro demais para telão usa `clarear`.
+
+**Ordem confirmada pelo dono em 29/12:** Max Gorghan, Hayley Wonderwall, Rayna, Marco,
+Loreena, Cowboy Fresh, Kyeh, Anníbal Páris, Clara Kant e SA5M. A performance do Anníbal
+é de *Bad Friend*; por isso o anúncio dele toca *L'au-delà*.
 
 ## A entrada da Música do Ano (29 s)
 
