@@ -1,26 +1,42 @@
-# Programa da cerimônia: proposta de até 1h30 (29/12, espera o ok do dono)
+# Programa da cerimônia
 
-Pedido do dono: o programa inteiro em 1h20, estourando 1h30, com 11 performances de 5 minutos em média.
+Feito por `bun scripts/montar-programa.ts`; não editar à mão. A ordem mora em `scripts/montar-programa.ts`.
 
-- O programa cheio (54 categorias de 76 s) daria 2h13 com 11 performances.
-- Proposta: 12 categorias completas e 42 em cinco vídeos relâmpago (10 s por vencedor; quem levou vários prêmios do bloco entra uma vez, com todos: 13 s). Nenhuma sai.
-- Total, com 3 s de respiro: 1h27 com performances de 5 min; 1h16 com 4 min. Os cinco relâmpagos somam 5 min (Lado A 60 s, Lado B 70 s, plataformas 53 s, recordes 57 s, estreias e catálogo 63 s).
-- Modelo pronto: `saida/premiacao/relampago-lado-a.mp4`, refeito com `bun scripts/render-premiacao.ts relampagos`. Os outros quatro esperam o ok do dono (é acrescentar o bloco em `video/src/relampago/blocos.ts`).
-- Os horários da tabela foram calculados antes de juntar prêmios do mesmo vencedor: o fim real vem uns 2 min mais cedo.
-- A entrada da Música do Ano e o encerramento continuam valendo: as 54 seguem entregues.
+- Duração total: **1h13**, com 3 s de troca entre os vídeos.
+- As 54 categorias são entregues: 12 com o top 5 inteiro e 42 em cinco relâmpagos.
+- As 11 performances têm o anúncio emendado na frente.
+- Faltam: Performance Samantha Cooper, Performance Anníbal Páris, Performance SA5M. O horário reserva 4:12 para cada uma.
 
-| Início | Categorias | Performance |
-|---|---|---|
-| 0h00 | Grande abertura | |
-| 0h06 | Relâmpago Lado A (30 a 38), Hino do Lado A | Max Gorghan |
-| 0h14 | Icon do Lado A | Hayley Wonderwall |
-| 0h21 | Relâmpago Lado B (41 a 49), Hino do Lado B | Rayna |
-| 0h29 | Icon do Lado B | Marco |
-| 0h36 | Relâmpago Estreias e Catálogo (18 a 26), Artista Revelação | Loreena |
-| 0h44 | Parceria do Ano | Samantha Cooper |
-| 0h51 | Relâmpago Recordes (13 a 17, 52, 53), Melhor Semana do Ano | Cowboy Fresh |
-| 0h59 | Os Cinco nº 1 | Kyeh |
-| 1h05 | Relâmpago Plataformas (03 a 06, 08 a 10, 12) | Anníbal Páris |
-| 1h12 | Vídeo do Ano | Clara Kant |
-| 1h19 | Álbum do Ano | SA5M |
-| 1h25 | Artista do Ano, entrada e Música do Ano, encerramento | |
+| Nº | Começa | Momento | Duração | Situação |
+|---|---|---|---|---|
+| 01 | 0h00 | Grande abertura | 5:57 | pronto |
+| 02 | 0h06 | Relâmpago Lado A | 1:00 | pronto |
+| 03 | 0h07 | Hino do Lado A | 1:16 | pronto |
+| 04 | 0h08 | Performance Max Gorghan | 2:50 | pronto |
+| 05 | 0h11 | Icon do Lado A | 1:16 | pronto |
+| 06 | 0h12 | Performance Hayley Wonderwall | 3:32 | pronto |
+| 07 | 0h16 | Relâmpago Lado B | 1:10 | pronto |
+| 08 | 0h17 | Hino do Lado B | 1:16 | pronto |
+| 09 | 0h18 | Performance Rayna | 4:47 | pronto |
+| 10 | 0h23 | Icon do Lado B | 1:16 | pronto |
+| 11 | 0h24 | Performance Marco | 6:05 | pronto |
+| 12 | 0h30 | Relâmpago Estreias e catálogo | 1:03 | pronto |
+| 13 | 0h32 | Artista Revelação | 1:16 | pronto |
+| 14 | 0h33 | Performance Loreena | 3:19 | pronto |
+| 15 | 0h36 | Parceria do Ano | 1:16 | pronto |
+| 16 | 0h38 | Performance Samantha Cooper | 4:12 | **falta o arquivo** |
+| 17 | 0h42 | Relâmpago Recordes | 0:57 | pronto |
+| 18 | 0h43 | Melhor Semana do Ano | 1:16 | pronto |
+| 19 | 0h44 | Performance Cowboy Fresh | 3:29 | pronto |
+| 20 | 0h48 | Os Cinco nº 1 | 1:16 | pronto |
+| 21 | 0h49 | Performance Kyeh | 3:21 | pronto |
+| 22 | 0h52 | Relâmpago Plataformas | 0:53 | pronto |
+| 23 | 0h53 | Performance Anníbal Páris | 4:12 | **falta o arquivo** |
+| 24 | 0h58 | Vídeo do Ano | 1:16 | pronto |
+| 25 | 0h59 | Performance Clara Kant | 4:30 | pronto |
+| 26 | 1h03 | Álbum do Ano | 1:16 | pronto |
+| 27 | 1h05 | Performance SA5M | 4:12 | **falta o arquivo** |
+| 28 | 1h09 | Artista do Ano | 1:16 | pronto |
+| 29 | 1h10 | As luzes apagam | 0:29 | pronto |
+| 30 | 1h11 | Música do Ano | 1:16 | pronto |
+| 31 | 1h12 | Encerramento | 1:05 | pronto |
