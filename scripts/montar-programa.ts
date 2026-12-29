@@ -87,6 +87,7 @@ Feito por \`bun scripts/montar-programa.ts\`; não editar à mão. A ordem mora 
 - Duração total: **${relogio(t - RESPIRO)}**, com ${RESPIRO} s de troca entre os vídeos.
 - As 54 categorias são entregues: 12 com o top 5 inteiro e 42 em cinco relâmpagos.
 - As ${PERFORMERS.length} performances têm o anúncio emendado na frente.
+- Antes de tudo, enquanto o pessoal chega: \`00 - Tapete vermelho.mp4\` (15:00, em \`saida/entrega/\`), feito por \`scripts/tapete-vermelho.py\`. Só toca música que não está na premiação.
 ${faltam.length ? `- Faltam: ${faltam.join(", ")}. O horário reserva ${curta(RESERVA)} para cada uma.\n` : ""}
 | Nº | Começa | Momento | Duração | Situação |
 |---|---|---|---|---|

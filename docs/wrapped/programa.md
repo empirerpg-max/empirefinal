@@ -5,6 +5,7 @@ Feito por `bun scripts/montar-programa.ts`; não editar à mão. A ordem mora em
 - Duração total: **1h19**, com 3 s de troca entre os vídeos.
 - As 54 categorias são entregues: 12 com o top 5 inteiro e 42 em cinco relâmpagos.
 - As 12 performances têm o anúncio emendado na frente.
+- Antes de tudo, enquanto o pessoal chega: `00 - Tapete vermelho.mp4` (15:00, em `saida/entrega/`), feito por `scripts/tapete-vermelho.py`. Só toca música que não está na premiação.
 
 | Nº | Começa | Momento | Duração | Situação |
 |---|---|---|---|---|
