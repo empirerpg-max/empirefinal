@@ -110,7 +110,7 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const [musicas, setMusicas] = useState<ExistingTrack[]>([]);
   const [programa, setProgramaCru] = useState(false);
   const [dataPrograma, setDataPrograma] = useState("");
-  // Wrapped 2026 (janela temporária, 23/12 a 28/12 às 21:00 de Brasília).
+  // Wrapped 2026 (janela temporária, 23/12 a 29/12 às 10:00 de Brasília).
   const [wrapped, setWrappedCru] = useState(false);
   const [cortadas, setCortadas] = useState(0);
   const [catalogoTodo, setCatalogoTodo] = useState<ExistingTrack[]>([]);

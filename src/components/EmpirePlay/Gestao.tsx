@@ -35,7 +35,7 @@ import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
 import { GestaoWrapped2026 } from "./GestaoWrapped2026";
 import { blocoWrapped2026Visivel, mostrarWrapped2026, wrapped2026Expirado } from "@/lib/gestao/novoVideo";
-import { rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
+import { AVISO_PRAZO_VENCIDO_WRAPPED_2026, rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
 import { PainelSocialD1 } from "./PainelSocialD1";
 import { AvisoPerfilArtistas } from "./AvisoPerfilArtistas";
@@ -696,7 +696,7 @@ export const Gestao: React.FC<{
   const CATEGORIAS_COM_PROGRAMA_EMPIRE_TV = ["Music Video", "Comercial", "Performance"];
   const [lancarNoProgramaEmpireTv, setLancarNoProgramaEmpireTv] = useState<boolean>(false);
   // Wrapped 2026 (pedido do dono, 23/12/2026): janela temporária que fecha
-  // segunda, 28/12, às 21:00 de Brasília. Exclusivo com o interruptor do
+  // terça, 29/12, às 10:00 de Brasília. Exclusivo com o interruptor do
   // programa da Empire TV — um vídeo nunca fica em duas filas.
   const [guardarNoWrapped2026, setGuardarNoWrapped2026] = useState<boolean>(false);
   const [dataProgramaEmpireTv, setDataProgramaEmpireTv] = useState<string>("");
@@ -2542,7 +2542,7 @@ export const Gestao: React.FC<{
                 </select>
               </div>
 
-              {/* Enquanto marcado o bloco fica, mesmo passadas as 21:00: quem marcou
+              {/* Enquanto marcado o bloco fica, mesmo passado o prazo: quem marcou
                   antes do prazo e enviou depois precisa poder desmarcar. */}
               {blocoWrapped2026Visivel(categoriaVideo, guardarNoWrapped2026) && (
                 <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
@@ -2564,7 +2564,7 @@ export const Gestao: React.FC<{
                   </label>
                   <p className="text-[11px] text-texto-secundario-4">
                     {wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026)
-                      ? "O prazo fechou às 21:00. Desmarque aqui pra publicar o vídeo agora."
+                      ? AVISO_PRAZO_VENCIDO_WRAPPED_2026
                       : rotuloPrazoWrapped2026()}
                   </p>
                   {guardarNoWrapped2026 && !wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026) && (

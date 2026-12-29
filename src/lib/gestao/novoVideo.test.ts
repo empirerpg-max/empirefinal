@@ -306,7 +306,7 @@ test("a barra vai até 50% na capa e nunca diminui", async () => {
 
 // ---- Wrapped 2026 (janela temporária, pedido do dono 23/12) --------------------------------
 const ANTES = Date.parse("2026-12-24T10:00:00-03:00");
-const DEPOIS = Date.parse("2026-12-28T21:00:00-03:00");
+const DEPOIS = Date.parse("2026-12-29T10:00:00-03:00");
 
 test("o bloco do Wrapped 2026 só aparece em Performance e só dentro da janela", () => {
   expect(mostrarWrapped2026("Performance", ANTES)).toBe(true);
@@ -355,7 +355,7 @@ test("passado o prazo, quem já tinha marcado continua vendo o bloco (pra poder 
   const depois = WRAPPED_2026_FIM_MS + 1;
   // Ninguém mais pode marcar...
   expect(mostrarWrapped2026("Performance", depois)).toBe(false);
-  // ...mas quem marcou às 20:58 e só enviou às 21:02 precisa achar o botão pra
+  // ...mas quem marcou às 09:58 e só enviou às 10:02 precisa achar o botão pra
   // desligar, senão fica preso: o servidor recusa e não há como desmarcar.
   expect(blocoWrapped2026Visivel("Performance", true, depois)).toBe(true);
   expect(wrapped2026Expirado("Performance", true, depois)).toBe(true);

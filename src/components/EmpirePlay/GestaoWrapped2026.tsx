@@ -23,7 +23,7 @@ interface MusicaBusca {
 
 // Fila do WRAPPED 2026 (pedido do dono, 23/12/2026) — Performances que o jogador
 // enviou com "Guardar para o Wrapped 2026" marcado, dentro da janela que fecha
-// segunda 28/12 às 21:00 de Brasília. Nas palavras dele: "é como se o arquivo
+// terça 29/12 às 10:00 de Brasília. Nas palavras dele: "é como se o arquivo
 // ficasse à espreita pra ser lançado, esperando meu ok com o clique".
 //
 // Enquanto estão aqui, esses vídeos NÃO existem para o app: nada de tópico, nada

@@ -1,5 +1,5 @@
 // Fila do WRAPPED 2026 — pedido do dono em 23/12/2026, com prazo: de 23/12 até
-// segunda, 28/12, às 21:00 de Brasília, quem escolher a categoria "Performance"
+// terça, 29/12, às 10:00 de Brasília, quem escolher a categoria "Performance"
 // no formulário de vídeo pode marcar "Guardar para o Wrapped 2026" em vez de
 // publicar na hora. Nas palavras dele: "é como se o arquivo ficasse à espreita
 // pra ser lançado, esperando meu ok com o clique (...) a única mudança é essa".

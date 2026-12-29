@@ -67,7 +67,7 @@ export function mostrarWrapped2026(categoria: string, agoraMs?: number): boolean
 
 /**
  * O bloco continua na tela enquanto o interruptor estiver ligado, MESMO depois
- * das 21:00. Sem isso, quem marcou às 20:58 e só enviou às 21:02 ficava preso:
+ * do prazo. Sem isso, quem marcou às 09:58 e só enviou às 10:02 ficava preso:
  * o servidor recusa (certo, o prazo acabou) e o bloco já tinha sumido da tela,
  * então não havia como desmarcar — reenviar dava o mesmo erro, pra sempre, e
  * só recarregar a página resolvia.

@@ -21,7 +21,7 @@ import {
   blocoWrapped2026Visivel,
   wrapped2026Expirado,
 } from "@/lib/gestao/novoVideo";
-import { rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
+import { AVISO_PRAZO_VENCIDO_WRAPPED_2026, rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { TEXTO_FORMATOS_VIDEO } from "@/lib/formatoVideo";
 import { MAX_PARTICIPANTES, useNovoVideo } from "./useNovoVideo";
 
@@ -74,8 +74,8 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
     .slice(0, 20);
   const noLimite = e.musicas.length >= e.limite;
   const podePrograma = (CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(e.categoria);
-  // Wrapped 2026: só em Performance e só até 28/12 às 21:00 de Brasília.
-  // Enquanto marcado, o bloco fica na tela mesmo depois das 21:00 — senão quem
+  // Wrapped 2026: só em Performance e só até 29/12 às 10:00 de Brasília.
+  // Enquanto marcado, o bloco fica na tela mesmo depois do prazo — senão quem
   // marcou antes do prazo e enviou depois não tem como desmarcar.
   const podeWrapped = blocoWrapped2026Visivel(e.categoria, e.wrapped);
   const wrappedVencido = wrapped2026Expirado(e.categoria, e.wrapped);
@@ -173,7 +173,7 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
               </span>
             </button>
             <p className="break-words text-[11px] leading-relaxed text-texto-secundario">
-              {wrappedVencido ? "O prazo fechou às 21:00. Desmarque aqui pra publicar o vídeo agora." : rotuloPrazoWrapped2026()}
+              {wrappedVencido ? AVISO_PRAZO_VENCIDO_WRAPPED_2026 : rotuloPrazoWrapped2026()}
             </p>
             {e.wrapped && !wrappedVencido && (
               <p className="break-words text-[11px] leading-relaxed text-texto-secundario">

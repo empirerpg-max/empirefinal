@@ -1003,7 +1003,7 @@ async function despacharApi(
     }
     response = await criarVideoPendenteEmpireTvController(request);
   } else if (url.pathname === "/api/gestao/video-wrapped-2026-pendente") {
-    // Fila do Wrapped 2026 (janela temporária, 23/12 a 28/12 às 21:00 de
+    // Fila do Wrapped 2026 (janela temporária, 23/12 a 29/12 às 10:00 de
     // Brasília). O próprio controller recusa fora do prazo — falha fechada.
     if (request.method !== "POST") {
       return new Response(

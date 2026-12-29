@@ -1,6 +1,6 @@
 // Fila do Wrapped 2026 no servidor (pedido do dono, 23/12/2026). O que estes
 // testes travam, além do caminho feliz:
-//  - o prazo (21:00 de Brasília) recusa o ENVIO e não grava nada;
+//  - o prazo (29/12, 10:00 de Brasília) recusa o ENVIO e não grava nada;
 //  - NADA é cadastrado enquanto o vídeo está guardado — nem catálogo, nem
 //    prestígio, nem ponto, nem bônus. Só o clique do Admin cadastra;
 //  - publicar/descartar duas vezes o mesmo id não cadastra duas vezes;
@@ -119,7 +119,7 @@ const semComentarios = (s: string): string =>
   s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const fonte = semComentarios(fonteCrua);
 
-const FIM = Date.parse("2026-12-28T21:00:00-03:00");
+const FIM = Date.parse("2026-12-29T10:00:00-03:00");
 
 function pedido(corpo: unknown): Request {
   return new Request("https://x/api", {
@@ -170,7 +170,7 @@ test("fora da janela o envio é recusado e nada é gravado", async () => {
   agora = FIM;
   const r = await criarPendente();
   expect(r.status).toBe(403);
-  expect((await r.json()).error).toContain("21:00");
+  expect((await r.json()).error).toContain("10:00");
   expect(planilha).toHaveLength(1);
 });
 

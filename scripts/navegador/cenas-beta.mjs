@@ -410,7 +410,7 @@ export const TELAS_NOVAS = [
   // aviso nem chegaria a escolher música). A rota nova vale para o recarregamento logo a seguir.
   { nome: 'gestao-novo-video', url: '/empire-play/gestao?tab=video', dados: true },
   // Wrapped 2026 (23/12/2026): o bloco só aparece na categoria Performance e só
-  // até 28/12 às 21:00 de Brasília — passado o prazo a cena fica igual à
+  // até 29/12 às 10:00 de Brasília — passado o prazo a cena fica igual à
   // `gestao-novo-video` (sem o bloco), e é isso mesmo: a janela acabou.
   { nome: 'gestao-novo-video-wrapped', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
     const tela = page.locator('[data-tela="novo-video"]');
