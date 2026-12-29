@@ -163,13 +163,13 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30): Corte[] {
     const regras = [
       // Nunca o mesmo pedaco duas vezes seguidas.
       (p: Pedaco) => !prev || chave(p) !== `${prev.plano}@${prev.fonte.toFixed(2)}`,
-      // Dois cortes seguidos do mesmo plano ja sao um salto dentro da mesma
-      // imagem; tres sao a imagem pulando dentro de si.
-      (p: Pedaco) => {
-        let n = 0;
-        for (let i = out.length - 1; i >= 0 && out[i]!.plano === p.plano; i--) n++;
-        return n < 2;
-      },
+      // Nao voltar ao plano de DOIS cortes atras. Isso cobre as duas formas
+      // de a imagem pular dentro de si: tres cortes seguidos do mesmo plano
+      // (A-A-A) e o vaivem entre dois (A-B-A-B), que a regra antiga nao via —
+      // no fim do material sobravam dois closes quase iguais dentro da janela
+      // e a peca passou quinze segundos balancando entre eles. Dois seguidos
+      // (A-A) continuam valendo: ali o salto e de proposito.
+      (p: Pedaco) => out.length < 2 || out.at(-2)!.plano !== p.plano,
     ];
 
     // A JANELA e a ultima coisa a ceder, e cede pouco. Trocar o tipo que a

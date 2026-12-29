@@ -116,3 +116,21 @@ test("o material e usado largo, nao concentrado", () => {
   expect(uso.size).toBeGreaterThan(pecas.length * 0.8);
   expect(new Set(cortes.map((c) => c.plano)).size).toBeGreaterThanOrEqual(30);
 });
+
+test("a peca nao balanca entre dois planos", () => {
+  // No fim do material sobravam dois closes quase iguais dentro da janela, e
+  // a regra de "nao tres cortes seguidos do mesmo plano" nao ve vaivem: a
+  // peca passou quinze segundos alternando p33/p34, que le como a imagem
+  // pulando dentro de si.
+  let maior = 0;
+  for (let i = 2; i < cortes.length; i++) {
+    let n = 0;
+    let j = i;
+    while (j >= 2 && cortes[j]!.plano === cortes[j - 2]!.plano && cortes[j]!.plano !== cortes[j - 1]!.plano) {
+      n++;
+      j--;
+    }
+    maior = Math.max(maior, n + 2);
+  }
+  expect(maior).toBeLessThanOrEqual(4);
+});

@@ -16,7 +16,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { pedacos } from "./catalogo";
 import { letreiro, ZOOM_MAX } from "./letreiro";
 import { montar, type Corte, type Frases } from "./montar";
@@ -45,7 +45,10 @@ function video(entrada: string, musica: string, saida: string) {
     console.log(`  bloco ${i + 1}/${blocos.length}`);
     roda(b);
   });
-  writeFileSync(lista, partes.map((p) => `file '${p}'`).join("\n") + "\n");
+  // Caminho ABSOLUTO: o demuxer concat resolve o que esta na lista relativo
+  // ao diretorio da propria lista, entao `saida/x.mp4` numa lista dentro de
+  // `saida/` vira `saida/saida/x.mp4` e o render morre depois dos blocos.
+  writeFileSync(lista, partes.map((p) => `file '${resolve(p)}'`).join("\n") + "\n");
   roda(concat);
   roda(["mv", `${saida}.parte.mp4`, saida]);
   for (const p of [...partes, lista]) {
