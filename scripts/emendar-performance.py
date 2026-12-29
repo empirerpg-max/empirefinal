@@ -36,7 +36,8 @@ ORIGENS = {
     "08": dict(arq="08-annibal.mp4", clipe="palco-annibal-paris"),
     "09": dict(arq="09-clara.mp4", clipe="palco-clara-kant", lufs=-14.4),
     "10": dict(arq="10-sa5m.mp4", clipe="palco-sa5m"),
-    "11": dict(arq="11-samantha.mp4", clipe="palco-samantha-cooper"),
+    # A vinheta do editor entra em 194,27.
+    "11": dict(arq="11-samantha.mp4", clipe="palco-samantha-cooper", lufs=-9.6, fim=194.2),
 }
 
 
