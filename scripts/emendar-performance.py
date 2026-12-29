@@ -126,7 +126,7 @@ def emenda(n, pasta, saida, so_transicao):
         f"[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=end={fim},volume={ALVO - o['lufs']}dB,alimiter=limit=0.84:level=false,afade=t=in:d=0.5,afade=t=out:st={fim - some}:d={some},adelay={int(entra * 1000)}:all=1[s1];"
         f"[s0][s1]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.84:level=false,aresample=48000[s]"
     )
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", anuncio, "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", perf, "-filter_complex", filtro, "-map", "[v]", "-map", "[s]", "-c:v", "libx264", "-preset", "veryfast" if so_transicao else "fast", "-crf", "18", "-pix_fmt", "yuv420p", *cor, "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", saida], stdin=subprocess.PIPE)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-i", anuncio, "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", perf, "-filter_complex", filtro, "-map", "[v]", "-map", "[s]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-maxrate", "9M", "-bufsize", "18M", "-pix_fmt", "yuv420p", *cor, "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", saida], stdin=subprocess.PIPE)
     for q in transicao(o, pasta):
         p.stdin.write(q.tobytes())
     p.stdin.close()
