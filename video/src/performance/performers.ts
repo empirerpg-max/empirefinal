@@ -20,6 +20,16 @@ export interface Performer {
 export const PERFORMERS: Performer[] = [
   // Aprovado pelo dono em 27/12. É o padrão dos outros (docs/wrapped/roteiro-performance-e-encerramento.md).
   { artista: "Max Gorghan", clipe: "max-gorghan-follia-palco" },
+  // Lista fechada pelo dono em 29/12, na ordem em que ele mandou.
+  { artista: "Hayley Wonderwall", clipe: "palco-hayley-wonderwall" },
+  { artista: "Rayna", clipe: "palco-rayna" },
+  { artista: "Marco", clipe: "palco-marco" },
+  { artista: "Loreena", clipe: "palco-loreena" },
+  { artista: "Cowboy Fresh", clipe: "palco-cowboy-fresh" },
+  { artista: "Kyeh", clipe: "palco-kyeh" },
+  { artista: "Anníbal Páris", clipe: "palco-annibal-paris" },
+  { artista: "Clara Kant", clipe: "palco-clara-kant" },
+  { artista: "SA5M", clipe: "palco-sa5m" },
 ];
 
 export function clipeDoPerformer(p: Performer): string | undefined {

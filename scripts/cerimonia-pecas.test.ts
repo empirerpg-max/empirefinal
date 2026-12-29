@@ -5,8 +5,8 @@ import { describe, expect, test } from "bun:test";
 import { CATEGORIAS, daCategoria } from "../video/src/categoria/dados";
 import { ABERTO, LAMINAS, SAI, TOTAL as TOTAL_PERFORMANCE, vidroDaLamina } from "../video/src/performance/tempos";
 import { PERFORMERS, clipeDoPerformer } from "../video/src/performance/performers";
-import { CLIPES, TRECHOS, duraDoClipe } from "../video/src/categoria/clipes";
-import { dadosDoEncerramento } from "../video/src/cerimonia";
+import { CLIPES, PALCO, TRECHOS, duraDoClipe } from "../video/src/categoria/clipes";
+import { dadosDaPerformance, dadosDoEncerramento } from "../video/src/cerimonia";
 import { cameraEm, grade, roteiroDoEncerramento } from "../video/src/encerramento/tempos";
 import { vencedores } from "../video/src/encerramento/vencedores";
 
@@ -26,8 +26,17 @@ describe("performance", () => {
     for (const p of PERFORMERS) {
       expect(p.artista.trim().length).toBeGreaterThan(0);
       const c = clipeDoPerformer(p);
-      if (c) expect(CLIPES[TRECHOS[c]?.clipe ?? c]!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
+      if (c) expect((PALCO[c] ?? CLIPES[TRECHOS[c]?.clipe ?? c])!.titulo.toLowerCase()).toContain(p.artista.toLowerCase());
     }
+  });
+  test("os dez confirmados têm clipe cortado, cada um o seu, com folga para os 12 s", () => {
+    expect(PERFORMERS.map((p) => p.artista)).toEqual(["Max Gorghan", "Hayley Wonderwall", "Rayna", "Marco", "Loreena", "Cowboy Fresh", "Kyeh", "Anníbal Páris", "Clara Kant", "SA5M"]);
+    const clipes = PERFORMERS.map((p) => dadosDaPerformance(p).clipe?.nome);
+    expect(new Set(clipes).size).toBe(10);
+    expect(clipes).not.toContain(undefined);
+    for (const c of Object.keys(PALCO)) expect(duraDoClipe(c)).toBe(12);
+  });
+  test("sem clipe marcado, sai o da música ou o primeiro do artista", () => {
     expect(clipeDoPerformer({ artista: "Rayna" })).toStartWith("rayna-");
     expect(clipeDoPerformer({ artista: "Rayna", musica: "Boys" })).toBe("rayna-boys");
     expect(clipeDoPerformer({ artista: "Ninguém" })).toBeUndefined();

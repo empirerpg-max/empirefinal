@@ -941,5 +941,50 @@
     "w": 1572,
     "h": 1080,
     "de": 43.93
+  },
+  "palco-rayna": {
+    "w": 1280,
+    "h": 720,
+    "de": 20
+  },
+  "palco-loreena": {
+    "w": 1280,
+    "h": 720,
+    "de": 19
+  },
+  "palco-marco": {
+    "w": 1920,
+    "h": 1080,
+    "de": 120.6
+  },
+  "palco-hayley-wonderwall": {
+    "w": 1920,
+    "h": 1080,
+    "de": 143.5
+  },
+  "palco-cowboy-fresh": {
+    "w": 1280,
+    "h": 718,
+    "de": 54.5
+  },
+  "palco-kyeh": {
+    "w": 1766,
+    "h": 1068,
+    "de": 40
+  },
+  "palco-clara-kant": {
+    "w": 1440,
+    "h": 1080,
+    "de": 201
+  },
+  "palco-annibal-paris": {
+    "w": 1920,
+    "h": 814,
+    "de": 36.6
+  },
+  "palco-sa5m": {
+    "w": 1920,
+    "h": 888,
+    "de": 5
   }
 }

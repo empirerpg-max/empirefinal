@@ -1,6 +1,6 @@
 // Quem está no corredor: todo clipe que apareceu na noite, uma vez só.
 import { CATEGORIAS, daCategoria } from "../categoria/dados";
-import { CLIPES, TRECHOS, clipeDe } from "../categoria/clipes";
+import { CLIPES, PALCO, TRECHOS, clipeDe } from "../categoria/clipes";
 import { PERFORMERS, clipeDoPerformer } from "../performance/performers";
 
 export interface Quadro { nome: string; artista: string; titulo: string; premio?: string }
@@ -18,7 +18,8 @@ export function elenco(): { paredes: Quadro[]; fundo: Quadro } {
   // O corte do palco é um pedaço do clipe: na parede fica o clipe, uma vez só.
   for (const p of PERFORMERS) {
     const n = clipeDoPerformer(p);
-    ver(n && (TRECHOS[n]?.clipe ?? n), 5);
+    // Clipe só do palco não entra nas paredes: o corredor já entregue fica como está.
+    if (n && !PALCO[n]) ver(TRECHOS[n]?.clipe ?? n, 5);
   }
 
   const quadro = (nome: string): Quadro => {

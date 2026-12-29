@@ -26,6 +26,10 @@ export interface Clipe {
   aparece?: number;
   /** Sem arquivo de clipe: `id` é o da música, e estas fotos dividem o tempo. */
   fotos?: Array<{ id: string; corte: string }>;
+  /** Clipe escuro demais para telão: quanto clarear os meios-tons (1 é como veio). */
+  clarear?: number;
+  /** Do segundo `aos` do trecho em diante, a imagem vem do segundo `de` do clipe; a música não muda. */
+  planos?: Array<{ aos: number; de: number }>;
 }
 
 export const CLIPES: Record<string, Clipe> = {
@@ -263,6 +267,27 @@ export const TRECHOS: Record<string, { clipe: string; categoria: string; de: num
   "rayna-boys-c": { clipe: "rayna-boys", categoria: "Os Cinco nº 1", de: 21, foto: 5 },
 };
 
+/**
+ * O clipe do anúncio de quem se apresenta (lista do dono, 29/12). Fica fora de
+ * CLIPES para nenhuma categoria pronta trocar de clipe por causa dele. O segundo
+ * `de` foi escolhido para o artista estar de frente quando o vidro limpa (2,3 s);
+ * `planos` segura o rosto dele com o nome na tela e quando a caixa cresce (9,6 s).
+ */
+export const PALCO: Record<string, Clipe> = {
+  "palco-hayley-wonderwall": { titulo: "Hayley Wonderwall - Beautiful Distortion l The Tonight Show Starring Jimmy Fallon", id: "1V2-O2QyUy5QDDfLlMQYymnx9KXwaRsp3", de: 143.5, foto: 7 },
+  "palco-rayna": { titulo: "Rayna - I Am Hollywood (Official Music Video) [Radio Edit]", id: "1MXNYXRHYFiIcVHNV85przu-sEPxCQ1Ld", de: 20, foto: 3 },
+  "palco-marco": { titulo: "Marco - Arthur Morgan", id: "1srZ2NYNuVwmmo1mfVYEjVrRwG8TmtSfr", de: 120.6, foto: 5.8, planos: [
+    { aos: 2, de: 209.45 }, { aos: 4.2, de: 134.94 }, { aos: 5.25, de: 125.85 }, { aos: 6.4, de: 202.02 }, { aos: 7.62, de: 128.22 }, { aos: 10.1, de: 205.9 },
+  ] },
+  "palco-loreena": { titulo: "Loreena - Alerta Rojo", id: "1fL_7A17QdAsNwXux5qqgpjICKG9pSDVb", de: 19, foto: 3, planos: [{ aos: 8.7, de: 35.05 }] },
+  "palco-cowboy-fresh": { titulo: "Cowboy Fresh - El Club De Los Corazones Rotos (Official Music Vídeo)", id: "1Q-tRdfQwfVrWnAC20DqNiIIrNFyFhzl_", de: 54.5, foto: 4, planos: [{ aos: 9.4, de: 176.9 }] },
+  "palco-kyeh": { titulo: "Kyeh - CLOSE", id: "1NA_TxZAKicbjwByGtkfBegBU62zrb7Aw", de: 40, foto: 3 },
+  // A performance dele é de "Bad Friend": o anúncio toca outra.
+  "palco-annibal-paris": { titulo: "Anníbal Páris - L'au-delà", id: "1hPVP46ZJfTjiZQsfIMAB6B3Hkwx7GRSz", de: 36.6, foto: 4.8, clarear: 1.6, planos: [{ aos: 9, de: 133.2 }] },
+  "palco-clara-kant": { titulo: "Clara Kant - thorns", id: "1z6TXObqLR9Ul8P0fA8NI1Fo0Ir5834QE", de: 201, foto: 5, planos: [{ aos: 9.3, de: 222 }] },
+  "palco-sa5m": { titulo: "SA5M - WISDOM TOOTH", id: "17Jjw1EQS0NcGMdCojQWSmcXPVV2IqbBh", de: 5, foto: 6 },
+};
+
 /** O pedaço do clipe que toca nesta categoria. */
 export const trechoDe = (categoria: string, clipe: string): string =>
   Object.keys(TRECHOS).find((n) => TRECHOS[n]!.clipe === clipe && TRECHOS[n]!.categoria === categoria) ?? clipe;
@@ -316,7 +341,7 @@ export function clipeDe(categoria: string, rotulo: string): string | undefined {
 
 /** Quanto o trecho dura: quem abre alguma categoria em 1º precisa dos 30 s. */
 export function duraDoClipe(nome: string): number {
-  if (TRECHOS[nome]?.categoria === "Performance") return 12;
+  if (PALCO[nome] || TRECHOS[nome]?.categoria === "Performance") return 12;
   const lidera = PODIOS.some((c) =>
     c.recortes.some((r) => {
       // Dos lados do ano e das extras só o Geral vira vídeo.

@@ -5,7 +5,7 @@
 // Uso: bun scripts/cortar-clipes.ts [--refazer]
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { CLIPES, duraDoClipe, TRECHOS, type Clipe } from "../video/src/categoria/clipes";
+import { CLIPES, duraDoClipe, PALCO, TRECHOS, type Clipe } from "../video/src/categoria/clipes";
 
 const PASTA = new URL("../video/public/categorias/", import.meta.url).pathname;
 const REGISTRO = `${PASTA}cortes.json`;
@@ -14,7 +14,7 @@ const MIDIA = "https://tanstack-start-app.empirerpg-forum.workers.dev/api/media/
 // A cor do clipe como luz: borrado até sobrar só a mancha, com um grão fino para
 // o degradê não riscar em faixas.
 const LUZ = "scale=48:27,gblur=sigma=5,scale=1280:720:flags=bicubic,gblur=sigma=40,noise=alls=3:allf=t";
-const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto, lados: t.lados, fotos: t.fotos ?? CLIPES[t.clipe]!.fotos }])) };
+const pecas: Record<string, Clipe> = { ...CLIPES, ...Object.fromEntries(Object.entries(TRECHOS).map(([n, t]) => [n, { ...CLIPES[t.clipe]!, de: t.de, foto: t.foto, lados: t.lados, fotos: t.fotos ?? CLIPES[t.clipe]!.fotos }])), ...PALCO };
 const refazer = process.argv.includes("--refazer");
 mkdirSync(PASTA, { recursive: true });
 const ler = (p: string) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {});
@@ -86,10 +86,10 @@ async function fotografar(nome: string, segundo: number) {
 }
 
 async function cortar(nome: string) {
-  const { id, de: marcado, legenda = 0, lados = 0, foto = 4 } = pecas[nome]!;
+  const { id, de: marcado, legenda = 0, lados = 0, foto = 4, clarear, planos } = pecas[nome]!;
   // Sobra 1,5 s: o clipe continua tocando enquanto a caixa dele sai de cena.
   const dura = duraDoClipe(nome) + 1.5;
-  const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}${lados ? `-lados${lados}` : ""}`;
+  const marca = `${id}@${marcado ?? "auto"}+${dura}${legenda ? `-legenda${legenda}` : ""}${lados ? `-lados${lados}` : ""}${clarear ? `-claro${clarear}` : ""}${planos ? `-planos${planos.map((p) => `${p.aos}:${p.de}`)}` : ""}`;
   if (!refazer && feitos[nome] === marca && existsSync(`${PASTA}${nome}.mp4`)) {
     // Trocar só a foto não pede para cortar o clipe de novo.
     if (pecas[nome]!.foto !== undefined) await fotografar(nome, foto);
@@ -102,9 +102,15 @@ async function cortar(nome: string) {
   await baixar(id, inteiro);
   const de = marcado ?? (await escolherTrecho(inteiro, dura));
   if (pecas[nome]!.fotos) await dasFotos(pecas[nome]!.fotos!, inteiro, de + dura, dura);
-  await ff("-v", "error", "-ss", String(de), "-i", inteiro, "-t", String(dura), "-r", "30",
-    // Clipe em 4K só pesaria: a caixa na tela tem 1.480 px.
-    "-vf", "scale='min(1920,iw)':-2",
+  // Imagem em pedaços do mesmo clipe, som corrido: cada plano é uma entrada só de vídeo.
+  const imagens = [{ aos: 0, de }, ...(planos ?? [])];
+  const menor = "scale='min(1920,iw)':-2"; // Clipe em 4K só pesaria: a caixa na tela tem 1.480 px.
+  await ff("-v", "error", "-ss", String(de), "-t", String(dura), "-i", inteiro,
+    ...(planos ? imagens.flatMap((p, i) => ["-ss", String(p.de), "-t", String((imagens[i + 1]?.aos ?? dura) - p.aos), "-i", inteiro]) : []),
+    ...(planos
+      ? ["-filter_complex", `${imagens.map((_, i) => `[${i + 1}:v]fps=30,${menor},setsar=1[p${i}]`).join(";")};${imagens.map((_, i) => `[p${i}]`).join("")}concat=n=${imagens.length}[v]`, "-map", "[v]", "-map", "0:a"]
+      : ["-r", "30", "-vf", menor]),
+    "-t", String(dura),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "aac", "-b:a", "192k", bruto);
   await Bun.file(inteiro).delete();
   // A tarja é a maior área com imagem ao longo do trecho inteiro, não de um
@@ -114,7 +120,7 @@ async function cortar(nome: string) {
   const [, larga, inteira, esquerda, y] = corte.map(Number);
   const [w, x] = [larga! - 2 * lados, esquerda! + lados];
   const h = Math.floor((inteira! * (1 - legenda)) / 2) * 2;
-  await ff("-v", "error", "-i", bruto, "-vf", `crop=${w}:${h}:${x}:${y}`, "-af", "loudnorm=I=-16:TP=-1.5",
+  await ff("-v", "error", "-i", bruto, "-vf", `crop=${w}:${h}:${x}:${y}${clarear ? `,eq=gamma=${clarear}:contrast=1.12:saturation=1.15` : ""}`, "-af", "loudnorm=I=-16:TP=-1.5",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-g", "15",
     "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", `${PASTA}${nome}.mp4`);
   await fotografar(nome, foto);

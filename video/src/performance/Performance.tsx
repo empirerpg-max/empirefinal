@@ -30,7 +30,7 @@ export const Performance: React.FC<{ dados: DadosDaPerformance }> = ({ dados }) 
   const caixa = misturaCaixa(PALCO, TELA, cresce);
   const raio = raioDoVidro(PALCO.w) * (1 - cresce);
   const vai = passo(q, SAI - 8, SAI + 10);
-  const corpo = dados.artista.length > 18 ? 118 : dados.artista.length > 11 ? 168 : 228;
+  const corpo = dados.artista.length > 18 ? 118 : dados.artista.length > 15 ? 152 : dados.artista.length > 11 ? 168 : 228;
   return (
     <AbsoluteFill className="bg-wrapped-palco-fundo overflow-hidden">
       <Aurora familia="violeta" forca={0.42} zoom={1.5} />
