@@ -29,6 +29,13 @@ export interface Corte {
   fusao: number;
 }
 
+/** O ritmo medido da musica. Ver `medir.py ritmo`. */
+export interface Ritmo {
+  bpm: number;
+  /** Segundo da primeira batida. */
+  t0: number;
+}
+
 export interface Frases {
   dur: number;
   frases: [number, number][];
@@ -54,11 +61,16 @@ export const RESPIRACAO = 1.0;
  * Quanto o ponteiro pode recuar, em segundos de video.
  *
  * Nao e zero porque repetir um trecho proximo e a unica forma de esticar 155 s
- * de material para 195 s de peca. E e pequeno porque o passo de danca de dez
- * segundos atras ainda e o mesmo passo; o de trinta ja e outra parte da
- * coreografia.
+ * de material para 195 s de peca. E e pequeno porque o passo de danca de um
+ * compasso atras ainda e o mesmo passo.
+ *
+ * Comecou em 7 s, que pareceu pouco e nao era: a esta musica sao QUATRO
+ * compassos, uma frase inteira de coreografia repetindo fora de ordem. O dono
+ * viu na peca ("erro de sequencia") antes de qualquer teste pegar, porque o
+ * teste media o limite e nao o que o limite custa. Dois compassos e o passo
+ * vizinho; daí para tras e outra parte da danca.
  */
-export const ATRAS = 7;
+export const ATRAS = 3.5;
 /** Quanto o ponteiro pode adiantar, em segundos de video. */
 export const FRENTE = 11;
 
@@ -66,12 +78,21 @@ export const FRENTE = 11;
  * Divide a musica em trechos de canto e de cena ao redor. Um buraco menor do
  * que RESPIRACAO e respiracao no meio da frase, nao deixa de cantar.
  */
-function trechos(fr: [number, number][], total: number, F: (s: number) => number): Trecho[] {
+function trechos(
+  fr: [number, number][],
+  total: number,
+  F: (s: number) => number,
+  naGrade: (q: number) => number,
+): Trecho[] {
   const out: Trecho[] = [];
   let cur = 0;
   for (const [sa, sz] of fr) {
-    const a = F(sa);
-    const z = Math.min(F(sz), total);
+    // A fronteira da frase vai para a grade da batida. Ela saiu da medicao da
+    // voz, onde um deslocamento de ate meia batida nao muda nada que se ouca —
+    // e e o que faz TODO corte dentro do trecho cair no compasso, inclusive o
+    // ultimo, que e limitado pelo fim do trecho e nao pelo tamanho do pedaco.
+    const a = naGrade(F(sa));
+    const z = Math.min(naGrade(F(sz)), total);
     if (a > cur) {
       const buraco = a - cur;
       if (buraco < F(RESPIRACAO) && out.length && out.at(-1)!.tipo === "canto") {
@@ -129,11 +150,27 @@ export function extensao(): [number, number] {
   return [a, z];
 }
 
-export function montar(frases: Frases, pecas: Pedaco[], fps = 30): Corte[] {
+export function montar(frases: Frases, pecas: Pedaco[], fps = 30, ritmo?: Ritmo): Corte[] {
   const F = (s: number) => Math.round(s * fps);
   const Fp = (s: number) => Math.floor(s * fps + 1e-9);
   const total = F(frases.dur);
-  const segs = trechos(frases.frases, total, F);
+
+  /**
+   * O quadro mais proximo da grade da batida.
+   *
+   * A grade e de MEIAS batidas: a batida inteira desta musica dura 859 ms, e
+   * so ela deixaria o corte mais curto em 859 ms — perto demais do minimo para
+   * o motor ter escolha. Na meia batida cabe o corte de 1,3 s que a peca mais
+   * usa, e o ouvido nao distingue uma da outra num corte de imagem.
+   *
+   * Sem ritmo, identidade: as pecas anteriores chamam `montar` com tres
+   * argumentos e continuam cortando como cortavam.
+   */
+  const meia = ritmo ? (fps * 60) / ritmo.bpm / 2 : 0;
+  const q0 = ritmo ? ritmo.t0 * fps : 0;
+  const naGrade = (q: number) => (meia ? Math.round(q0 + Math.round((q - q0) / meia) * meia) : q);
+
+  const segs = trechos(frases.frases, total, F, naGrade);
 
   const [aVideo, zVideo] = extensao();
   // O ponteiro tem de chegar ao fim do material junto com o fim da musica.
@@ -208,6 +245,27 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30): Corte[] {
     return resto.length ? maisPerto(resto, pos) : undefined;
   };
 
+  /**
+   * Leva o FIM do corte ao ponto de grade mais proximo que ainda caiba. O
+   * inicio ja esta na grade por inducao: o primeiro corte de cada trecho
+   * comeca onde o trecho comeca, que `trechos` encaixou, e cada corte seguinte
+   * comeca onde o anterior terminou.
+   *
+   * Procura do ponto mais proximo para fora: a emenda anda o minimo possivel
+   * para chegar ao compasso. Se nenhum ponto couber entre o corte minimo e o
+   * que resta do pedaco, fica como estava — compasso perdido e melhor do que
+   * lasca ou buraco.
+   */
+  const encaixa = (tIni: number, d: number, maxD: number): number => {
+    if (!meia) return d;
+    const k = Math.round((tIni + d - q0) / meia);
+    for (const kk of [k, k - 1, k + 1, k - 2, k + 2, k - 3, k + 3]) {
+      const cand = naGrade(q0 + kk * meia) - tIni;
+      if (cand >= MIN && cand <= maxD) return cand;
+    }
+    return d;
+  };
+
   let longas = 0;
   let prevAte = 0;
   for (const seg of segs) {
@@ -226,10 +284,14 @@ export function montar(frases: Frases, pecas: Pedaco[], fps = 30): Corte[] {
       const sobra = resta - d;
       if (sobra > 0 && sobra < MIN) d = Math.max(MIN, resta - MIN);
       if (d > Fp(p.dur)) d = Fp(p.dur);
+      d = encaixa(t, d, Math.min(Fp(p.dur), resta));
       // Perto do fim, este corte termina exatamente onde o fecho comeca, para
       // que o fecho caiba inteiro e a peca nao acabe no meio de outro plano.
       if (seg === ultimoSeg && !naPonta && resta - d < Ffecho) {
-        const alvo = resta - Ffecho;
+        // Tambem na grade: e a emenda que abre o fecho, tao visivel quanto as
+        // outras. O fecho absorve a diferenca — ele corta por `min(dur, resta)`
+        // e nao tem nada depois dele para desencaixar.
+        const alvo = encaixa(t, resta - Ffecho, Fp(p.dur));
         if (alvo >= MIN && alvo <= Fp(p.dur)) d = alvo;
       }
       const prev = out.at(-1);

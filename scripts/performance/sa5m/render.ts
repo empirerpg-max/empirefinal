@@ -19,15 +19,19 @@ import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pedacos } from "./catalogo";
 import { letreiro, ZOOM_MAX } from "./letreiro";
-import { montar, type Corte, type Frases } from "./montar";
+import { montar, type Corte, type Frases, type Ritmo } from "./montar";
 import { comandosEmBlocos, FPS, type Pecas } from "../render";
 
 const frases = JSON.parse(
   readFileSync(join(import.meta.dir, "dados/frases.json"), "utf8"),
 ) as Frases;
 
+const ritmo = JSON.parse(
+  readFileSync(join(import.meta.dir, "dados/ritmo.json"), "utf8"),
+) as Ritmo;
+
 /** A lista de cortes da peca da SA5M. */
-export const cortesSa5m = (): Corte[] => montar(frases, pedacos(), FPS);
+export const cortesSa5m = (): Corte[] => montar(frases, pedacos(), FPS, ritmo);
 
 /** Os ganchos desta peca. */
 export const PECAS: Pecas = { depois: letreiro(), zoomMax: ZOOM_MAX };

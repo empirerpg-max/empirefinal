@@ -12,14 +12,18 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PLANOS, pedacos, util } from "./performance/sa5m/catalogo";
-import { montar, extensao, ATRAS, MIN_SEG, type Frases } from "./performance/sa5m/montar";
+import { montar, extensao, ATRAS, MIN_SEG, type Frases, type Ritmo } from "./performance/sa5m/montar";
 
 const frases = JSON.parse(
   readFileSync(join(import.meta.dir, "performance/sa5m/dados/frases.json"), "utf8"),
 ) as Frases;
 
+const ritmo = JSON.parse(
+  readFileSync(join(import.meta.dir, "performance/sa5m/dados/ritmo.json"), "utf8"),
+) as Ritmo;
+
 const pecas = pedacos();
-const cortes = montar(frases, pecas);
+const cortes = montar(frases, pecas, 30, ritmo);
 
 test("a peca cobre a musica inteira, sem buraco nem sobra", () => {
   expect(cortes.length).toBeGreaterThan(40);
@@ -133,4 +137,40 @@ test("a peca nao balanca entre dois planos", () => {
     maior = Math.max(maior, n + 2);
   }
   expect(maior).toBeLessThanOrEqual(4);
+});
+
+test("toda emenda cai na grade da batida", () => {
+  // O dono: "ainda tem cortes bruscos". Numa musica dancante o corte que nao
+  // cai no compasso le como tropeco, por mais bem escolhido que seja o plano.
+  // O ritmo ja estava medido e o motor nao o usava: cortava pelo tamanho do
+  // pedaco. Mediana de 113 ms fora da meia batida, 28 emendas de 100 perto
+  // dela.
+  const meia = 30 / (ritmo.bpm / 60) / 2;
+  const fora = cortes.slice(1).map((c) => {
+    const q = c.t * 30 - ritmo.t0 * 30;
+    return Math.abs(q - Math.round(q / meia) * meia) / 30;
+  });
+  // Um quadro (33 ms) e o passo mais fino que existe: a grade nao cai em
+  // quadro inteiro, entao a emenda fica no quadro vizinho ao ponto exato.
+  const certas = fora.filter((d) => d <= 1 / 30 + 1e-6).length;
+  // A excecao, nomeada: a peca abre no primeiro plano do palco, que tem 0,9 s
+  // uteis — menos do que o passo da grade (1,43 s entre dois pontos que
+  // respeitem o corte minimo). Um plano mais curto do que o passo nao tem onde
+  // encaixar, e abrir com outro plano seria comecar a coreografia no meio.
+  expect(fora.length - certas).toBeLessThanOrEqual(1);
+  // E mesmo essa fica dentro de meia batida.
+  expect(Math.max(...fora)).toBeLessThan(30 / (ritmo.bpm / 60) / 2 / 30);
+});
+
+test("a coreografia nao recua mais do que um compasso", () => {
+  // Sete segundos sao quatro compassos nesta musica: uma frase inteira de
+  // coreografia repetindo fora de ordem, que foi a outra queixa do dono.
+  let maisLonge = -Infinity;
+  let pior = 0;
+  for (const c of cortes) {
+    if (c.fonte < maisLonge) pior = Math.max(pior, maisLonge - c.fonte);
+    maisLonge = Math.max(maisLonge, c.fonte);
+  }
+  expect(pior).toBeLessThanOrEqual(ATRAS + 1e-9);
+  expect(ATRAS).toBeLessThanOrEqual(3.5);
 });
