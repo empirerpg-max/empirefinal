@@ -33,7 +33,7 @@ import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
 import { enviarMensagemChat } from "@/lib/tv/enviarChat";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
-import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
+import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, enderecosKick, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
 export const Route = createFileRoute("/tv")({
@@ -237,6 +237,8 @@ function TvPage() {
   // a sala pedida no endereço espera a próxima tentativa).
   const [gradeCarregada, setGradeCarregada] = useState(false);
   const [liveChannels, setLiveChannels] = useState<CanaisKick>({});
+  // Endereço do vídeo por canal, ao vivo ou não (o servidor guarda no KV).
+  const [enderecosHls, setEnderecosHls] = useState<Record<string, string>>({});
   // Beta (aba Empire TV): a grade falhou na última tentativa (erro só aparece
   // sem nada carregado) e "Tentar de novo" reinicia a leitura.
   const [gradeFalhou, setGradeFalhou] = useState(false);
@@ -265,6 +267,8 @@ function TvPage() {
           setGradeCarregada(true);
           // Detecta ao vivo direto pela API do Kick (fonte da verdade).
           setLiveChannels(canaisKickAoVivo(r.kick));
+          // Endereço do vídeo: vale mesmo com a Kick bloqueada (vem do KV).
+          setEnderecosHls(enderecosKick(r.kick));
         })
         .catch(() => {})
         .finally(() => alive && setLoading(false));
@@ -275,7 +279,10 @@ function TvPage() {
   }, [naSala, tentativaGrade]);
 
   // Mescla: força ao_vivo=true (e tira finalizado) para qualquer programa cujo canal Kick esteja ao vivo agora.
-  const programas = useMemo<Programa[]>(() => mesclarKick(programasRaw, liveChannels), [programasRaw, liveChannels]);
+  const programas = useMemo<Programa[]>(
+    () => mesclarKick(programasRaw, liveChannels, enderecosHls),
+    [programasRaw, liveChannels, enderecosHls],
+  );
 
   // Programa que a sala fixa mostra agora (no ar ou o próximo).
   const programaSala = useMemo(() => programaDaSala(programas, salaAtual), [programas, salaAtual]);

@@ -70,3 +70,40 @@ describe("sala fixa: Kick e troca de programa", () => {
     expect(precisaAtualizar(m, { ...m, id: "row_12" })).toBe(true);
   });
 });
+
+// O endereço do vídeo passou a sobreviver ao bloqueio anti-bot da Kick
+// (tv_kick_playback no KV, 30/12). Guardá-lo não pode marcar a transmissão
+// como ao vivo: quem decide isso é a janela real do evento (`sala.aoVivo`).
+describe("sala fixa: endereço do vídeo sem a Kick responder", () => {
+  test("endereço guardado entra em kick_hls sem marcar ao vivo", async () => {
+    const { mesclarKick, canaisKickAoVivo, enderecosKick } = await import("./salaFixa");
+    const kick = { empiretv: { live: false, playbackUrl: "https://ex/live.m3u8" } };
+    const a = { ...prog("row_10", "A"), stream_url: "https://kick.com/empiretv", ao_vivo: false };
+
+    const [p] = mesclarKick([a], canaisKickAoVivo(kick), enderecosKick(kick));
+
+    expect(p.kick_hls).toBe("https://ex/live.m3u8");
+    expect(p.ao_vivo).toBe(false);
+  });
+
+  test("canal ao vivo continua marcando ao vivo e trazendo o endereço", async () => {
+    const { mesclarKick, canaisKickAoVivo, enderecosKick } = await import("./salaFixa");
+    const kick = { empiretv: { live: true, viewers: 12, playbackUrl: "https://ex/live.m3u8" } };
+    const a = { ...prog("row_10", "A"), stream_url: "https://kick.com/empiretv" };
+
+    const [p] = mesclarKick([a], canaisKickAoVivo(kick), enderecosKick(kick));
+
+    expect(p).toMatchObject({ ao_vivo: true, espectadores: 12, kick_hls: "https://ex/live.m3u8" });
+  });
+
+  test("sem endereço nenhum, nada muda", async () => {
+    const { mesclarKick, canaisKickAoVivo, enderecosKick } = await import("./salaFixa");
+    const kick = { empiretv: { live: false } };
+    const a = { ...prog("row_10", "A"), stream_url: "https://kick.com/empiretv", ao_vivo: false };
+
+    const [p] = mesclarKick([a], canaisKickAoVivo(kick), enderecosKick(kick));
+
+    expect(p.kick_hls).toBeUndefined();
+    expect(p.ao_vivo).toBe(false);
+  });
+});
