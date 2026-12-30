@@ -69,6 +69,43 @@ Documentos de apoio:
 - O círculo "Sua participação" lê **só a linha da pessoa** (`?jogador_id=`);
   a aba Participantes lê a sala inteira (a cada 60 s, só com a aba aberta).
 
+#### Duas causas que quebraram a conta (29/12/2026) — não repetir
+
+A porcentagem saiu errada por **meses** e ninguém viu, porque as duas causas
+se somavam e nenhum teste pegava:
+
+1. **A chave do evento era uma só, e havia duas.** O `transmissao.py` grava
+   Início/Término em `mapa[Topico_ID]` (ex.: `wrapped_202612`); os botões de
+   admin da sala gravam em `mapa[chave do grupo]` (ex.:
+   `29/12/2026|Wrapped 2026`). A leitura só olhava a chave do grupo, então o
+   horário real mandado pelo robô era simplesmente ignorado. Agora
+   `eventoRealDoGrupo` (`backend/src/services/tvGrade.ts`) junta as duas (e
+   os `salaIds`): Início mais cedo, Término mais tarde, venha de onde vier.
+   **Regra: nunca ler o evento real por uma chave só** — use
+   `chavesDoGrupo()`.
+2. **A Agenda_TV não tem coluna de duração.** O código tinha um palpite de
+   duração; sem ele, uma transmissão de uma linha virava uma live de 5 min e
+   o cron fechava a conta 10 min depois do horário agendado, com quase todo
+   mundo "ausente". Agora, sem duração, o fim estimado é **o começo do
+   próximo programa da grade**, com piso de 10 min e teto de 3 h. **Regra: o
+   cabeçalho real da Agenda_TV é `Programa, Tipo, Material, Buff, Data,
+   Horario, Capa_URL, Status, Topico_ID, Topico_URL, TIPO_EVENTO`** — não
+   existe `Duracao_Seg`, e fixture de teste que inventa coluna é mentira que
+   esconde bug.
+
+Prova do estrago (Wrapped de 29/12): `TV_Participacao_Processada` registrou o
+evento às 00:40Z, enquanto o `tv_presenca` mostra 14 pessoas com minutos entre
+01:19Z e 02:28Z — 70 minutos de transmissão real, 12 pessoas com 63 a 73
+minutos dentro (90 a 100%), todas contadas como quase ausentes. Também
+`09/12/2026|Empire Hits` consta processado em 05/12, **antes do evento
+acontecer**.
+
+**Catracas que impedem a volta:** `bun test scripts/tv-evento-real-chave.test.ts`
+(trava o fallback de duração e a leitura por Topico_ID) e
+`scripts/tv-agenda-fixture-honesta.test.ts` (reprova qualquer fixture da
+Agenda_TV com coluna inventada). Além disso, a sala não reprocessa uma
+transmissão que ainda está no ar nem dentro do buffer de fim.
+
 ### 2.3 Enquetes do chat
 - Só admin cria (📊). Escolha única ou múltipla; voto **anônimo ou público**;
   "resultado só no fim"; encerrar sozinho em 2/5/10/15 min (relógio do servidor).

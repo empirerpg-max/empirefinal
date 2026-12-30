@@ -171,6 +171,39 @@ Por isso, sem o dono precisar pedir de novo:
    ninguém mais descobre isso semanas depois. Teste que trava as duas pontas:
    `bun test scripts/video-artista-sem-prefixo.test.ts`.
 
+## Publicar pela fila é publicar (regra permanente, caso "thorns" 29/12)
+
+A Clara Kant lançou o clipe *thorns* pela **fila de pendentes** da Empire TV e
+a semana 1 do vídeo nunca entrou no chart — o mesmo lançamento feito direto no
+app funcionava. Causa: a coluna **G ("WEEKS VIDEO") de EDIÇÃO CHARTS nunca foi
+escrita por caminho nenhum** do app; quem lançava pelo app contava com alguém
+digitando à mão. Quatro músicas ficaram sem nenhum valor de YouTube na semana
+(*thorns*, *Ashley Spring - Clean*, *TED - speakers*, *TED - told you so*).
+
+1. **Publicar por qualquer porta faz a mesma coisa.** Lançar pelo app, pela
+   fila da Empire TV e pela fila do Wrapped passam todos por
+   `criarVideoNoCatalogo` (`gestaoController.ts`) — é lá que o efeito mora, não
+   em cada rota. Efeito novo de publicação entra nesse caminho único, nunca
+   num controller só. Quando um caminho "funciona no app e não funciona na
+   fila", a pergunta certa é *qual passo mora fora do caminho comum*.
+2. **Semana 1 se grava só uma vez.** `marcarSemanaUmDoVideo`
+   (`services/vinculoVideo.ts`) escreve `G = 1` **apenas quando a célula está
+   vazia** — semana já contada nunca é sobrescrita, porque G e F são valores
+   digitados, não fórmula (e EDIÇÃO CHARTS só aceita escrita de A a Q).
+3. **Falhar é avisar, não morrer calado.** Se a música não for achada no chart
+   ou a planilha recusar, o lançamento continua e o aviso volta em `warnings`
+   para a tela — publicar nunca quebra por causa disso.
+4. **Conserto é rota + catraca.**
+   `/api/gestao/admin/conferir-semana-video?reparar=1[&retroativo=1]` acha
+   clipe publicado sem semana no chart e preenche só a coluna G; o cron diário
+   (06h de Brasília) avisa em LOGS. Testes:
+   `bun test scripts/video-semana-um-chart.test.ts`,
+   `scripts/semana-video-integridade.test.ts` e
+   `scripts/semana-video-conferir.test.ts`.
+
+Valor retroativo e o método de estipular YouTube de uma semana que já passou:
+`docs/simulacao-youtube-semana-23-12-2026.md`.
+
 ## Número de linha não é identidade (regra permanente, caso "Troublemaker" 22/12)
 
 A edição de "Amanda Brokne - Troublemaker" foi gravada na linha de cima, a de
