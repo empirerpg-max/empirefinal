@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Maximize, Play, Volume2, VolumeX } from "lucide-react";
 import { jaLiberouSom, marcarSomLiberado } from "@/lib/tvEmbed";
+import { ehCelular } from "@/lib/tvAparelho";
 
 /**
  * Player PRÓPRIO da Empire TV: toca o vídeo HLS que a Kick já transmite
@@ -96,13 +97,21 @@ export function PlayerAppHls({
       if (!vivo) return;
       if (Hls.isSupported()) {
         hls?.destroy();
+        // Medição de 30/12/2026 (scripts/navegador/tv-estresse.mjs, perfil
+        // celular): a sala estaciona perto de 500 MB de memória do processo,
+        // e o vídeo sozinho responde por ~330 MB. Nessa faixa o sistema mata
+        // a aba num aparelho com pouca memória livre — a "tela cinza" que o
+        // dono relatou. No computador os mesmos 500 MB não incomodam, então
+        // só o celular aperta o cinto.
+        const noCelular = ehCelular();
         hls = new Hls({
           lowLatencyMode: true,
           // Qualidade até o tamanho do player na tela: no celular não baixa
           // 1080p à toa (menos internet e menos memória).
           capLevelToPlayerSize: true,
-          maxBufferLength: 20,
+          maxBufferLength: noCelular ? 10 : 20,
           backBufferLength: 10,
+          ...(noCelular ? { maxBufferSize: 12 * 1000 * 1000 } : {}),
         });
         hls.on(Hls.Events.ERROR, (_e, d) => {
           if (!d.fatal || !hls) return;
@@ -118,7 +127,16 @@ export function PlayerAppHls({
           }
           falhar(`erro do vídeo (${d.details})`);
         });
-        hls.on(Hls.Events.MANIFEST_PARSED, () => void tocar());
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          // Teto de 720p no celular: na sala em tela cheia o
+          // `capLevelToPlayerSize` libera a tela inteira, e é a resolução que
+          // manda na memória de vídeo. -1 = sem teto (nenhum nível cabe).
+          if (noCelular && hls) {
+            const cabem = hls.levels.map((n, i) => ({ i, h: n.height || 0 })).filter((n) => n.h > 0 && n.h <= 720);
+            hls.autoLevelCapping = cabem.length ? cabem[cabem.length - 1].i : -1;
+          }
+          void tocar();
+        });
         hls.loadSource(link);
         hls.attachMedia(v);
       } else if (v.canPlayType("application/vnd.apple.mpegurl")) {
@@ -171,6 +189,42 @@ export function PlayerAppHls({
       }
     }, 5_000);
 
+    // Aba escondida por muito tempo: solta o vídeo inteiro (o buffer é o que
+    // mais pesa) e recarrega ao voltar. Quem troca de app no meio da
+    // transmissão e volta meia hora depois voltava para uma aba que o sistema
+    // já tinha matado; agora ela segura pouco enquanto está fora de vista.
+    const ESPERA_SOLTAR_MS = 120_000;
+    let soltarEm: ReturnType<typeof setTimeout> | null = null;
+    let soltou = false;
+    const aoTrocarVisibilidade = () => {
+      if (!vivo) return;
+      if (document.visibilityState === "hidden") {
+        if (soltarEm) clearTimeout(soltarEm);
+        soltarEm = setTimeout(() => {
+          if (!vivo || document.visibilityState !== "hidden") return;
+          soltou = true;
+          hls?.destroy();
+          hls = null;
+          v.removeAttribute("src");
+          v.load();
+          setTocando(false);
+        }, ESPERA_SOLTAR_MS);
+        return;
+      }
+      if (soltarEm) {
+        clearTimeout(soltarEm);
+        soltarEm = null;
+      }
+      if (!soltou) return;
+      soltou = false;
+      recomecosRede = 0;
+      recuperouMidia = false;
+      // `carregar` já chama `falhar` quando a transmissão acabou enquanto a
+      // aba estava fora — a sala cai para a Kick em vez de ficar na tela preta.
+      void carregar(srcRef.current);
+    };
+    document.addEventListener("visibilitychange", aoTrocarVisibilidade);
+
     // Fora do ar por muito tempo antes de começar: desiste e volta para a Kick.
     const prazoInicio = setTimeout(() => {
       if (vivo && v.readyState < 2) falhar("o vídeo não começou");
@@ -183,6 +237,8 @@ export function PlayerAppHls({
       clearTimeout(prazoInicio);
       if (vigia) clearInterval(vigia);
       v.removeEventListener("error", onErroNativo);
+      document.removeEventListener("visibilitychange", aoTrocarVisibilidade);
+      if (soltarEm) clearTimeout(soltarEm);
       document.removeEventListener("fullscreenchange", voltarATocar);
       v.removeEventListener("webkitendfullscreen", voltarATocar);
       hls?.destroy();
