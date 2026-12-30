@@ -599,6 +599,7 @@ async function despacharApi(
     "/api/tv/processar-participacao",
     "/api/tv/evento-transmissao",
     "/api/tv/evento-admin",
+    "/api/tv/admin/reprocessar-transmissao",
     "/api/admin/notificacoes-d1/migrar",
     "/api/admin/notificacoes-d1/ligar",
     "/api/admin/notificacoes-d1/desligar",
@@ -2110,6 +2111,11 @@ async function despacharApi(
     response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
     response = await kickHlsTesteController(request);
+  } else if (url.pathname === "/api/tv/admin/reprocessar-transmissao") {
+    const { tvReprocessarTransmissaoController } = await import(
+      "../controllers/tvReprocessarController"
+    );
+    response = await tvReprocessarTransmissaoController(request);
   } else if (url.pathname === "/api/tv/evento-admin") {
     if (request.method !== "POST" && request.method !== "GET") {
       return new Response(

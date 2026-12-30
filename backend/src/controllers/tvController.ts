@@ -455,12 +455,12 @@ export async function listarPresencaTVController(request: Request): Promise<Resp
 // ─────────────────────────────────────────────────────────────────────────
 
 const REGRAS_SHEET = "Regras";
-const PROCESSADO_SHEET = "TV_Participacao_Processada";
+export const PROCESSADO_SHEET = "TV_Participacao_Processada";
 const REGISTRO_SHEET = "REGISTRO";
 const CHAT_MSGS_PARA_100_PORCENTO = 10;
 const MINUTOS_BUFFER_PRE_PROCESSAMENTO = 5;
 
-interface RegraTier {
+export interface RegraTier {
   label: string; // valor exato da coluna D em REGISTRO (dropdown)
   min: number;
   max: number;
@@ -469,7 +469,7 @@ interface RegraTier {
 // Lê a aba "Regras" e monta um mapa TIPO (normalizado) → faixas de %.
 // 100% dinâmico — o usuário pode ajustar rótulos/faixas na planilha a
 // qualquer momento, sem precisar mexer no código.
-async function readRegras(): Promise<Map<string, RegraTier[]>> {
+export async function readRegras(): Promise<Map<string, RegraTier[]>> {
   const rows = await googleSheetsService.agendaTV.readValues(REGRAS_SHEET).catch(() => []);
   const mapa = new Map<string, RegraTier[]>();
   if (!rows || rows.length < 2) return mapa;
@@ -492,7 +492,7 @@ async function readRegras(): Promise<Map<string, RegraTier[]>> {
   return mapa;
 }
 
-function escolherTier(tiers: RegraTier[] | undefined, percentual: number): RegraTier | null {
+export function escolherTier(tiers: RegraTier[] | undefined, percentual: number): RegraTier | null {
   if (!tiers || tiers.length === 0 || percentual < 1) return null;
   const encontrada = tiers.find((t) => percentual >= t.min && percentual <= t.max);
   if (encontrada) return encontrada;
