@@ -189,6 +189,16 @@ O servidor confiava no `rowIndex` que a tela mandou.
    só o caso com prova nas duas abas e avisa em LOGS o resto. Testes:
    `bun test scripts/linha-certa.test.ts` e `scripts/musicas-trocadas.test.ts`.
 
+## Cópia dos investimentos para os charts (caso "thorns" 30/12)
+
+EDIÇÃO CHARTS S:V lê da aba **COM. EMPIRE GERAL**, que copia "ECOIN + INVESTIMENTO"
+e "REGISTRO" por `IMPORTRANGE`. Essa cópia pode **congelar sem erro**: a música fica
+com 0,20 (valor de "não achei"). Regravar a mesma fórmula não adianta (cache do
+Google); mudar a última linha do intervalo adianta. O app confere e destrava sozinho
+de hora em hora (`backend/src/services/copiaInvestimentos.ts`), e o admin confere na
+hora abrindo `/api/gestao/admin/conferir-investimentos`. Teste:
+`bun test scripts/copia-investimentos.test.ts`.
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,

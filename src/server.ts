@@ -524,6 +524,18 @@ const worker = {
           );
         })().catch((err) => console.error("[scheduled] Erro na conferência de músicas trocadas:", err)),
       );
+    // Cópia dos investimentos e comentários para a planilha dos charts (caso "thorns", 30/12): de hora
+    // em hora, fora do ciclo das 6h, que já concentra as conferências diárias. Em dia = 4 leituras
+    // pequenas no Google Sheets, zero D1/KV. Nunca lança.
+    if (ehCicloDaHora(new Date()) && !ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirCopiaInvestimentos, avisarCopiaInvestimentos } = await import(
+            "../backend/src/services/copiaInvestimentos"
+          );
+          await avisarCopiaInvestimentos(await conferirCopiaInvestimentos({ reparar: true }));
+        })().catch((err) => console.error("[scheduled] Erro na conferência dos investimentos:", err)),
+      );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.
     ctx.waitUntil(
