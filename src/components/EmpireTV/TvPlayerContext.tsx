@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { api, type ProgramaTV } from "@/lib/api";
-import { canaisKickAoVivo, mesclarKick, precisaAtualizar, programaDaSala } from "@/lib/tv/salaFixa";
+import { canaisKickAoVivo, enderecosKick, mesclarKick, precisaAtualizar, programaDaSala } from "@/lib/tv/salaFixa";
 import { PresencaTVTracker } from "./PresencaTVTracker";
 
 /** Mesmo ritmo da grade dentro da sala (TvPage, 60 s). */
@@ -61,7 +61,7 @@ export function TvPlayerProvider({ children }: { children: ReactNode }) {
         const atual = watchingRef.current;
         if (!atual) return;
         setSalaAoVivo(r.sala.aoVivo);
-        const novo = programaDaSala(mesclarKick(r.programas, canaisKickAoVivo(r.kick)), r.sala);
+        const novo = programaDaSala(mesclarKick(r.programas, canaisKickAoVivo(r.kick), enderecosKick(r.kick)), r.sala);
         if (novo && precisaAtualizar(atual, novo)) setWatching(novo);
       });
     }, SALA_FORA_DA_TV_MS);

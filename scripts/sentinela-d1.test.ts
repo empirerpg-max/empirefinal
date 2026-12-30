@@ -102,3 +102,60 @@ test("rota sem pedaço variável; resumo sem espaços repetidos e cortado em 160
   expect(resumoDaConsulta("SELECT  a\n\n FROM b")).toBe("SELECT a FROM b");
   expect(resumoDaConsulta("x".repeat(300))).toHaveLength(160);
 });
+
+// ---------------------------------------------------------------------------
+// Caso 30/12/2026: o teto estourou (6,75 M de linhas em 24 h) e a sentinela não
+// registrou NADA. Causa: o consumo real não é feito de pedidos gigantes, e sim
+// de muitos pedidos de ~1.000 linhas (o `SELECT * FROM musicas` do catálogo) —
+// 25 vezes ABAIXO do LIMIAR_PEDIDO. A sentinela procurava a forma errada de
+// pico. Agora ela soma TODO pedido numa conta por rota e descarrega de vez em
+// quando, numa gravação só: leitura é o teto apertado (5 M/dia), gravação é o
+// folgado (100 mil/dia).
+
+test("pedidos LEVES somam na conta do dia por rota (o que o limiar não via)", async () => {
+  const { contaDoDiaParaTeste, zerarContaDoDia } = await import("../backend/src/services/sentinelaD1");
+  zerarContaDoDia();
+  const b = bancoFalso(() => 1_000);
+  const v = vigiarD1(b.db);
+
+  for (let i = 0; i < 3; i++) {
+    await comRota("GET /api/empire-play/musicas", async () => {
+      await v.prepare("SELECT * FROM musicas").all();
+    });
+  }
+
+  // Nenhum pedido chegou perto de LIMIAR_PEDIDO, então o registro antigo não
+  // gravou nada — e eram 3.000 linhas.
+  expect(registros(b.lotes).length).toBe(0);
+  expect(contaDoDiaParaTeste().get("GET /api/empire-play/musicas")).toEqual({ pedidos: 3, linhas: 3_000 });
+});
+
+test("descarregar grava a conta e esvazia (não conta duas vezes)", async () => {
+  const { contaDoDiaParaTeste, zerarContaDoDia, descarregarContaDoDia } = await import(
+    "../backend/src/services/sentinelaD1"
+  );
+  zerarContaDoDia();
+  const b = bancoFalso(() => 500);
+  const v = vigiarD1(b.db);
+  await comRota("GET /api/x", async () => {
+    await v.prepare("SELECT 1 FROM t").all();
+  });
+
+  await descarregarContaDoDia();
+
+  expect(contaDoDiaParaTeste().size).toBe(0);
+  const gravados = registros(b.lotes);
+  expect(gravados.length).toBe(1);
+  expect(gravados[0].args).toContain("GET /api/x");
+});
+
+test("sem nada para descarregar, não gasta gravação", async () => {
+  const { zerarContaDoDia, descarregarContaDoDia } = await import("../backend/src/services/sentinelaD1");
+  zerarContaDoDia();
+  const b = bancoFalso(() => 0);
+  vigiarD1(b.db);
+
+  await descarregarContaDoDia();
+
+  expect(b.lotes.length).toBe(0);
+});

@@ -599,6 +599,7 @@ async function despacharApi(
     "/api/tv/processar-participacao",
     "/api/tv/evento-transmissao",
     "/api/tv/evento-admin",
+    "/api/tv/admin/reprocessar-transmissao",
     "/api/admin/notificacoes-d1/migrar",
     "/api/admin/notificacoes-d1/ligar",
     "/api/admin/notificacoes-d1/desligar",
@@ -801,7 +802,9 @@ async function despacharApi(
     "/api/gestao/admin/reparar-musicas-sem-codigo",
     "/api/gestao/admin/conferir-albuns",
     "/api/gestao/admin/conferir-videos-artista",
+    "/api/gestao/admin/conferir-semana-video",
     "/api/gestao/admin/conferir-musicas-trocadas",
+    "/api/gestao/admin/d1-leitura",
     "/api/gestao/admin/conferir-investimentos",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
@@ -2110,6 +2113,11 @@ async function despacharApi(
     response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
     response = await kickHlsTesteController(request);
+  } else if (url.pathname === "/api/tv/admin/reprocessar-transmissao") {
+    const { tvReprocessarTransmissaoController } = await import(
+      "../controllers/tvReprocessarController"
+    );
+    response = await tvReprocessarTransmissaoController(request);
   } else if (url.pathname === "/api/tv/evento-admin") {
     if (request.method !== "POST" && request.method !== "GET") {
       return new Response(
@@ -2735,6 +2743,14 @@ async function despacharApi(
       "../controllers/adminConferirVideosArtistaController"
     );
     response = await adminConferirVideosArtistaController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-semana-video") {
+    const { adminConferirSemanaVideoController } = await import(
+      "../controllers/adminConferirSemanaVideoController"
+    );
+    response = await adminConferirSemanaVideoController(request);
+  } else if (url.pathname === "/api/gestao/admin/d1-leitura") {
+    const { adminD1LeituraController } = await import("../controllers/adminD1LeituraController");
+    response = await adminD1LeituraController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"

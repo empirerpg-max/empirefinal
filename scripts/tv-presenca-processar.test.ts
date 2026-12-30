@@ -67,12 +67,33 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "k";
 const MIN = 60_000;
 let inicio = 0; // início da transmissão (minuto inteiro), 20 min de duração
 const p2 = (n: number) => String(n).padStart(2, "0");
+// Agenda_TV COMO ELA É: cabeçalho real conferido na planilha de produção em
+// 30/12/2026 — NÃO existe coluna Duracao_Seg. A fixture antiga tinha uma, com
+// "1200", e foi exatamente por isso que o caso "Wrapped 2026" nunca apareceu em
+// teste nenhum: no teste toda transmissão tinha duração, na vida real nenhuma
+// tem. Quem diz onde a transmissão acaba é o próximo programa da grade (ver
+// agruparTransmissoes), então a transmissão de 20 min do teste é "Show" às HH:MM
+// com o programa seguinte 20 min depois. Nunca mais acrescentar Duracao_Seg aqui.
+const CABECALHO_AGENDA_REAL = [
+  "Programa", "Tipo", "Material", "Buff", "Data", "Horario",
+  "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO",
+];
+function linhaAgenda(ms: number, programa: string, salaId: string, tipoEvento: string): string[] {
+  const d = new Date(ms - 3 * 3600_000); // Agenda em horário de Brasília (UTC-3)
+  return [
+    programa, "", "", "",
+    `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`,
+    `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`,
+    "", "", salaId, "", tipoEvento,
+  ];
+}
 function montarAgenda() {
   inicio = Math.floor(Date.now() / MIN) * MIN - 60 * MIN;
-  const d = new Date(inicio - 3 * 3600_000); // Agenda em horário de Brasília (UTC-3)
   agenda = [
-    ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO", "Duracao_Seg"],
-    ["Show", "", "", "", `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`, `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, "", "", "salaA", "", "Show", "1200"],
+    CABECALHO_AGENDA_REAL,
+    linhaAgenda(inicio, "Show", "salaA", "Show"),
+    // O programa seguinte é o que fecha a janela do "Show" em 20 min.
+    linhaAgenda(inicio + 20 * MIN, "Depois do Show", "salaB", "Show"),
   ];
 }
 async function grupo() {

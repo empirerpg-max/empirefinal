@@ -9,7 +9,13 @@ import { withWriteLock } from "../services/writeLockService";
 import { codigoDaFormulaParaLinha } from "../services/codigoUnicoEdicaoCharts";
 import { DRIVE_FOLDERS, uploadFileToDrive } from "../services/googleDriveService";
 import { somarPrestigio } from "../services/prestigioService";
-import { erroVideoDoDrive, marcarVideoclipeNaPontos, resolverLinhaEdicaoCharts } from "../services/vinculoVideo";
+import {
+  erroVideoDoDrive,
+  marcarSemanaUmDoVideo,
+  marcarVideoclipeNaPontos,
+  resolverLinhaEdicaoCharts,
+  type LinhaEdicaoCharts,
+} from "../services/vinculoVideo";
 import { registrarLogSistema } from "../services/logSistemaService";
 import { getOwnerIdForArtist } from "./artistasController";
 import { upsertMidiaD1 } from "../services/catalogoDbService";
@@ -1106,7 +1112,7 @@ export async function criarVideoNoCatalogo(
     // batiam, então o código único ficava vazio, sem nenhum aviso). Agora
     // música vinculada é sempre obrigatória, então isso não deve mais
     // acontecer — mas o aviso continua aqui como rede de segurança.
-    let linhaEdicaoCharts: { titulo: string; codigoUnico: string } | null = null;
+    let linhaEdicaoCharts: LinhaEdicaoCharts | null = null;
     if (videoRowIndexNovo) {
       try {
         linhaEdicaoCharts = await resolverLinhaEdicaoCharts(musicasVinculadas[0]);
@@ -1149,6 +1155,26 @@ export async function criarVideoNoCatalogo(
       if (!marcou) {
         warnings.push(
           `Vídeo cadastrado, mas não achei "${musicasVinculadas[0]}" na aba Pontos — a caixinha de lançamento não foi marcada, confira o vínculo.`,
+        );
+      }
+
+      // 4. SEMANA 1 — a estreia do clipe no chart de vídeo (EDIÇÃO CHARTS!G,
+      // "WEEKS VIDEO"). Vale pros TRÊS caminhos de publicação, porque todos
+      // passam por aqui: app direto, fila da Empire TV
+      // (publicarVideoEmpireTvController) e fila do Wrapped
+      // (publicarVideoWrapped2026Controller). Antes disto NENHUM deles escrevia
+      // a coluna e a estreia dependia de alguém digitar o 1 à mão — foi assim
+      // que "Ashley Spring - Clean", "TED - speakers" e "TED - told you so"
+      // ficaram com clipe publicado e WEEKS VIDEO vazio (conferido na planilha
+      // em 30/12/2026). Nunca sobrescreve semana já contada; ver
+      // marcarSemanaUmDoVideo.
+      if (!linhaEdicaoCharts) {
+        warnings.push(
+          `Vídeo cadastrado, mas a semana 1 do clipe NÃO entrou no chart: não achei "${musicasVinculadas[0]}" em EDIÇÃO CHARTS. Confira o vínculo com a música e rode "Conferir semana 1 dos clipes" na Gestão.`,
+        );
+      } else if ((await marcarSemanaUmDoVideo(linhaEdicaoCharts)) === "falhou") {
+        warnings.push(
+          `Vídeo cadastrado, mas a planilha recusou a escrita da semana 1 (EDIÇÃO CHARTS!G${linhaEdicaoCharts.rowIndex}) — o clipe está fora do chart de vídeo até rodar "Conferir semana 1 dos clipes" na Gestão.`,
         );
       }
     }

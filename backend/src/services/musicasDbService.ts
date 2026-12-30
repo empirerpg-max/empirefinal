@@ -10,6 +10,7 @@
 // tipos diferentes competindo pela mesma PK global — não existe mais isso
 // aqui).
 import { getCatalogoDb, type D1DatabaseLike, type D1PreparedStatement } from "./catalogoDbService";
+import { invalidarFotoMusicas } from "./fotoCatalogoKv";
 import { chaveDeBusca } from "./planilhaVirtualD1";
 import { invalidateCache } from "./shortCache";
 
@@ -170,6 +171,11 @@ export function buildMusicaUpsertStatement(db: D1DatabaseLike, m: MusicaUpsert):
   // pode recachear o dado velho — e aí ele vive os 60 s do TTL, que é o mesmo
   // atraso que existiria sem invalidação nenhuma.
   invalidateCache(CHAVE_CACHE_CATALOGO_MUSICAS);
+  // E a foto do catálogo no KV, que é compartilhada por todos os isolates
+  // (services/fotoCatalogoKv.ts): sem isto, uma música editada só apareceria
+  // na próxima rodada do cron. Sem `await`: quem grava música não pode ficar
+  // mais lento por causa de uma otimização de leitura, e a função nunca lança.
+  void invalidarFotoMusicas();
   return db.prepare(MUSICAS_UPSERT_SQL).bind(...valoresMusicaUpsert(m));
 }
 

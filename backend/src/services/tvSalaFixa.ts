@@ -19,6 +19,7 @@
 // Data/Horario), não o da posição na planilha.
 import {
   agruparTransmissoes,
+  eventoRealDoGrupo,
   lerEventosReaisComErro,
   parseDataHorario,
   type BroadcastGroup,
@@ -78,14 +79,17 @@ export function escolherSalaAtual(
     }
     return { grupo, primeira, inicioMs };
   });
-  const terminou = (g: GrupoComInicio) => !!eventosReais[g.grupo.chave]?.fimTs;
+  // Pela chave do grupo E pelo Topico_ID (ver eventoRealDoGrupo): o aviso de
+  // Início/Término do transmissao.py vem pelo Topico_ID, e ler só por
+  // data|titulo fazia a sala ignorar o que o robô avisou.
+  const terminou = (g: GrupoComInicio) => !!eventoRealDoGrupo(g.grupo, eventosReais).fimTs;
 
   // 1) Início real sem Término: o de Início mais recente.
   let noAr: GrupoComInicio | null = null;
   let noArInicio = -Infinity;
   for (const g of comInicio) {
-    const real = eventosReais[g.grupo.chave];
-    if (real?.inicioTs && !real.fimTs && real.inicioTs > noArInicio) {
+    const real = eventoRealDoGrupo(g.grupo, eventosReais);
+    if (real.inicioTs && !real.fimTs && real.inicioTs > noArInicio) {
       noAr = g;
       noArInicio = real.inicioTs;
     }

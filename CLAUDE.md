@@ -171,6 +171,39 @@ Por isso, sem o dono precisar pedir de novo:
    ninguém mais descobre isso semanas depois. Teste que trava as duas pontas:
    `bun test scripts/video-artista-sem-prefixo.test.ts`.
 
+## Publicar pela fila é publicar (regra permanente, caso "thorns" 29/12)
+
+A Clara Kant lançou o clipe *thorns* pela **fila de pendentes** da Empire TV e
+a semana 1 do vídeo nunca entrou no chart — o mesmo lançamento feito direto no
+app funcionava. Causa: a coluna **G ("WEEKS VIDEO") de EDIÇÃO CHARTS nunca foi
+escrita por caminho nenhum** do app; quem lançava pelo app contava com alguém
+digitando à mão. Quatro músicas ficaram sem nenhum valor de YouTube na semana
+(*thorns*, *Ashley Spring - Clean*, *TED - speakers*, *TED - told you so*).
+
+1. **Publicar por qualquer porta faz a mesma coisa.** Lançar pelo app, pela
+   fila da Empire TV e pela fila do Wrapped passam todos por
+   `criarVideoNoCatalogo` (`gestaoController.ts`) — é lá que o efeito mora, não
+   em cada rota. Efeito novo de publicação entra nesse caminho único, nunca
+   num controller só. Quando um caminho "funciona no app e não funciona na
+   fila", a pergunta certa é *qual passo mora fora do caminho comum*.
+2. **Semana 1 se grava só uma vez.** `marcarSemanaUmDoVideo`
+   (`services/vinculoVideo.ts`) escreve `G = 1` **apenas quando a célula está
+   vazia** — semana já contada nunca é sobrescrita, porque G e F são valores
+   digitados, não fórmula (e EDIÇÃO CHARTS só aceita escrita de A a Q).
+3. **Falhar é avisar, não morrer calado.** Se a música não for achada no chart
+   ou a planilha recusar, o lançamento continua e o aviso volta em `warnings`
+   para a tela — publicar nunca quebra por causa disso.
+4. **Conserto é rota + catraca.**
+   `/api/gestao/admin/conferir-semana-video?reparar=1[&retroativo=1]` acha
+   clipe publicado sem semana no chart e preenche só a coluna G; o cron diário
+   (06h de Brasília) avisa em LOGS. Testes:
+   `bun test scripts/video-semana-um-chart.test.ts`,
+   `scripts/semana-video-integridade.test.ts` e
+   `scripts/semana-video-conferir.test.ts`.
+
+Valor retroativo e o método de estipular YouTube de uma semana que já passou:
+`docs/simulacao-youtube-semana-23-12-2026.md`.
+
 ## Número de linha não é identidade (regra permanente, caso "Troublemaker" 22/12)
 
 A edição de "Amanda Brokne - Troublemaker" foi gravada na linha de cima, a de
@@ -188,6 +221,33 @@ O servidor confiava no `rowIndex` que a tela mandou.
    (`?reparar=1`, só admin). O cron diário (06h de Brasília) confere, conserta
    só o caso com prova nas duas abas e avisa em LOGS o resto. Testes:
    `bun test scripts/linha-certa.test.ts` e `scripts/musicas-trocadas.test.ts`.
+
+## Ler o D1 custa LINHA, não consulta (regra permanente, caso 30/12)
+
+O plano gratuito do D1 cobra **linhas lidas**: 5.000.000 por dia. Passou, o app
+fica **sem catálogo até as 21h** (00:00 UTC). Já aconteceu três vezes (27/11
+~1 M, 22/12 6,49 M, 30/12 6,75 M), e nas duas últimas **nenhum medidor acusou**:
+`medidorCusto.ts` conta viagens ao D1, e a sentinela só gravava pedido acima de
+25.000 linhas — enquanto o consumo real eram milhares de pedidos de ~1.000
+linhas cada (`SELECT * FROM musicas`). Verificação que não mede a coisa certa
+não protege.
+
+1. **Consulta nova em caminho de usuário declara quanto lê no pior caso**, num
+   comentário ao lado. `FROM <tabela>` sem `WHERE` nem `LIMIT` lê a tabela
+   inteira — e `LIKE '%texto%'` também, por isso nunca em caminho de usuário.
+2. **Tabela inteira só atrás de cache COMPARTILHADO.** Cache por isolate
+   (`cachedRead`, `let cache` de módulo) não é teto: no Cloudflare cada pedido
+   pode cair num isolate novo e frio. O compartilhado é o **KV** — ver
+   `backend/src/services/fotoCatalogoKv.ts`, a "foto" do catálogo.
+3. **Quem grava a foto é o cron, nunca um pedido de usuário.** Gravação de KV é
+   o segundo teto mais apertado (1.000/dia). Pedido de usuário só LÊ a foto; se
+   ela não existir, cai no D1 — o pior caso é o comportamento antigo.
+4. **Catraca e olho**: `bun test scripts/d1-leitura-tabela-inteira.test.ts` (o
+   número só pode cair) e `GET /api/gestao/admin/d1-leitura?dia=AAAA-MM-DD` (as
+   rotas que mais leram no dia). O cron avisa em LOGS a 60% do teto.
+
+Investigação completa, com os caminhos que ainda leem tabela inteira:
+`docs/superpowers/specs/2026-12-30-d1-linhas-lidas-investigacao.md`.
 
 ## Cópia dos investimentos para os charts (caso "thorns" 30/12)
 

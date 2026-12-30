@@ -5,6 +5,8 @@ import { ENQ_PREFIX_CHAT, ENQRES_PREFIX_CHAT, USUARIO_SISTEMA, colorFor } from "
 import type { MensagemChat } from "@/lib/tv/chatBeta";
 import { enviarMensagemChat } from "@/lib/tv/enviarChat";
 import { toast } from "sonner";
+import { ehCelular } from "@/lib/tvAparelho";
+import { tetoDeMensagensVivas } from "./tetoMensagens";
 
 // Dados do chat da sala (Supabase `tv_chat_messages`, chave fixa
 // CHAVE_CHAT_SALA): histórico, tempo real, mensagens anteriores e envio.
@@ -14,7 +16,12 @@ import { toast } from "sonner";
 
 /** Mensagens buscadas ao abrir e teto das que ficam vivas na tela (memória: GIFs em vídeo). */
 export const HISTORICO_CHAT = 150;
-export const MAX_MENSAGENS_VIVAS = 150;
+/**
+ * Teto de linhas vivas, por aparelho (ver `tetoMensagens.ts`): 60 no celular,
+ * 150 no computador. É o que devolve o quadro por segundo no telefone — a
+ * medição de 30/12 mostrou 60 FPS só com o vídeo e 30 FPS com o chat.
+ */
+export const MAX_MENSAGENS_VIVAS = tetoDeMensagensVivas(ehCelular());
 /** Página de mensagens anteriores (rolar até o topo / "↑ Ver mensagens anteriores"). */
 export const PAGINA_ANTERIORES = 50;
 
