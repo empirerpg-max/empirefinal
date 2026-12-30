@@ -200,6 +200,74 @@ escondida.
 | Sala "pesada" ou recarregando | memória (GIFs) ou versão nova do app | GIFs fora da tela já liberam memória; a recarga fica adiada enquanto a sala está aberta |
 | Painel do D1 subindo muito | algum intervalo novo lendo tabela inteira | ver o "top consultas" no painel e aplicar a regra da seção 3 |
 
+## 4.1 Memória e fluidez da sala (medir, não supor)
+
+A sala tem um medidor próprio: `scripts/navegador/tv-estresse.mjs` (precisa do
+`bun run build` feito e do servidor local de pé, `scripts/laco.sh`). Ele abre a
+sala de verdade, com transmissão HLS tocando e chat a 3 mensagens por segundo,
+e registra memória, quadros por segundo, nós, listeners e tarefas longas.
+
+```
+MINUTOS=8 CONFIGS=celular node scripts/navegador/tv-estresse.mjs --checar
+```
+
+O `--checar` reprova por quatro coisas (as três últimas entraram em 30/12/2026):
+
+| Catraca | Limite padrão | Variável |
+|---|---|---|
+| Componentes que renderizam por mensagem | 20 % | `LIMITE_RENDER_PCT` |
+| Memória do renderer (perfil celular) | 400 MB | `LIMITE_PSS_RENDER_MB` |
+| Quadros por segundo em média (celular) | 25 | `FPS_MINIMO` |
+| Memória ainda subindo no fim da corrida | 15 MB/min | `CRESCIMENTO_FIM_MB_MIN` |
+
+Os três últimos são limites de **regressão**, não a meta: ficam logo acima do
+que o código de hoje mede (renderer 381 MB, 29,8 FPS na sala completa). A meta
+da spec — estabilizar abaixo de 350 MB e 50 quadros por segundo — **ainda não
+foi alcançada**; ver "o que o buffer não resolve", abaixo.
+
+A última só vale com `MINUTOS >= 6` (abaixo disso não dá tempo de estabilizar;
+a catraca imprime `PULA`).
+
+**Por que isto existe.** Em 30/12/2026 o dono relatou: *"do nada tudo fica
+cinza ou até mesmo preto, o app atualiza e a pessoa fica sem poder mexer por
+alguns segundos enquanto tudo recarrega"*. A medição mostrou que **não há
+vazamento** (heap, nós e listeners ficam parados por 12 minutos) — a sala
+estacionava perto de **507 MB** de memória de processo no perfil celular, faixa
+em que o sistema mata a aba. Aba morta é exatamente tela cinza, recarga e
+alguns segundos sem resposta. No computador os mesmos 507 MB não incomodam
+ninguém, e é por isso que lá a sala sempre funcionou melhor.
+
+O controle que separou as causas: rodar com `TAXA=0 HISTORICO=0 GIF_FRACAO=0`
+(chat desligado, só o vídeo). A memória subiu igual → o vídeo é o teto, o chat
+não. E com o chat ligado o FPS caía de 60 para 30 → o chat cobra quadros, não
+memória. **Antes de culpar servidor, chat ou Cloudflare, rode o controle.**
+
+**O que o buffer não resolve (medido em 30/12).** A primeira tentativa foi
+apertar o buffer do hls.js no celular. Aprendizados:
+
+1. `maxBufferLength` é só um **piso**. Quem manda é
+   `max(8 × maxBufferSize ÷ bitrate, maxBufferLength)`, limitado por
+   `maxMaxBufferLength` (ver `getMaxBufferLength` em
+   `node_modules/hls.js/src/controller/base-stream-controller.ts`). Com os 60 MB
+   padrão de `maxBufferSize` e uma transmissão de 2,9 Mbps, o hls.js guarda
+   **165 segundos** de vídeo, não os 20 que o `maxBufferLength` sugere. Por isso
+   `maxBufferSize` passou a 12 MB no celular (≈ 33 s).
+2. **`backBufferLength: 0` PIORA.** Medido: o renderer foi de 336 MB para 414 MB
+   e subindo, porque remover do `SourceBuffer` a cada fragmento fragmenta a
+   memória do pipeline de mídia. Ficou em 10 s. Não repetir.
+3. **O buffer não é o que segura os ~330 MB.** Com o buffer apertado, o número
+   não mudou (385 MB contra 384 MB no mesmo instante). A corrida começa em
+   ~300 MB, antes de qualquer buffer: a maior parte é o próprio navegador mais
+   o pipeline de decodificação. A alavanca que sobra é **resolução** — menos
+   bytes decodificados — e é por isso que existe o teto de 720p no celular.
+4. **O medidor não consegue provar o teto de 720p**: a transmissão de teste do
+   ffmpeg é de uma variante só e não declara bitrate, então nem o
+   `maxBufferSize` nem o `autoLevelCapping` têm o que fazer nela. Na Kick, que
+   serve várias qualidades, é onde esse teto deve pesar — e isso só se confere
+   numa transmissão de verdade.
+
+Plano e provas: `docs/superpowers/specs/2026-12-30-sala-tv-som-e-travada-design.md`.
+
 ## 5. Como testar uma mudança sem publicar
 
 1. Envie a mudança para a branch de trabalho (hoje `claude/nice-euler-1yslj3`).

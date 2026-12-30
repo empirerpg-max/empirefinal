@@ -2768,6 +2768,23 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     cópias do mesmo dado precisa cruzar também um campo que o defeito não toca (aqui, ACT PRINCIPAL e a letra), e
     rodar contra o catálogo real antes de publicar, para medir alarme falso. Ver CLAUDE.md, "Número de linha não é
     identidade".
+13. **Antes de culpar servidor ou biblioteca, medir — e depois rodar o CONTROLE** (caso "tela cinza da sala",
+    30/12). O dono relatou a sala travando e perguntou se o Firebase aguentaria; o chat parecia o culpado óbvio
+    (150 linhas, GIFs em vídeo, `onScroll` sem freio). A medição
+    (`scripts/navegador/tv-estresse.mjs`, perfil celular) disse outra coisa: heap, nós e listeners **parados** por
+    12 minutos (não há vazamento) e memória de processo estacionando em 507 MB (é aí que o sistema mata a aba). O
+    que fechou o diagnóstico foi o controle — rodar com `TAXA=0 HISTORICO=0 GIF_FRACAO=0`, chat desligado: a
+    memória subiu **igual**, logo o teto é do vídeo; e com o chat ligado o FPS caía de 60 para 30, logo o chat
+    cobra quadros, não memória. Duas correções diferentes, uma só medição. Lição dupla: (a) um sintoma que só
+    aparece no celular e nunca no PC é quase sempre recurso do aparelho, não servidor — o chat da sala nem passa
+    pelo Cloudflare, está no Supabase; (b) o controle que DESLIGA o suspeito vale mais que qualquer leitura de
+    código, e custa 3 minutos.
+14. **Catraca que não mede a coisa não protege contra ela** (mesmo caso). O `--checar` do medidor existia desde a
+    fase passada, rodava a cada passo e passava — porque só olhava a porcentagem de componentes que renderizam por
+    mensagem. Memória e quadros por segundo estavam no CSV, à vista, e ninguém reprovava por eles. Toda catraca
+    nova deve ser testada **contra o código doente**: rodar a catraca com `git stash` e ver ela reprovar é o único
+    jeito de saber que ela pega. Agora o `--checar` reprova por memória do renderer, FPS mínimo e memória sem
+    plateau (`docs/empire-tv-sala-manual.md`, seção 4.1).
 
 ## Aprendizados de processo
 
