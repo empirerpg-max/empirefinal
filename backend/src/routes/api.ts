@@ -805,6 +805,7 @@ async function despacharApi(
     "/api/gestao/admin/conferir-semana-video",
     "/api/gestao/admin/conferir-musicas-trocadas",
     "/api/gestao/admin/d1-leitura",
+    "/api/gestao/admin/conferir-investimentos",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
@@ -2732,6 +2733,11 @@ async function despacharApi(
       "../controllers/adminConferirMusicasTrocadasController"
     );
     response = await adminConferirMusicasTrocadasController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-investimentos") {
+    const { adminConferirInvestimentosController } = await import(
+      "../controllers/adminConferirInvestimentosController"
+    );
+    response = await adminConferirInvestimentosController(request);
   } else if (url.pathname === "/api/gestao/admin/conferir-videos-artista") {
     const { adminConferirVideosArtistaController } = await import(
       "../controllers/adminConferirVideosArtistaController"

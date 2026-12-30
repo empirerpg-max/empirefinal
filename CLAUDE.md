@@ -249,6 +249,16 @@ não protege.
 Investigação completa, com os caminhos que ainda leem tabela inteira:
 `docs/superpowers/specs/2026-12-30-d1-linhas-lidas-investigacao.md`.
 
+## Cópia dos investimentos para os charts (caso "thorns" 30/12)
+
+EDIÇÃO CHARTS S:V lê da aba **COM. EMPIRE GERAL**, que copia "ECOIN + INVESTIMENTO"
+e "REGISTRO" por `IMPORTRANGE`. Essa cópia pode **congelar sem erro**: a música fica
+com 0,20 (valor de "não achei"). Regravar a mesma fórmula não adianta (cache do
+Google); mudar a última linha do intervalo adianta. O app confere e destrava sozinho
+de hora em hora (`backend/src/services/copiaInvestimentos.ts`), e o admin confere na
+hora abrindo `/api/gestao/admin/conferir-investimentos`. Teste:
+`bun test scripts/copia-investimentos.test.ts`.
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,
