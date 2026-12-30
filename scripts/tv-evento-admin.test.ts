@@ -48,12 +48,26 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "k";
 
 const MIN = 60_000;
 const p2 = (n: number) => String(n).padStart(2, "0");
+// Agenda_TV como ela é: SEM coluna Duracao_Seg (cabeçalho real conferido em
+// 30/12/2026). Quem diz onde a transmissão acaba é o próximo programa da grade,
+// então o "Show" de 20 min é a linha das HH:MM com o programa seguinte 20 min
+// depois. Nunca acrescentar Duracao_Seg aqui: foi a fixture mentirosa que
+// escondeu o caso "Wrapped 2026".
+function linhaAgenda(ms: number, programa: string, salaId: string): string[] {
+  const d = new Date(ms - 3 * 3600_000);
+  return [
+    programa, "", "", "",
+    `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`,
+    `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`,
+    "", "", salaId, "", "Show",
+  ];
+}
 function montarAgenda() {
   const inicio = Math.floor(Date.now() / MIN) * MIN - 60 * MIN;
-  const d = new Date(inicio - 3 * 3600_000);
   agenda = [
-    ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO", "Duracao_Seg"],
-    ["Show", "", "", "", `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`, `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, "", "", "salaA", "", "Show", "1200"],
+    ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO"],
+    linhaAgenda(inicio, "Show", "salaA"),
+    linhaAgenda(inicio + 20 * MIN, "Depois do Show", "salaB"),
   ];
 }
 // O processamento só fecha a conta 5 min depois do fim (buffer de segurança):

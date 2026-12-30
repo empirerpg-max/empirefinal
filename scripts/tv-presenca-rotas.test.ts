@@ -99,8 +99,8 @@ test("(e) GET devolve percentual = calcularPresenca sobre a janela do grupo", as
   const d = new Date(ini - 3 * 3600_000); // Agenda em horário de Brasília (UTC-3)
   const p2 = (n: number) => String(n).padStart(2, "0");
   agenda = [
-    ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO", "Duracao_Seg"],
-    ["Show", "", "", "", `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`, `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, "", "", "salaA", "", "", "1200"],
+    ["Programa", "Tipo", "Material", "Buff", "Data", "Horario", "Capa_URL", "Status", "Topico_ID", "Topico_URL", "TIPO_EVENTO"],
+    ["Show", "", "", "", `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`, `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`, "", "", "salaA", "", ""],
   ];
   const programas = await C.readProgramas();
   const grupo = C.agruparTransmissoes(programas)[0];

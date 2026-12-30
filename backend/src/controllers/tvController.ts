@@ -26,6 +26,8 @@ import {
 } from "../services/tvPresenca";
 import {
   agruparTransmissoes,
+  chavesDoGrupo,
+  eventoRealDoGrupo,
   gravarEventosReais,
   lerEventosReais,
   parseDataHorario,
@@ -37,6 +39,8 @@ import {
 // Reexporta o que antes morava aqui (testes e outros módulos importam do controller).
 export {
   agruparTransmissoes,
+  chavesDoGrupo,
+  eventoRealDoGrupo,
   gravarEventosReais,
   lerEventosReais,
   parseDataHorario,
@@ -115,6 +119,13 @@ function programasDasLinhas(rows: string[][] | null | undefined): ProgramaRow[] 
       tipoEvento: tipoEventoCol >= 0 ? normalizeText(r[tipoEventoCol]) : "",
     }))
     .filter((r) => r.programa)
+    // A Agenda_TV de produção tem o CABEÇALHO repetido no meio da aba (linhas
+    // 33, 63 e 71, conferidas em 30/12/2026). Essas linhas viravam
+    // "transmissões" chamadas "Programa", com Data "Data": nunca processáveis
+    // (Data/Horario fora do formato), e por isso gravavam o aviso "nunca
+    // processado" em todo ciclo do cron, pra sempre, enterrando os avisos de
+    // verdade. Linha de cabeçalho repetida não é programa.
+    .filter((r) => !(normalizeComparison(r.programa) === "programa" && normalizeComparison(r.data) === "data"))
     .map((r) => ({
       // Antes o "id" era sempre `row_${rowIndex}` — a posição da linha na
       // planilha. Como o Topico_ID (salaId) já é preenchido manualmente
@@ -664,7 +675,9 @@ export function janelaDoGrupo(
   agoraMs: number,
   opcoes: { processamento?: boolean } = {},
 ): { inicioMs: number; fimMs: number; aoVivo: boolean } {
-  const real = eventosReais[grupo.chave];
+  // Pela chave do grupo E pelo Topico_ID: o transmissao.py grava por Topico_ID
+  // e o botão do admin por data|titulo (ver eventoRealDoGrupo).
+  const real = eventoRealDoGrupo(grupo, eventosReais);
   const estimadoIni = (grupo.endTs ?? agoraMs) - grupo.totalDuracaoSeg * 1000;
   const inicioMs = real?.inicioTs || estimadoIni;
   let fimMs: number;
@@ -794,7 +807,9 @@ export async function registrarEventoAdminController(
 
     const agora = Date.now();
     const mapa = await lerEventosReais(flags);
-    const atual = mapa[grupo.chave] || {};
+    // Junta o que o transmissao.py gravou pelo Topico_ID com o que o botão do
+    // admin gravou por data|titulo: é a MESMA transmissão (eventoRealDoGrupo).
+    const atual = eventoRealDoGrupo(grupo, mapa);
     // Início depois de um Término já gravado colapsaria a janela (quase todo
     // mundo com 0%): recusa em vez de sobrescrever.
     if (acao === "inicio" && atual.fimTs) {
@@ -858,7 +873,9 @@ export async function lerEventoAdminController(
     if (!programaId) return resp({ ok: false, erro: "programa_id é obrigatório." }, 400);
     const grupo = agruparTransmissoes(await readProgramas()).find((g) => g.rowIds.includes(programaId));
     if (!grupo) return resp({ ok: false, erro: "Transmissão não encontrada para esse programa." }, 400);
-    const atual = (await lerEventosReais(flags))[grupo.chave] || {};
+    // Pela chave do grupo E pelo Topico_ID: o botão mostra também o Início que o
+    // transmissao.py já avisou (ver eventoRealDoGrupo).
+    const atual = eventoRealDoGrupo(grupo, await lerEventosReais(flags));
     return resp(
       {
         ok: true,
@@ -1172,11 +1189,11 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
   // Janela da presença por minuto (D1): calculada AQUI, antes do laço abaixo
   // mexer em endTs/totalDuracaoSeg — é a mesma conta da rota GET
   // (listarPresencaTVController), então o % mostrado é o % creditado.
-  const janelasD1 = new Map<string, { inicioMs: number; fimMs: number }>();
+  const janelasD1 = new Map<string, { inicioMs: number; fimMs: number; aoVivo: boolean }>();
   for (const grupo of grupos) janelasD1.set(grupo.chave, janelaDoGrupo(grupo, eventosReais, now, { processamento: true }));
   const db = getCatalogoDb();
   for (const grupo of grupos) {
-    const real = eventosReais[grupo.chave];
+    const real = eventoRealDoGrupo(grupo, eventosReais);
     if (real?.fimTs) {
       grupo.endTs = real.fimTs;
       if (real.inicioTs && real.fimTs > real.inicioTs) {
@@ -1220,7 +1237,7 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
     // também contra o salaId real de cada linha do grupo, que é o valor que
     // realmente foi gravado em TV_Participacao_Processada antigamente.
     if (processados.has(key) || grupo.salaIds.some((id) => processados.has(id))) continue;
-    if (!grupo.endTs && eventosReais[key]?.inicioTs) continue; // início real avisado, fim real ainda não chegou — ainda ao vivo de verdade, não é erro
+    if (!grupo.endTs && eventoRealDoGrupo(grupo, eventosReais).inicioTs) continue; // início real avisado, fim real ainda não chegou — ainda ao vivo de verdade, não é erro
     if (!grupo.endTs) {
       // Diferente de "ainda não acabou" (abaixo) — isso significa que
       // NUNCA vai processar sozinho: Data/Horario não bateram no formato
@@ -1234,6 +1251,15 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
       continue;
     }
     if (now < grupo.endTs + bufferMs) continue; // ainda não acabou (ou falta a folga de segurança) — normal, não é erro
+    // Trava do caso "Wrapped 2026" (29/12/2026): a transmissão foi dada por
+    // encerrada e PAGA 10 min depois do horário agendado, enquanto as pessoas só
+    // assistiram duas horas depois — todo mundo creditado antes de a live
+    // acontecer, e marcada como processada pra sempre. A janela (que já leva em
+    // conta o Início real avisado pelo transmissao.py) é a palavra final: ainda
+    // ao vivo, ou fim da janela mais recente que agora - folga, não fecha conta
+    // nenhuma. Tenta de novo no próximo ciclo, sem ter creditado ninguém.
+    const janelaAgora = janelasD1.get(key);
+    if (janelaAgora && (janelaAgora.aoVivo || now < janelaAgora.fimMs + bufferMs)) continue;
     if (!grupo.tipoEvento) {
       console.warn(`[processarParticipacaoTV] "${key}" sem TIPO_EVENTO — pulando.`);
       await registrarDiagnosticoSkip(
@@ -1444,10 +1470,17 @@ export async function processarParticipacaoTV(flagsParam?: FlagsKvLike): Promise
     // para um programa já pago. Agora a entrada fica, com o Término (o fim da
     // janela usada, se não havia um real); a limpeza é por idade (abaixo).
     // A dedup do pagamento é pela aba de processados, não por esta entrada.
-    const real = eventosReais[grupo.chave];
-    if (real && !real.fimTs) {
-      eventosReais[grupo.chave] = { ...real, fimTs: janelasD1.get(key)?.fimMs ?? now };
-      eventosReaisAlterado = true;
+    const real = eventoRealDoGrupo(grupo, eventosReais);
+    if (real.inicioTs && !real.fimTs) {
+      // Grava o Término em TODAS as chaves que o grupo já usa (a do grupo e o
+      // Topico_ID), pra sala fixa e limpeza enxergarem o mesmo fim venha de
+      // onde vier o próximo aviso.
+      const fim = janelasD1.get(key)?.fimMs ?? now;
+      for (const chave of chavesDoGrupo(grupo)) {
+        if (!eventosReais[chave]) continue;
+        eventosReais[chave] = { ...eventosReais[chave], fimTs: fim };
+        eventosReaisAlterado = true;
+      }
     }
   }
 

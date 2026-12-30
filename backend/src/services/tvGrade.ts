@@ -46,10 +46,34 @@ export interface BroadcastGroup {
   endTs: number | null;
 }
 
-// Margem aplicada ao último segmento quando a duração precisa ser estimada
-// (coluna Duracao_Seg ainda não existe/está zerada na planilha) — sem isso o
-// último segmento contaria 0s e o total ficaria menor que o real.
-const MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO = 5;
+// Estimativa de duração quando a planilha não diz quanto dura (é o caso
+// SEMPRE: a Agenda_TV real não tem coluna Duracao_Seg — cabeçalho conferido em
+// 30/12/2026: Programa, Tipo, Material, Buff, Data, Horario, Capa_URL, Status,
+// Topico_ID, Topico_URL, TIPO_EVENTO).
+//
+// ANTES era uma margem de 5 minutos somada ao último segmento. Numa transmissão
+// de VÁRIAS linhas isso dava quase certo (a duração saía do intervalo entre o
+// primeiro e o último segmento), mas numa transmissão de UMA linha — que é o
+// normal de evento ao vivo, Wrapped, premiação — a live inteira virava uma
+// transmissão de 5 MINUTOS: o cron a dava por encerrada 10 min depois do
+// horário agendado (5 de estimativa + 5 de buffer), media a % de todo mundo
+// contra 5 minutos e marcava como processada pra sempre. Foi o caso "Wrapped
+// 2026" de 29/12/2026: marcado como processado às 00:40Z enquanto as 14 pessoas
+// assistiam entre 02:25Z e 02:32Z.
+//
+// Agora o fim estimado é o começo do PRÓXIMO programa agendado — que é a única
+// coisa que a grade realmente diz sobre quando um programa acaba — com dois
+// limites: no máximo 3 h (a mesma folga que o Apps Script antigo usava, pra uma
+// grade esquecida não virar uma janela de dias) e no mínimo 10 min (uma linha
+// duplicada no mesmo minuto não pode zerar a janela). Quando não há próximo
+// programa, vale o teto de 3 h — nunca mais a margem de 5 min, que transformava
+// uma premiação inteira numa transmissão de 5 minutos.
+//
+// Continua sendo SÓ estimativa: o Início/Término real avisado pelo
+// transmissao.py (ver eventoRealDoGrupo) sempre ganha dela, e é ele que faz a %
+// de participação sair certa.
+const HORAS_MAXIMAS_SEM_DURACAO = 3;
+const MINUTOS_MINIMOS_SEM_DURACAO = 10;
 
 export function agruparTransmissoes(programas: ProgramaRow[]): BroadcastGroup[] {
   const grupos = new Map<string, BroadcastGroup>();
@@ -97,20 +121,25 @@ export function agruparTransmissoes(programas: ProgramaRow[]): BroadcastGroup[] 
     }
   }
 
-  // Fallback: se Duracao_Seg não existe/está zerada (totalDuracaoSeg = 0), a
-  // duração real é estimada pelo intervalo entre o primeiro e o último
-  // segmento (+ margem pro último), em vez de deixar a transmissão inteira
-  // sem duração — sem isso, % de presença nunca sai de 0% mesmo com o
-  // jogador assistindo a live inteira.
+  // Fallback: sem Duracao_Seg (totalDuracaoSeg = 0), o fim é estimado pelo
+  // começo do próximo programa agendado, entre 1 h e 3 h depois do último
+  // segmento (ver as constantes acima e o caso "Wrapped 2026"). Sem isso, a %
+  // de presença de quem assistiu a live inteira nunca sai do chão.
+  const todosOsStarts: number[] = [];
+  for (const lista of startsPorGrupo.values()) todosOsStarts.push(...lista);
+  todosOsStarts.sort((a, b) => a - b);
   for (const grupo of grupos.values()) {
     if (grupo.totalDuracaoSeg > 0) continue;
     const starts = startsPorGrupo.get(grupo.chave);
     if (!starts || starts.length === 0) continue;
     const minStart = Math.min(...starts);
     const maxStart = Math.max(...starts);
-    const estimadoSeg = Math.round((maxStart - minStart) / 1000) + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60;
-    grupo.totalDuracaoSeg = estimadoSeg;
-    grupo.endTs = maxStart + MINUTOS_ESTIMATIVA_ULTIMO_SEGMENTO * 60 * 1000;
+    const proximo = todosOsStarts.find((t) => t > maxStart);
+    const teto = maxStart + HORAS_MAXIMAS_SEM_DURACAO * 60 * 60 * 1000;
+    const piso = maxStart + MINUTOS_MINIMOS_SEM_DURACAO * 60 * 1000;
+    const fim = Math.max(piso, Math.min(proximo ?? teto, teto));
+    grupo.totalDuracaoSeg = Math.round((fim - minStart) / 1000);
+    grupo.endTs = fim;
   }
 
   return Array.from(grupos.values());
@@ -160,6 +189,46 @@ export async function lerEventosReaisComErro(
 
 export async function gravarEventosReais(flags: FlagsKvLike, mapa: Record<string, EventoRealTV>): Promise<void> {
   await flags.put(TV_EVENTOS_REAIS_KV_KEY, JSON.stringify(mapa));
+}
+
+/**
+ * Início/Término real de UMA transmissão, venha a aviso da chave que vier.
+ *
+ * BUG CONFIRMADO em 30/12/2026 (caso "Wrapped 2026"): o mapa do KV é escrito
+ * por DOIS lados com chaves diferentes —
+ *   • o transmissao.py (POST /api/tv/evento-transmissao) grava em
+ *     `mapa[topico_id]`, o Topico_ID da linha (ex.: "wrapped_202612");
+ *   • o botão Início/Término do admin (POST /api/tv/evento-admin) grava em
+ *     `mapa[grupo.chave]`, que é "data|titulo" ("29/12/2026|Wrapped 2026").
+ * E quem LIA (janela de presença, processamento, sala fixa) só olhava
+ * `mapa[grupo.chave]`. Resultado: o horário real avisado pelo robô — o único
+ * horário verdadeiro que existe — era ignorado, a janela caía na estimativa da
+ * planilha e a % de todo mundo saía errada. O comentário do código dizia usar
+ * "a MESMA chave KV" e não usava.
+ *
+ * Esta função é a ÚNICA forma certa de ler o evento real de um grupo: procura
+ * pela chave do grupo E por cada Topico_ID das linhas dele, e junta (Início
+ * mais cedo, Término mais tarde) — assim o Início do robô e o Término do botão
+ * do admin, gravados em chaves diferentes, descrevem a mesma transmissão. Nunca
+ * ler `eventosReais[grupo.chave]` direto.
+ */
+export function eventoRealDoGrupo(
+  grupo: Pick<BroadcastGroup, "chave" | "salaIds">,
+  eventosReais: Record<string, EventoRealTV>,
+): EventoRealTV {
+  const juntos: EventoRealTV = {};
+  for (const chave of chavesDoGrupo(grupo)) {
+    const ev = eventosReais[chave];
+    if (!ev) continue;
+    if (ev.inicioTs && (!juntos.inicioTs || ev.inicioTs < juntos.inicioTs)) juntos.inicioTs = ev.inicioTs;
+    if (ev.fimTs && (!juntos.fimTs || ev.fimTs > juntos.fimTs)) juntos.fimTs = ev.fimTs;
+  }
+  return juntos;
+}
+
+/** Toda chave sob a qual o evento real de um grupo pode ter sido gravado. */
+export function chavesDoGrupo(grupo: Pick<BroadcastGroup, "chave" | "salaIds">): string[] {
+  return [grupo.chave, ...grupo.salaIds.filter((id) => id && id !== grupo.chave)];
 }
 
 /**
