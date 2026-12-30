@@ -266,6 +266,16 @@ apertar o buffer do hls.js no celular. Aprendizados:
    serve várias qualidades, é onde esse teto deve pesar — e isso só se confere
    numa transmissão de verdade.
 
+**O que o teto de mensagens não resolve (medido em 30/12).** Baixar o teto de
+linhas vivas para 60 no celular cortou os nós da tela pela metade (5.956 contra
+13.898) e a memória estabilizou (renderer 369 MB, crescimento final negativo),
+mas o **quadro por segundo ficou igual: 29,9**. Ou seja: o custo de fluidez do
+chat é o trabalho POR MENSAGEM QUE CHEGA (render, medida de âncora de leitura,
+`ResizeObserver`, poda), não o número de linhas vivas. Quem for atrás dos 50
+FPS deve olhar `ChatBeta.tsx` — `aoRolar` sem freio, `ancoraDaLeitura`
+(`querySelectorAll` + `getBoundingClientRect` por quadro) e `podar()` chamado
+dentro do gesto de rolagem — e não o teto de mensagens.
+
 Plano e provas: `docs/superpowers/specs/2026-12-30-sala-tv-som-e-travada-design.md`.
 
 ## 5. Como testar uma mudança sem publicar
