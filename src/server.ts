@@ -452,6 +452,16 @@ const worker = {
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
     );
+    // Aviso de leitura alta do D1 (sentinelaD1.ts). Toda rodada: uma consulta
+    // numa tabela de poucas dezenas de linhas. Em 30/12/2026 o teto estourou às
+    // 17h30 e o dono só soube pelo e-mail da Cloudflare, com o app já sem
+    // catálogo até as 21h — avisar enquanto dá para agir é o ponto.
+    ctx.waitUntil(
+      (async () => {
+        const { avisarSeLeituraAlta } = await import("../backend/src/services/sentinelaD1");
+        await avisarSeLeituraAlta();
+      })().catch((err) => console.error("[scheduled] Erro no aviso de leitura do D1:", err)),
+    );
     // Fila semanal da linha extra de álbum em REGISTRO (sexta 12h de
     // Brasília, ver registroAlbumFaixas.ts). Só no ciclo da hora; sem nada
     // vencido não lê nada. Nunca lança.

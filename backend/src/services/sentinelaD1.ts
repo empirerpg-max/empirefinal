@@ -18,6 +18,8 @@ export const PISO_CONSULTA = 2_000;
 /** Quantas consultas do pedido vão para o registro, das que mais leram. */
 export const MAX_CONSULTAS_REGISTRADAS = 5;
 export const TOTAL_DO_PEDIDO = "(total do pedido)";
+/** Linha da conta acumulada da rota no dia (todo pedido, não só os pesados). */
+export const CONTA_DO_DIA = "(conta do dia)";
 
 interface Contexto {
   rota: string;
@@ -88,8 +90,74 @@ const UPSERT = `INSERT INTO d1_leitura_pesada (dia, rota, consulta, vezes, linha
   ON CONFLICT(dia, rota, consulta) DO UPDATE SET vezes = vezes + excluded.vezes, linhas = linhas + excluded.linhas,
     maior = MAX(maior, excluded.maior), ultima_ms = excluded.ultima_ms`;
 
+// --- conta do dia por rota ------------------------------------------------
+// Caso 30/12/2026: o teto de 5 M de linhas estourou e esta sentinela não tinha
+// registrado NADA, porque só grava o pedido que sozinho passa de LIMIAR_PEDIDO.
+// O consumo real do app não tem essa forma: são muitos pedidos de ~1.000 linhas
+// (o `SELECT * FROM musicas` do catálogo), 25 vezes abaixo do limiar. Somados,
+// davam milhões por dia — invisíveis.
+//
+// Então TODO pedido agora entra numa conta por rota, na memória do isolate, e a
+// conta vai para o D1 de vez em quando numa gravação em lote. Gravação é o teto
+// folgado (100 mil/dia) e uma conta acumulada custa UMA gravação por descarga,
+// não uma por pedido.
+const DESCARREGAR_A_CADA_MS = 60_000;
+const contaDoDia = new Map<string, { pedidos: number; linhas: number }>();
+let proximaDescargaMs = 0;
+
+/** Só para teste: a conta ainda não descarregada deste isolate. */
+export function contaDoDiaParaTeste(): Map<string, { pedidos: number; linhas: number }> {
+  return contaDoDia;
+}
+
+/** Só para teste: esvazia a conta e o relógio da descarga. */
+export function zerarContaDoDia(): void {
+  contaDoDia.clear();
+  proximaDescargaMs = 0;
+}
+
+/**
+ * Grava a conta acumulada e a esvazia. Uma gravação em lote; nada aqui lança.
+ * Esvazia ANTES de gravar para que um pedido concorrente não some duas vezes a
+ * mesma linha se a gravação demorar.
+ */
+export async function descarregarContaDoDia(agoraMs = Date.now()): Promise<void> {
+  try {
+    if (contaDoDia.size === 0 || !bancoCru) return;
+    const cru = bancoCru;
+    const itens = [...contaDoDia];
+    contaDoDia.clear();
+    const dia = new Date(agoraMs).toISOString().slice(0, 10);
+    const lote = [
+      cru.prepare(CREATE_LEITURA_PESADA),
+      ...itens.map(([rota, v]) =>
+        cru.prepare(UPSERT).bind(dia, rota, CONTA_DO_DIA, v.pedidos, v.linhas, 0, agoraMs),
+      ),
+    ];
+    await Promise.resolve(cru.batch(lote)).catch((e) =>
+      console.warn("[d1-pesado] não gravou a conta do dia:", e instanceof Error ? e.message : e),
+    );
+  } catch {
+    // vigia nunca derruba o pedido
+  }
+}
+
+function somarNaContaDoDia(ctx: Contexto, agoraMs: number): void {
+  const v = contaDoDia.get(ctx.rota) ?? { pedidos: 0, linhas: 0 };
+  v.pedidos++;
+  v.linhas += ctx.total;
+  contaDoDia.set(ctx.rota, v);
+  if (proximaDescargaMs === 0) proximaDescargaMs = agoraMs + DESCARREGAR_A_CADA_MS;
+  if (agoraMs < proximaDescargaMs) return;
+  proximaDescargaMs = agoraMs + DESCARREGAR_A_CADA_MS;
+  const feito = descarregarContaDoDia(agoraMs);
+  if (ctx.waitUntil) ctx.waitUntil(feito);
+  else void feito;
+}
+
 function fecharPedido(ctx: Contexto, agoraMs = Date.now()): void {
   try {
+    if (ctx.total > 0) somarNaContaDoDia(ctx, agoraMs);
     if (ctx.total < LIMIAR_PEDIDO || !bancoCru) return;
     const cru = bancoCru;
     const top = [...ctx.porConsulta]
@@ -181,4 +249,60 @@ export function vigiarD1<T extends object>(db: T): T {
   });
   envelopes.set(db, envelope);
   return envelope;
+}
+
+// --- aviso antes do bloqueio ---------------------------------------------
+// Em 30/12/2026 o teto diário de 5 M de linhas lidas estourou às ~17h30 e o
+// dono só soube por e-mail da Cloudflare, com o app já sem catálogo até as 21h
+// (00:00 UTC, quando o teto reinicia). Saber depois não serve para nada: o cron
+// de 10 min olha a conta do dia e avisa em LOGS enquanto ainda dá para agir
+// (desligar uma tela pesada, adiar uma reconciliação, assumir o plano pago).
+//
+// Custo: UMA consulta a cada rodada numa tabela com poucas dezenas de linhas no
+// dia. Avisa uma vez por dia por isolate — o cron roda 144 vezes, e um alerta
+// repetido 144 vezes vira barulho que ninguém lê.
+/** Fração do teto diário a partir da qual o aviso sai. */
+export const LIMIAR_AVISO = 0.6;
+/** Teto diário de linhas lidas do plano gratuito do D1. */
+export const TETO_DIARIO_LINHAS = 5_000_000;
+
+let avisadoNoDia = "";
+
+export async function avisarSeLeituraAlta(
+  agoraMs = Date.now(),
+): Promise<{ avisou: boolean; linhas: number }> {
+  const dia = new Date(agoraMs).toISOString().slice(0, 10);
+  try {
+    if (!bancoCru) return { avisou: false, linhas: 0 };
+    const r = (await bancoCru
+      .prepare(
+        `SELECT COALESCE(SUM(linhas), 0) AS total FROM d1_leitura_pesada WHERE dia = ? AND consulta = ?`,
+      )
+      .bind(dia, CONTA_DO_DIA)
+      .all()) as { results?: { total?: number }[] } | null;
+    const linhas = Number(r?.results?.[0]?.total || 0);
+    if (linhas < TETO_DIARIO_LINHAS * LIMIAR_AVISO) return { avisou: false, linhas };
+    if (avisadoNoDia === dia) return { avisou: false, linhas };
+    avisadoNoDia = dia;
+    const pct = Math.round((linhas / TETO_DIARIO_LINHAS) * 100);
+    const texto = linhas.toLocaleString("pt-BR");
+    console.warn(`[d1-pesado] ${texto} linhas lidas hoje (${pct}% do teto diário).`);
+    const { registrarLogSistema } = await import("./logSistemaService");
+    await registrarLogSistema({
+      categoria: "Ação concluída",
+      oQueAconteceu:
+        `Leitura do D1 alta: ${texto} linhas lidas hoje (${pct}% do teto diário de 5.000.000). ` +
+        `Passando de 100% o app fica sem catálogo até as 21h (00:00 UTC). ` +
+        `Veja quem está lendo em /api/gestao/admin/d1-leitura?dia=${dia}.`,
+      onde: "sentinelaD1.avisarSeLeituraAlta (cron)",
+    }).catch(() => {});
+    return { avisou: true, linhas };
+  } catch {
+    return { avisou: false, linhas: 0 };
+  }
+}
+
+/** Só para teste: esquece que já avisou hoje. */
+export function zerarAvisoDoDia(): void {
+  avisadoNoDia = "";
 }
