@@ -1259,6 +1259,64 @@ function parseReposts(raw: string | null | undefined): { artista: string; rede: 
 
 const chavePerfil = (artista: string, rede: string): string => `${normalizeComparison(artista)}\u0000${normalizeComparison(rede)}`;
 
+/**
+ * As colunas de perfil que um post precisa: só o @ e a fotinha. `linha` entra
+ * para desempatar ("o primeiro da aba ganha"), não vai para a resposta.
+ */
+const SQL_PERFIS_PARA_POSTS = "SELECT artista_norm, rede_norm, handle, avatar_url, linha FROM social_perfil";
+
+interface LinhaPerfilDePost {
+  artista_norm: string;
+  rede_norm: string;
+  handle: string;
+  avatar_url: string;
+  linha?: number;
+}
+
+/**
+ * Quantos autores por consulta. O D1 aceita até 100 parâmetros por consulta e
+ * uma página traz no máximo 100 posts, então 50 cabe com folga e nunca estoura.
+ */
+const AUTORES_POR_CONSULTA = 50;
+
+/**
+ * Os perfis dos autores DESTA página, em vez da tabela inteira.
+ *
+ * Por que existe (30/12/2026): o feed já paginava os posts (20 por página), mas
+ * cada página relia todos os perfis de todos os artistas só para pôr o @ e a
+ * fotinha em uns poucos autores — cinco rolagens, cinco cópias da tabela. No
+ * plano gratuito a conta do D1 é por LINHA LIDA, e era aí que o Social pesava.
+ *
+ * O filtro só economiza de verdade por causa de
+ * `idx_social_perfil_norm(artista_norm, rede_norm)`: sem índice, filtrar lê a
+ * tabela toda do mesmo jeito e a economia seria imaginária (é o erro que já
+ * custou três estouros de teto — ver o CLAUDE.md, "Ler o D1 custa LINHA"). A
+ * catraca que prova a busca pelo índice está em
+ * `scripts/social-perfis-da-pagina.test.ts`.
+ *
+ * A resposta não muda em nada: o jogador continua vendo @ e fotinha em todo
+ * post, inclusive de artista com um post só e de autor que aparece pela
+ * primeira vez numa página lá na frente.
+ */
+async function lerPerfisDosAutores(d: D1DatabaseLike, linhas: LinhaPostD1[]): Promise<LinhaPerfilDePost[]> {
+  const autores = [...new Set(linhas.map((r) => normalizeComparison(r.autor)).filter(Boolean))];
+  if (autores.length === 0) return []; // página vazia: nenhuma consulta de perfil
+  const paginas: Promise<{ results?: LinhaPerfilDePost[] }>[] = [];
+  for (let i = 0; i < autores.length; i += AUTORES_POR_CONSULTA) {
+    const lote = autores.slice(i, i + AUTORES_POR_CONSULTA);
+    paginas.push(
+      d
+        .prepare(`${SQL_PERFIS_PARA_POSTS} WHERE artista_norm IN (${lote.map(() => "?").join(",")}) ORDER BY linha`)
+        .bind(...lote)
+        .all<LinhaPerfilDePost>(),
+    );
+  }
+  const todas = (await Promise.all(paginas)).flatMap((r) => r.results ?? []);
+  // Reordena por linha depois de juntar os lotes, para "o primeiro da aba ganha"
+  // continuar valendo igual à leitura única de antes.
+  return todas.sort((a, b) => (a.linha ?? 0) - (b.linha ?? 0));
+}
+
 /** Opções de leitura de posts (as mesmas de `lerPostsDoD1`). */
 export interface OpcoesLerPosts {
   limite?: number; cursor?: string | null; autor?: string; rede?: string; ordem?: "atividade" | "data";
@@ -1381,25 +1439,28 @@ export async function lerPostsDoD1(
   const limite = opts.limite && opts.limite > 0 ? Math.floor(opts.limite) : 0;
   const { sql, args } = montarSqlPosts(opts);
   const d = db();
-  const [postsR, perfisR] = await Promise.all([
-    d.prepare(sql).bind(...args).all<LinhaPostD1>(),
-    opts.semPerfis
-      ? Promise.resolve({ results: [] as { artista_norm: string; rede_norm: string; handle: string; avatar_url: string }[] })
-      : d.prepare("SELECT artista_norm, rede_norm, handle, avatar_url FROM social_perfil ORDER BY linha").all<{
-          artista_norm: string; rede_norm: string; handle: string; avatar_url: string;
-        }>(),
-  ]);
-  const perfis = new Map<string, { handle: string; avatar_url: string }>();
-  for (const p of perfisR.results ?? []) {
-    const k = `${p.artista_norm}\u0000${p.rede_norm}`;
-    if (!perfis.has(k)) perfis.set(k, p); // o primeiro da aba ganha, como o `find` de hoje
-  }
+  // Sem limite (caminho de admin e leituras legadas) a lista inteira de perfis
+  // sai em paralelo, como sempre saiu: essa consulta já lê a tabela de posts
+  // toda, então nada a economizar, e tirar o paralelismo só a deixaria mais
+  // lenta. Com limite (toda página de jogador) os perfis vêm DEPOIS, porque aí
+  // só se busca os dos autores que a página devolveu.
+  const perfisTodosPromessa =
+    opts.semPerfis || limite ? null : d.prepare(SQL_PERFIS_PARA_POSTS + " ORDER BY linha").all<LinhaPerfilDePost>();
+  const postsR = await d.prepare(sql).bind(...args).all<LinhaPostD1>();
   let linhas = postsR.results ?? [];
   let proximoCursor: string | null = null;
   if (limite && linhas.length > limite) {
     linhas = linhas.slice(0, limite);
     const u = linhas[linhas.length - 1];
     proximoCursor = `${opts.ordem === "atividade" ? u.ultima_atividade_ms : u.data_ms}:${u.linha}`;
+  }
+  const perfisR = perfisTodosPromessa
+    ? await perfisTodosPromessa
+    : { results: opts.semPerfis ? [] : await lerPerfisDosAutores(d, linhas) };
+  const perfis = new Map<string, { handle: string; avatar_url: string }>();
+  for (const p of perfisR.results ?? []) {
+    const k = `${p.artista_norm}\u0000${p.rede_norm}`;
+    if (!perfis.has(k)) perfis.set(k, p); // o primeiro da aba ganha, como o `find` de hoje
   }
   const itens = linhas.map((r): PostSocialApi => {
     const perfil = perfis.get(chavePerfil(r.autor, r.tipo));

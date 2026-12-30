@@ -137,8 +137,25 @@ de isolate.
   contra uma leitura nova (reprovou com 43) e contra o código de hoje (passou).
 - **C8** — regra permanente no `CLAUDE.md`.
 
-**Não foi feito**: B6 (o feed do Social sem `LIMIT`). É o próximo maior, e mexe
-na tela do Social — decisão do dono.
+- **B6** — o Social: a paginação dos posts já existia (20 por página, rolagem
+  infinita, cursor keyset). O que ninguém tinha visto é que **cada página
+  relia a tabela de PERFIS inteira** só para pôr o @ e a fotinha em uns poucos
+  autores. Agora `lerPerfisDosAutores` busca só os perfis dos autores daquela
+  página, pelo índice `idx_social_perfil_norm`. **Medido** (200 perfis, 5
+  rolagens de 20 posts): 1.000 → 100 linhas de perfil, **90% a menos**. A
+  resposta é idêntica — o jogador continua vendo @ e fotinha em todo post,
+  inclusive de artista com um post só e de autor que só aparece numa página
+  lá na frente. Os comentários não leem perfis (nada a corrigir lá) e visitar
+  um perfil já era `WHERE ... LIMIT 1`.
+
+**Lição que se repete**: filtrar só economiza linha se houver índice para o
+filtro — sem índice o D1 varre a tabela igual e a economia é imaginária. Por
+isso a catraca do Social confere o plano da consulta (`EXPLAIN QUERY PLAN`
+precisa dizer SEARCH, nunca SCAN), não só que o `WHERE` existe.
+
+**Não foi feito**: a lista de perfis do diretório (`SELECT_PERFIL_COM_CONTADOR`
+sem `WHERE`, uma vez por abertura de tela, não por rolagem) — candidata à foto
+no KV, como o catálogo.
 
 ## 7. Decisão para o dono
 
