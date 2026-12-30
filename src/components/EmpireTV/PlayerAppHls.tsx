@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Maximize, Volume2, VolumeX } from "lucide-react";
-import { hasUnmutedThisSession, markUnmutedThisSession } from "@/lib/tvEmbed";
+import { Maximize, Play, Volume2, VolumeX } from "lucide-react";
+import { jaLiberouSom, marcarSomLiberado } from "@/lib/tvEmbed";
 
 /**
  * Player PRÓPRIO da Empire TV: toca o vídeo HLS que a Kick já transmite
@@ -46,6 +46,11 @@ export function PlayerAppHls({
   onFalhaRef.current = onFalha;
   const [mudo, setMudo] = useState(true);
   const [tocando, setTocando] = useState(false);
+  // O vídeo está tocando MUDO e a pessoa nunca liberou o som neste aparelho:
+  // em vez do iconezinho do canto (que só cabe um dedo torto no celular),
+  // um convite do tamanho do vídeo. É o toque que o navegador exige de
+  // qualquer jeito — a diferença é que agora é UM, e dentro da sala.
+  const precisaDeToque = !compacto && tocando && mudo && !jaLiberouSom();
 
   useEffect(() => {
     const v = videoRef.current;
@@ -65,10 +70,10 @@ export function PlayerAppHls({
       onFalhaRef.current(motivo);
     };
 
-    // Toca com som se a pessoa já liberou o som nesta sessão; se o navegador
-    // barrar, toca mudo (o botão de som resolve com um toque).
+    // Toca com som se a pessoa já liberou o som neste aparelho; se o navegador
+    // barrar, toca mudo (o convite sobre o vídeo resolve com um toque).
     const tocar = async () => {
-      v.muted = !hasUnmutedThisSession();
+      v.muted = !jaLiberouSom();
       try {
         await v.play();
       } catch {
@@ -130,6 +135,16 @@ export function PlayerAppHls({
     };
     v.addEventListener("error", onErroNativo);
 
+    // Sair da tela cheia não pode pausar. No iPhone a tela cheia é do próprio
+    // <video> (`webkitEnterFullscreen`) e sair dela pausa — era o último passo
+    // do ritual que o dono relatou: "voltar > apertar play de novo".
+    const voltarATocar = () => {
+      if (!vivo || !v.paused) return;
+      void v.play().catch(() => {});
+    };
+    document.addEventListener("fullscreenchange", voltarATocar);
+    v.addEventListener("webkitendfullscreen", voltarATocar);
+
     // Vídeo parado por 25 s (sem pausa da pessoa): recarrega uma vez com o
     // link mais novo; se parar de novo, volta para a Kick.
     vigia = setInterval(() => {
@@ -168,6 +183,8 @@ export function PlayerAppHls({
       clearTimeout(prazoInicio);
       if (vigia) clearInterval(vigia);
       v.removeEventListener("error", onErroNativo);
+      document.removeEventListener("fullscreenchange", voltarATocar);
+      v.removeEventListener("webkitendfullscreen", voltarATocar);
       hls?.destroy();
       v.removeAttribute("src");
       v.load();
@@ -184,7 +201,7 @@ export function PlayerAppHls({
     v.muted = !ligar;
     if (ligar) {
       v.volume = 1;
-      markUnmutedThisSession();
+      marcarSomLiberado();
       void v.play().catch(() => {});
     }
     setMudo(v.muted);
@@ -214,6 +231,19 @@ export function PlayerAppHls({
         muted
         aria-label={titulo}
       />
+      {precisaDeToque && (
+        <button
+          type="button"
+          onClick={alternarSom}
+          aria-label="Assistir com som"
+          className="absolute inset-0 z-[5] flex items-center justify-center bg-veu-45 active:scale-[0.99] transition"
+        >
+          <span className="min-w-0 max-w-[85%] flex items-center gap-2 px-4 h-11 rounded-full bg-veu-70 backdrop-blur-sm text-texto-sobre-midia text-sm font-semibold">
+            <Play className="size-4 shrink-0" />
+            <span className="truncate">Assistir com som</span>
+          </span>
+        </button>
+      )}
       {!compacto && (
         // Canto de cima à direita, só ícones (sem círculo escuro): a sombra
         // em degradê do topo da sala dá o contraste. Tudo some junto com os

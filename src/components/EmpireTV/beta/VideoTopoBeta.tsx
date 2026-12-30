@@ -143,7 +143,9 @@ export function VideoTopoBeta({
         onFalha={(motivo) => {
           console.warn("[tv] player do app falhou:", motivo);
           setHlsFalhou(true);
-          toast("O player do app falhou — voltando para o player da Kick.");
+          toast("O player do app falhou — voltando para o player da Kick.", {
+            description: "No player da Kick o som é manual: toque no alto-falante dentro do vídeo.",
+          });
         }}
         acoes={botaoTrocar("kick")}
         controlesVisiveis={visiveis}
