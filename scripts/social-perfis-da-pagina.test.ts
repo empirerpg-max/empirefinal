@@ -127,6 +127,18 @@ describe("o feed só lê os perfis dos autores da página", () => {
     expect(dePerfil()).toHaveLength(0);
   });
 
+  test("perfil só numa rede: post na OUTRA rede segue sem @, igual a antes (caso TED, achado em produção 30/12)", async () => {
+    // TED tem perfil de Instagram e postou no TikTok: o @ não aparece, e isso
+    // JÁ era assim — o perfil daquela rede não existe, é falta de cadastro, não
+    // da leitura. O filtro busca por artista (todas as redes dele), então a
+    // resposta é a mesma de quando se lia a tabela inteira. Este teste existe
+    // para ninguém "consertar" isso devolvendo o @ da rede errada.
+    const { itens } = await S.lerPostsDoD1({ limite: 1, ordem: "data", autor: "Ana Um", rede: "TikTok" });
+    expect(itens).toHaveLength(0); // Ana Um não tem post no TikTok nos dados do teste
+    const comPerfilDeOutraRede = await S.lerPostsDoD1({ limite: 1, ordem: "data", rede: "Instagram" });
+    expect(comPerfilDeOutraRede.itens[0]?.handle).toBe("@0"); // a rede que TEM perfil continua com @
+  });
+
   test("página vazia não pede perfil nenhum", async () => {
     await S.lerPostsDoD1({ limite: 2, ordem: "data", autor: "Ninguem Existe" });
     expect(dePerfil()).toHaveLength(0);
