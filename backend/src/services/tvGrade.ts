@@ -137,7 +137,16 @@ export function agruparTransmissoes(programas: ProgramaRow[]): BroadcastGroup[] 
     const proximo = todosOsStarts.find((t) => t > maxStart);
     const teto = maxStart + HORAS_MAXIMAS_SEM_DURACAO * 60 * 60 * 1000;
     const piso = maxStart + MINUTOS_MINIMOS_SEM_DURACAO * 60 * 1000;
-    const fim = Math.max(piso, Math.min(proximo ?? teto, teto));
+    // Quando o grupo tem VÁRIOS segmentos, o ritmo deles é a melhor prova que a
+    // grade tem de quanto dura o último: três segmentos de 30 em 30 min duram
+    // mais 30, não mais 3 h. O teto de 3 h é para a live de UMA linha, onde não
+    // há ritmo nenhum para medir — usá-lo nos dois casos inflava a janela de
+    // quem transmite em segmentos e derrubava a % de quem assistiu tudo.
+    const ordenados = [...starts].sort((a, b) => a - b);
+    const vaos = ordenados.slice(1).map((t, i) => t - ordenados[i]).filter((v) => v > 0);
+    const ritmo = vaos.length ? vaos.sort((a, b) => a - b)[Math.floor(vaos.length / 2)] : 0;
+    const limite = ritmo > 0 ? Math.min(maxStart + ritmo, teto) : teto;
+    const fim = Math.max(piso, Math.min(proximo ?? limite, limite));
     grupo.totalDuracaoSeg = Math.round((fim - minStart) / 1000);
     grupo.endTs = fim;
   }

@@ -136,11 +136,13 @@ export const TV_UNMUTE_SESSION_KEY = "empire_tv_unmuted_session";
 export const TV_SOM_LIBERADO_KEY = "empire_tv_som_liberado";
 
 export function marcarSomLiberado(): void {
+  // Grava nos DOIS: o aparelho é o que o player do app lê (não pedir o toque de
+  // novo amanhã), a sessão é o que o player da Kick lê (lá o som é sempre manual,
+  // mas o rótulo não precisa gritar duas vezes na mesma visita).
   try {
     localStorage.setItem(TV_SOM_LIBERADO_KEY, "1");
-    return;
   } catch {
-    /* sem localStorage: tenta a sessão */
+    /* sem localStorage (modo privado): a sessão abaixo ainda vale */
   }
   try {
     sessionStorage.setItem(TV_SOM_LIBERADO_KEY, "1");
@@ -158,6 +160,24 @@ export function jaLiberouSom(): boolean {
   try {
     if (sessionStorage.getItem(TV_SOM_LIBERADO_KEY) === "1") return true;
     // Quem liberou o som antes desta mudança não precisa liberar de novo.
+    return sessionStorage.getItem(TV_UNMUTE_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Liberou o som NESTA SESSÃO do navegador (não "neste aparelho").
+ *
+ * É o que vale para o player da KICK: o iframe é outro domínio, SEMPRE começa
+ * mudo e o app não consegue levar escolha nenhuma pra lá. Se o rótulo "Ativar
+ * som" sumisse por causa do que a pessoa fez no player do app dias atrás, ela
+ * encararia um ícone de 18 px sem texto, sem saber que dá para ativar o som.
+ * (Achado na revisão de 30/12, quando o lembrete passou de sessão para aparelho.)
+ */
+export function jaLiberouSomNestaSessao(): boolean {
+  try {
+    if (sessionStorage.getItem(TV_SOM_LIBERADO_KEY) === "1") return true;
     return sessionStorage.getItem(TV_UNMUTE_SESSION_KEY) === "1";
   } catch {
     return false;

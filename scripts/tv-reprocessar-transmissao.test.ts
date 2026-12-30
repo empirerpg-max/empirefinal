@@ -76,12 +76,23 @@ function montarAgenda() {
   ];
 }
 
-async function pedir(query: string): Promise<any> {
+async function pedir(query: string, kv?: { get: (k: string) => Promise<string | null>; put: (k: string, v: string) => Promise<void> }): Promise<any> {
   const r = await tvReprocessarTransmissaoController(
     new Request(`https://x/api/tv/admin/reprocessar-transmissao${query}`),
-    { get: async () => null, put: async () => {} },
+    kv ?? { get: async () => null, put: async () => {} },
   );
   return { status: r.status, corpo: await r.json() };
+}
+
+function kvQueLembra() {
+  const loja: Record<string, string> = {};
+  return {
+    loja,
+    get: async (k: string) => loja[k] ?? null,
+    put: async (k: string, v: string) => {
+      loja[k] = v;
+    },
+  };
 }
 
 beforeEach(async () => {
@@ -138,4 +149,27 @@ test("sem presença no D1 não inventa janela nenhuma", async () => {
   expect(status).toBe(400);
   expect(String(corpo.erro)).toContain("Nenhuma presença");
   expect(escritas).toEqual([]);
+});
+
+test("confirmar: a janela real é gravada em TODAS as chaves do grupo (senão a conta executada não é a simulada)", async () => {
+  // Quem LÊ a janela (eventoRealDoGrupo) junta a chave do grupo com o Topico_ID
+  // e pega o menor início e o maior fim. Se o reprocessamento gravasse só na
+  // chave do grupo, um início velho sob o Topico_ID (gravado pelo transmissao.py
+  // quando o OBS subiu) continuaria valendo: a simulação mostraria 70 min e a
+  // execução pagaria por uma janela de ~2 h, com todo mundo numa faixa mais
+  // baixa. A rota existe justamente pra conta na mão bater com a executada.
+  const kv = kvQueLembra();
+  const chaveDoGrupo = agenda[1][4] + "|Wrapped 2026";
+  kv.loja["tv-eventos-reais"] = JSON.stringify({
+    wrapped_202612: { inicioTs: inicioAgendado, fimTs: 0 },
+  });
+
+  const { status, corpo } = await pedir("?programa_id=wrapped_202612&confirmar=1", kv);
+
+  expect(status).toBe(200);
+  expect(corpo.modo).toBe("aplicado");
+  const mapa = JSON.parse(kv.loja["tv-eventos-reais"]);
+  const esperado = { inicioTs: inicioAgendado + 120 * MIN, fimTs: inicioAgendado + 190 * MIN };
+  expect(mapa[chaveDoGrupo]).toEqual(esperado);
+  expect(mapa["wrapped_202612"]).toEqual(esperado);
 });

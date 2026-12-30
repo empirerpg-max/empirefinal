@@ -103,6 +103,32 @@ test("programa sozinho no dia estimado em 3 h, nunca a noite inteira", () => {
   expect(g.endTs).toBe(inicio + 3 * H);
 });
 
+test("vários segmentos sem Duracao_Seg: o fim sai do ritmo dos próprios segmentos, não de 3 h", () => {
+  // Achado na revisão de 30/12: a estimativa de 3 h conserta a live de UMA linha
+  // (que virava 5 min), mas infla a de VÁRIAS. Três segmentos de 30 em 30 min,
+  // sem próximo programa e sem Término avisado, viravam 4 h de janela — quem
+  // assistiu os 90 min inteiros receberia ~37% em vez de ~100%, e cairia de
+  // faixa de prestígio. O ritmo dos próprios segmentos é a melhor prova que a
+  // grade tem do quanto dura o último.
+  const [g] = agruparTransmissoes([
+    linha({ horario: "20:00" }),
+    linha({ id: "2", rowIndex: 3, horario: "20:30" }),
+    linha({ id: "3", rowIndex: 4, horario: "21:00" }),
+  ]);
+  const inicio = parseDataHorario("29/12/2026", "20:00")!;
+  expect(g.endTs).toBe(inicio + 90 * MIN);
+  expect(g.totalDuracaoSeg).toBe(90 * 60);
+});
+
+test("vários segmentos: o próximo programa da grade ainda manda, se vier antes", () => {
+  const [g] = agruparTransmissoes([
+    linha({ horario: "20:00" }),
+    linha({ id: "2", rowIndex: 3, horario: "20:30" }),
+    linha({ id: "3", rowIndex: 4, titulo: "Empire Hits", salaId: "hits_1", horario: "20:45" }),
+  ]).filter((x) => x.programa === "Wrapped 2026");
+  expect(g.endTs).toBe(parseDataHorario("29/12/2026", "20:45"));
+});
+
 test("o Início/Término gravado pelo transmissao.py (Topico_ID) é achado pelo grupo", () => {
   const [g] = agruparTransmissoes([linha()]);
   expect(g.chave).toBe("29/12/2026|Wrapped 2026");

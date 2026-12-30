@@ -77,3 +77,42 @@ describe("lembrar o som liberado", () => {
     expect(jaLiberouSom()).toBe(false);
   });
 });
+
+describe("rótulo do som no player da KICK", () => {
+  // O iframe da Kick é outro domínio: SEMPRE começa mudo, o app não consegue
+  // levar escolha nenhuma pra lá. Então o rótulo "Ativar som" só pode sumir
+  // quando a pessoa liberou o som NESTA sessão de iframe -- se ele sumir por
+  // causa do que ela fez no player do app dias atrás, ela encara um ícone de
+  // 18 px sem texto e não sabe que dá pra ativar o som. (Achado na revisão.)
+  test("liberou o som no player do app, dias atrás: o rótulo da Kick CONTINUA aparecendo", async () => {
+    const loja: Record<string, string> = { empire_tv_som_liberado: "1" };
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => loja[k] ?? null,
+      setItem: (k: string, v: string) => { loja[k] = v; },
+    };
+    (globalThis as any).sessionStorage = { getItem: () => null, setItem: () => {} };
+
+    const { jaLiberouSomNestaSessao } = await import("../src/lib/tvEmbed");
+    expect(jaLiberouSomNestaSessao()).toBe(false);
+  });
+
+  test("liberou o som na Kick nesta sessão: o rótulo some", async () => {
+    (globalThis as any).localStorage = { getItem: () => null, setItem: () => {} };
+    const sessao: Record<string, string> = { empire_tv_som_liberado: "1" };
+    (globalThis as any).sessionStorage = {
+      getItem: (k: string) => sessao[k] ?? null,
+      setItem: (k: string, v: string) => { sessao[k] = v; },
+    };
+
+    const { jaLiberouSomNestaSessao } = await import("../src/lib/tvEmbed");
+    expect(jaLiberouSomNestaSessao()).toBe(true);
+  });
+
+  test("sem armazenamento nenhum (modo privado trancado): o rótulo aparece, não quebra", async () => {
+    (globalThis as any).localStorage = undefined;
+    (globalThis as any).sessionStorage = undefined;
+
+    const { jaLiberouSomNestaSessao } = await import("../src/lib/tvEmbed");
+    expect(jaLiberouSomNestaSessao()).toBe(false);
+  });
+});

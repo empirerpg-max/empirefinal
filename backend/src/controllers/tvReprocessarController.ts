@@ -153,9 +153,12 @@ export async function tvReprocessarTransmissaoController(
     }
 
     if (!flags) return resp({ ok: false, erro: "KV FLAGS indisponível neste ambiente." }, 503);
-    // 1. Janela real no KV, na chave do grupo (a leitura junta as chaves).
+    // 1. Janela real no KV, em TODAS as chaves do grupo. Quem lê
+    // (eventoRealDoGrupo) junta a chave do grupo com o Topico_ID e pega o menor
+    // início e o maior fim — gravar só numa deixaria um início velho sob a outra
+    // valendo, e a conta executada não seria a que a simulação mostrou.
     const mapa = await lerEventosReais(flags);
-    mapa[grupo.chave] = { inicioTs, fimTs };
+    for (const chave of chavesDoGrupo(grupo)) mapa[chave] = { inicioTs, fimTs };
     await gravarEventosReais(flags, mapa);
     esquecerEventosReais();
     // 2. Desmarca (sem apagar a linha: o histórico fica).

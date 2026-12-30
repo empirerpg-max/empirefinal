@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { ChevronDown, Maximize, Repeat, Volume2, VolumeX } from "lucide-react";
 import type { ProgramaTV } from "@/lib/api";
 import { PlayerAppHls } from "@/components/EmpireTV/PlayerAppHls";
-import { resolveStreamEmbed, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
+import { resolveStreamEmbed, forceUnmuteIframe, jaLiberouSomNestaSessao } from "@/lib/tvEmbed";
 import { lerPlayerModo, gravarPlayerModo, type TvPlayerModo } from "@/lib/tvPlayerModo";
 import { CLASSE_TOQUE, CURVA_SAIDA, DURACAO } from "@/lib/movimento";
 import { textoProximo, type SalaAtual } from "@/lib/tv/salaFixa";
@@ -126,7 +126,10 @@ export function VideoTopoBeta({
   };
 
   const embed = !proximo && !usarPlayerApp ? resolveStreamEmbed(programa.stream_url, !!programa.ao_vivo) : null;
-  const somLiberado = unmutedOnce || hasUnmutedThisSession();
+  // Caminho da KICK: o iframe sempre começa mudo (outro domínio), então o rótulo
+  // "Ativar som" só some quando a pessoa liberou o som NESTA sessão — nunca por
+  // causa do que ela fez no player do app dias atrás (ela veria só um ícone mudo).
+  const somLiberado = unmutedOnce || jaLiberouSomNestaSessao();
 
   let player: React.ReactNode;
   if (proximo) {

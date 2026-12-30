@@ -11,7 +11,7 @@ import { useTelegramUser } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { useTvPlayer } from "@/components/EmpireTV/TvPlayerContext";
-import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
+import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, jaLiberouSomNestaSessao } from "@/lib/tvEmbed";
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { useBeta } from "@/hooks/useBeta";
@@ -1200,7 +1200,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             type="button"
             onClick={handleUnmute}
             className={
-              unmutedOnce || hasUnmutedThisSession()
+              unmutedOnce || jaLiberouSomNestaSessao()
                 ? "size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
                 : "min-w-0 h-10 px-1 flex items-center active:scale-95 transition"
             }
@@ -1208,7 +1208,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
           >
             {unmutedOnce ? (
               <Volume2 className="size-[18px] shrink-0" />
-            ) : hasUnmutedThisSession() ? (
+            ) : jaLiberouSomNestaSessao() ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
               <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-principal text-xs font-semibold">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize, Play, Volume2, VolumeX } from "lucide-react";
 import { jaLiberouSom, marcarSomLiberado } from "@/lib/tvEmbed";
 import { ehCelular } from "@/lib/tvAparelho";
+import { precisaDeConviteDeSom, podeSoltarEmSegundoPlano } from "./conviteDeSom";
 
 /**
  * Player PRÓPRIO da Empire TV: toca o vídeo HLS que a Kick já transmite
@@ -47,11 +48,14 @@ export function PlayerAppHls({
   onFalhaRef.current = onFalha;
   const [mudo, setMudo] = useState(true);
   const [tocando, setTocando] = useState(false);
-  // O vídeo está tocando MUDO e a pessoa nunca liberou o som neste aparelho:
-  // em vez do iconezinho do canto (que só cabe um dedo torto no celular),
-  // um convite do tamanho do vídeo. É o toque que o navegador exige de
-  // qualquer jeito — a diferença é que agora é UM, e dentro da sala.
-  const precisaDeToque = !compacto && tocando && mudo && !jaLiberouSom();
+  // Mudo porque o NAVEGADOR impôs (não porque a pessoa escolheu). Quem decide se
+  // o convite do tamanho do vídeo aparece — ver conviteDeSom.ts para o caso do
+  // iPhone na segunda visita, que a condição antiga deixava mudo e sem saída.
+  const [mudoForcado, setMudoForcado] = useState(true);
+  // Em vez do iconezinho do canto (que só cabe um dedo torto no celular), um
+  // convite do tamanho do vídeo. É o toque que o navegador exige de qualquer
+  // jeito — a diferença é que agora é UM, e dentro da sala.
+  const precisaDeToque = precisaDeConviteDeSom({ compacto, tocando, mudo, mudoForcado });
 
   useEffect(() => {
     const v = videoRef.current;
@@ -89,6 +93,8 @@ export function PlayerAppHls({
       }
       if (!vivo) return;
       setMudo(v.muted);
+      // Acabou mudo sem a pessoa ter escolhido: o convite tem que aparecer.
+      if (v.muted) setMudoForcado(true);
       setTocando(true);
     };
 
@@ -202,6 +208,10 @@ export function PlayerAppHls({
         if (soltarEm) clearTimeout(soltarEm);
         soltarEm = setTimeout(() => {
           if (!vivo || document.visibilityState !== "hidden") return;
+          // Quem está OUVINDO com a tela bloqueada ou em outro app não pode ter
+          // o áudio cortado — a memória economizada não vale a transmissão
+          // interrompida.
+          if (!podeSoltarEmSegundoPlano({ pausado: v.paused, mudo: v.muted })) return;
           soltou = true;
           hls?.destroy();
           hls = null;
@@ -261,6 +271,9 @@ export function PlayerAppHls({
       void v.play().catch(() => {});
     }
     setMudo(v.muted);
+    // Mexeu no som pelo botão: a escolha é dela agora, o convite não toma mais
+    // o vídeo (nem quando ela escolhe o silêncio de propósito).
+    setMudoForcado(false);
   };
 
   // Tela cheia (o player da Kick tinha; não pode faltar). iPhone só deixa o

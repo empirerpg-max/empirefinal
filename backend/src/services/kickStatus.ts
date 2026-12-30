@@ -27,9 +27,18 @@ interface KvLike {
  */
 const chaveCache = (channel: string) => `tv_kick_playback:${channel.toLowerCase()}`;
 
+/**
+ * Grava SÓ quando o endereço mudou. `/api/tv/programas?kick=1` é chamado a cada
+ * 12 s por aba aberta fora da sala, e o plano gratuito dá 1.000 gravações de KV
+ * por DIA no namespace inteiro -- gravar a cada pedido estoura o teto em horas e
+ * derruba junto tudo que grava no mesmo FLAGS, inclusive os eventos reais da TV
+ * (que são a base da conta de participação). Leitura é o teto folgado
+ * (100 mil/dia), então ler antes de gravar sai de graça.
+ */
 async function guardarPlayback(kv: KvLike | undefined, channel: string, url: string | undefined) {
   if (!kv || !url) return;
   try {
+    if ((await kv.get(chaveCache(channel))) === url) return;
     await kv.put(chaveCache(channel), url);
   } catch {
     /* KV fora do ar nunca derruba a checagem */

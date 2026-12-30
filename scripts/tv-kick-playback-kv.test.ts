@@ -83,4 +83,48 @@ describe("statusKick com o KV", () => {
     expect(st.live).toBe(true);
     expect(st.playbackUrl).toBe("https://ex/a.m3u8");
   });
+
+  test("endereço igual não grava de novo (teto de 1.000 gravações/dia no plano gratuito)", async () => {
+    // /api/tv/programas?kick=1 é chamado a cada 12 s por aba aberta fora da sala
+    // (src/routes/tv.tsx). Uma gravação por chamada estoura o teto do KV em horas
+    // e derruba junto tudo que grava no mesmo namespace FLAGS -- inclusive os
+    // eventos reais da TV, que são a base da conta de participação.
+    const guardado: Record<string, string> = {};
+    let gravacoes = 0;
+    const kv = {
+      get: async (k: string) => guardado[k] ?? null,
+      put: async (k: string, v: string) => {
+        gravacoes++;
+        guardado[k] = v;
+      },
+    };
+    globalThis.fetch = (async () =>
+      Response.json({ livestream: { viewer_count: 1 }, playback_url: "https://ex/a.m3u8" })) as typeof fetch;
+
+    await statusKick("empiretv", kv);
+    await statusKick("empiretv", kv);
+    await statusKick("empiretv", kv);
+
+    expect(gravacoes).toBe(1);
+    expect(guardado["tv_kick_playback:empiretv"]).toBe("https://ex/a.m3u8");
+  });
+
+  test("endereço que mudou grava de novo", async () => {
+    const guardado: Record<string, string> = { "tv_kick_playback:empiretv": "https://ex/velho.m3u8" };
+    let gravacoes = 0;
+    const kv = {
+      get: async (k: string) => guardado[k] ?? null,
+      put: async (k: string, v: string) => {
+        gravacoes++;
+        guardado[k] = v;
+      },
+    };
+    globalThis.fetch = (async () =>
+      Response.json({ livestream: { viewer_count: 1 }, playback_url: "https://ex/novo.m3u8" })) as typeof fetch;
+
+    await statusKick("empiretv", kv);
+
+    expect(gravacoes).toBe(1);
+    expect(guardado["tv_kick_playback:empiretv"]).toBe("https://ex/novo.m3u8");
+  });
 });
