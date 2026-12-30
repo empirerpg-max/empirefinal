@@ -121,7 +121,26 @@ de isolate.
    declara quantas linhas lê no pior caso; tabela inteira só com cache
    compartilhado (KV), nunca com cache de isolate.
 
-## 6. Decisão para o dono
+## 6. O que foi feito (30/12, mesmo dia)
+
+- **A1, A2, A3** (commit `9c48bff`): conta do dia por rota na sentinela, rota
+  `GET /api/gestao/admin/d1-leitura` e aviso em LOGS a 60% do teto.
+- **B4** — a foto do catálogo no KV (`services/fotoCatalogoKv.ts`): o catálogo
+  lê a foto antes do D1; só o cron de 10 min a gera (≤ 144 gravações/dia);
+  gravar música a invalida na hora, então edição não espera o cron; foto velha
+  (30 min) ou vazia é ignorada, e aí o D1 responde como sempre — o pior caso
+  desta mudança é o comportamento de antes.
+- **B5** — a busca montava o índice com `readMusicasFromD1()` chamado direto,
+  fora de qualquer cache; passa pelo mesmo caminho.
+- **C7** — catraca `scripts/d1-leitura-tabela-inteira.test.ts`: 42 leituras de
+  tabela inteira hoje em caminho de usuário, e o número só pode cair. Conferida
+  contra uma leitura nova (reprovou com 43) e contra o código de hoje (passou).
+- **C8** — regra permanente no `CLAUDE.md`.
+
+**Não foi feito**: B6 (o feed do Social sem `LIMIT`). É o próximo maior, e mexe
+na tela do Social — decisão do dono.
+
+## 7. Decisão para o dono
 
 O item **A** eu faço agora: não muda comportamento nenhum, só passa a enxergar.
 O item **B.4** é o que corta milhões por dia, mas mexe no caminho do catálogo

@@ -222,6 +222,33 @@ O servidor confiava no `rowIndex` que a tela mandou.
    só o caso com prova nas duas abas e avisa em LOGS o resto. Testes:
    `bun test scripts/linha-certa.test.ts` e `scripts/musicas-trocadas.test.ts`.
 
+## Ler o D1 custa LINHA, não consulta (regra permanente, caso 30/12)
+
+O plano gratuito do D1 cobra **linhas lidas**: 5.000.000 por dia. Passou, o app
+fica **sem catálogo até as 21h** (00:00 UTC). Já aconteceu três vezes (27/11
+~1 M, 22/12 6,49 M, 30/12 6,75 M), e nas duas últimas **nenhum medidor acusou**:
+`medidorCusto.ts` conta viagens ao D1, e a sentinela só gravava pedido acima de
+25.000 linhas — enquanto o consumo real eram milhares de pedidos de ~1.000
+linhas cada (`SELECT * FROM musicas`). Verificação que não mede a coisa certa
+não protege.
+
+1. **Consulta nova em caminho de usuário declara quanto lê no pior caso**, num
+   comentário ao lado. `FROM <tabela>` sem `WHERE` nem `LIMIT` lê a tabela
+   inteira — e `LIKE '%texto%'` também, por isso nunca em caminho de usuário.
+2. **Tabela inteira só atrás de cache COMPARTILHADO.** Cache por isolate
+   (`cachedRead`, `let cache` de módulo) não é teto: no Cloudflare cada pedido
+   pode cair num isolate novo e frio. O compartilhado é o **KV** — ver
+   `backend/src/services/fotoCatalogoKv.ts`, a "foto" do catálogo.
+3. **Quem grava a foto é o cron, nunca um pedido de usuário.** Gravação de KV é
+   o segundo teto mais apertado (1.000/dia). Pedido de usuário só LÊ a foto; se
+   ela não existir, cai no D1 — o pior caso é o comportamento antigo.
+4. **Catraca e olho**: `bun test scripts/d1-leitura-tabela-inteira.test.ts` (o
+   número só pode cair) e `GET /api/gestao/admin/d1-leitura?dia=AAAA-MM-DD` (as
+   rotas que mais leram no dia). O cron avisa em LOGS a 60% do teto.
+
+Investigação completa, com os caminhos que ainda leem tabela inteira:
+`docs/superpowers/specs/2026-12-30-d1-linhas-lidas-investigacao.md`.
+
 ## Sala da Empire TV (referência)
 
 Antes de mexer na sala da TV (`src/routes/tv.tsx`, `src/components/EmpireTV/*`,

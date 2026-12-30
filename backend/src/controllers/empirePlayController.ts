@@ -11,6 +11,7 @@ import { cachedRead } from "../services/shortCache";
 import { fotosPorJogadorId, fotosSeMapaQuente } from "../services/fotoPerfilPorId";
 import { lerOuMontar, lerSeTiver, TTL_CACHE_COMPARTILHADO_S } from "../services/cacheKv";
 import { CHAVE_CACHE_CATALOGO_MUSICAS } from "../services/musicasDbService";
+import { lerFotoMusicas } from "../services/fotoCatalogoKv";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -129,6 +130,14 @@ export async function musicasDoD1OuPlanilha(): Promise<SheetRecord[]> {
   // jogador que abre o Catálogo, os álbuns e as playlists paga uma vez.
   // Quem grava música esquece a chave na hora (`buildMusicaUpsertStatement`).
   return cachedRead(CHAVE_CACHE_CATALOGO_MUSICAS, 60_000, async () => {
+    // Etapa 2 do orçamento de D1 (30/12/2026): antes do D1, a "foto" do
+    // catálogo no KV — que é compartilhada por TODOS os isolates, enquanto o
+    // cache acima vale só para este. Era essa a falha: o cache de isolate não
+    // é teto, é sorte, e `SELECT * FROM musicas` custa ~1.000 linhas de um
+    // orçamento de 5 M por dia. Ver services/fotoCatalogoKv.ts.
+    // Sem foto (ou com foto velha), nada muda: lê o D1 como sempre leu.
+    const daFoto = await lerFotoMusicas<SheetRecord>();
+    if (daFoto && daFoto.length > 0) return daFoto;
     const doD1 = await readMusicasFromD1();
     if (doD1 && doD1.length > 0) return doD1;
     return sheetsService.readSheetObjects("Musicas");

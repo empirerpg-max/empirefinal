@@ -452,6 +452,19 @@ const worker = {
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
     );
+    // Foto do catálogo de músicas no KV (fotoCatalogoKv.ts), etapa 2 do
+    // orçamento de D1. Uma gravação por rodada (144/dia contra um teto de
+    // 1.000) que substitui os milhares de pedidos de usuário lendo ~1.000
+    // linhas cada um do D1, cujo teto é o apertado (5 M de linhas/dia).
+    // Só o cron grava a foto: se um pedido de usuário gravasse, 50 isolates
+    // acordando juntos depois de uma edição virariam 50 gravações de uma vez.
+    ctx.waitUntil(
+      (async () => {
+        const { gerarFotoCatalogoMusicas } = await import("../backend/src/services/fotoCatalogoKv");
+        const r = await gerarFotoCatalogoMusicas();
+        if (!r.gravou && r.motivo) console.warn(`[scheduled] Foto do catálogo não gravada: ${r.motivo}`);
+      })().catch((err) => console.error("[scheduled] Erro ao gerar a foto do catálogo:", err)),
+    );
     // Aviso de leitura alta do D1 (sentinelaD1.ts). Toda rodada: uma consulta
     // numa tabela de poucas dezenas de linhas. Em 30/12/2026 o teto estourou às
     // 17h30 e o dono só soube pelo e-mail da Cloudflare, com o app já sem
