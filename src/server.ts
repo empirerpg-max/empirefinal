@@ -507,6 +507,28 @@ const worker = {
           }
         })().catch((err) => console.error("[scheduled] Erro na conferência de clipes:", err)),
       );
+    // Semana 1 do clipe no chart de vídeo (EDIÇÃO CHARTS!G, "WEEKS VIDEO"), 1x por dia, junto
+    // das outras: até 29/12/2026 nenhum caminho do app escrevia essa coluna, então clipe
+    // publicado ficava fora do chart até alguém digitar o 1 à mão — foi o caso "Clara Kant -
+    // thorns", "TED - speakers" e "Ashley Spring - Clean". A gravação ao publicar já está
+    // corrigida (marcarSemanaUmDoVideo); isto é a rede de segurança para quem ficou para trás
+    // e para linha digitada direto na planilha. Só grava em LOGS; reparo é rota de admin
+    // (nunca grava semana sozinha, para não inventar chart). Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirSemanaVideo, alertarClipesSemSemana } = await import(
+            "../backend/src/controllers/adminConferirSemanaVideoController"
+          );
+          const clipes = await conferirSemanaVideo();
+          if (clipes.length) {
+            await alertarClipesSemSemana(clipes);
+            console.log(
+              `[scheduled] Semana 1 dos clipes: ${clipes.length} sem semana no chart de vídeo (${clipes.filter((c) => c.linhaChart !== null).length} reparáveis).`,
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na conferência da semana dos clipes:", err)),
+      );
     // Música gravada por cima de outra (caso "Troublemaker"), 1x por dia: conserta o que tem prova nas duas abas
     // (antes que mais uma semana de chart entre com o nome errado) e avisa em LOGS o que não tem. Nunca lança.
     if (ehCicloDiario(new Date()))

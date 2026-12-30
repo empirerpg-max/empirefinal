@@ -1,6 +1,7 @@
 // Vínculo clipe -> música: Código único (EDIÇÃO CHARTS) e a caixinha "VIDEOCLIPE" da aba Pontos.
 // Usado ao publicar (gestaoController.ts) e ao trocar a música de um clipe já publicado
-// (videoEditarController.ts). Só LÊ a EDIÇÃO CHARTS.
+// (videoEditarController.ts). Da EDIÇÃO CHARTS só lê — a ÚNICA escrita é a semana 1 do clipe
+// em G ("WEEKS VIDEO"), e só quando a célula está vazia (ver marcarSemanaUmDoVideo).
 import { erroFormatoVideo } from "../../../src/lib/formatoVideo";
 import { getDriveOAuthAccessToken } from "../google/service-account";
 import { codigoDaFormulaParaLinha } from "./codigoUnicoEdicaoCharts";
@@ -27,6 +28,19 @@ export async function erroVideoDoDrive(url: string): Promise<string | null> {
   }
 }
 
+/**
+ * Linha da música vinculada em EDIÇÃO CHARTS. `rowIndex` é a linha de verdade
+ * na planilha (1 = cabeçalho) e `weeksVideo` é o conteúdo cru de G ("WEEKS
+ * VIDEO") — os dois existem para a estreia do clipe no chart de vídeo, ver
+ * marcarSemanaUmDoVideo abaixo.
+ */
+export interface LinhaEdicaoCharts {
+  titulo: string;
+  codigoUnico: string;
+  rowIndex: number;
+  weeksVideo: string;
+}
+
 // Acha a linha da música vinculada em EDIÇÃO CHARTS pra pegar o Código
 // único — primeiro por título exato (caminho normal), e se não achar,
 // cai pro Código único já gravado em Musicas!Z (coluna 25) e busca por
@@ -41,14 +55,19 @@ export async function erroVideoDoDrive(url: string): Promise<string | null> {
 // Musicas.
 export async function resolverLinhaEdicaoCharts(
   musicaVinculada: string,
-): Promise<{ titulo: string; codigoUnico: string } | null> {
+): Promise<LinhaEdicaoCharts | null> {
   const nomeNosCharts = normalizeComparison(musicaVinculada);
   const rows = await googleSheetsService.edicaoCharts.readValues("EDIÇÃO CHARTS", "A1:BD20000");
   const idxTitulo = rows.findIndex((r, i) => i > 0 && normalizeComparison(r[1] || "") === nomeNosCharts);
   if (idxTitulo > 0) {
     // BD vazio (fórmula que não calculou): o código da linha é o que a fórmula daria.
     const codigo = (rows[idxTitulo][55] || "").trim() || codigoDaFormulaParaLinha(idxTitulo + 1);
-    return { titulo: (rows[idxTitulo][1] || "").trim(), codigoUnico: codigo };
+    return {
+      titulo: (rows[idxTitulo][1] || "").trim(),
+      codigoUnico: codigo,
+      rowIndex: idxTitulo + 1,
+      weeksVideo: (rows[idxTitulo][6] || "").trim(),
+    };
   }
   try {
     const musicasRows = await googleSheetsService.principal.readValues("Musicas", "H1:Z20000");
@@ -57,13 +76,58 @@ export async function resolverLinhaEdicaoCharts(
       .find((r) => normalizeComparison(r[0] || "") === nomeNosCharts);
     const codigoUnicoMusicas = porTituloMusicas ? (porTituloMusicas[18] || "").trim() : "";
     if (!codigoUnicoMusicas) return null;
-    const porCodigo = rows.slice(1).find((r) => (r[55] || "").trim() === codigoUnicoMusicas);
-    return porCodigo
-      ? { titulo: (porCodigo[1] || "").trim(), codigoUnico: codigoUnicoMusicas }
+    const idxCodigo = rows.findIndex((r, i) => i > 0 && (r[55] || "").trim() === codigoUnicoMusicas);
+    return idxCodigo > 0
+      ? {
+          titulo: (rows[idxCodigo][1] || "").trim(),
+          codigoUnico: codigoUnicoMusicas,
+          rowIndex: idxCodigo + 1,
+          weeksVideo: (rows[idxCodigo][6] || "").trim(),
+        }
       : null;
   } catch (err) {
     console.warn("[resolverLinhaEdicaoCharts] Erro no fallback por Código único:", err);
     return null;
+  }
+}
+
+/**
+ * SEMANA 1 DO CLIPE (caso "Clara Kant / TED - speakers", 29/12/2026).
+ *
+ * Publicar um "Music Video" faz a música vinculada ESTREAR no chart de vídeo:
+ * EDIÇÃO CHARTS!G ("WEEKS VIDEO") da linha dela vira 1. Antes disto, nenhum
+ * caminho do app escrevia essa coluna — só a caixinha VIDEOCLIPE em Pontos!N:O
+ * — então o clipe nascia sem semana nenhuma e a estreia só existia se alguém
+ * digitasse o 1 à mão. Conferido em produção (30/12/2026): "Ashley Spring -
+ * Clean", "TED - speakers" e "TED - told you so" tinham clipe publicado, Pontos
+ * marcado e WEEKS VIDEO VAZIO.
+ *
+ * Regras:
+ *  - escreve "1" só quando G está VAZIA. Se já tem número (clipe antigo, ou a
+ *    contagem semanal do dono já correndo), não encosta: a semana que está lá é
+ *    verdade mais nova que a estreia.
+ *  - G está dentro de A:Q, a faixa que o app pode escrever (ver CLAUDE.md,
+ *    "EDIÇÃO CHARTS: o app só escreve de A até Q"); é valor digitado, não
+ *    fórmula (conferido célula a célula em 30/12/2026).
+ *  - devolve false quando não gravou (fora o caso "já tinha número"), pra quem
+ *    publica avisar em vez de dizer "sucesso" mudo — foi o silêncio que deixou
+ *    três clipes fora do chart sem ninguém notar.
+ */
+export async function marcarSemanaUmDoVideo(
+  linha: Pick<LinhaEdicaoCharts, "rowIndex" | "weeksVideo">,
+): Promise<"gravada" | "ja-tinha" | "falhou"> {
+  if (linha.weeksVideo) return "ja-tinha";
+  try {
+    const gravou = await googleSheetsService.edicaoCharts.updateValues(
+      "EDIÇÃO CHARTS",
+      `G${linha.rowIndex}`,
+      [["1"]],
+    );
+    // updateValues não lança quando a planilha recusa: devolve false.
+    return gravou === false ? "falhou" : "gravada";
+  } catch (err) {
+    console.warn("[marcarSemanaUmDoVideo] Erro ao gravar WEEKS VIDEO:", err);
+    return "falhou";
   }
 }
 

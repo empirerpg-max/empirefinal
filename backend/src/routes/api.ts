@@ -801,6 +801,7 @@ async function despacharApi(
     "/api/gestao/admin/reparar-musicas-sem-codigo",
     "/api/gestao/admin/conferir-albuns",
     "/api/gestao/admin/conferir-videos-artista",
+    "/api/gestao/admin/conferir-semana-video",
     "/api/gestao/admin/conferir-musicas-trocadas",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
@@ -2729,6 +2730,11 @@ async function despacharApi(
       "../controllers/adminConferirVideosArtistaController"
     );
     response = await adminConferirVideosArtistaController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-semana-video") {
+    const { adminConferirSemanaVideoController } = await import(
+      "../controllers/adminConferirSemanaVideoController"
+    );
+    response = await adminConferirSemanaVideoController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"
