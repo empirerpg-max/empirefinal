@@ -123,20 +123,55 @@ export function buildForceUnmuteUrl(currentSrc: string): string {
 // vídeo novo (isso é política do próprio navegador, não dá pra contornar).
 export const TV_UNMUTE_SESSION_KEY = "empire_tv_unmuted_session";
 
-export function markUnmutedThisSession() {
+/**
+ * Som liberado neste APARELHO. Antes isto vivia só na sessão: quem fechava e
+ * reabria o app tinha que liberar o som de novo a cada vez — parte da
+ * burocracia que o dono relatou em 30/12 ("tela cheia > mexer no som >
+ * voltar > apertar play de novo"). Guardar no aparelho faz quem já escolheu
+ * não ver o convite de novo.
+ *
+ * Sem `localStorage` (modo privado), cai para a sessão; sem nenhum dos dois,
+ * só volta a pedir o toque — nunca quebra o player.
+ */
+export const TV_SOM_LIBERADO_KEY = "empire_tv_som_liberado";
+
+export function marcarSomLiberado(): void {
   try {
-    sessionStorage.setItem(TV_UNMUTE_SESSION_KEY, "1");
+    localStorage.setItem(TV_SOM_LIBERADO_KEY, "1");
+    return;
   } catch {
-    /* sessionStorage indisponível (modo privado etc.) — sem problema, só volta a perguntar */
+    /* sem localStorage: tenta a sessão */
+  }
+  try {
+    sessionStorage.setItem(TV_SOM_LIBERADO_KEY, "1");
+  } catch {
+    /* sem armazenamento nenhum: vale só nesta tela */
   }
 }
 
-export function hasUnmutedThisSession(): boolean {
+export function jaLiberouSom(): boolean {
   try {
+    if (localStorage.getItem(TV_SOM_LIBERADO_KEY) === "1") return true;
+  } catch {
+    /* sem localStorage: tenta a sessão */
+  }
+  try {
+    if (sessionStorage.getItem(TV_SOM_LIBERADO_KEY) === "1") return true;
+    // Quem liberou o som antes desta mudança não precisa liberar de novo.
     return sessionStorage.getItem(TV_UNMUTE_SESSION_KEY) === "1";
   } catch {
     return false;
   }
+}
+
+/** @deprecated use `marcarSomLiberado` (lembra no aparelho, não só na sessão). */
+export function markUnmutedThisSession() {
+  marcarSomLiberado();
+}
+
+/** @deprecated use `jaLiberouSom`. */
+export function hasUnmutedThisSession(): boolean {
+  return jaLiberouSom();
 }
 
 // Substitui o NÓ do iframe (não só o atributo src) de forma síncrona,
