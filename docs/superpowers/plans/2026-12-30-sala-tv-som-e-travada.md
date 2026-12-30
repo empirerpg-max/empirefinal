@@ -61,7 +61,7 @@ sozinho — cada uma ganhou um teste na tarefa dona do código:
 
 ---
 
-## Tarefa 1: Endereço do vídeo sobrevive ao bloqueio da Kick
+### Task 1: Endereço do vídeo sobrevive ao bloqueio da Kick
 
 **Files:**
 - Modify: `backend/src/services/kickStatus.ts`
@@ -136,7 +136,7 @@ git commit -m "Guarda o endereço do vídeo da Kick no KV (a API dela bloqueia o
 
 ---
 
-## Tarefa 2: "Ao vivo" para o player vem da janela real, não da Kick
+### Task 2: "Ao vivo" para o player vem da janela real, não da Kick
 
 **Files:**
 - Modify: `src/lib/tv/salaFixa.ts`
@@ -198,7 +198,7 @@ git commit -m "Player do app liga pela janela real do evento, não pela checagem
 
 ---
 
-## Tarefa 3: Lembrar o som no aparelho, não na sessão
+### Task 3: Lembrar o som no aparelho, não na sessão
 
 **Files:**
 - Modify: `src/lib/tvEmbed.ts`
@@ -240,7 +240,7 @@ git commit -m "Som liberado passa a ser lembrado no aparelho, não só na sessã
 
 ---
 
-## Tarefa 4: Um toque para o som, e sair da tela cheia não pausa
+### Task 4: Um toque para o som, e sair da tela cheia não pausa
 
 **Files:**
 - Modify: `src/components/EmpireTV/PlayerAppHls.tsx`
@@ -305,7 +305,7 @@ git commit -m "Som da transmissão com um toque, e sair da tela cheia não pausa
 
 ---
 
-## Tarefa 5: Saber que é celular, num lugar só
+### Task 5: Saber que é celular, num lugar só
 
 **Files:**
 - Create: `src/lib/tvAparelho.ts`
@@ -336,7 +336,7 @@ git commit -m "Uma função só decide se a sala está num celular"
 
 ---
 
-## Tarefa 6: Baixar o teto de memória do vídeo
+### Task 6: Baixar o teto de memória do vídeo
 
 **Files:**
 - Modify: `src/components/EmpireTV/PlayerAppHls.tsx`
@@ -383,7 +383,7 @@ git commit -m "Vídeo da sala segura menos memória no celular e solta em segund
 
 ---
 
-## Tarefa 7: Menos mensagens vivas no celular
+### Task 7: Menos mensagens vivas no celular
 
 **Files:**
 - Modify: `src/components/EmpireTV/beta/useChatSala.ts`
@@ -425,7 +425,7 @@ git commit -m "Chat da sala segura 60 mensagens vivas no celular (FPS de volta)"
 
 ---
 
-## Tarefa 8: A catraca que teria pego isto
+### Task 8: A catraca que teria pego isto
 
 **Files:**
 - Modify: `scripts/navegador/tv-estresse.mjs`

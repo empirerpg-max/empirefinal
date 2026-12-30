@@ -243,15 +243,17 @@ export async function getProgramasTVController(request?: Request): Promise<Respo
       };
     });
 
+    const flags = (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
+
     let kick: Record<string, KickStatus> | undefined;
     if (comKick) {
       const canais = [...new Set(data.map((p) => kickChannelFromUrl(p.stream_url)).filter((c): c is string => !!c))];
-      const st = await Promise.all(canais.map((c) => statusKick(c)));
+      // Com o KV: o endereço do vídeo sobrevive ao bloqueio anti-bot da Kick.
+      const st = await Promise.all(canais.map((c) => statusKick(c, flags)));
       kick = Object.fromEntries(st.map((x) => [x.channel, x]));
     }
 
     // Sala fixa (fase 1d, G1): o programa atual decidido pelo servidor.
-    const flags = (globalThis as Record<string, unknown>).__FLAGS_KV__ as FlagsKvLike | undefined;
     let sala: SalaAtual = { programaId: null, grupoChave: null, aoVivo: false, proximo: null };
     try {
       sala = escolherSalaAtual(programas, await eventosReaisComMemoria(flags, now), now);
