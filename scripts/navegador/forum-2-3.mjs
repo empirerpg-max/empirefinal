@@ -337,7 +337,7 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
     confere((await titulos(pr.page)).length === 5 && (await pr.page.getByText(/Vencedor do/).count()) === 0, 'premiações falhando: lista quebrou ou mostra selo');
     await pr.ctx.close();
     // Uma lista falhando: as outras aparecem, com aviso e "Tentar de novo"; todas falhando: erro com tentar de novo.
-    const uma = await abrir('/empire-play/forum', { dados: DADOS, antes: (p) => p.route('**/api/empire-play/videos', (rt) => rt.fulfill({ status: 500, body: '' })) });
+    const uma = await abrir('/empire-play/forum', { dados: DADOS, antes: (p) => p.route('**/api/empire-play/videos*', (rt) => rt.fulfill({ status: 500, body: '' })) });
     confere((await titulos(uma.page)).length === 3 && await textoVisivel(uma.page, /Não deu para carregar Vídeos/, 2000), 'uma lista falhando: sem o aviso ou sem as outras');
     await uma.ctx.close();
     const todas = await abrir('/empire-play/forum', { dados: DADOS, antes: (p) => p.route(/\/api\/(empire-play\/(musicas|videos|albuns)|musicas)(\?|$)/, (rt) => rt.fulfill({ status: 500, body: '' })) });
@@ -347,7 +347,8 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
     const lento = await abrirPagina(browser, { largura: 390, altura: 844, beta: { modo: 'todos', versao: 'beta' }, dados: { ...DADOS_MEDIR, ...DADOS }, base: BASE, agora: null });
     await lento.page.goto(BASE + '/notificacoes'); await lento.page.waitForTimeout(1500);
     // As três listas demoram: enquanto nenhuma chega, o estado de carregamento; quando chegam, ele some.
-    await lento.page.route(/\/api\/empire-play\/(musicas|videos|albuns)$/, async (rt) => { await new Promise((ok) => setTimeout(ok, 4000)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS[new URL(rt.request().url()).pathname]) }); });
+    // A lista de vídeos do Fórum pede `?incluirFotos=1` (23/12), então o padrão não pode terminar no nome da aba.
+  await lento.page.route(/\/api\/empire-play\/(musicas|videos|albuns)(\?|$)/, async (rt) => { await new Promise((ok) => setTimeout(ok, 4000)); rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DADOS[new URL(rt.request().url()).pathname]) }); });
     await lento.page.goto(BASE + '/empire-play/forum');
     const carregou = await visivel(lento.page.locator('[data-estado="carregando"]'), 3000);
     confere(carregou, 'carregando: sem o estado de carregamento');

@@ -13,9 +13,16 @@ const CATALOGO = { ...opcoesConsulta("catalogo"), retry: false } as const;
 
 type Aba = "musicas" | "videos" | "albuns";
 
-/** Como hoje: `{ success, data: [] }` ou o próprio array; resposta ruim = erro (nunca "lista vazia"). */
-async function lerLista(aba: Aba): Promise<Record<string, unknown>[]> {
-  const r = await fetch(`/api/empire-play/${aba}`);
+/**
+ * Como hoje: `{ success, data: [] }` ou o próprio array; resposta ruim = erro (nunca "lista vazia").
+ *
+ * `incluirFotos` ("Performance em fotos", 23/12): só o FÓRUM pede os tópicos de foto. O servidor
+ * esconde essa categoria de quem não pede (empirePlayController), então o Catálogo e o player
+ * seguem sem ela — eles não têm onde tocar uma galeria. Só vale para vídeos.
+ */
+export async function lerLista(aba: Aba, incluirFotos = false): Promise<Record<string, unknown>[]> {
+  const comFotos = incluirFotos && aba === "videos";
+  const r = await fetch(`/api/empire-play/${aba}${comFotos ? "?incluirFotos=1" : ""}`);
   const j = r.ok ? await r.json().catch(() => null) : null;
   if (j && j.success && Array.isArray(j.data)) return j.data;
   if (Array.isArray(j)) return j;
@@ -29,9 +36,18 @@ async function lerMeusComentarios(tgId: string): Promise<string[]> {
   return j.data.map(String);
 }
 
+/**
+ * Chave de cache de uma lista do Fórum. A lista COM os tópicos de foto tem chave própria: com a
+ * mesma chave do Catálogo, uma tela serviria a outra a lista errada sem nenhum pedido novo.
+ */
+export function chaveDaLista(aba: Aba, incluirFotos = false): unknown[] {
+  return incluirFotos && aba === "videos" ? ["forum", "lista", aba, { fotos: true }] : ["forum", "lista", aba];
+}
+
 /** Lista crua de uma aba (mesma chave e mesma leitura da lista do Fórum: nenhum pedido a mais se ela já veio). */
 export function useListaForumCrua(aba: Aba, ativa = true) {
-  return useQuery({ queryKey: ["forum", "lista", aba], queryFn: () => lerLista(aba), enabled: ativa, ...CATALOGO });
+  const fotos = aba === "videos";
+  return useQuery({ queryKey: chaveDaLista(aba, fotos), queryFn: () => lerLista(aba, fotos), enabled: ativa, ...CATALOGO });
 }
 
 /** Campanhas de pre-save ativas (a leitura do carrossel/Para você); falhou = sem 🚀, a lista não é afetada. */
@@ -60,7 +76,8 @@ export type ListasForum = {
 export function useListasForum(): ListasForum {
   const { jogador } = useJogador();
   const musicas = useQuery({ queryKey: ["forum", "lista", "musicas"], queryFn: () => lerLista("musicas"), ...CATALOGO });
-  const videos = useQuery({ queryKey: ["forum", "lista", "videos"], queryFn: () => lerLista("videos"), ...CATALOGO });
+  // O Fórum é a única tela que mostra "Performance em fotos" (tópico com galeria, sem vídeo).
+  const videos = useQuery({ queryKey: chaveDaLista("videos", true), queryFn: () => lerLista("videos", true), ...CATALOGO });
   const albuns = useQuery({ queryKey: ["forum", "lista", "albuns"], queryFn: () => lerLista("albuns"), ...CATALOGO });
   const meus = useQuery({
     queryKey: ["forum", "meus-comentarios", jogador?.id ?? null],
