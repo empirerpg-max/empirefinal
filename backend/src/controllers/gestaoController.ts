@@ -1,4 +1,5 @@
 import { erroDeLinha, identidadeDaMusica, respostaLinhaErrada } from "../services/linhaCerta";
+import { ehPerformanceEmFotos, erroDaPerformanceEmFotos } from "../../../src/lib/lancamento/performanceFotos";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -428,6 +429,12 @@ export interface CreateVideoPayload {
   musicaVinculada?: string;
   musicasVinculadas?: string[];
   nomeJogador: string;
+  // "Performance em fotos" (Fórum › Vídeos): o texto do lançamento (coluna I,
+  // Descrição) e as URLs das fotos no Drive, na ordem da galeria (coluna V,
+  // em JSON). Vídeo comum não manda nenhum dos dois — a Descrição dele
+  // continua vazia, como sempre foi.
+  descricao?: string;
+  fotos?: string[];
   // "Material Antigo" (Gestão): data real de lançamento (formato
   // "YYYY-MM-DD", de um <input type="date">) — usada no lugar de hoje pra
   // Data do envio (coluna J de Music Videos) e pra data que marca o
@@ -968,6 +975,8 @@ export async function criarVideoNoCatalogo(
       mediaUrl = "",
       nomeJogador,
       dataLancamento = "",
+      descricao = "",
+      fotos: fotosRaw,
     } = body;
 
     if (!tituloVideo || !artistaResponsavel || !nomeJogador) {
@@ -980,11 +989,21 @@ export async function criarVideoNoCatalogo(
     if (erroLinkPasta) {
       return { success: false, error: erroLinkPasta };
     }
-    // Link do Drive colado à mão não passa pela conferência do envio: olha o formato aqui.
-    const erroFormato = await erroVideoDoDrive(mediaUrl);
-    if (erroFormato) return { success: false, error: erroFormato };
-
     const tipo = tipoVideo || categoriaVideo || "Video";
+    // "Performance em fotos" não tem arquivo de vídeo nenhum: tem de 3 a 10 fotos e um texto de
+    // pelo menos 5 parágrafos. As travas são as MESMAS da tela (src/lib/lancamento/
+    // performanceFotos.ts) — a tela é conveniência, aqui é a trava de verdade.
+    const ehFotos = ehPerformanceEmFotos(tipo);
+    const fotos = (fotosRaw ?? []).map((u) => String(u ?? "").trim()).filter(Boolean);
+    if (ehFotos) {
+      const erroFotos = erroDaPerformanceEmFotos({ fotos, texto: descricao });
+      if (erroFotos) return { success: false, error: erroFotos };
+    } else {
+      // Link do Drive colado à mão não passa pela conferência do envio: olha o formato aqui.
+      const erroFormato = await erroVideoDoDrive(mediaUrl);
+      if (erroFormato) return { success: false, error: erroFormato };
+    }
+
     const isMusicVideoTipo = tipo.trim().toLowerCase() === "music video";
 
     // Música vinculada agora é sempre obrigatória — foi cadastrar um vídeo
@@ -1022,6 +1041,8 @@ export async function criarVideoNoCatalogo(
       ? tituloVideo
       : `${artistaResponsavel} - ${tituloVideo}`;
     const topicId = `video_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    // Sem capa própria, a primeira foto é a capa do tópico (galeria não fica sem rosto no Fórum).
+    const thumbUrl = capaUrl || (ehFotos ? fotos[0] : "") || "";
 
     // 1. Gravar em Music Videos na planilha principal — "Videos" e "Music
     // Video" foram unificados numa única aba/formulário de Gestão; a tag
@@ -1045,7 +1066,7 @@ export async function criarVideoNoCatalogo(
       topicId, // F - message_thread_id
       "", // G - Link direto (t.me)
       tipo, // H - Tipo de vídeo
-      "", // I - Descrição
+      ehFotos ? descricao : "", // I - Descrição (só a performance em fotos usa)
       dataFormatada, // J - Data do envio
       "drive", // K - fonte
       "", // L - ID da mensagem (grupo de arquivo — não aplicável a upload via Drive)
@@ -1056,7 +1077,9 @@ export async function criarVideoNoCatalogo(
       "", // Q - ID da mensagem (reconvertido)
       "", // R - Status da reconversão
       "", // S - Reportado em
-      capaUrl || "", // T - Thumb (vira a capa/fundo do vídeo no catálogo)
+      thumbUrl, // T - Thumb (vira a capa/fundo do vídeo no catálogo)
+      "", // U - Código único (copiado da música vinculada logo abaixo)
+      ehFotos ? JSON.stringify(fotos) : "", // V - Fotos da performance, na ordem (JSON)
     ];
     let videoRowIndexNovo: number | null = null;
     try {
@@ -1068,7 +1091,7 @@ export async function criarVideoNoCatalogo(
         const linhaLivre = idxVazio >= 0 ? idxVazio + 2 : colunaB.length + 2;
         const gravou = await googleSheetsService.principal.updateValues(
           "Music Videos",
-          `A${linhaLivre}:T${linhaLivre}`,
+          `A${linhaLivre}:V${linhaLivre}`,
           [rowValues],
         );
         if (!gravou) throw new Error("gravação recusada");
@@ -1083,7 +1106,7 @@ export async function criarVideoNoCatalogo(
         categoria: tipo,
         dataLancamento: dataFormatada,
         nomeOriginalCharts: musicasVinculadas.join("; "),
-        thumbUrl: capaUrl || null,
+        thumbUrl: thumbUrl || null,
       }).catch(() => {});
     } catch (err) {
       // Antes só registrava um aviso e seguia respondendo "publicado" mesmo
