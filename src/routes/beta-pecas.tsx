@@ -5,6 +5,7 @@ import { Copy, Layers, MoreHorizontal, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { ScrollRow } from "@/components/ScrollRow";
+import { GaleriaFotos } from "@/components/Beta/GaleriaFotos";
 import { ActionSheet, type AcaoMenu } from "@/components/ActionSheet";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
 import { useIsAdmin, useJogador } from "@/hooks/useJogador";
@@ -21,6 +22,15 @@ export const Route = createFileRoute("/beta-pecas")({
 });
 
 const PILULAS = Array.from({ length: 10 }, (_, i) => `Pílula ${i + 1}`);
+
+// Fotos de teste da galeria: SVG embutido (data:), nada sai pra internet e a foto n fica
+// reconhecível na captura. 1, 3 e 10 = o mínimo, um caso comum e o máximo da performance em fotos.
+const foto = (n: number, cor: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${cor}"/><text x="300" y="330" font-size="180" font-family="sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`,
+  )}`;
+const CORES = ["#7c3aed", "#0ea5e9", "#f59e0b", "#ef4444", "#10b981", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#6366f1"];
+const FOTOS_TESTE = (quantas: number) => Array.from({ length: quantas }, (_, i) => foto(i + 1, CORES[i % CORES.length]));
 
 const TOKENS = [
   "--superficie-1",
@@ -115,6 +125,17 @@ function BetaPecasPage() {
         })}
       </ScrollRow>
       <p className="mt-2 text-xs text-texto-secundario">Selecionada: {pilula}</p>
+
+      <h2 className="mt-8 mb-2 text-sm font-bold">Galeria de fotos (GaleriaFotos)</h2>
+      <p className="mb-2 text-xs text-texto-secundario">
+        A fileira que ocupa o lugar do player num tópico de "Performance em fotos": 1 foto (sem
+        seta nem contador), 3 fotos (o mínimo do jogador) e 10 (o máximo).
+      </p>
+      <div className="space-y-3">
+        {[1, 3, 10].map((quantas) => (
+          <GaleriaFotos key={quantas} fotos={FOTOS_TESTE(quantas)} className="rounded-2xl border border-linha" />
+        ))}
+      </div>
 
       <h2 className="mt-8 mb-2 text-sm font-bold">Tokens de cor (escuro = hoje · claro = definido, não ligado)</h2>
       <div className="grid grid-cols-2 gap-3">

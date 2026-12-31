@@ -204,6 +204,76 @@ for (const w of [320, 390, 1300]) {
   }
   await p.context().close();
 }
+// Galeria de fotos (peça da "Performance em fotos", Fórum › Vídeos)
+for (const w of [320, 390, 1300]) {
+  const p = await novaPagina(w);
+  await abrir(p);
+  const g = (n) => `[data-peca="galeria-fotos"][data-fotos="${n}"]`;
+  await p.waitForSelector(g(3), { timeout: 6000 }).catch(() => {});
+  // uma foto só: sem seta e sem contador
+  const uma = await p.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      setas: el.querySelectorAll('[data-galeria-seta]').length,
+      contador: !!el.querySelector('[data-galeria-contador]'),
+      cabe: r.right <= window.innerWidth + 0.5 && r.left >= -0.5,
+    };
+  }, g(1));
+  rec(`${w}: galeria com 1 foto não tem seta nem contador`, !!uma && uma.setas === 0 && !uma.contador && uma.cabe, { uma });
+
+  // três fotos: contador 1/3, seta só pra frente, e ela anda
+  const antes = await p.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    return {
+      contador: el.querySelector('[data-galeria-contador]')?.textContent?.trim(),
+      proxima: !!el.querySelector('[data-galeria-seta="proxima"]'),
+      anterior: !!el.querySelector('[data-galeria-seta="anterior"]'),
+      alvo: (() => { const b = el.querySelector('[data-galeria-seta="proxima"]'); if (!b) return 0; const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })(),
+      cabe: (() => { const r = el.getBoundingClientRect(); return r.right <= window.innerWidth + 0.5 && r.left >= -0.5; })(),
+    };
+  }, g(3));
+  await p.click(`${g(3)} [data-galeria-seta="proxima"]`).catch(() => {});
+  await p.waitForTimeout(900);
+  const depois = await p.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    return el ? {
+      contador: el.querySelector('[data-galeria-contador]')?.textContent?.trim(),
+      anterior: !!el.querySelector('[data-galeria-seta="anterior"]'),
+    } : null;
+  }, g(3));
+  rec(`${w}: galeria com 3 fotos — contador, seta de 44px e ela anda`,
+    !!antes && antes.contador === '1/3' && antes.proxima && !antes.anterior && antes.alvo >= 44 && antes.cabe
+      && !!depois && depois.contador === '2/3' && depois.anterior,
+    { antes, depois });
+
+  // dez fotos (o máximo): continua cabendo na tela
+  const dez = await p.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { contador: el.querySelector('[data-galeria-contador]')?.textContent?.trim(), cabe: r.right <= window.innerWidth + 0.5 && r.left >= -0.5 };
+  }, g(10));
+  rec(`${w}: galeria com 10 fotos cabe na tela`, !!dez && dez.contador === '1/10' && dez.cabe, { dez });
+
+  // tocar na foto abre a foto inteira; voltar fecha só ela
+  await p.click(`${g(3)} img`).catch(() => {});
+  await p.waitForTimeout(700);
+  const aberta = await p.locator('[data-peca-social="foto"]').count();
+  await p.goBack(); await p.waitForTimeout(800);
+  const fechada = await p.locator('[data-peca-social="foto"]').count();
+  const aindaNaVitrine = await p.evaluate(() => location.pathname);
+  rec(`${w}: tocar na foto abre a foto inteira e voltar fecha só ela`,
+    aberta === 1 && fechada === 0 && aindaNaVitrine === '/beta-pecas', { aberta, fechada, aindaNaVitrine });
+
+  if (FOTOS && w !== 320) {
+    await p.screenshot({ path: `${FOTOS}/beta-pecas-galeria-${w}.png`, fullPage: true });
+  }
+  await p.context().close();
+}
+
 // não admin
 {
   const p = await novaPagina(390, false);
