@@ -713,6 +713,7 @@ async function despacharApi(
     "/api/admin/npc/fila",
     "/api/admin/npc/fila/reprocessar",
     "/api/admin/npc/denuncias",
+    "/api/admin/npc/historico",
     "/api/admin/npc/config",
     "/api/ponto",
     "/api/ponto/salvar",
