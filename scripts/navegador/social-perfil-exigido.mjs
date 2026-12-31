@@ -41,13 +41,20 @@ const rec = (nome, ok, obs = '') => {
 const { chromium } = await carregarPlaywright();
 const browser = await chromium.launch();
 try {
-  for (const largura of [390, 1300]) {
+  // Nos DOIS temas: peça nova nasce funcionando no claro também (regra do dono).
+  for (const [largura, tema] of [[390, 'escuro'], [1300, 'escuro'], [390, 'claro']]) {
     const { page, erros } = await abrirPagina(browser, {
       largura,
       perfil: 'jogador',
       beta: { modo: 'todos', versao: 'beta' },
       dados: DADOS,
     });
+    if (tema === 'claro') {
+      await page.context().addInitScript(() => {
+        localStorage.setItem('empire_tema', 'claro');
+        localStorage.setItem('empire_tema_ativo', 'claro');
+      });
+    }
 
     // `goto` e não `irNoApp`: a página ainda está em about:blank, e pushState
     // dali levanta SecurityError. O `?novo=` some na navegação, então o
@@ -59,12 +66,15 @@ try {
     // O compositor abre escolhendo a REDE primeiro ("selecione onde o hype vai
     // rolar"), antes de qualquer texto — por isso a rede vem antes do textarea.
     const escolheRede = await page.getByText(/selecione onde o hype vai rolar/i).isVisible().catch(() => false);
-    rec(`${largura}: compositor abre na escolha da rede`, escolheRede);
+    rec(`${largura} ${tema}: compositor abre na escolha da rede`, escolheRede);
     if (!escolheRede) {
-      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-sem-compositor.png` });
+      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-${tema}-sem-compositor.png` });
       continue;
     }
-    await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-escolha.png` });
+    // O selo "sem perfil" na própria escolha: o aviso chega ANTES de escrever.
+    const selo = await page.getByText(/sem perfil/i).first().isVisible().catch(() => false);
+    rec(`${largura} ${tema}: a rede sem perfil vem marcada já na escolha`, selo);
+    await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-${tema}-escolha.png` });
 
     // Escolhe a rede SEM perfil, escreve e tenta publicar.
     // Sem âncora: o rótulo vem em caixa alta e com espaços em volta, então
@@ -73,9 +83,9 @@ try {
     await page.waitForTimeout(1200);
     const campo = page.getByRole('textbox').first();
     const temCampo = await campo.isVisible().catch(() => false);
-    rec(`${largura}: escolhida a rede, o campo de texto aparece`, temCampo);
+    rec(`${largura} ${tema}: escolhida a rede, o campo de texto aparece`, temCampo);
     if (!temCampo) {
-      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-sem-campo.png` });
+      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-${tema}-sem-campo.png` });
       continue;
     }
     await campo.fill('testando o portao');
@@ -88,11 +98,11 @@ try {
       .first()
       .isVisible()
       .catch(() => false);
-    rec(`${largura}: o aviso aparece em tela`, aviso);
+    rec(`${largura} ${tema}: o aviso aparece em tela`, aviso);
     const botao = page.getByRole('button', { name: /criar perfil/i }).first();
     const temBotao = await botao.isVisible().catch(() => false);
-    rec(`${largura}: o aviso traz o botão "Criar perfil"`, temBotao);
-    await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}.png` });
+    rec(`${largura} ${tema}: o aviso traz o botão "Criar perfil"`, temBotao);
+    await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-${tema}.png` });
 
     if (temBotao) {
       await botao.click();
@@ -102,10 +112,10 @@ try {
         u.pathname === '/social/perfis' &&
         u.searchParams.get('artista') === ARTISTA &&
         u.searchParams.get('rede') === REDE_SEM_PERFIL;
-      rec(`${largura}: o botão leva a /social/perfis com artista e rede`, certo, u.pathname + u.search);
-      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-destino.png` });
+      rec(`${largura} ${tema}: o botão leva a /social/perfis com artista e rede`, certo, u.pathname + u.search);
+      await page.screenshot({ path: `capturas/social-perfil-exigido-${largura}-${tema}-destino.png` });
     }
-    rec(`${largura}: sem erro de console`, erros.length === 0, erros.slice(0, 2).join(' | '));
+    rec(`${largura} ${tema}: sem erro de console`, erros.length === 0, erros.slice(0, 2).join(' | '));
     await page.context().close();
   }
 } finally {

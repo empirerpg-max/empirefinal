@@ -23,7 +23,7 @@ import { useNpcLigado } from "@/hooks/useNpcLigado";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
-import { destinoDeCriarPerfil } from "@/lib/social/perfilFaltando";
+import { destinoDeCriarPerfil, temPerfilNaRede } from "@/lib/social/perfilFaltando";
 import {
   Instagram,
   Twitter,
@@ -638,18 +638,43 @@ export function SocialPostComposer({
                 <p className="text-[10px] font-black uppercase text-muted-foreground">
                   Selecione onde o hype vai rolar:
                 </p>
-                {tipoOptions.map((o) => (
-                  <button
-                    key={o.tipo}
-                    onClick={() => {
-                      haptic.selection();
-                      setSelectedType(o.tipo);
-                    }}
-                    className="flex items-center gap-4 p-4 min-h-14 rounded-2xl bg-superficie-1 border border-linha font-black uppercase text-sm active:scale-95 transition-transform"
-                  >
-                    {o.icon} {o.label}
-                  </button>
-                ))}
+                {tipoOptions.map((o) => {
+                  // Marcar a rede sem perfil JÁ NA ESCOLHA (31/12/2026): sem
+                  // isto, a pessoa escrevia o post inteiro para só então levar
+                  // o "não" do servidor.
+                  //
+                  // Marca, mas NÃO bloqueia: a rede é escolhida antes do
+                  // Blackout, e Blackout é postar sob pseudônimo justamente
+                  // sem perfil. Bloquear aqui mataria o recurso. Quem recusa
+                  // de verdade é o servidor, que já abre exceção para ele.
+                  const semPerfil = !temPerfilNaRede(profiles, activeArtist?.nome, o.tipo);
+                  return (
+                    <button
+                      key={o.tipo}
+                      onClick={() => {
+                        haptic.selection();
+                        setSelectedType(o.tipo);
+                        if (semPerfil && activeArtist?.nome) {
+                          toast.error(`Crie o perfil de ${activeArtist.nome} no ${o.label} antes de postar nessa rede.`, {
+                            action: {
+                              label: "Criar perfil",
+                              onClick: () => navigate({ to: "/social/perfis", search: { artista: activeArtist.nome, rede: o.tipo } }),
+                            },
+                          });
+                        }
+                      }}
+                      className="flex items-center gap-4 px-4 py-3 min-h-14 rounded-2xl bg-superficie-1 border border-linha font-black uppercase text-sm active:scale-95 transition-transform"
+                    >
+                      <span className="shrink-0">{o.icon}</span>
+                      <span className="min-w-0 truncate">{o.label}</span>
+                      {semPerfil && (
+                        <span className="ml-auto shrink-0 rounded-full border border-linha px-2 py-0.5 text-[10px] font-black uppercase text-texto-secundario">
+                          sem perfil
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <div className="grid gap-4">
