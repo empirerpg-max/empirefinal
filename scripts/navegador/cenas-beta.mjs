@@ -414,6 +414,12 @@ export const TELAS_NOVAS = [
   // dados padrão só têm músicas de outros artistas e a folha de busca ficaria vazia (e a cena do duplo
   // aviso nem chegaria a escolher música). A rota nova vale para o recarregamento logo a seguir.
   { nome: 'gestao-novo-video', url: '/empire-play/gestao?tab=video', dados: true },
+  // "Performance em fotos" (23/12): a caixinha marcada troca o campo de vídeo pelo de fotos.
+  { nome: 'gestao-novo-video-fotos', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
+    await page.locator('[data-chave="performance-fotos"]').click();
+    await page.locator('[data-campo="fotos"]').waitFor({ timeout: 8000 });
+    await page.waitForTimeout(500);
+  } },
   { nome: 'gestao-novo-video-musicas', url: '/empire-play/gestao?tab=video', dados: true, abrirFolha: async (page) => {
     await comCatalogoDoVideo(page);
     const tela = page.locator('[data-tela="novo-video"]');

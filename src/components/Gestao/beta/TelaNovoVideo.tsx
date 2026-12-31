@@ -7,7 +7,7 @@
 // A tela de hoje NÃO pode ser editada (catraca `original-intocado`): a versão anterior continua
 // no ar e continua vendo ela, intacta.
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, FileVideo, ImageIcon, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, FileVideo, ImageIcon, Plus, Trash2 } from "lucide-react";
 import { Folha } from "@/components/Beta/Folha";
 import { FaixaEnvio } from "@/components/Beta/FaixaEnvio";
 import { ArtistaParticipanteInput } from "@/components/EmpirePlay/ArtistaParticipanteInput";
@@ -15,6 +15,7 @@ import { AREA_EDITOR, BOTAO_PRI, BOTAO_SEC, CAMPO_EDITOR, Grupo, LinhaCampo, Sec
 import { TituloTela } from "@/components/Catalogo/beta/pecas";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { CATEGORIAS_COM_PROGRAMA_EMPIRE_TV, CATEGORIAS_VIDEO } from "@/lib/gestao/novoVideo";
+import { MAX_FOTOS, MIN_FOTOS, MIN_PARAGRAFOS, contarParagrafos } from "@/lib/lancamento/performanceFotos";
 import { TEXTO_FORMATOS_VIDEO } from "@/lib/formatoVideo";
 import { MAX_PARTICIPANTES, useNovoVideo } from "./useNovoVideo";
 
@@ -66,7 +67,7 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
     .filter((s) => !q || s.title?.toLowerCase().includes(q) || s.artist?.toLowerCase().includes(q))
     .slice(0, 20);
   const noLimite = e.musicas.length >= e.limite;
-  const podePrograma = (CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(e.categoria);
+  const podePrograma = !e.performanceEmFotos && (CATEGORIAS_COM_PROGRAMA_EMPIRE_TV as readonly string[]).includes(e.categoria);
   const semVinculo = !e.carregandoPerfil && e.artistasDoJogador.length === 0;
 
   return (
@@ -107,6 +108,28 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
           </div>
         )}
 
+        {/* "Performance em fotos" (23/12): o lançamento vira uma galeria de 3 a 10 fotos com um
+            texto de pelo menos 5 parágrafos, e não tem vídeo nenhum — por isso a caixinha esconde
+            a categoria (ela É a categoria), o programa da Empire TV e o campo do vídeo. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={e.performanceEmFotos}
+          data-chave="performance-fotos"
+          onClick={() => e.setPerformanceEmFotos(!e.performanceEmFotos)}
+          className="mx-4 mb-3 flex min-h-11 w-[calc(100%-2rem)] min-w-0 items-center justify-between gap-3 rounded-xl bg-superficie-1 px-3 text-left"
+        >
+          <span className="min-w-0 flex-1 break-words text-[14px] font-semibold text-foreground">Performance em fotos</span>
+          <span aria-hidden="true" className={`flex h-6 w-11 shrink-0 items-center rounded-full px-0.5 ${e.performanceEmFotos ? "justify-end bg-destaque" : "justify-start bg-superficie-3"}`}>
+            <span className="size-5 rounded-full bg-foreground" />
+          </span>
+        </button>
+        {e.performanceEmFotos && (
+          <p className="mx-4 mb-3 break-words text-[11px] leading-relaxed text-texto-secundario">
+            Sem vídeo: {MIN_FOTOS} a {MAX_FOTOS} fotos e um texto de pelo menos {MIN_PARAGRAFOS} parágrafos. Vira um tópico no Fórum, com comentários.
+          </p>
+        )}
+
         <Grupo>
           {semVinculo ? (
             <div className="min-w-0 px-4 py-2">
@@ -133,15 +156,17 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
               }
             />
           )}
-          <LinhaCampo
-            rotulo="Categoria / Tipo de Vídeo"
-            valor={e.categoria}
-            acao={
-              <button type="button" aria-label="Editar categoria / tipo de vídeo" onClick={() => setAberto("categoria")} className={BOTAO_SEC}>
-                <span className="min-w-0 truncate">Editar</span>
-              </button>
-            }
-          />
+          {!e.performanceEmFotos && (
+            <LinhaCampo
+              rotulo="Categoria / Tipo de Vídeo"
+              valor={e.categoria}
+              acao={
+                <button type="button" aria-label="Editar categoria / tipo de vídeo" onClick={() => setAberto("categoria")} className={BOTAO_SEC}>
+                  <span className="min-w-0 truncate">Editar</span>
+                </button>
+              }
+            />
+          )}
         </Grupo>
 
         {podePrograma && (
@@ -236,19 +261,25 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
         )}
       </Secao>
 
-      <Secao titulo="Sobre o vídeo">
+      <Secao titulo={e.performanceEmFotos ? "Sobre a performance" : "Sobre o vídeo"}>
         <div className="mx-4 min-w-0 space-y-2">
           <label htmlFor="novo-video-descricao" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
-            Descrição do Vídeo (Opcional)
+            {e.performanceEmFotos ? `Descrição da performance (obrigatória, ${MIN_PARAGRAFOS} parágrafos)` : "Descrição do Vídeo (Opcional)"}
           </label>
           <textarea
             id="novo-video-descricao"
-            rows={3}
+            rows={e.performanceEmFotos ? 8 : 3}
             value={e.descricao}
             onChange={(ev) => e.setDescricao(ev.target.value)}
-            placeholder="Descreva detalhes, sinopse ou contexto do vídeo..."
+            placeholder={e.performanceEmFotos ? "Conte a performance — um parágrafo por linha." : "Descreva detalhes, sinopse ou contexto do vídeo..."}
             className={AREA_EDITOR}
           />
+          {e.performanceEmFotos && (
+            <p data-contador-paragrafos="" className="break-words text-[11px] leading-relaxed text-texto-secundario">
+              {contarParagrafos(e.descricao)} de {MIN_PARAGRAFOS} parágrafos
+              {contarParagrafos(e.descricao) >= MIN_PARAGRAFOS ? " — pode publicar." : " — cada linha vira um parágrafo."}
+            </p>
+          )}
         </div>
       </Secao>
 
@@ -321,51 +352,128 @@ export function TelaNovoVideo({ artistaInicial }: { artistaInicial?: string }) {
             </div>
           </div>
 
-          <div className="min-w-0 space-y-2">
-            <label htmlFor="novo-video-link" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
-              Arquivo ou Link do Vídeo (YouTube / Drive)
-            </label>
-            <input
-              id="novo-video-link"
-              type="text"
-              value={e.linkMedia}
-              onChange={(ev) => e.setLinkMedia(ev.target.value)}
-              placeholder="Cole o Link (YouTube, Drive, MP4 URL) ou selecione abaixo"
-              className={CAMPO_EDITOR}
-            />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {e.performanceEmFotos ? (
+            <div data-campo="fotos" className="min-w-0 space-y-2">
+              <span className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+                Fotos da performance ({MIN_FOTOS} a {MAX_FOTOS})
+              </span>
               <input
-                id="novo-video-arquivo"
+                id="novo-video-fotos"
                 type="file"
-                accept="video/*"
+                accept="image/*"
+                multiple
                 className="sr-only"
                 onChange={(ev) => {
-                  const f = ev.target.files?.[0];
-                  if (f) e.porMedia(f);
+                  const fs = ev.target.files;
+                  // Zera para dar pra escolher O MESMO arquivo de novo depois de tirar.
+                  if (fs && fs.length) e.porFotos(fs);
                   ev.target.value = "";
                 }}
               />
-              <label htmlFor="novo-video-arquivo" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
-                <FileVideo className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">Selecionar o arquivo de vídeo</span>
-              </label>
-            </div>
-            <p className="break-words text-[12px] text-texto-secundario">Formatos: {TEXTO_FORMATOS_VIDEO}.</p>
-            {e.erroMedia && <p role="alert" data-erro="formato-video" className="break-words text-[13px] font-bold text-texto-perigo">{e.erroMedia}</p>}
-            {e.media && (
-              <div className="flex min-w-0 items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.media.name}</p>
-                <button
-                  type="button"
-                  aria-label="Tirar o arquivo de vídeo"
-                  onClick={() => e.porMedia(null)}
-                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
-                >
-                  <Trash2 className="size-4 shrink-0" aria-hidden="true" />
-                </button>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {e.fotos.length < MAX_FOTOS && (
+                  <label htmlFor="novo-video-fotos" className={`${BOTAO_SEC} max-w-full cursor-pointer py-1.5 text-center leading-tight`}>
+                    <ImageIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="min-w-0">{e.fotos.length === 0 ? "Selecionar as fotos" : "Acrescentar fotos"}</span>
+                  </label>
+                )}
+                <span data-contador-fotos="" className="min-w-0 break-words text-[12px] font-bold text-texto-secundario">
+                  {e.fotos.length} de {MAX_FOTOS}
+                </span>
               </div>
-            )}
-          </div>
+              {e.fotos.length > 0 && (
+                <ul className="min-w-0 space-y-2">
+                  {e.fotos.map((f, i) => (
+                    <li key={`${f.name}:${i}`} data-foto-previa={i} className="flex min-w-0 items-center gap-2 rounded-2xl bg-superficie-1 p-2">
+                      {e.previasFotos[i] ? (
+                        <img src={e.previasFotos[i]} alt={`Foto ${i + 1}`} className="size-12 shrink-0 rounded-lg border border-linha object-cover" />
+                      ) : (
+                        <div aria-hidden="true" className="size-12 shrink-0 rounded-lg border border-linha bg-superficie-2" />
+                      )}
+                      <span className="min-w-0 flex-1 break-words text-[12px] font-bold text-foreground">
+                        <span className="[overflow-wrap:anywhere]">{i + 1}. {f.name}</span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Mover a foto ${i + 1} para trás`}
+                        disabled={i === 0}
+                        onClick={() => e.moverFoto(i, i - 1)}
+                        className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-foreground disabled:opacity-40"
+                      >
+                        <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Mover a foto ${i + 1} para a frente`}
+                        disabled={i === e.fotos.length - 1}
+                        onClick={() => e.moverFoto(i, i + 1)}
+                        className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-foreground disabled:opacity-40"
+                      >
+                        <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Tirar a foto ${i + 1}`}
+                        onClick={() => e.tirarFoto(i)}
+                        className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                      >
+                        <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="break-words text-[11px] leading-relaxed text-texto-secundario">
+                A primeira foto vira a capa do tópico se você não escolher uma capa acima.
+              </p>
+            </div>
+          ) : (
+            <div className="min-w-0 space-y-2">
+              <label htmlFor="novo-video-link" className="block text-[12px] font-bold uppercase tracking-wider text-texto-secundario">
+                Arquivo ou Link do Vídeo (YouTube / Drive)
+              </label>
+              <input
+                id="novo-video-link"
+                type="text"
+                value={e.linkMedia}
+                onChange={(ev) => e.setLinkMedia(ev.target.value)}
+                placeholder="Cole o Link (YouTube, Drive, MP4 URL) ou selecione abaixo"
+                className={CAMPO_EDITOR}
+              />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <input
+                  id="novo-video-arquivo"
+                  type="file"
+                  accept="video/*"
+                  className="sr-only"
+                  onChange={(ev) => {
+                    const f = ev.target.files?.[0];
+                    if (f) e.porMedia(f);
+                    ev.target.value = "";
+                  }}
+                />
+                <label htmlFor="novo-video-arquivo" className={`${BOTAO_SEC} max-w-full cursor-pointer`}>
+                  <FileVideo className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 truncate">Selecionar o arquivo de vídeo</span>
+                </label>
+              </div>
+              <p className="break-words text-[12px] text-texto-secundario">Formatos: {TEXTO_FORMATOS_VIDEO}.</p>
+              {e.erroMedia && <p role="alert" data-erro="formato-video" className="break-words text-[13px] font-bold text-texto-perigo">{e.erroMedia}</p>}
+              {e.media && (
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="min-w-0 flex-1 truncate text-[13px] text-texto-secundario">Selecionado: {e.media.name}</p>
+                  <button
+                    type="button"
+                    aria-label="Tirar o arquivo de vídeo"
+                    onClick={() => e.porMedia(null)}
+                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-superficie-2 text-texto-perigo"
+                  >
+                    <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <FaixaEnvio envio={e.envio} />
         </div>

@@ -45,6 +45,9 @@ const browser = await chromium.launch();
 const TEMAS = process.env.TEMA ? [process.env.TEMA] : ['escuro', 'claro'];
 const falhas = [];
 let oks = 0;
+// SECAO=fotos roda só uma seção (o roteiro inteiro passa de 9 min); sem ela roda tudo.
+const SO = process.env.SECAO || '';
+const rodar = (nome) => !SO || SO === nome;
 
 async function abrir(tema, versao, url, dados = DADOS, antes = null) {
   const { page, ctx } = await abrirPagina(browser, {
@@ -205,7 +208,7 @@ async function secaoVideo(tema) {
     await ctx.close();
   }
 }
-for (const tema of TEMAS) await secaoVideo(tema);
+if (rodar('video')) for (const tema of TEMAS) await secaoVideo(tema);
 
 // ---- Tarefas 5 e 6: interruptor do programa e músicas vinculadas -----------------------------
 async function escolherCategoria(page, tela, nome) {
@@ -365,7 +368,7 @@ async function programaEMusicas(tema) {
     await ctx.close();
   }
 }
-for (const tema of TEMAS) await programaEMusicas(tema);
+if (rodar('programa')) for (const tema of TEMAS) await programaEMusicas(tema);
 
 // ---- Tarefas 7 e 8: participantes, descrição, capa 16:9, arquivo do vídeo e Publicar ----------
 const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -383,7 +386,13 @@ function rotasDeEnvio(reg, o = {}) {
     await pg.route('**/api/gestao/upload', async (r) => {
       reg.capas++;
       if (o.atrasoCapa) await new Promise((ok) => setTimeout(ok, o.atrasoCapa));
-      await r.fulfill(json({ success: true, data: { fileUrl: 'https://drive/capa.jpg' } }));
+      // `driveDeVerdade`: link do Drive com id de 33 letras, como o do Drive real. É o que o
+      // descarte precisa (`descartarVideoEnviado` tira o id do link); com um link curto ele
+      // desiste calado, e aí o teste do descarte não provaria nada.
+      const url = o.driveDeVerdade
+        ? `https://drive.google.com/file/d/${ID_DRIVE.slice(0, 33)}${reg.capas}/view?usp=drivesdk`
+        : 'https://drive/capa.jpg';
+      await r.fulfill(json({ success: true, data: { fileUrl: url } }));
     });
     await pg.route('**/api/gestao/video-upload-sessao', (r) => {
       reg.sessoes++;
@@ -792,7 +801,170 @@ async function secaoPublicar(tema) {
     await ctx.close();
   }
 }
-for (const tema of TEMAS) await secaoPublicar(tema);
+if (rodar('publicar')) for (const tema of TEMAS) await secaoPublicar(tema);
+
+// ---- Performance em fotos (23/12): a caixinha, o campo de fotos e as travas --------------------
+async function performanceEmFotos(tema) {
+  const pre = `${tema.padEnd(6)} Fotos   `;
+  const checar = (ok, msg) => { if (ok) { oks++; console.log(`OK   ${pre}  ${msg}`); } else falhas.push(`${pre}: ${msg}`); };
+  const abrirTela = async (extra, largura = 390) => {
+    const { page, ctx } = await abrirPagina(browser, {
+      largura, altura: 844, perfil: 'jogador', beta: { modo: 'todos', versao: 'beta' }, dados: DADOS,
+    });
+    if (tema === 'claro') {
+      await ctx.addInitScript(() => {
+        try { localStorage.setItem('empire_tema', 'claro'); localStorage.setItem('empire_tema_ativo', 'claro'); } catch {}
+      });
+    }
+    if (extra) await extra(page);
+    await page.goto(base + '/empire-play/gestao?tab=video', { waitUntil: 'domcontentloaded' });
+    const veio = await page.locator(MARCA).waitFor({ timeout: 20000 }).then(() => true, () => false);
+    if (!veio) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator(MARCA).waitFor({ timeout: 30000 }).catch(() => {});
+    }
+    await page.waitForTimeout(500);
+    return { page, ctx, tela: page.locator(MARCA) };
+  };
+  const chave = (tela) => tela.locator('[data-chave="performance-fotos"]');
+  const porFotos = async (tela, quantas) => {
+    await tela.locator('#novo-video-fotos').setInputFiles(
+      Array.from({ length: quantas }, (_, i) => ({ name: `foto${i + 1}.jpg`, mimeType: 'image/jpeg', buffer: PNG1 })),
+    );
+  };
+  const TEXTO5 = 'Primeira linha.\nSegunda linha.\nTerceira linha.\nQuarta linha.\nQuinta linha.';
+  const escolherMusica = async (page, tela, id = 'm1') => {
+    await tela.locator('[data-acao="acrescentar-musica"]').click();
+    const f = page.getByRole('dialog', { name: 'Músicas vinculadas' });
+    await f.waitFor({ timeout: 5000 });
+    await f.locator(`[data-musica="${id}"]`).click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  };
+
+  // Cena A — a caixinha troca a tela e desmarcar devolve a de hoje
+  {
+    const { page, ctx, tela } = await abrirTela();
+    checar((await chave(tela).count()) === 1, 'a caixinha "Performance em fotos" existe na tela');
+    checar((await tela.locator('[data-campo="fotos"]').count()) === 0, 'desmarcada: o campo de fotos não aparece');
+    await chave(tela).click();
+    await page.waitForTimeout(400);
+    checar((await tela.locator('[data-campo="fotos"]').count()) === 1, 'marcada: o campo de fotos aparece');
+    checar((await tela.getByRole('textbox', { name: /Arquivo ou Link do Vídeo/ }).count()) === 0, 'marcada: o campo de link do vídeo some');
+    checar((await tela.locator('[data-bloco="programa"]').count()) === 0, 'marcada: o bloco do programa some');
+    checar(!(await tela.innerText()).includes('Categoria / Tipo de Vídeo'), 'marcada: a linha de categoria some');
+    await chave(tela).click();
+    await page.waitForTimeout(400);
+    checar(
+      (await tela.locator('[data-campo="fotos"]').count()) === 0
+      && (await tela.getByRole('textbox', { name: /Arquivo ou Link do Vídeo/ }).count()) === 1
+      && (await tela.innerText()).includes('Categoria / Tipo de Vídeo'),
+      'desmarcada de novo: a tela volta a ser a de hoje',
+    );
+    await ctx.close();
+  }
+
+  // Cena B — as travas: 3 fotos, 10 fotos, 5 parágrafos
+  {
+    const { page, ctx, tela } = await abrirTela();
+    await chave(tela).click();
+    await page.waitForTimeout(300);
+    await tela.getByRole('textbox', { name: 'Título do Vídeo' }).fill('Noite no Teatro');
+    await escolherMusica(page, tela);
+    await porFotos(tela, 2);
+    await page.waitForTimeout(400);
+    checar((await tela.locator('[data-foto-previa]').count()) === 2, 'as 2 fotos escolhidas aparecem em prévia');
+    await tela.getByRole('button', { name: /^Publica(r|ndo…)$/ }).click();
+    await page.waitForTimeout(400);
+    const erro1 = await tela.getByRole('alert').innerText().catch(() => '');
+    checar(erro1.includes('pelo menos 3 fotos'), `com 2 fotos o erro fala das 3 fotos (veio: ${erro1.slice(0, 60)})`);
+    await porFotos(tela, 9);
+    await page.waitForTimeout(400);
+    checar((await tela.locator('[data-foto-previa]').count()) === 10, 'passar de 10 corta no 10 (2 + 9 = 10)');
+    const contador = await tela.locator('[data-contador-fotos]').innerText().catch(() => '');
+    checar(contador.includes('10') && contador.includes('de'), `o contador mostra "10 de 10" (veio: ${contador})`);
+    await tela.getByRole('button', { name: 'Tirar a foto 1', exact: true }).click();
+    await page.waitForTimeout(300);
+    checar((await tela.locator('[data-foto-previa]').count()) === 9, 'tirar uma foto deixa 9');
+    // texto curto demais
+    await tela.getByRole('textbox', { name: /Descrição da performance/ }).fill('Uma linha.\nOutra linha.');
+    await tela.getByRole('button', { name: /^Publica(r|ndo…)$/ }).click();
+    await page.waitForTimeout(400);
+    const erro2 = await tela.getByRole('alert').innerText().catch(() => '');
+    checar(erro2.includes('5 parágrafos'), `com 2 parágrafos o erro fala dos 5 (veio: ${erro2.slice(0, 60)})`);
+    await ctx.close();
+  }
+
+  // Cena C — publica: sobe as fotos, manda a categoria nova e as fotos no POST
+  {
+    const reg = novoReg();
+    const { page, ctx, tela } = await abrirTela(rotasDeEnvio(reg, { driveDeVerdade: true }));
+    await chave(tela).click();
+    await page.waitForTimeout(300);
+    await tela.getByRole('textbox', { name: 'Título do Vídeo' }).fill('Noite no Teatro');
+    await escolherMusica(page, tela);
+    await porFotos(tela, 3);
+    await page.waitForTimeout(400);
+    await tela.getByRole('textbox', { name: /Descrição da performance/ }).fill(TEXTO5);
+    await tela.getByRole('button', { name: /^Publica(r|ndo…)$/ }).click();
+    const folha = page.getByRole('dialog', { name: 'Confirmar publicação' });
+    await folha.waitFor({ timeout: 5000 }).catch(() => {});
+    const resumo = await folha.innerText().catch(() => '');
+    checar(resumo.includes('3') && /Fotos/i.test(resumo), `o resumo mostra as fotos (veio: ${resumo.replace(/\n/g, ' | ').slice(0, 120)})`);
+    checar(!/YouTube/i.test(resumo), 'o resumo não fala do chart do YouTube numa performance em fotos');
+    await folha.getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    await page.waitForTimeout(2000);
+    checar(reg.capas === 3, `subiu as 3 fotos pelo /api/gestao/upload (subiu ${reg.capas})`);
+    checar(reg.sessoes === 0, 'não abriu sessão de vídeo (não existe vídeo aqui)');
+    checar(reg.video.length === 1, `fez 1 POST em /api/gestao/video (fez ${reg.video.length})`);
+    const corpo = reg.video[0] || {};
+    checar(corpo.categoriaVideo === 'Performance em fotos', `o POST manda a categoria nova (veio: ${corpo.categoriaVideo})`);
+    checar(Array.isArray(corpo.fotos) && corpo.fotos.length === 3 && new Set(corpo.fotos).size === 3, `o POST manda as 3 fotos, na ordem e sem repetir (veio: ${JSON.stringify(corpo.fotos)})`);
+    checar((corpo.descricao || '').split('\n').filter(Boolean).length === 5, 'o POST manda o texto com os 5 parágrafos');
+    checar((await tela.getByRole('status').innerText().catch(() => '')).length > 0, 'a tela avisa que publicou');
+    await ctx.close();
+  }
+
+  // Cena D — POST falhou: as fotos que subiram agora vão para a lixeira
+  {
+    const reg = novoReg();
+    const { page, ctx, tela } = await abrirTela(rotasDeEnvio(reg, { driveDeVerdade: true, respostaPost: json({ success: false, error: 'banco caiu' }, 500) }));
+    await chave(tela).click();
+    await page.waitForTimeout(300);
+    await tela.getByRole('textbox', { name: 'Título do Vídeo' }).fill('Noite no Teatro');
+    await escolherMusica(page, tela);
+    await porFotos(tela, 3);
+    await page.waitForTimeout(400);
+    await tela.getByRole('textbox', { name: /Descrição da performance/ }).fill(TEXTO5);
+    await tela.getByRole('button', { name: /^Publica(r|ndo…)$/ }).click();
+    const folha = page.getByRole('dialog', { name: 'Confirmar publicação' });
+    await folha.waitFor({ timeout: 5000 }).catch(() => {});
+    await folha.getByRole('button', { name: 'Publicar agora' }).click().catch(() => {});
+    for (let i = 0; i < 40 && reg.descartes.length < 3; i++) await page.waitForTimeout(250);
+    checar(reg.capas === 3, `(diagnóstico) as 3 fotos subiram antes do POST (subiu ${reg.capas})`);
+    checar(reg.descartes.length === 3, `as 3 fotos órfãs foram descartadas (descartes: ${reg.descartes.length})`);
+    checar((await tela.getByRole('alert').innerText().catch(() => '')).includes('banco caiu'), 'a mensagem do servidor aparece');
+    await ctx.close();
+  }
+
+  // Cena E — 320 px: nada estoura e os alvos de toque continuam de 44 px
+  {
+    const { page, ctx, tela } = await abrirTela(null, 320);
+    await chave(tela).click();
+    await page.waitForTimeout(300);
+    await porFotos(tela, 3);
+    await page.waitForTimeout(500);
+    const estourou = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    checar(!estourou, '320 px: a tela não rola na horizontal com o campo de fotos aberto');
+    const pequenos = await tela.locator('[data-campo="fotos"] button').evaluateAll((bs) =>
+      bs.filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).map((b) => b.getAttribute('aria-label') || b.textContent),
+    );
+    checar(pequenos.length === 0, `320 px: todo botão do campo de fotos tem 44 px (pequenos: ${JSON.stringify(pequenos)})`);
+    await ctx.close();
+  }
+}
+if (rodar('fotos')) for (const tema of TEMAS) await performanceEmFotos(tema);
 
 await browser.close();
 if (falhas.length) {

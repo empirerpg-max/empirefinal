@@ -10,6 +10,8 @@ import { enviarParaDrive } from "@/lib/envioComProgresso";
 import type { ExistingTrack } from "@/lib/gestao/novaMusica";
 import {
   CATEGORIA_INICIAL,
+  CATEGORIA_PERFORMANCE_FOTOS,
+  MAX_FOTOS,
   aoTrocarCategoria,
   escolherEndpoint,
   limiteMusicas,
@@ -17,6 +19,7 @@ import {
   montarPayload,
   montarResumo,
   subirArquivosVideo,
+  subirFotosPerformance,
   validarNovoVideo,
   type FormularioVideo,
 } from "@/lib/gestao/novoVideo";
@@ -72,6 +75,18 @@ export type EstadoNovoVideo = {
   porCapa: (f: File) => Promise<void>;
   /** O modal de recorte (camada por cima, com entrada própria no histórico); renderizar na tela. */
   recorte: ReactNode;
+  /** "Performance em fotos": troca o vídeo por 3 a 10 fotos e exige o texto (ver lib/lancamento/performanceFotos). */
+  performanceEmFotos: boolean;
+  setPerformanceEmFotos: (v: boolean) => void;
+  /** Fotos escolhidas, na ordem em que vão para a galeria. */
+  fotos: File[];
+  /** Acrescenta ao fim, ignorando o que passar de MAX_FOTOS. */
+  porFotos: (files: FileList | File[]) => void;
+  tirarFoto: (i: number) => void;
+  /** Troca a foto `de` de lugar com a vizinha `para` (fora da lista, não faz nada). */
+  moverFoto: (de: number, para: number) => void;
+  /** URLs de prévia das fotos, na mesma ordem. */
+  previasFotos: string[];
   media: File | null;
   porMedia: (f: File | null) => void;
   /** Arquivo recusado na escolha (formato que o app não toca), desenhado junto do campo. */
@@ -114,6 +129,9 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
   const [descricao, setDescricao] = useState("");
   const [capa, setCapa] = useState<File | null>(null);
   const [previaCapa, setPreviaCapa] = useState<string | null>(null);
+  const [performanceEmFotos, setPerformanceEmFotosBruto] = useState(false);
+  const [fotos, setFotos] = useState<File[]>([]);
+  const [previasFotos, setPreviasFotos] = useState<string[]>([]);
   const [media, setMedia] = useState<File | null>(null);
   const [erroMedia, setErroMedia] = useState<string | null>(null);
   const [linkMedia, setLinkMedia] = useState("");
@@ -150,6 +168,35 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     setErroMedia(recusa);
     setMedia(recusa ? null : f);
   }, []);
+  // As duas listas andam juntas (mesmo tamanho desde o começo), então cada uma corta pelo que
+  // cabe em MAX_FOTOS: escolher 9 com 2 já na lista fica em 10, sem erro e sem perder as antigas.
+  const porFotos = useCallback((files: FileList | File[]) => {
+    const novas = Array.from(files);
+    const cabem = (quantas: number) => novas.slice(0, Math.max(0, MAX_FOTOS - quantas));
+    setFotos((atuais) => (cabem(atuais.length).length ? [...atuais, ...cabem(atuais.length)] : atuais));
+    setPreviasFotos((atuais) => {
+      const aceitas = cabem(atuais.length);
+      return aceitas.length ? [...atuais, ...aceitas.map((f) => URL.createObjectURL(f))] : atuais;
+    });
+  }, []);
+  const tirarFoto = useCallback((i: number) => {
+    setFotos((atuais) => atuais.filter((_, idx) => idx !== i));
+    setPreviasFotos((atuais) => {
+      const fora = atuais[i];
+      if (fora) URL.revokeObjectURL(fora);
+      return atuais.filter((_, idx) => idx !== i);
+    });
+  }, []);
+  const moverFoto = useCallback((de: number, para: number) => {
+    const troca = <T,>(l: T[]) => {
+      if (de < 0 || para < 0 || de >= l.length || para >= l.length) return l;
+      const copia = [...l];
+      [copia[de], copia[para]] = [copia[para], copia[de]];
+      return copia;
+    };
+    setFotos(troca);
+    setPreviasFotos(troca);
+  }, []);
   const trocarParticipante = useCallback((i: number, v: string) => {
     setParticipantes((lista) => lista.map((p, idx) => (idx === i ? v : p)));
   }, []);
@@ -160,10 +207,12 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     setParticipantes((lista) => lista.filter((_, idx) => idx !== i));
   }, []);
 
-  const formulario = (capaUrl: string, mediaUrl: string): FormularioVideo => ({
+  // `fotosUrls` só existe depois do envio; antes dele o que importa é a QUANTIDADE (as travas contam
+  // fotos), então o padrão usa o nome de cada arquivo escolhido.
+  const formulario = (capaUrl: string, mediaUrl: string, fotosUrls?: string[]): FormularioVideo => ({
     artista, titulo, categoria, musicas, descricao, participantes, capaUrl, mediaUrl, materialAntigo, dataAntiga, programa, dataPrograma,
-    // A caixinha "Performance em fotos" entra na Task 8; até lá o formulário é o de hoje.
-    performanceEmFotos: false, fotos: [],
+    performanceEmFotos,
+    fotos: performanceEmFotos ? (fotosUrls ?? fotos.map((f) => f.name)) : [],
   });
   const pedirConfirmacao = () => {
     setErro(null);
@@ -189,6 +238,47 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     // Link do vídeo que subiu NESTA tentativa: se o cadastro falhar depois, vai para a lixeira.
     let videoEnviadoAgora: string | null = null;
     try {
+      // Performance em fotos: sobem a capa (se houver) e as fotos; não existe vídeo nenhum.
+      if (performanceEmFotos) {
+        const r = await subirFotosPerformance(
+          { capa, fotos, artista, titulo },
+          (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
+          setEnvio,
+        );
+        if ("erro" in r) {
+          // O que subiu nesta tentativa fica órfão: vai para a lixeira antes de desistir.
+          for (const url of r.enviadasAgora) await descartarVideoEnviado(url);
+          setErro(r.erro);
+          return;
+        }
+        const enviadas = [...(r.capaUrl ? [r.capaUrl] : []), ...r.fotosUrls];
+        try {
+          const res = await fetch(escolherEndpoint(false), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              montarPayload(formulario(r.capaUrl, "", r.fotosUrls), { playerName: nomePerfil, nomeTelegram: user?.name }),
+            ),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || "Erro ao registrar a performance.");
+          setSucesso(mensagemSucesso(false, categoria, data.data?.warning));
+          setTitulo("");
+          setMusicas([]);
+          setCortadas(0);
+          setCapa(null);
+          setPreviaCapa(null);
+          setFotos([]);
+          setPreviasFotos([]);
+          setParticipantes([""]);
+          setDataAntiga("");
+        } catch (err: any) {
+          console.error(err);
+          for (const url of enviadas) await descartarVideoEnviado(url);
+          setErro(err?.message || "Erro ao publicar a performance.");
+        }
+        return;
+      }
       const arq = await subirArquivosVideo(
         { capa, media, linkMedia, artista, titulo },
         (file, pasta, nome, aoAndar) => enviarParaDrive(file, pasta, { nome, aoAndar }),
@@ -248,6 +338,17 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
       setDataPrograma(r.dataPrograma);
     },
     [musicas, programa, dataPrograma],
+  );
+
+  // A caixinha é a própria categoria: marcada, o lançamento é "Performance em fotos" (o jogador não
+  // escolhe categoria nesse modo); desmarcada, volta para a categoria inicial da tela.
+  const setPerformanceEmFotos = useCallback(
+    (v: boolean) => {
+      setPerformanceEmFotosBruto(v);
+      trocarCategoria(v ? CATEGORIA_PERFORMANCE_FOTOS : CATEGORIA_INICIAL);
+      setErro(null);
+    },
+    [trocarCategoria],
   );
 
   const adicionarMusica = useCallback(
@@ -349,5 +450,6 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
     carregandoPerfil, titulo, setTitulo, categoria, trocarCategoria, musicas, limite, adicionarMusica, removerMusica, catalogo,
     erroCatalogo, carregandoCatalogo, recarregarCatalogo, cortadas, programa, setPrograma, dataPrograma,
     setDataPrograma,
+    performanceEmFotos, setPerformanceEmFotos, fotos, porFotos, tirarFoto, moverFoto, previasFotos,
   };
 }
