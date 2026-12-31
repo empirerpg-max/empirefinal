@@ -22,6 +22,8 @@ import { camposNpcDoPost, type ModoNpc } from "@/lib/social/npc/engajamento";
 import { useNpcLigado } from "@/hooks/useNpcLigado";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import { useNavigate } from "@tanstack/react-router";
+import { destinoDeCriarPerfil } from "@/lib/social/perfilFaltando";
 import {
   Instagram,
   Twitter,
@@ -262,6 +264,7 @@ export function SocialPostComposer({
   );
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const [attachedMaterial, setAttachedMaterial] = useState<PostMaterial | null>(null);
   const [isMaterialPickerOpen, setIsMaterialPickerOpen] = useState(false);
@@ -578,7 +581,20 @@ export function SocialPostComposer({
         haptic.success();
         onPosted({ id: res.id || `temp_${Date.now()}`, payload });
       } else {
-        toast.error(res.error || "Não deu pra publicar. Tenta de novo.");
+        // Recusa por falta de perfil na rede (409 do portão, 31/12/2026): em vez
+        // de só avisar, LEVA à tela de criar o perfil, que já recebe artista e
+        // rede. Depois de criar, a pessoa volta e posta.
+        const destino = destinoDeCriarPerfil(res);
+        if (destino) {
+          toast.error(res.error || `Crie o perfil de ${destino.artista} no ${destino.rede} antes de postar.`, {
+            action: {
+              label: "Criar perfil",
+              onClick: () => navigate({ to: "/social/perfis", search: { artista: destino.artista, rede: destino.rede } }),
+            },
+          });
+        } else {
+          toast.error(res.error || "Não deu pra publicar. Tenta de novo.");
+        }
       }
     } catch (err) {
       console.error("Erro ao postar:", err);

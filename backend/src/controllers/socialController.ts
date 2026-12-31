@@ -508,6 +508,55 @@ export async function createSocialPostController(
   const destino = await destinoDaEscrita();
   if (destino.recusa) return destino.recusa;
 
+  // Postar numa rede exige ter perfil NELA (pedido do dono, 31/12/2026).
+  //
+  // O caso: apareceu um post do TED no TikTok sem @, porque ele só tem perfil
+  // de Instagram. Perfil quem cria é o artista, então em vez de remendar a
+  // leitura, o app pede o perfil ANTES de deixar postar e manda criar. O que
+  // já foi postado fica como está — "o que passou, passou".
+  //
+  // A ORDEM importa, e custou um teste para aparecer: isto vem DEPOIS de
+  // `destinoDaEscrita()`. Antes dele, quem postasse durante uma migração
+  // (estado `carregando`/`pausado`) receberia "crie seu perfil" em vez de
+  // "tente mais tarde" — conselho errado, porque o post não seria aceito de
+  // jeito nenhum. Quem recusa por estar fora do ar fala primeiro.
+  //
+  // Duas ressalvas, e só duas:
+  //  - `confiarNoCorpo` é o pre-save, que publica por este MESMO controller
+  //    (preSaveController.ts). Sem isto, um anúncio de lançamento morreria
+  //    calado por falta de um perfil — é a lição de "publicar pela fila é
+  //    publicar", agora ao contrário: caminho único, regra nova acerta a
+  //    automação junto.
+  //  - O admin posta por qualquer um (legado, conserto).
+  //  - Blackout (`npc_blackout`) é postar sob PSEUDÔNIMO de propósito: o
+  //    jogador esconde o próprio artista atrás de um apelido que nunca teve
+  //    perfil (ver SocialPostComposer e socialNpcDb, que já diz "autor sem
+  //    perfil na rede (inclui o Blackout antigo, que usa pseudônimo)"). Barrar
+  //    isso quebraria um recurso do jogo. Não é brecha: o portão existe para
+  //    post ATRIBUÍDO a um artista, e um post de Blackout não é atribuído a
+  //    ninguém — aparece como o apelido, sem @ de artista nenhum.
+  //
+  // NPC não precisa de ressalva: NPC não é jogador e já tem perfil, então
+  // passa por aqui como qualquer outro. Se um dia não tiver, ser barrado é o
+  // comportamento certo, não um bug.
+  //
+  // `perfilParaAgir` usa a MESMA normalização da leitura (artista_norm +
+  // rede_norm, pelo índice, LIMIT 1 = uma linha). Comparação crua recusaria
+  // quem TEM perfil escrito com caixa ou acento diferente, e trocar "post sem
+  // @" por "jogador que não posta" seria pior que o buraco.
+  if (!opcoes.confiarNoCorpo && !payload.npc_blackout && tgId.trim() !== ADMIN_TG_ID) {
+    if (!(await perfilParaAgir(payload.autor, payload.tipo))) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: `Crie o perfil de ${payload.autor} no ${payload.tipo} antes de postar nessa rede.`,
+          precisaCriarPerfil: { artista: payload.autor, rede: payload.tipo },
+        },
+        409,
+      );
+    }
+  }
+
   const id = genId("POST");
   const analytics = payload.analytics || { likes: 0, comments: 0, shares: 0 };
   const extraMedia = (payload.extra_media || []).filter(Boolean).slice(0, 9);
