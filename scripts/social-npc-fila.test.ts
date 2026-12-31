@@ -10,6 +10,8 @@ import { PALAVRAS_PROIBIDAS } from "../src/lib/social/npc/geracao";
 import { comentariosExibidos } from "../src/lib/social/cartao";
 import {
   metaEngajamento,
+  alvoComentarios,
+  sorteDoPost,
   taxaDeCurtidas,
   CONFIG_NPC_PADRAO,
 } from "../src/lib/social/npc/engajamento";
@@ -56,6 +58,28 @@ const deps = {
   estadoDoOrcamento: async () => estado,
   rnd: () => 0.5,
 };
+/**
+ * Limite de consultas por invocação do D1: um `db.batch()` conta como UMA consulta, por maior que seja
+ * (docs da Cloudflare, D1 > Limits > Batch limits). O que roda dentro do batch não conta de novo.
+ */
+let noBatch = false;
+function contarBatchComoUma(db: any, contar: () => void) {
+  const batch = db.batch.bind(db);
+  db.batch = async (sts: unknown[]) => {
+    contar();
+    noBatch = true;
+    try {
+      return await batch(sts);
+    } finally {
+      noBatch = false;
+    }
+  };
+}
+const CURVA_16: [number, number][] = [[1, 16], [1e10, 16]];
+/** Roda até o post sair da fila (os lotes de um post grande voltam para a fila sozinhos). */
+async function rodarAteFeito(postId: string, max = 8) {
+  for (let i = 0; i < max && fila(postId)?.status === "pendente"; i++) await rodar(AGORA + i * 60_000);
+}
 const rodar = (agora = AGORA, outros: Partial<typeof deps> = {}) =>
   processarFilaNpc(agora, { ...deps, ...outros });
 
@@ -134,7 +158,9 @@ async function criarPost(
 beforeEach(async () => {
   sqlite = instalarFakeD1();
   S._zerarCacheSocialParaTeste();
-  kv = new Map([["ia-social-config", JSON.stringify({ ligado: true })]]);
+  // Curva fixa (16 por post, teto 23): o fixture tem 1.500 seguidores e os casos de resposta curta precisam
+  // de um pedido de 10+ NPCs. A régua por porte em si é testada em social-npc-engajamento.test.ts.
+  kv = new Map([["ia-social-config", JSON.stringify({ ligado: true, curvaComentarios: CURVA_16 })]]);
   g.__FLAGS_KV__ = {
     get: async (k: string) => kv.get(k) ?? null,
     put: async (k: string, v: string) => void kv.set(k, v),
@@ -228,6 +254,7 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
   const contadores = JSON.stringify(todos("SELECT * FROM social_contador"));
   const seguidores = (await S.lerPerfilDoD1("Nova Valente", "Twitter"))!.contagens.seguidores;
   expect(await rodar()).toEqual({ feitos: 1, falhas: 0, expirados: 0 });
+  const alvo = alvoComentarios({ seguidores, curva: CURVA_16, impacto: 9, sorte: sorteDoPost("p-1") });
   const meta = metaEngajamento({
     seguidores,
     taxa: taxaDeCurtidas(seguidores, CONFIG_NPC_PADRAO.curvaTaxaCurtidas),
@@ -238,12 +265,12 @@ test("gera um post: grava no máximo a meta, recalcula curtidas com a nota, marc
   expect(npcPost("p-1")).toMatchObject({
     impacto: 9,
     curtidas_total: meta.curtidas,
-    comentarios_total: meta.comentarios,
+    comentarios_total: comentarios("p-1").length,
     gerado_em_ms: geradoEm,
   });
   const c = comentarios("p-1");
   expect(c.length).toBeGreaterThan(0);
-  expect(c.length).toBeLessThanOrEqual(meta.comentarios);
+  expect(c.length).toBeLessThanOrEqual(alvo);
   for (const x of c) {
     // a liberação conta a partir da hora do post, não da hora em que o cron rodou
     expect(x.libera_em_ms).toBeGreaterThanOrEqual(Number(geradoEm) + 2 * 60_000);
@@ -320,6 +347,8 @@ function elencoDividido() {
     "INSERT INTO npc_relacao (npc_id, artista, lado, intensidade, gancho, atualizado_em_ms) VALUES (?, 'Nova Valente', ?, 2, '', 0)",
   );
   for (let i = 1; i <= 200; i++) rel.run(`npc-${i}`, i <= 100 ? "fa" : "hater");
+  // alvo de ~80: passa por vários lotes de 25
+  kv.set("ia-social-config", JSON.stringify({ ligado: true, curvaComentarios: [[1, 80], [1e10, 80]] }));
   sqlite
     .query("UPDATE social_contador SET curtidas = 10000000 WHERE artista = 'nova valente'")
     .run();
@@ -334,7 +363,7 @@ test("fãs e haters: post polêmico mantém até 40% de haters", async () => {
   elencoDividido();
   await criarPost("p-1");
   resposta = (p) => respostaBoa(p).replace("POLEMICO n", "POLEMICO s");
-  await rodar();
+  await rodarAteFeito("p-1");
   expect(comentarios("p-1").length).toBeGreaterThan(20);
   expect(fracaoHater("p-1")).toBeGreaterThan(0.25);
   expect(fracaoHater("p-1")).toBeLessThanOrEqual(0.45);
@@ -343,7 +372,7 @@ test("fãs e haters: post polêmico mantém até 40% de haters", async () => {
 test("fãs e haters: post não polêmico corta os haters para no máximo 20%", async () => {
   elencoDividido();
   await criarPost("p-1");
-  await rodar();
+  await rodarAteFeito("p-1");
   expect(comentarios("p-1").length).toBeGreaterThan(20);
   expect(fracaoHater("p-1")).toBeGreaterThan(0);
   expect(fracaoHater("p-1")).toBeLessThanOrEqual(0.2);
@@ -827,13 +856,15 @@ test("rodada com dois artistas novos (torcida dos dois) cabe nas 50 consultas do
   const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
   const original = db.prepare.bind(db);
   let n = 0;
+  const conta = () => void (noBatch || n++);
   const embrulhar = (st: any): any => ({
     bind: (...v: unknown[]) => embrulhar(st.bind(...v)),
-    run: () => (n++, st.run()),
-    all: () => (n++, st.all()),
-    first: () => (n++, st.first()),
+    run: () => (conta(), st.run()),
+    all: () => (conta(), st.all()),
+    first: () => (conta(), st.first()),
   });
   db.prepare = (sql: string) => embrulhar(original(sql));
+  contarBatchComoUma(db, () => n++);
   expect((await rodar()).feitos).toBe(2);
   expect(relDe("Nova Valente").length).toBeGreaterThan(0);
   expect(relDe("Rival Zed").length).toBeGreaterThan(0);
@@ -868,13 +899,15 @@ test("fatos dos charts e rivais entram no prompt, com no máximo 2 consultas a m
   const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
   const original = db.prepare.bind(db);
   const sqls: string[] = [];
+  const conta = (sql: string) => void (noBatch || sqls.push(sql));
   const embrulhar = (st: any, sql: string): any => ({
     bind: (...v: unknown[]) => embrulhar(st.bind(...v), sql),
-    run: () => (sqls.push(sql), st.run()),
-    all: () => (sqls.push(sql), st.all()),
-    first: () => (sqls.push(sql), st.first()),
+    run: () => (conta(sql), st.run()),
+    all: () => (conta(sql), st.all()),
+    first: () => (conta(sql), st.first()),
   });
   db.prepare = (sql: string) => embrulhar(original(sql), sql);
+  contarBatchComoUma(db, () => sqls.push("batch"));
   expect((await rodar()).feitos).toBe(2);
   expect(prompts).toHaveLength(2);
   for (const p of prompts) {
@@ -900,13 +933,15 @@ test("fato de chart do próprio artista: só nos posts sorteados, na mesma leitu
   const db = g.__CATALOGO_DB__ as { prepare(s: string): any };
   const original = db.prepare.bind(db);
   const sqls: string[] = [];
+  const conta = (sql: string) => void (noBatch || sqls.push(sql));
   const embrulhar = (st: any, sql: string): any => ({
     bind: (...v: unknown[]) => embrulhar(st.bind(...v), sql),
-    run: () => (sqls.push(sql), st.run()),
-    all: () => (sqls.push(sql), st.all()),
-    first: () => (sqls.push(sql), st.first()),
+    run: () => (conta(sql), st.run()),
+    all: () => (conta(sql), st.all()),
+    first: () => (conta(sql), st.first()),
   });
   db.prepare = (sql: string) => embrulhar(original(sql), sql);
+  contarBatchComoUma(db, () => sqls.push("batch"));
   expect((await rodar(AGORA, { rnd: () => 0.1 })).feitos).toBe(2);
   expect(prompts.some((p) => p.includes('- SPOTIFY desta semana: Nova Valente em #74 com "Mar" (caiu de #30).'))).toBe(true);
   expect(sqls.filter((s) => /chart_semana/.test(s))).toHaveLength(1);

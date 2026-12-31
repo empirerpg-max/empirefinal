@@ -10,6 +10,8 @@ export interface ConfigNpc {
   curtidasLigado: boolean;
   /** Pontos [seguidores, taxa de curtidas (fração)], em ordem crescente de seguidores. */
   curvaTaxaCurtidas: [number, number][];
+  /** Pontos [seguidores, comentários-alvo do post], em ordem crescente de seguidores (escala log). */
+  curvaComentarios: [number, number][];
   chamadasDiaMax: number;
   postsPorRodada: number;
   probTreplica: number;
@@ -25,6 +27,16 @@ export const CONFIG_NPC_PADRAO: ConfigNpc = {
     [10_000, 0.05],
     [100_000, 0.03],
     [1_000_000, 0.015],
+  ],
+  // Revisão de 31/12: a conta antiga (curtidas ÷ 8..25, teto 100) saturava em ~100 mil seguidores e
+  // quem decidia o número era a IA. Agora o porte manda: 152 mil ≈ 16, 13 mi ≈ 47, 95 mi ≈ 90.
+  curvaComentarios: [
+    [10_000, 8],
+    [100_000, 15],
+    [1_000_000, 25],
+    [10_000_000, 45],
+    [50_000_000, 70],
+    [100_000_000, 90],
   ],
   chamadasDiaMax: 200,
   postsPorRodada: 5,
@@ -80,6 +92,40 @@ export function metaEngajamento(a: {
   const razao = fin(a.razaoComentarios) > 0 ? a.razaoComentarios : 10;
   const comentarios = Math.max(Math.min(3, curtidas), Math.min(100, Math.round(curtidas / razao)));
   return { comentarios, curtidas };
+}
+
+/** Lote máximo por chamada de IA: pedir 100 de uma vez voltava quebrado (revisão de 31/12). */
+export const LOTE_COMENTARIOS = 25;
+
+/**
+ * Comentários-alvo de um post pelo porte do artista. `impacto` (0–10, nota da IA) move ±25%
+ * (5 = neutro) e `sorte` (0,85–1,15) dá a variação entre posts do mesmo artista. Sem seguidores = 0;
+ * com algum, nunca menos de 3.
+ */
+export function alvoComentarios(a: {
+  seguidores: number;
+  curva: [number, number][];
+  impacto: number;
+  sorte: number;
+}): number {
+  const seguidores = Math.max(0, fin(a.seguidores));
+  if (seguidores <= 0) return 0;
+  const base = Math.max(0, interpolarLog(seguidores, a.curva));
+  const impacto = Math.min(10, Math.max(0, fin(a.impacto)));
+  const sorte = Math.min(1.15, Math.max(0.85, fin(a.sorte) || 1));
+  return Math.max(3, Math.round(base * (0.75 + impacto * 0.05) * sorte));
+}
+
+/** O maior alvo possível (impacto 10, sorte 1,15): até onde a primeira rodada pode pedir. */
+export function tetoComentarios(seguidores: number, curva: [number, number][]): number {
+  return alvoComentarios({ seguidores, curva, impacto: 10, sorte: 1.15 });
+}
+
+/** Sorte estável por post (0,85–1,15): o complemento recalcula o mesmo alvo da primeira rodada. */
+export function sorteDoPost(postId: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < postId.length; i++) h = Math.imul(h ^ postId.charCodeAt(i), 16777619);
+  return 0.85 + ((h >>> 0) % 10_001) / 10_000 * 0.3;
 }
 
 /** Quantos comentários pedir à IA: o máximo plausível (impacto 10, sorte 1,3, 1 comentário a cada 8 curtidas). */

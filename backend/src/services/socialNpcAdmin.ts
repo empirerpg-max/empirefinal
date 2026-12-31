@@ -10,6 +10,7 @@ import {
   aplicarCurtidasRetroativas,
   CHAVE_CONFIG,
   curvaValida,
+  MAX_COMENTARIOS_CURVA,
   generos,
   inserirRelacoes,
   invalidarElenco,
@@ -461,6 +462,7 @@ const VALIDOS: Record<keyof ConfigNpc, (v: unknown) => boolean> = {
   probTreplica: (v) => typeof v === "number" && v >= 0 && v <= 1,
   modelo: (v) => typeof v === "string" && /^[a-zA-Z0-9._-]{1,80}$/.test(v),
   curvaTaxaCurtidas: (v) => curvaValida(v) !== null,
+  curvaComentarios: (v) => curvaValida(v, MAX_COMENTARIOS_CURVA) !== null,
 };
 const conhecida = (k: string): k is keyof ConfigNpc => Object.hasOwn(VALIDOS, k);
 
