@@ -257,3 +257,58 @@ export async function subirArquivosVideo(
   }
   return { capaUrl, mediaUrl, videoEnviadoAgora };
 }
+
+// ---- Envio das fotos da performance --------------------------------------------------------
+export type FotosParaSubir = {
+  /** Na ordem em que vão aparecer na galeria. */
+  fotos: File[];
+  /** Capa própria; sem ela, o servidor usa a primeira foto. */
+  capa: File | null;
+  artista: string;
+  /** Cru, igual ao `tituloVideo` do payload. */
+  titulo: string;
+};
+
+/**
+ * Sobe a capa (se houver) e as fotos, todas na pasta `video`, na ordem. Barra única e só pra
+ * frente, como `subirArquivosVideo`. Se um envio falha, PARA ali e devolve em `enviadasAgora`
+ * tudo o que subiu nesta tentativa (capa inclusive) — é lixo no Drive, e quem chama manda
+ * descartar, igual ao `videoEnviadoAgora` de hoje.
+ */
+export async function subirFotosPerformance(
+  a: FotosParaSubir,
+  enviar: Enviador,
+  aoAndar?: (e: { rotulo: string; pct: number; gravando: boolean }) => void,
+): Promise<{ capaUrl: string; fotosUrls: string[] } | { erro: string; enviadasAgora: string[] }> {
+  const total = (a.capa ? 1 : 0) + a.fotos.length;
+  const ts = Date.now();
+  let indice = 0;
+  let maior = 0;
+  const avisar = (rotulo: string, e: { pct: number; gravando: boolean }) => {
+    maior = Math.max(maior, e.pct);
+    aoAndar?.({ rotulo, pct: maior, gravando: e.gravando });
+  };
+  const enviadasAgora: string[] = [];
+  const fotosUrls: string[] = [];
+  let capaUrl = "";
+
+  if (a.capa) {
+    const i = indice++;
+    const r = await enviar(a.capa, "video", `CAPA_VIDEO_${a.artista}_${a.titulo}_${ts}.jpg`, (and) =>
+      avisar("Enviando a capa", fatia(i, total, and)),
+    );
+    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO, enviadasAgora };
+    capaUrl = r.url;
+    enviadasAgora.push(r.url);
+  }
+  for (const [n, foto] of a.fotos.entries()) {
+    const i = indice++;
+    const r = await enviar(foto, "video", `FOTO_PERF_${a.artista}_${a.titulo}_${n + 1}_${ts}.jpg`, (and) =>
+      avisar(`Enviando a foto ${n + 1} de ${a.fotos.length}`, fatia(i, total, and)),
+    );
+    if (r.url === null) return { erro: r.erro || ERRO_ENVIO_PADRAO, enviadasAgora };
+    fotosUrls.push(r.url);
+    enviadasAgora.push(r.url);
+  }
+  return { capaUrl, fotosUrls };
+}

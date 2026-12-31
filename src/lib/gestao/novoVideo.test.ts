@@ -16,6 +16,7 @@ import {
   montarPayload,
   montarResumo,
   subirArquivosVideo,
+  subirFotosPerformance,
   validarNovoVideo,
   type EnviarVideo,
   type FormularioVideo,
@@ -383,4 +384,80 @@ test("marcar performance em fotos desliga o programa da Empire TV", () => {
   expect(
     aoTrocarCategoria(CATEGORIA_PERFORMANCE_FOTOS, { musicas: [musica(1)], programa: true, dataPrograma: "2026-12-31" }),
   ).toEqual({ musicas: [musica(1)], programa: false, dataPrograma: "" });
+});
+
+// ---- Envio das fotos da performance --------------------------------------------------------
+
+/** Enviador falso: devolve `https://arquivo-<n>` por chamada e pode falhar numa delas. */
+function enviadorFotos(opts: { falhaNaChamada?: number } = {}) {
+  const chamadas: { pasta: string; nome: string }[] = [];
+  const enviar: Enviador = async (_f, pasta, nome, aoAndar) => {
+    const n = chamadas.length;
+    chamadas.push({ pasta, nome });
+    aoAndar({ pct: 50, gravando: false });
+    aoAndar({ pct: 100, gravando: false });
+    if (opts.falhaNaChamada === n) return { url: null, erro: "O Google recusou o envio (HTTP 500)." };
+    return { url: `https://arquivo-${n}`, erro: null };
+  };
+  return { enviar, chamadas };
+}
+
+test("sobe capa e fotos na ordem, com uma barra só", async () => {
+  const e = enviadorFotos();
+  const vistos: number[] = [];
+  const r = await subirFotosPerformance(
+    { fotos: [arq("1.jpg"), arq("2.jpg"), arq("3.jpg")], capa: arq("c.jpg"), artista: "Ana", titulo: "Show X" },
+    e.enviar,
+    (a) => vistos.push(a.pct),
+  );
+  expect(r).toEqual({
+    capaUrl: "https://arquivo-0",
+    fotosUrls: ["https://arquivo-1", "https://arquivo-2", "https://arquivo-3"],
+  });
+  expect(e.chamadas.map((c) => c.pasta)).toEqual(["video", "video", "video", "video"]);
+  expect(e.chamadas[0].nome).toMatch(/^CAPA_VIDEO_Ana_Show X_\d+\.jpg$/);
+  expect(e.chamadas[1].nome).toMatch(/^FOTO_PERF_Ana_Show X_1_\d+\.jpg$/);
+  expect(e.chamadas[3].nome).toMatch(/^FOTO_PERF_Ana_Show X_3_\d+\.jpg$/);
+  for (let i = 1; i < vistos.length; i++) expect(vistos[i]).toBeGreaterThanOrEqual(vistos[i - 1]);
+  expect(vistos.at(-1)).toBe(100);
+});
+
+test("sem capa própria, capaUrl fica vazio (quem põe a primeira foto no lugar é o servidor)", async () => {
+  const e = enviadorFotos();
+  const r = await subirFotosPerformance(
+    { fotos: [arq("1.jpg"), arq("2.jpg"), arq("3.jpg")], capa: null, artista: "Ana", titulo: "X" },
+    e.enviar,
+  );
+  expect(r).toEqual({ capaUrl: "", fotosUrls: ["https://arquivo-0", "https://arquivo-1", "https://arquivo-2"] });
+});
+
+test("foto que falha no meio aborta e devolve as que já subiram", async () => {
+  const e = enviadorFotos({ falhaNaChamada: 1 });
+  const r = await subirFotosPerformance(
+    { fotos: [arq("1.jpg"), arq("2.jpg"), arq("3.jpg")], capa: null, artista: "Ana", titulo: "X" },
+    e.enviar,
+  );
+  expect("erro" in r ? r.erro : null).toBe("O Google recusou o envio (HTTP 500).");
+  expect("erro" in r ? r.enviadasAgora : null).toEqual(["https://arquivo-0"]);
+  expect(e.chamadas).toHaveLength(2); // não tentou a terceira
+});
+
+test("capa que falha não envia foto nenhuma", async () => {
+  const e = enviadorFotos({ falhaNaChamada: 0 });
+  const r = await subirFotosPerformance(
+    { fotos: [arq("1.jpg"), arq("2.jpg"), arq("3.jpg")], capa: arq("c.jpg"), artista: "Ana", titulo: "X" },
+    e.enviar,
+  );
+  expect("erro" in r ? r.enviadasAgora : null).toEqual([]);
+  expect(e.chamadas).toHaveLength(1);
+});
+
+test("capa que subiu também entra no descarte quando uma foto falha depois", async () => {
+  const e = enviadorFotos({ falhaNaChamada: 2 });
+  const r = await subirFotosPerformance(
+    { fotos: [arq("1.jpg"), arq("2.jpg"), arq("3.jpg")], capa: arq("c.jpg"), artista: "Ana", titulo: "X" },
+    e.enviar,
+  );
+  // Tudo que subiu NESTA tentativa é lixo: a capa também.
+  expect("erro" in r ? r.enviadasAgora : null).toEqual(["https://arquivo-0", "https://arquivo-1"]);
 });
