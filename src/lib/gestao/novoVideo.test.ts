@@ -4,7 +4,12 @@ import {
   CATEGORIAS_COM_PROGRAMA_EMPIRE_TV,
   CATEGORIAS_VIDEO,
   CATEGORIA_INICIAL,
+  CATEGORIA_PERFORMANCE_FOTOS,
+  MAX_FOTOS,
+  MIN_FOTOS,
+  MIN_PARAGRAFOS,
   aoTrocarCategoria,
+  contarParagrafos,
   escolherEndpoint,
   limiteMusicas,
   mensagemSucesso,
@@ -33,8 +38,21 @@ function form(o: Partial<FormularioVideo> = {}): FormularioVideo {
     dataAntiga: "",
     programa: false,
     dataPrograma: "",
+    performanceEmFotos: false,
+    fotos: [],
     ...o,
   };
+}
+
+/** Formulário de performance em fotos já válido; cada teste estraga só o campo que está provando. */
+function formFotos(o: Partial<FormularioVideo> = {}): FormularioVideo {
+  return form({
+    performanceEmFotos: true,
+    categoria: CATEGORIA_PERFORMANCE_FOTOS,
+    fotos: ["u1", "u2", "u3"],
+    descricao: "1\n2\n3\n4\n5",
+    ...o,
+  });
 }
 
 const ORDEM = [
@@ -295,4 +313,74 @@ test("a barra vai até 50% na capa e nunca diminui", async () => {
   expect(Math.max(...vistos.slice(0, 3))).toBe(50);
   for (let i = 1; i < vistos.length; i++) expect(vistos[i]).toBeGreaterThanOrEqual(vistos[i - 1]);
   expect(vistos.at(-1)).toBe(100);
+});
+
+// ---- Performance em fotos (23/12: caixinha nova, 3 a 10 fotos e texto de 5 parágrafos) -----
+
+test("as constantes da performance em fotos são as do desenho", () => {
+  expect(CATEGORIA_PERFORMANCE_FOTOS).toBe("Performance em fotos");
+  expect([MIN_FOTOS, MAX_FOTOS, MIN_PARAGRAFOS]).toEqual([3, 10, 5]);
+});
+
+test("a categoria nova fica FORA da lista de categorias e fora do programa da TV", () => {
+  // A caixinha é que define a categoria; ela não pode aparecer no seletor nem na Empire TV.
+  expect([...CATEGORIAS_VIDEO]).not.toContain(CATEGORIA_PERFORMANCE_FOTOS);
+  expect([...CATEGORIAS_COM_PROGRAMA_EMPIRE_TV]).not.toContain(CATEGORIA_PERFORMANCE_FOTOS);
+});
+
+test("contarParagrafos ignora linha vazia e linha só de espaço", () => {
+  expect(contarParagrafos("a\n\nb\n   \nc")).toBe(3);
+  expect(contarParagrafos("\n\n\n\n\n")).toBe(0);
+  expect(contarParagrafos("")).toBe(0);
+});
+
+test("performance em fotos exige 3 fotos", () => {
+  expect(validarNovoVideo(formFotos({ fotos: ["a", "b"] }))).toBe("Envie pelo menos 3 fotos da performance.");
+});
+
+test("performance em fotos não aceita mais de 10 fotos", () => {
+  expect(validarNovoVideo(formFotos({ fotos: Array(11).fill("a") }))).toBe("No máximo 10 fotos por performance.");
+});
+
+test("performance em fotos exige 5 parágrafos — 5 linhas vazias não valem", () => {
+  expect(validarNovoVideo(formFotos({ descricao: "um\n\n \n\n" }))).toBe(
+    "O texto da performance precisa de pelo menos 5 parágrafos.",
+  );
+});
+
+test("performance em fotos não exige arquivo de vídeo", () => {
+  expect(validarNovoVideo(formFotos({ mediaUrl: "" }))).toBeNull();
+});
+
+test("performance em fotos continua exigindo música vinculada", () => {
+  expect(validarNovoVideo(formFotos({ musicas: [] }))).toBe("Selecione pelo menos uma Música Vinculada.");
+});
+
+test("vídeo comum não ganhou trava nenhuma", () => {
+  expect(validarNovoVideo(form())).toBeNull();
+  expect(validarNovoVideo(form({ descricao: "" }))).toBeNull();
+  expect(validarNovoVideo(form({ fotos: [] }))).toBeNull();
+});
+
+test("montarPayload leva as fotos e a descrição", () => {
+  const p = montarPayload(formFotos(), { playerName: "Ana" });
+  expect(p.fotos).toEqual(["u1", "u2", "u3"]);
+  expect(p.descricao).toBe("1\n2\n3\n4\n5");
+  expect(p.categoriaVideo).toBe("Performance em fotos");
+});
+
+test("montarPayload de vídeo comum não manda fotos", () => {
+  expect(montarPayload(form(), { playerName: "Ana" }).fotos).toBeUndefined();
+});
+
+test("resumo mostra quantas fotos e quantos parágrafos", () => {
+  const r = montarResumo(formFotos());
+  expect(r.itens).toContainEqual({ label: "Fotos", valor: "3" });
+  expect(r.itens).toContainEqual({ label: "Texto", valor: "5 parágrafos" });
+});
+
+test("marcar performance em fotos desliga o programa da Empire TV", () => {
+  expect(
+    aoTrocarCategoria(CATEGORIA_PERFORMANCE_FOTOS, { musicas: [musica(1)], programa: true, dataPrograma: "2026-12-31" }),
+  ).toEqual({ musicas: [musica(1)], programa: false, dataPrograma: "" });
 });

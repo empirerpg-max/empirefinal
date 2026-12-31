@@ -4,7 +4,20 @@
 
 import { formatarDataBR } from "@/lib/api";
 import { fatia } from "@/lib/envioComProgresso";
+import { contarParagrafos, erroDaPerformanceEmFotos } from "@/lib/lancamento/performanceFotos";
 import { ERRO_ENVIO_PADRAO, type Enviador, type ExistingTrack } from "./novaMusica";
+
+// As regras da performance em fotos moram em `src/lib/lancamento/performanceFotos.ts` porque o
+// SERVIDOR também as usa (ver o comentário de lá). A tela importa daqui, como sempre.
+export {
+  CATEGORIA_PERFORMANCE_FOTOS,
+  MAX_FOTOS,
+  MIN_FOTOS,
+  MIN_PARAGRAFOS,
+  contarParagrafos,
+  ehPerformanceEmFotos,
+  erroDaPerformanceEmFotos,
+} from "@/lib/lancamento/performanceFotos";
 
 // Mesmas tags da coluna "Tipo de vídeo" da planilha.
 export const CATEGORIAS_VIDEO = [
@@ -49,6 +62,10 @@ export type FormularioVideo = {
   /** Interruptor "Lançar em um programa dessa semana?". */
   programa: boolean;
   dataPrograma: string;
+  /** Caixinha "Performance em fotos": publica fotos + texto em vez de vídeo. */
+  performanceEmFotos: boolean;
+  /** URLs das fotos já enviadas, na ordem em que vão aparecer (3 a 10). */
+  fotos: string[];
 };
 
 type EstadoCategoria = Pick<FormularioVideo, "musicas" | "programa" | "dataPrograma">;
@@ -77,6 +94,10 @@ export function aoTrocarCategoria(nova: string, atual: EstadoCategoria): EstadoC
 export function validarNovoVideo(f: FormularioVideo): string | null {
   if (!f.artista.trim()) return "Selecione ou informe o Artista Responsável.";
   if (!f.titulo.trim()) return "Informe o Título do Vídeo.";
+  if (f.performanceEmFotos) {
+    const erro = erroDaPerformanceEmFotos({ fotos: f.fotos, texto: f.descricao });
+    if (erro) return erro;
+  }
   if (!f.programa) {
     if (f.musicas.length === 0) return "Selecione pelo menos uma Música Vinculada.";
     if (f.categoria === "Music Video" && f.musicas.length > 1) {
@@ -102,6 +123,7 @@ export function montarResumo(f: FormularioVideo): {
   aviso?: string;
 } {
   const ps = participantesLimpos(f);
+  const paragrafos = contarParagrafos(f.descricao);
   return {
     itens: [
       { label: "Artista Responsável", valor: f.artista },
@@ -114,6 +136,12 @@ export function montarResumo(f: FormularioVideo): {
             ? f.musicas.map(nomeDaMusica).join(", ")
             : "Nenhuma ainda — o Admin precisa escolher antes de publicar",
       },
+      ...(f.performanceEmFotos
+        ? [
+            { label: "Fotos", valor: String(f.fotos.length) },
+            { label: "Texto", valor: `${paragrafos} parágrafo${paragrafos === 1 ? "" : "s"}` },
+          ]
+        : []),
       ...(ps.length > 0 ? [{ label: "Participantes", valor: ps.join(", ") }] : []),
       ...(f.programa
         ? [{ label: "Programa Empire TV", valor: formatarDataBR(f.dataPrograma) || f.dataPrograma }]
@@ -121,9 +149,11 @@ export function montarResumo(f: FormularioVideo): {
     ],
     aviso: f.programa
       ? "Esse vídeo NÃO será publicado agora — fica pendente de aprovação até o Admin da Empire TV liberar o tópico, mantendo sua autoria."
-      : f.categoria !== "Music Video"
-        ? `Categoria "${f.categoria}" NÃO conta pontos no chart do YouTube — só a categoria "Music Video" dá esse impulso. Se a intenção é pontuar no YouTube, volte e troque a categoria.`
-        : undefined,
+      : f.performanceEmFotos
+        ? undefined
+        : f.categoria !== "Music Video"
+          ? `Categoria "${f.categoria}" NÃO conta pontos no chart do YouTube — só a categoria "Music Video" dá esse impulso. Se a intenção é pontuar no YouTube, volte e troque a categoria.`
+          : undefined,
   };
 }
 
@@ -142,6 +172,7 @@ export function montarPayload(
     categoriaVideo: f.categoria,
     musicasVinculadas: f.musicas.map(nomeDaMusica),
     descricao: f.descricao.trim(),
+    ...(f.performanceEmFotos ? { fotos: f.fotos } : {}),
     participantes: participantesLimpos(f),
     capaUrl: f.capaUrl,
     mediaUrl: f.mediaUrl,

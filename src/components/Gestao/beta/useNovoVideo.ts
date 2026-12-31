@@ -162,6 +162,8 @@ export function useNovoVideo(artistaInicial?: string): EstadoNovoVideo {
 
   const formulario = (capaUrl: string, mediaUrl: string): FormularioVideo => ({
     artista, titulo, categoria, musicas, descricao, participantes, capaUrl, mediaUrl, materialAntigo, dataAntiga, programa, dataPrograma,
+    // A caixinha "Performance em fotos" entra na Task 8; até lá o formulário é o de hoje.
+    performanceEmFotos: false, fotos: [],
   });
   const pedirConfirmacao = () => {
     setErro(null);
