@@ -1,3 +1,4 @@
+import { CATEGORIA_PERFORMANCE_FOTOS, lerFotosDaCelula } from "../../../src/lib/lancamento/performanceFotos";
 import { topicoD1Incompleto } from "../services/forumD1Incompleto";
 import { espelhoDeComentariosCompleto } from "../services/espelhoComentariosCompleto";
 import { comPrazo } from "../services/comPrazo";
@@ -641,6 +642,9 @@ export interface EmpirePlayCleanItem {
   syncedLyrics?: string | null;
   description?: string | null;
   category?: string | null;
+  // Galeria da "Performance em fotos" (coluna V de "Music Videos", em JSON). Só existe quando a
+  // linha tem fotos legíveis — vídeo comum nunca ganha o campo.
+  fotos?: string[];
   genero?: string | null;
   trackOrder?: number | null;
   // Foto de perfil do artista (aba ARTISTAS, planilha "usuarios") — distinta
@@ -1081,6 +1085,10 @@ export function buildCleanItem(
   const lyrics = getValue(record, ["letra", "lyrics", "letra_da_musica"]);
   const syncedLyrics = getValue(record, ["letra_sincronizada"]);
   const description = getValue(record, ["descricao", "descrição", "description"]);
+  // "Fotos" é a coluna V, acrescentada depois da U. Enquanto a linha 1 da planilha não tiver esse
+  // cabeçalho escrito, o leitor chama a coluna de "coluna_22" (índice 21) — ler as duas chaves é o
+  // que faz a galeria aparecer sem depender de ninguém editar o cabeçalho à mão.
+  const fotos = lerFotosDaCelula(getValue(record, ["fotos", "coluna_22"]));
   const category = getValue(record, [
     "tipo_de_video",
     "categoria",
@@ -1174,6 +1182,7 @@ export function buildCleanItem(
   if (lyrics) item.lyrics = lyrics;
   if (syncedLyrics) item.syncedLyrics = syncedLyrics;
   if (description) item.description = description;
+  if (fotos.length > 0) item.fotos = fotos;
   if (category) item.category = category;
   if (genero) item.genero = genero;
   if (trackOrder !== null) item.trackOrder = trackOrder;
@@ -1566,6 +1575,15 @@ export async function getEmpirePlayVideosController(request: Request): Promise<R
   try {
     const records = await lerMusicVideosComoObjetos();
     let items = records.map((rec, idx) => buildCleanItem("Videos", rec, idx));
+
+    // "Performance em fotos" não tem vídeo nenhum: quem não sabe mostrar a galeria abriria o
+    // tópico num player vazio. Só vê quem pede (o Fórum e "Meus Lançamentos" do Beta) — a versão
+    // anterior do app não manda nada e, por isso, segue exatamente como estava.
+    if (url.searchParams.get("incluirFotos") !== "1") {
+      items = items.filter(
+        (item) => normalizeComparison(item.category || "") !== normalizeComparison(CATEGORIA_PERFORMANCE_FOTOS),
+      );
+    }
 
     if (filterArtist) {
       items = items.filter((item) => itemMatchesArtist(item, filterArtist));
