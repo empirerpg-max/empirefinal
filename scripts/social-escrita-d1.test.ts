@@ -89,6 +89,11 @@ const abasIniciais = (): Record<string, Aba> => ({
     ["artista", "rede", "handle", "bio", "avatar", "tg", "seguidores", "seguindo"],
     ["Nova Valente", "Instagram", "@nova", "bio", "n.jpg", "77", "0", "10"], // linha 2
     ["Pitchfork", "Twitter", "@pf", "música", "pf.jpg", "Todos", "10.000.000", "1.234"], // linha 3
+    // Linha 4, acrescentada em 31/12/2026: postar numa rede passou a exigir
+    // perfil NELA (socialController, "Postar numa rede exige ter perfil"), e
+    // estes testes postam a Nova Valente no Twitter. Entra no FIM de propósito:
+    // inserir no meio deslocaria as linhas 2 e 3, que outros testes conferem.
+    ["Nova Valente", "Twitter", "@nova_tt", "bio", "n.jpg", "55555", "0", "10"], // linha 4
   ],
   SOCIAL_NEWS: [
     ["id", "titulo", "conteudo", "imagem", "autor", "data", "tg", "ot", "oi", "os"],
@@ -491,10 +496,17 @@ test("salvar perfil: existente atualiza C:E e H; novo entra no fim com os 8 camp
   expect(JSON.parse(fila()[1].valores_json)).toEqual([["12"]]);
   expect((await salvar({ artista: "Kai", rede: "Twitter", handle: "@kai", bio: "", seguindo: 3 })).status).toBe(200);
   const nova = fila()[2];
-  expect(nova).toMatchObject({ aba: "SOCIAL_PERFIS", operacao: "append", intervalo: "A4:H4" });
+  // A5:H5 (era A4:H4) desde 31/12/2026: a fixture ganhou o perfil de Twitter
+  // da Nova Valente na linha 4, porque postar numa rede passou a exigir perfil
+  // nela. O perfil novo entra depois dele, no fim da aba.
+  expect(nova).toMatchObject({ aba: "SOCIAL_PERFIS", operacao: "append", intervalo: "A5:H5" });
   expect(JSON.parse(nova.valores_json)).toEqual([["Kai", "Twitter", "@kai", "", "", "55555", "0", "3"]]);
   const perfis = (await (await C.getSocialPerfisController()).json()) as { artista: string; handle: string; seguindo: number }[];
-  expect(perfis.map((p) => [p.artista, p.handle, p.seguindo])).toEqual([["Nova Valente", "@nv", 12], ["Pitchfork", "@pf", 1234], ["Kai", "@kai", 3]]);
+  expect(perfis.map((p) => [p.artista, p.handle, p.seguindo])).toEqual([
+    ["Nova Valente", "@nv", 12], ["Pitchfork", "@pf", 1234],
+    ["Nova Valente", "@nova_tt", 10], // o de Twitter da fixture (linha 4)
+    ["Kai", "@kai", 3],
+  ]);
   expect(escritasNaPlanilha).toEqual([]);
 });
 
