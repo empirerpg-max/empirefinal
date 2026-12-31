@@ -188,6 +188,10 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_post ON social_comentario_npc(post_id, libera_em_ms)`,
   // Só as linhas denunciadas entram: a aba Denúncias do admin não varre a tabela inteira.
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_denuncias ON social_comentario_npc(denuncias) WHERE denuncias > 0`,
+  // Referências do prompt dos NPCs (socialNpcJob, `referenciasDoPrompt`), que roda a cada lote de 25: sem
+  // estes, o "já disse" e os ocultos varriam a tabela inteira por lote. Com eles, lê só as linhas pedidas.
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_npc ON social_comentario_npc(npc_id, libera_em_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_npc_oculto ON social_comentario_npc(libera_em_ms) WHERE oculto = 1`,
   // Curtida do dono num comentário de NPC (spec §9): não conta para nada além do próprio comentário.
   `CREATE TABLE IF NOT EXISTS social_npc_curtida (
     comentario_id TEXT PRIMARY KEY,
@@ -230,6 +234,8 @@ export const SOCIAL_CREATE_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_linha ON social_comentario(linha)`,
   // Aba "Respostas" do perfil (Task 13): os comentários que um artista fez, do mais novo para o mais antigo.
   `CREATE INDEX IF NOT EXISTS idx_social_comentario_autor ON social_comentario(autor, data_ms DESC)`,
+  // Os 40 comentários de jogador mais novos (exemplos do prompt dos NPCs) sem varrer a tabela.
+  `CREATE INDEX IF NOT EXISTS idx_social_comentario_data ON social_comentario(data_ms)`,
   // A chave primária É a trava de 1 curtida por jogador por post (no banco, não no código).
   // `artista` e `rede` aceitam '' (curtida antiga, que só guardava o id do jogador).
   `CREATE TABLE IF NOT EXISTS social_curtida (

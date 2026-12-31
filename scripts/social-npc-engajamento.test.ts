@@ -5,6 +5,10 @@ import {
   taxaDeCurtidas,
   metaEngajamento,
   tetoPedido,
+  alvoComentarios,
+  tetoComentarios,
+  sorteDoPost,
+  LOTE_COMENTARIOS,
   fracaoCurtidas,
   curtidasNpcVisiveis,
 } from "../src/lib/social/npc/engajamento";
@@ -56,4 +60,38 @@ test("visíveis nunca passam do total nem ficam negativas", () => {
   expect(curtidasNpcVisiveis(500, 0, 48 * 3_600_000)).toBe(500);
   expect(curtidasNpcVisiveis(-5, 0, 48 * 3_600_000)).toBe(0);
   expect(curtidasNpcVisiveis(500, 0, 2 * 3_600_000)).toBe(200);
+});
+
+// Revisão de 31/12: o porte do artista manda na quantidade (antes saturava em ~100 mil seguidores).
+test("alvo de comentários cresce com o porte e não satura cedo", () => {
+  const curva = CONFIG_NPC_PADRAO.curvaComentarios;
+  const alvo = (seguidores: number) => alvoComentarios({ seguidores, curva, impacto: 5, sorte: 1 });
+  expect(alvo(10_000)).toBe(8);
+  expect(alvo(1_000_000)).toBe(25);
+  expect(alvo(100_000_000)).toBe(90);
+  // os casos reais da revisão: Ashley (152 mil) < Max (13 mi) < Samantha (44 mi) < TED (95 mi)
+  const reais = [151_955, 13_045_005, 43_956_858, 95_266_451].map(alvo);
+  expect([...reais].sort((a, b) => a - b)).toEqual(reais);
+  expect(reais[0]).toBeLessThan(20);
+  expect(reais[3]).toBeGreaterThan(80);
+});
+
+test("alvo: impacto ±25%, sorte presa, sem seguidores = 0, mínimo 3", () => {
+  const curva = CONFIG_NPC_PADRAO.curvaComentarios;
+  expect(alvoComentarios({ seguidores: 1_000_000, curva, impacto: 10, sorte: 1 })).toBe(31);
+  expect(alvoComentarios({ seguidores: 1_000_000, curva, impacto: 0, sorte: 1 })).toBe(19);
+  expect(alvoComentarios({ seguidores: 1_000_000, curva, impacto: 5, sorte: 9 })).toBe(29);
+  expect(alvoComentarios({ seguidores: 0, curva, impacto: 10, sorte: 1.15 })).toBe(0);
+  expect(alvoComentarios({ seguidores: 5, curva, impacto: 0, sorte: 0.85 })).toBe(5);
+  expect(alvoComentarios({ seguidores: 1, curva: [[10, 1], [20, 1]], impacto: 0, sorte: 0.85 })).toBe(3);
+  expect(tetoComentarios(1_000_000, curva)).toBe(alvoComentarios({ seguidores: 1_000_000, curva, impacto: 10, sorte: 1.15 }));
+});
+
+test("sorte do post é estável e fica entre 0,85 e 1,15", () => {
+  expect(sorteDoPost("POST-abc")).toBe(sorteDoPost("POST-abc"));
+  for (const id of ["POST-1", "POST-2", "POST-a108135c", ""]) {
+    expect(sorteDoPost(id)).toBeGreaterThanOrEqual(0.85);
+    expect(sorteDoPost(id)).toBeLessThanOrEqual(1.15);
+  }
+  expect(LOTE_COMENTARIOS).toBe(25);
 });

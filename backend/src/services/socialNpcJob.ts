@@ -21,9 +21,12 @@ import { elencoEmCache, inserirRelacoes, lerConfigNpc, reguaDosArtistas } from "
 import { normalizeComparison } from "./googleSheetsService";
 import { escolherExemplos, limparReferencia } from "../../../src/lib/social/npc/exemplos";
 import {
+  alvoComentarios,
+  LOTE_COMENTARIOS,
   metaEngajamento,
+  sorteDoPost,
   taxaDeCurtidas,
-  tetoPedido,
+  tetoComentarios,
   type ConfigNpc,
   type ModoNpc,
 } from "../../../src/lib/social/npc/engajamento";
@@ -65,6 +68,8 @@ const HORA_MS = 3_600_000;
 const VALIDADE_MS = 24 * HORA_MS;
 const JANELA_FOLGA_BAIXA_MS = 6 * HORA_MS;
 const MAX_TENTATIVAS = 3;
+/** Um lote que gravou menos que isto não continua sozinho (evita rodadas de 1 comentário cada). */
+const MIN_LOTE_UTIL = 3;
 /** Parte das linhas que leva o estilo próprio do NPC; o resto comenta curto, como a maioria real. */
 const FATIA_COM_ESTILO = 0.35;
 const MAX_DESCARTE = 0.4;
@@ -114,6 +119,8 @@ interface PostNpc {
   media_tipo: string;
   material_json: string;
   audio_json: string;
+  /** Nota da IA gravada na primeira rodada (null antes dela): fixa o alvo de comentários do post. */
+  impacto: number | null;
 }
 
 const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
@@ -353,7 +360,7 @@ async function referenciasDoPrompt(
              UNION ALL SELECT * FROM (SELECT 'o', '', texto FROM social_comentario_npc WHERE oculto = 1
                ORDER BY libera_em_ms DESC LIMIT 5)
              UNION ALL SELECT * FROM (SELECT 'l', '', '"' || ruim || '" → ' || motivo FROM npc_licao
-               ORDER BY criado_em_ms DESC LIMIT 15)
+               ORDER BY criado_em_ms DESC LIMIT 25)
              UNION ALL SELECT * FROM (SELECT 'm', npc_id, texto FROM social_comentario_npc
                WHERE npc_id IN (SELECT value FROM json_each(?)) ORDER BY libera_em_ms DESC LIMIT 300)`,
           )
@@ -454,7 +461,7 @@ async function processarPost(
     await d
       .prepare(
         `SELECT n.modo, n.artista, n.rede, n.gerado_em_ms, p.texto, p.autor, p.media_url, p.media_tipo,
-                p.material_json, p.audio_json
+                p.material_json, p.audio_json, n.impacto
          FROM social_npc_post n JOIN social_post p ON p.id = n.post_id WHERE n.post_id = ?`,
       )
       .bind(item.ref)
@@ -510,11 +517,19 @@ async function processarPost(
   // Posição do último comentário gravado (ids `<post>:npc:<n>`): o complemento continua dali.
   const jaGravados = desteJa.reduce((m, r) => Math.max(m, Number(/:npc:(\d+)$/.exec(r.id)?.[1]) || 0), 0);
   const complemento = jaGravados > 0;
+  // Alvo pelo porte do artista. Na primeira rodada só se sabe o teto (a nota vem com a resposta); no
+  // complemento o alvo já está fixado pela nota gravada e pela sorte estável do post.
+  const alvoFixado =
+    complemento && post.impacto !== null
+      ? alvoComentarios({ seguidores, curva: cfg.curvaComentarios, impacto: post.impacto, sorte: sorteDoPost(item.ref) })
+      : null;
+  const faltam = (alvoFixado ?? tetoComentarios(seguidores, cfg.curvaComentarios)) - desteJa.length;
 
   const ids = sortearElenco({
     modo: post.modo,
     polemicoEsperado: true, // só se sabe depois da resposta: sorteia o máximo de haters e corta se não for
-    quantos: tetoPedido(seguidores, taxa) - desteJa.length,
+    // Em lotes: pedir 100 de uma vez voltava quebrado. O resto vem nas próximas rodadas (ver `continuar`).
+    quantos: Math.max(0, Math.min(LOTE_COMENTARIOS, faltam)),
     elenco: complemento ? elenco.filter((p) => !jaComentou.has(p.id)) : elenco,
     relacoes,
     recentes: new Set((recentes.results ?? []).filter((r) => r.deste === 0).map((r) => r.npc_id)),
@@ -643,6 +658,9 @@ async function processarPost(
   // Resposta quebrada nas duas chamadas e pouco aproveitável: grava o que veio (o post nunca fica vazio) e o
   // item volta para a fila como complemento, que pede só o que falta a quem ainda não comentou.
   // Conta antes do corte de haters: o corte em post não polêmico não é falha.
+  const alvo =
+    alvoFixado ??
+    alvoComentarios({ seguidores, curva: cfg.curvaComentarios, impacto: melhor.nota, sorte: sorteDoPost(item.ref) });
   const pedirComplemento =
     melhor.ruim && pouco(melhor.validas, ids.length) && (item.tentativas ?? 0) < MAX_TENTATIVAS - 1;
 
@@ -654,7 +672,17 @@ async function processarPost(
     razaoComentarios: 8 + rnd() * 17,
   });
   // O corte na meta muda a proporção: confere os haters de novo.
-  const linhas = cortarHaters(melhor.linhas.slice(0, Math.max(0, meta.comentarios - desteJa.length)), melhor.polemico);
+  const linhas = cortarHaters(melhor.linhas.slice(0, Math.max(0, alvo - desteJa.length)), melhor.polemico);
+  // Post grande que não coube num lote (queria mais que LOTE_COMENTARIOS): volta para a fila sem
+  // gastar tentativa e o próximo lote pede só o que falta. Resposta curta num lote que não foi cortado não
+  // continua (é o `pedirComplemento`): cada lote a mais custa uma chamada de IA e as leituras da rodada.
+  // Cada volta grava pelo menos MIN_LOTE_UTIL, então termina (o alvo é finito).
+  const continuar =
+    !pedirComplemento &&
+    faltam > LOTE_COMENTARIOS &&
+    linhas.length >= MIN_LOTE_UTIL &&
+    desteJa.length + linhas.length < alvo;
+  const voltaParaFila = pedirComplemento || continuar;
   // Conta da hora do post: se o cron atrasou, o que já passou aparece na hora.
   const horarios = agendarLiberacao(linhas.length, post.gerado_em_ms, rnd);
   const idDe = (posicao: number) => `${item.ref}:npc:${jaGravados + posicao}`;
@@ -699,7 +727,8 @@ async function processarPost(
         imprensa || complemento ? null : meta.curtidas,
         desteJa.length,
         linhas.length,
-        melhor.nota,
+        // o complemento não muda a nota: ela fixa o alvo do post
+        alvoFixado !== null ? post.impacto : melhor.nota,
         item.ref,
         item.id,
         agoraMs,
@@ -724,13 +753,15 @@ async function processarPost(
             .bind(post.artista, agoraMs, JSON.stringify(novasMemorias), item.id, agoraMs),
         ]
       : []),
-    pedirComplemento
+    voltaParaFila
       ? d
-          .prepare(`UPDATE ia_fila SET status = 'pendente', tentativas = tentativas + 1 WHERE ${AINDA_MEU}`)
-          .bind(item.id, agoraMs)
+          .prepare(
+            `UPDATE ia_fila SET status = 'pendente', tentativas = tentativas + ? WHERE ${AINDA_MEU}`,
+          )
+          .bind(pedirComplemento ? 1 : 0, item.id, agoraMs)
       : d.prepare(`UPDATE ia_fila SET status = 'feito' WHERE ${AINDA_MEU}`).bind(item.id, agoraMs),
   ]);
-  return pedirComplemento ? "complemento" : "feito";
+  return voltaParaFila ? "complemento" : "feito";
 }
 
 interface ItemTreplica {

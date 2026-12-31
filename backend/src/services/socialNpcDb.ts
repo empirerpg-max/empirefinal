@@ -21,16 +21,19 @@ function kv(): KvLike | undefined {
   return (globalThis as Record<string, unknown>).__FLAGS_KV__ as KvLike | undefined;
 }
 
+export const MAX_COMENTARIOS_CURVA = 500;
+
 const numPositivo = (v: unknown, padrao: number): number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : padrao;
 
-export function curvaValida(v: unknown): [number, number][] | null {
+/** Curva de pontos [x, y] com y em (0, yMax]: taxa de curtidas (fração, yMax 1) ou comentários (yMax 500). */
+export function curvaValida(v: unknown, yMax = 1): [number, number][] | null {
   if (!Array.isArray(v) || v.length < 2) return null;
   const pontos: [number, number][] = [];
   for (const p of v) {
     if (!Array.isArray(p) || p.length !== 2) return null;
     const [x, y] = p;
-    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y <= 0 || y > 1) return null;
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y <= 0 || y > yMax) return null;
     pontos.push([x, y]);
   }
   return pontos.sort((a, b) => a[0] - b[0]);
@@ -38,7 +41,12 @@ export function curvaValida(v: unknown): [number, number][] | null {
 
 /** Config viva (KV `ia-social-config`) mesclada sobre o padrão; campo inválido cai no padrão. Nunca lança. */
 export async function lerConfigNpc(): Promise<ConfigNpc> {
-  const padrao: ConfigNpc = { ...CONFIG_NPC_PADRAO, curvaTaxaCurtidas: CONFIG_NPC_PADRAO.curvaTaxaCurtidas.map((p) => [...p] as [number, number]) };
+  const copia = (c: [number, number][]) => c.map((p) => [...p] as [number, number]);
+  const padrao: ConfigNpc = {
+    ...CONFIG_NPC_PADRAO,
+    curvaTaxaCurtidas: copia(CONFIG_NPC_PADRAO.curvaTaxaCurtidas),
+    curvaComentarios: copia(CONFIG_NPC_PADRAO.curvaComentarios),
+  };
   try {
     const cru = await kv()?.get(CHAVE_CONFIG);
     const o = cru ? JSON.parse(cru) : null;
@@ -48,6 +56,7 @@ export async function lerConfigNpc(): Promise<ConfigNpc> {
       ligado: typeof c.ligado === "boolean" ? c.ligado : padrao.ligado,
       curtidasLigado: typeof c.curtidasLigado === "boolean" ? c.curtidasLigado : padrao.curtidasLigado,
       curvaTaxaCurtidas: curvaValida(c.curvaTaxaCurtidas) ?? padrao.curvaTaxaCurtidas,
+      curvaComentarios: curvaValida(c.curvaComentarios, MAX_COMENTARIOS_CURVA) ?? padrao.curvaComentarios,
       chamadasDiaMax: numPositivo(c.chamadasDiaMax, padrao.chamadasDiaMax),
       postsPorRodada: numPositivo(c.postsPorRodada, padrao.postsPorRodada),
       probTreplica: typeof c.probTreplica === "number" && c.probTreplica >= 0 && c.probTreplica <= 1 ? c.probTreplica : padrao.probTreplica,

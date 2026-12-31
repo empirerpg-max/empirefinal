@@ -630,12 +630,28 @@ function AbaConfig() {
   );
 }
 
+/** "10000:8, 100000:15" ⇄ [[10000, 8], [100000, 15]]. */
+function curvaParaTexto(c: [number, number][]): string {
+  return c.map(([x, y]) => `${x}:${y}`).join(", ");
+}
+function textoParaCurva(t: string): [number, number][] | null {
+  const pontos = t
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => p.replace(/[._\s]/g, "").split(":").map(Number));
+  if (pontos.length < 2 || pontos.some((p) => p.length !== 2 || !p.every((n) => Number.isFinite(n) && n > 0) || p[1]! > 500))
+    return null;
+  return pontos.map(([x, y]) => [x!, y!] as [number, number]).sort((a, b) => a[0] - b[0]);
+}
+
 function FormConfig({ config }: { config: ConfigNpc }) {
   const qc = useQueryClient();
   const [chamadas, setChamadas] = useState(String(config.chamadasDiaMax));
   const [porRodada, setPorRodada] = useState(String(config.postsPorRodada));
   const [prob, setProb] = useState(String(Math.round(config.probTreplica * 100)));
   const [modelo, setModelo] = useState(config.modelo);
+  const [curva, setCurva] = useState(curvaParaTexto(config.curvaComentarios ?? []));
   const salvar = useMutation({
     mutationFn: (mudanca: Partial<ConfigNpc>) => api.npcSalvarConfig(mudanca),
     onSuccess: (r) => {
@@ -681,7 +697,13 @@ function FormConfig({ config }: { config: ConfigNpc }) {
         className="mt-4 space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
+          const curvaComentarios = textoParaCurva(curva);
+          if (!curvaComentarios) {
+            toast.error("Comentários por porte: use pares seguidores:comentários, como 1000000:25, 10000000:45.");
+            return;
+          }
           salvar.mutate({
+            curvaComentarios,
             chamadasDiaMax: Number(chamadas),
             postsPorRodada: Number(porRodada),
             probTreplica: Number(prob) / 100,
@@ -695,6 +717,14 @@ function FormConfig({ config }: { config: ConfigNpc }) {
             <input type="number" inputMode="numeric" min={0} value={valor} onChange={(e) => mudar(e.target.value)} className={CAMPO} />
           </label>
         ))}
+        <label className="block text-xs font-bold text-texto-secundario">
+          Comentários por porte (seguidores:comentários)
+          <input value={curva} onChange={(e) => setCurva(e.target.value)} autoCapitalize="none" autoCorrect="off" className={CAMPO} />
+          <span className="mt-1 block break-words font-normal">
+            Quantos comentários um post recebe pelo número de seguidores do artista, entre os pontos em escala log. O
+            impacto do post muda até 25% para cima ou para baixo.
+          </span>
+        </label>
         <label className="block text-xs font-bold text-texto-secundario">
           Modelo do Gemini
           <input value={modelo} onChange={(e) => setModelo(e.target.value)} autoCapitalize="none" autoCorrect="off" className={CAMPO} />

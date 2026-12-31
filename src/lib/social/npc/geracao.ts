@@ -164,11 +164,14 @@ export function sortearElenco(a: {
 
   const hater = Math.round(quantos * (a.polemicoEsperado ? 0.4 : 0.2));
   const neutro = Math.round(quantos * 0.1);
-  const fas = escolher(doLado(["fa"]), Math.max(0, quantos - hater - neutro));
   const haters = escolher(doLado(["hater"]), hater);
+  // Faltando neutro, a vaga dele vai para fã: sem isso, num lote de 25 sem neutros os haters passavam
+  // da fatia (10 de 22 = 45% num post polêmico).
+  const disponiveis = escolher(doLado(["neutro"]), quantos);
+  const fas = escolher(doLado(["fa"]), Math.max(0, quantos - haters.length - Math.min(neutro, disponiveis.length)));
   // Faltando fã ou hater (artista com torcida pequena no mapa), o público indiferente cobre as vagas:
   // post de artista grande não pode sair com 12 comentários (caso Loreena, 22/12).
-  const neutros = escolher(doLado(["neutro"]), Math.max(neutro, quantos - fas.length - haters.length));
+  const neutros = disponiveis.slice(0, Math.max(neutro, quantos - fas.length - haters.length));
   return embaralhar([...fas, ...neutros, ...haters], a.rnd);
 }
 
