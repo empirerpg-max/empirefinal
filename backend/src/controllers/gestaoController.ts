@@ -1,5 +1,6 @@
 import { erroDeLinha, identidadeDaMusica, respostaLinhaErrada } from "../services/linhaCerta";
 import { ehPerformanceEmFotos, erroDaPerformanceEmFotos } from "../../../src/lib/lancamento/performanceFotos";
+import { registrarLancamentoNoRegistro } from "../services/registroDeLancamento";
 import {
   googleSheetsService,
   normalizeComparison,
@@ -1157,8 +1158,37 @@ export async function criarVideoNoCatalogo(
       }
     }
 
-    // REGISTRO é só pra comentários de OUTROS jogadores (ver
-    // forumController.ts) — lançar o próprio vídeo não é comentário.
+    // Ponto do LANÇAMENTO em REGISTRO: uma linha por música vinculada, com o tipo que a
+    // categoria manda (23/12, pedido do dono: "vídeos deveriam registrar sim, acho que foi algo
+    // que eu esqueci"). Síncrono e falha ABERTA, ao contrário do comentário: o vídeo já está
+    // gravado em "Music Videos", desfazer seria pior; o que não entrou vira aviso pro jogador e
+    // fica em LOGS pra reconciliação completar depois.
+    if (videoRowIndexNovo) {
+      try {
+        const reg = await registrarLancamentoNoRegistro({
+          nomeJogador,
+          categoria: tipo,
+          musicas: musicasVinculadas,
+        });
+        if (reg.faltaram.length > 0) {
+          warnings.push(
+            `Vídeo publicado, mas o ponto de ${reg.faltaram.map((m) => `"${m}"`).join(", ")} não entrou em REGISTRO — avise o Admin.`,
+          );
+        }
+      } catch (err) {
+        // Falha ABERTA de verdade: o vídeo já está gravado em "Music Videos". Uma batida de cota
+        // na leitura de REGISTRO não pode derrubar a publicação inteira.
+        console.warn("[createVideoController] Erro ao gravar o ponto em REGISTRO:", err);
+        registrarLogSistema({
+          categoria: "Falha de escrita",
+          oQueAconteceu: `Vídeo "${fullTitle}" publicado, mas o ponto de ${musicasVinculadas.map((m) => `"${m}"`).join(", ")} não entrou em REGISTRO.`,
+          onde: "createVideoController",
+          detalheTecnico: err instanceof Error ? err.message : String(err),
+          comoResolver: "Rodar GET /api/registro/reconciliar-lancamentos (dry-run) e depois ?confirmar=1.",
+        }).catch(() => {});
+        warnings.push("Vídeo publicado, mas o ponto não entrou em REGISTRO agora — avise o Admin.");
+      }
+    }
 
     await somarPrestigio({ usuario: nomeJogador }, "publicar_lancamento").catch(() => {});
 

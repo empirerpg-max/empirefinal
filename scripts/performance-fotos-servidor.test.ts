@@ -12,6 +12,7 @@ const col = (l: string) => [...l].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64
 const linhaCom = (c: Record<string, string>, tam = 60) => { const l = Array(tam).fill(""); for (const k in c) l[col(k)] = c[k]; return l; };
 const planilha = {
   readValues: async (aba: string, intervalo?: string) => {
+    if (!abas[aba]) return [];
     const umaLinha = /^A(\d+):[A-Z]+\1$/.exec(intervalo ?? "");
     if (umaLinha) return abas[aba].slice(+umaLinha[1] - 1, +umaLinha[1]).map((l) => [...l]);
     const m = /^([A-Z]+)(\d+):\1\2$/.exec(intervalo ?? "");
@@ -26,6 +27,8 @@ const planilha = {
   },
   updateValues: async (aba: string, intervalo: string, valores: string[][]) => {
     const m = /^([A-Z]+)(\d+)/.exec(intervalo)!;
+    abas[aba] ??= [];
+    while (abas[aba].length < +m[2]) abas[aba].push(linhaCom({}));
     valores[0].forEach((v, i) => { abas[aba][+m[2] - 1][col(m[1]) + i] = v; });
     escritas.push({ aba, intervalo });
     return true;
@@ -46,6 +49,8 @@ const VIDEO_MP4 = "https://drive.google.com/file/d/1NovoArquivoMp4xxxxxxxxxxxxxx
 const TEXTO = "Primeiro parágrafo.\nSegundo.\nTerceiro.\nQuarto.\nQuinto.";
 const linhaNova = () => abas["Music Videos"][1];
 const escritaDaLinha = () => escritas.find((e) => e.aba === "Music Videos")!;
+/** Só o que foi escrito nas abas do catálogo (REGISTRO tem caminho e teste próprios). */
+const escritasDoCatalogo = () => escritas.filter((e) => e.aba !== "REGISTRO");
 
 beforeEach(() => {
   escritas = [];
@@ -53,6 +58,9 @@ beforeEach(() => {
   abas = {
     "Music Videos": [linhaCom({ B: "Título do tópico" }, 25), linhaCom({}, 25)],
     "EDIÇÃO CHARTS": [linhaCom({}), linhaCom({ B: MUSICA, BD: "EMP001" })],
+    // Publicar vídeo grava o ponto em REGISTRO desde 23/12 (registroDeLancamento.ts).
+    REGISTRO: [linhaCom({ B: "NOME DO OFF", C: "CONTEÚDO PARA REGISTRO", D: "TIPO DO REGISTRO" })],
+    DADOS: [linhaCom({ U: "TIPO" }), linhaCom({ U: "PERFORMANCE EM FOTOS (EVENTOS & DIVULGAÇÃO)", V: "180000" })],
     Musicas: [linhaCom({})],
     Pontos: [linhaCom({}), linhaCom({ D: MUSICA, N: "FALSE" })],
     "INFOS MÚSICAS": [linhaCom({})],
@@ -99,19 +107,19 @@ test("sem link de vídeo nenhum, publica mesmo assim", async () => {
 test("menos de 3 fotos é recusado no servidor, sem gravar nada", async () => {
   const r = await criar({ fotos: [fotos[0]] });
   expect(r).toEqual({ success: false, error: "Envie pelo menos 3 fotos da performance." });
-  expect(escritas).toEqual([]);
+  expect(escritasDoCatalogo()).toEqual([]);
 });
 
 test("mais de 10 fotos é recusado no servidor", async () => {
   const r = await criar({ fotos: Array(11).fill(fotos[0]) });
   expect(r).toEqual({ success: false, error: "No máximo 10 fotos por performance." });
-  expect(escritas).toEqual([]);
+  expect(escritasDoCatalogo()).toEqual([]);
 });
 
 test("texto com menos de 5 parágrafos é recusado no servidor", async () => {
   const r = await criar({ descricao: "um\n\n \n\n" });
   expect(r).toEqual({ success: false, error: "O texto da performance precisa de pelo menos 5 parágrafos." });
-  expect(escritas).toEqual([]);
+  expect(escritasDoCatalogo()).toEqual([]);
 });
 
 test("vídeo comum continua exigindo formato válido e não escreve na V", async () => {
@@ -121,7 +129,7 @@ test("vídeo comum continua exigindo formato válido e não escreve na V", async
     musicasVinculadas: [MUSICA], mediaUrl: VIDEO_MP4, capaUrl: "",
   } as any);
   expect(avi.success).toBe(false);
-  expect(escritas).toEqual([]);
+  expect(escritasDoCatalogo()).toEqual([]);
 
   mimeNoDrive = "video/mp4";
   const ok = await criarVideoNoCatalogo({
@@ -136,5 +144,5 @@ test("vídeo comum continua exigindo formato válido e não escreve na V", async
 test("performance em fotos não aceita link de pasta do Drive na capa", async () => {
   const r = await criar({ capaUrl: "https://drive.google.com/drive/folders/1AbC" });
   expect(r.success).toBe(false);
-  expect(escritas).toEqual([]);
+  expect(escritasDoCatalogo()).toEqual([]);
 });
