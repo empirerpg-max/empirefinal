@@ -27,6 +27,10 @@ export type DadosMidia = {
   tipoVideo: string | null;
   /** Link tocável (música/vídeo) ou áudio da 1ª faixa do álbum. */
   link: string | null;
+  /** Galeria da "Performance em fotos" (vazia em todo o resto): ocupa o lugar do player. */
+  fotos: string[];
+  /** Texto da performance (coluna Descrição), em parágrafos. `null` em todo o resto. */
+  texto: string | null;
 };
 
 /** Mesmos campos que `normalizarItemDoForum` (Forum.tsx) lê da mídia; ausente = `null`/"" (nunca inventa). */
@@ -46,6 +50,11 @@ export function dadosDaMidia(m: Record<string, any> | null | undefined, tipo: Ti
     codigoUnico: m.codigoUnico || null,
     tipoVideo: m.category || m.tipo_video || null,
     link: m.audioUrl || m.videoUrl || m.link || m.audio_url || m.drive_url || m.youtube_url || (Array.isArray(m.tracks) && m.tracks[0]?.audioUrl) || null,
+    // Só lista de texto vira galeria: qualquer outra coisa (string, número, nulo) é lixo e some.
+    fotos: Array.isArray(m.fotos)
+      ? m.fotos.map((u: unknown) => (typeof u === "string" ? u.trim() : "")).filter(Boolean)
+      : [],
+    texto: m.description || m.descricao || null,
   };
 }
 

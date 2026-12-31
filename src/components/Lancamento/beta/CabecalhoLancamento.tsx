@@ -10,6 +10,7 @@ import { ExtraMaterialButtons, type ExtraMaterialData } from "@/components/Empir
 import { PreSaveCounterBadge } from "@/components/PreSaveCounterBadge";
 import { ScoreBadge } from "@/components/EmpirePlay/ScoreBadge";
 import { VideoMediaBox, type PlayableVideo } from "@/components/EmpirePlay/VideoPlayer";
+import { GaleriaFotos } from "@/components/Beta/GaleriaFotos";
 import { SmartImg } from "@/components/SmartImg";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useHistoryOverlay } from "@/hooks/useHistoryOverlay";
@@ -107,6 +108,7 @@ export function CabecalhoLancamento({
   aoAlternarVisual,
   botoes,
   video,
+  galeria,
 }: {
   tipo: TipoLancamento;
   dados: DadosMidia | null;
@@ -120,9 +122,12 @@ export function CabecalhoLancamento({
   extra: ExtraMaterialData | null;
   visualAberto: boolean;
   aoAlternarVisual: () => void;
-  botoes: BotoesPrincipais;
+  /** Sem botões (performance em fotos): não há o que tocar — a galeria é o conteúdo e comentar é a ação. */
+  botoes?: BotoesPrincipais;
   /** Vídeo: o player embutido no topo (controles nativos); `iniciar` > 0 já começa tocando ("Assistir"). */
   video?: { player: PlayableVideo; iniciar: number };
+  /** "Performance em fotos": a galeria ocupa o lugar do player (não existem os dois ao mesmo tempo). */
+  galeria?: { fotos: string[] };
 }) {
   const [cheia, setCheia] = useState(false);
   const [capaFalhou, setCapaFalhou] = useState(false);
@@ -151,7 +156,9 @@ export function CabecalhoLancamento({
         <div data-inv="TP-video-1" className="w-full bg-veu-100">
           {/* Computador/tablet: o vídeo não passa de 60% da altura da tela (16:9), centralizado na faixa preta. */}
           <div className="mx-auto w-full md:max-w-[calc(60dvh*16/9)]">
-            {video ? (
+            {galeria ? (
+              <GaleriaFotos fotos={galeria.fotos} rotulo={`Fotos de ${titulo}`} />
+            ) : video ? (
               <VideoMediaBox key={`${video.player.id}:${video.iniciar > 0 ? "play" : "capa"}`} video={video.player} startPlaying={video.iniciar > 0} wrapperClassName="rounded-none border-0 shadow-none" />
             ) : (
               <div aria-hidden="true" data-video-esperando="" className="aspect-video w-full animate-pulse bg-superficie-1/40" />
@@ -197,7 +204,7 @@ export function CabecalhoLancamento({
             ) : null}
           </div>
         )}
-        <BotoesDoCabecalho botoes={botoes} />
+        {botoes && <BotoesDoCabecalho botoes={botoes} />}
       </>
     );
   }
@@ -311,7 +318,7 @@ export function CabecalhoLancamento({
 
       {dados && (
         <>
-          <BotoesDoCabecalho botoes={botoes} />
+          {botoes && <BotoesDoCabecalho botoes={botoes} />}
           {extra && !ehVideo && (
             <div data-inv="TP-8" className="px-4 pt-3 [&_button]:min-h-11">
               <ExtraMaterialButtons data={extra} titulo={dados.titulo} artista={dados.artistaPrincipal} visualAtivo={visualAberto} onToggleVisual={aoAlternarVisual} />

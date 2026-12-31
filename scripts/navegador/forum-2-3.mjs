@@ -52,10 +52,17 @@ const MUSICAS = [
   { id: 'm1', telegramTopicId: 'm1', title: 'Vidro Quebrado', artist: 'Nova Valente', metacritic: '91', releaseDate: '10/11/2026', releaseDateIso: '2026-11-10' },
   { id: 'm2', telegramTopicId: 'm2', title: 'Neon Catedral', artist: 'Íris Sol', metacritic: '73', releaseDateIso: '2026-10-01' },
 ];
+// Fotos de teste: SVG embutido, nada sai pra internet.
+const FOTO = (n, cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${cor}"/><text x="300" y="330" font-size="180" font-family="sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`)}`;
+const FOTOS_V3 = [FOTO(1, '#7c3aed'), FOTO(2, '#0ea5e9'), FOTO(3, '#f59e0b')];
+const TEXTO_V3 = 'Entrei no palco com a casa cheia.\nA primeira música foi a mais antiga do repertório.\nNo meio do show a luz caiu e cantamos no escuro.\nO bis foi pedido três vezes.\nSaí de lá sem voz e sem vontade de ir embora.';
 const VIDEOS = [
   { id: 'v1', telegramTopicId: 'v1', title: 'Clipe Teste', artist: 'Nova Valente', tipo_video: 'Clipe', metacritic: '80', releaseDateIso: '2026-11-25' },
   { id: 'v2', telegramTopicId: 'v2', title: 'Ao Vivo na Praça', artist: 'Lumi Ray', tipo_video: 'Performance', releaseDateIso: '2026-11-01' },
 ];
+// "Performance em fotos" (23/12): sem vídeo nenhum — galeria e texto no lugar do player. Fica FORA da
+// lista padrão de propósito: as cenas antigas conferem a lista de 5 tópicos, e esse 6º é desta fase.
+const V3 = { id: 'v3', telegramTopicId: 'v3', title: 'Noite no Teatro', artist: 'Lumi Ray', category: 'Performance em fotos', tipo_video: 'Performance em fotos', fotos: FOTOS_V3, description: TEXTO_V3, releaseDateIso: '2026-12-20' };
 const ALBUNS = [{ id: 'al1', telegramTopicId: 'al1', title: 'Álbum Teste', artist: 'Dante Cruz', metacriticAvg: '88', releaseDateIso: '2026-11-18', releaseDate: '18/11/2026' }];
 const DADOS = {
   '/api/empire-play/musicas': { success: true, data: MUSICAS },
@@ -71,6 +78,8 @@ const DADOS = {
   // Link direto (página do lançamento, Task 16): o tópico que o servidor devolve para cada id da lista.
   '/api/empire-play/forum/musicas/m1': { success: true, data: { ...topicoSimulado('musica').data, media: { ...topicoSimulado('musica').data.media, id: 'm1', telegramTopicId: 'm1', topicId: 'm1', title: 'Vidro Quebrado', artist: 'Nova Valente' } } },
   '/api/empire-play/forum/albuns/al1': { success: true, data: { ...topicoSimulado('album').data, media: { ...topicoSimulado('album').data.media, id: 'al1', telegramTopicId: 'al1', topicId: 'al1', title: 'Álbum Teste', artist: 'Dante Cruz' } } },
+  '/api/empire-play/forum/videos/v1': { success: true, data: { ...topicoSimulado('video').data, media: { ...topicoSimulado('video').data.media, id: 'v1', telegramTopicId: 'v1', topicId: 'v1', title: 'Clipe Teste', artist: 'Nova Valente' } } },
+  '/api/empire-play/forum/videos/v3': { success: true, data: { ...topicoSimulado('video').data, media: { ...topicoSimulado('video').data.media, id: 'v3', telegramTopicId: 'v3', topicId: 'v3', title: 'Noite no Teatro', artist: 'Lumi Ray', displayArtists: 'Lumi Ray', tipo_video: 'Performance em fotos', category: 'Performance em fotos', videoUrl: '', fotos: FOTOS_V3, description: TEXTO_V3 } } },
   '/api/awards/todos': { success: true, data: [{ award: 'VMA', ano: '2026', status: 'vencedor', titulo: 'Álbum Teste', artista: 'Dante Cruz' }, { award: 'EMA', ano: '2026', status: 'indicado', titulo: 'Vidro Quebrado', artista: 'Nova Valente' }] },
   '/api/forum/resumo': { success: true, data: { 'album:al1': { total: 12, total7d: 5, ultimoEm: new Date(Date.now() - 5 * 60000).toISOString(), ultimoAutor: 'Bia Kalli', ultimoTrecho: 'A produção da faixa 3 é absurda.' }, 'video:v1': { total: 1, total7d: 1, ultimoEm: new Date(Date.now() - 3 * 3600000).toISOString(), ultimoAutor: 'Oruã', ultimoTrecho: 'Clipe lindo' } } },
 };
@@ -346,6 +355,46 @@ const ORDEM_RECENTES = ['Clipe Teste', 'Álbum Teste', 'Vidro Quebrado', 'Ao Viv
     if (carregou) inv('FO-9');
     await lento.ctx.close();
   }
+// Performance em fotos: galeria e texto no lugar do player, e o vídeo comum intacto.
+if (quer('fotos')) {
+  const DADOS_FOTOS = { ...DADOS, '/api/empire-play/videos': { success: true, data: [...VIDEOS, V3] } };
+  const r = await abrir('/empire-play/forum?tab=videos&id=v3', { dados: DADOS_FOTOS });
+  const pag = r.page;
+  const galeria = pag.locator('[data-peca="galeria-fotos"]');
+  confere(await visivel(galeria, 5000), 'performance em fotos: a galeria não apareceu no tópico');
+  const quantasFotos = await pag.evaluate(() => document.querySelector('[data-peca="galeria-fotos"]')?.getAttribute('data-fotos') ?? null);
+  confere(quantasFotos === '3', `performance em fotos: a galeria não tem as 3 fotos (data-fotos=${quantasFotos})`);
+  confere(!(await visivel(pag.locator('video, [data-video-esperando]'), 800)), 'performance em fotos: o player de vídeo apareceu onde não devia');
+  const paragrafos = pag.locator('[data-peca="texto-performance"] p');
+  confere((await paragrafos.count()) === 5, `performance em fotos: esperava 5 parágrafos, achei ${await paragrafos.count()}`);
+  confere(
+    await pag.evaluate(() => {
+      const p = document.querySelector('[data-peca="texto-performance"] p');
+      return !!p && getComputedStyle(p).textAlign === 'left';
+    }),
+    'performance em fotos: o texto não está ajustado à esquerda',
+  );
+  // O tópico comenta como qualquer outro — é o motivo de ser tópico, e não revista.
+  confere(await visivel(pag.getByRole('button', { name: /Avaliar|Comentar/ }), 3000) || await textoVisivel(pag, 'Comentários', 2000),
+    'performance em fotos: o tópico não mostra os comentários');
+  confere(await rolagemHorizontalSemCorte(pag), 'performance em fotos: a página rola na horizontal');
+  // Não existe áudio NEM vídeo aqui de propósito: o botão "Sem áudio no catálogo" seria mentira
+  // (e aparecia cortado em 320/390 px). A galeria é o conteúdo; comentar é a ação.
+  confere(await sem(pag, 'Sem áudio no catálogo'), 'performance em fotos: botão "Sem áudio no catálogo" no tópico de fotos');
+  confere(!(await visivel(pag.locator('[data-inv="TP-7"]'), 800)), 'performance em fotos: o botão de tocar/assistir ainda aparece');
+  await r.ctx.close();
+
+  // Vídeo comum: o player continua lá e a galeria não sequestra o cabeçalho (Review Focus 2).
+  const rv = await abrir('/empire-play/forum?tab=videos&id=v1', { dados: DADOS_FOTOS });
+  confere(await visivel(rv.page.locator('[data-inv="TP-video-1"]'), 5000), 'vídeo comum: o cabeçalho do vídeo sumiu');
+  confere(!(await visivel(rv.page.locator('[data-peca="galeria-fotos"]'), 800)), 'vídeo comum: apareceu galeria de fotos num clipe');
+  await rv.ctx.close();
+
+  // A lista mostra o tópico de fotos e o filtro por tipo de vídeo inclui a categoria nova.
+  const rl = await abrir('/empire-play/forum?tab=videos', { dados: DADOS_FOTOS });
+  confere((await titulos(rl.page)).some((t) => (t || '').includes('Noite no Teatro')), 'performance em fotos: o tópico não aparece na lista do Fórum');
+  await rl.ctx.close();
+}
 } finally {
   await browser.close();
 }

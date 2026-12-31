@@ -53,3 +53,32 @@ describe("tempo e último comentário", () => {
     expect(iniciaisDe("")).toBe("?");
   });
 });
+
+// ---- Performance em fotos (23/12): a galeria e o texto no lugar do player -------------------
+
+test("dadosDaMidia leva as fotos e o texto do tópico de performance em fotos", () => {
+  const d = dadosDaMidia(
+    {
+      title: "Noite no Teatro",
+      artist: "Ana",
+      category: "Performance em fotos",
+      fotos: ["u1", "u2", "u3"],
+      description: "Um.\nDois.\nTrês.\nQuatro.\nCinco.",
+    },
+    "video",
+  )!;
+  expect(d.fotos).toEqual(["u1", "u2", "u3"]);
+  expect(d.texto).toBe("Um.\nDois.\nTrês.\nQuatro.\nCinco.");
+  expect(d.tipoVideo).toBe("Performance em fotos");
+});
+
+test("vídeo comum não tem foto nem texto", () => {
+  const d = dadosDaMidia({ title: "Clipe", artist: "Ana", videoUrl: "https://youtu.be/x" }, "video")!;
+  expect(d.fotos).toEqual([]);
+  expect(d.texto).toBeNull();
+});
+
+test("fotos que vêm como lixo da API não viram galeria", () => {
+  expect(dadosDaMidia({ title: "X", fotos: "u1,u2" }, "video")!.fotos).toEqual([]);
+  expect(dadosDaMidia({ title: "X", fotos: [1, null, "  "] }, "video")!.fotos).toEqual([]);
+});

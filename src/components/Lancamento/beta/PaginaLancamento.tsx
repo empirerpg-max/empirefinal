@@ -40,6 +40,7 @@ import { FolhaReportarLancamento } from "./FolhaReportarLancamento";
 import { ConteudoAlbum } from "./ConteudoAlbum";
 import { ConteudoMusica } from "./ConteudoMusica";
 import { ConteudoVideo } from "./ConteudoVideo";
+import { ConteudoPerformanceFotos } from "./ConteudoPerformanceFotos";
 import { ListaComentarios } from "./ListaComentarios";
 import { useTopicoBeta } from "./useTopicoBeta";
 import { CABECALHO_SEGURO, ESTILO_TELA_FIXA } from "./telaFixa";
@@ -189,8 +190,12 @@ export default function PaginaLancamento({
   };
   // Vídeo: o player fica no topo da página; "Assistir" começa a tocar nele e "Mini player" abre o player do app.
   const [iniciarVideo, setIniciarVideo] = useState(0);
+  // "Performance em fotos" não tem vídeo nenhum: a galeria ocupa o lugar do player, e o player NÃO é
+  // montado (sem isso, `videoParaPlayer` cairia no próprio id como link e abriria um vídeo que não existe).
+  const galeriaDeFotos = tipo === "video" && dados && dados.fotos.length > 0 ? { fotos: dados.fotos } : null;
   // Só com o tópico de verdade: `videoParaPlayer` sem mídia usaria o próprio id como link (vídeo que não existe).
-  const playerDoVideo: PlayableVideo | null = tipo === "video" && t.topico ? videoParaPlayer(t.topico, ref.id) : null;
+  const playerDoVideo: PlayableVideo | null =
+    tipo === "video" && t.topico && !galeriaDeFotos ? videoParaPlayer(t.topico, ref.id) : null;
   const tocar = (aleatorio = false) => {
     if (tipo === "video") {
       if (!dados?.link) return;
@@ -367,8 +372,9 @@ export default function PaginaLancamento({
             extra={extra}
             visualAberto={visual}
             aoAlternarVisual={() => setVisual((v) => !v)}
-            botoes={botoes}
+            botoes={galeriaDeFotos ? undefined : botoes}
             video={playerDoVideo ? { player: playerDoVideo, iniciar: iniciarVideo } : undefined}
+            galeria={galeriaDeFotos ?? undefined}
           />
           {dados && visual && extra ? (
             <div className="mt-4">
@@ -387,6 +393,7 @@ export default function PaginaLancamento({
               />
               {t.topico && tipo === "album" && <ConteudoAlbum topico={t.topico} aoTocarFaixa={tocarFaixaDoAlbum} aoAbrir={aoAbrir} />}
               {t.topico && tipo === "musica" && <ConteudoMusica topico={t.topico} aoAbrir={aoAbrir} />}
+              {galeriaDeFotos && dados?.texto && <ConteudoPerformanceFotos texto={dados.texto} />}
               {t.topico && tipo === "video" && dados && (
                 <ConteudoVideo idAtual={ref.id} artista={dados.artistaPrincipal} aoTrocar={(r) => aoAbrir(r, { noLugar: true })} />
               )}

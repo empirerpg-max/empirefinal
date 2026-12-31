@@ -138,6 +138,11 @@ export const TELAS_NOVAS = [
     await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });
     await page.waitForTimeout(800);
   } })),
+  // "Performance em fotos" (23/12): galeria no lugar do player e o texto em parágrafos.
+  { nome: 'lancamento-video-fotos', url: '/empire-play/forum?tab=videos&id=fotos1', abrirFolha: async (page) => {
+    await page.locator('[data-peca="galeria-fotos"]').first().waitFor({ timeout: 8000 });
+    await page.waitForTimeout(800);
+  } },
   // Letra de uma faixa aberta (álbum) e o visualizador do encarte (Task 20): mesmos limites, sem exceção.
   { nome: 'lancamento-album-letra', url: '/empire-play/forum?tab=albuns&id=abc', abrirFolha: async (page) => {
     await page.locator('[data-tela="lancamento"] [data-comentario]').first().waitFor({ timeout: 8000 });

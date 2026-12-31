@@ -37,6 +37,19 @@ export function topicoSimulado(tipo) {
   return { success: true, data: { media, comments: [c('c1', 'Bia Kalli', 'A produção é absurda.', { reactions: { '🔥': 2 }, reactedBy: { '🔥': ['x', 'y'] } }), c('c2', 'Oruã', 'Concordo!', { replyTo: 'c1' }), c('c3', 'Jogador Teste', 'Meu comentário.')] } };
 }
 
+/** Tópico de "Performance em fotos": sem vídeo, com 3 fotos (SVG embutido) e texto de 5 parágrafos. */
+export function topicoDePerformanceEmFotos() {
+  const foto = (n, cor) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="${cor}"/><text x="300" y="330" font-size="180" font-family="sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${n}</text></svg>`)}`;
+  const t = topicoSimulado('video');
+  return { ...t, data: { ...t.data, media: {
+    ...t.data.media, id: 'fotos1', telegramTopicId: 'fotos1', topicId: 'fotos1',
+    title: 'Noite no Teatro', artist: 'Lumi Ray', displayArtists: 'Lumi Ray',
+    tipo_video: 'Performance em fotos', category: 'Performance em fotos', videoUrl: '',
+    fotos: [foto(1, '#7c3aed'), foto(2, '#0ea5e9'), foto(3, '#f59e0b')],
+    description: 'Entrei no palco com a casa cheia.\nA primeira música foi a mais antiga do repertório.\nNo meio do show a luz caiu e cantamos no escuro.\nO bis foi pedido três vezes.\nSaí de lá sem voz e sem vontade de ir embora.',
+  } } };
+}
+
 /** Tópico de outro vídeo (mesmo formato de `topicoSimulado('video')`, com id e título próprios). */
 export function topicoDoVideo(id, title, artist, tipoVideo) {
   const t = topicoSimulado('video');
@@ -81,6 +94,8 @@ export const DADOS_MEDIR = {
   // Vídeos relacionados da página do vídeo (a lista de vídeos tem v1 e v2): trocar no lugar abre o tópico deles.
   '/api/empire-play/forum/videos/v1': topicoDoVideo('v1', 'Clipe Teste (remix)', 'Artista Teste', 'Clipe'),
   '/api/empire-play/forum/videos/v2': topicoDoVideo('v2', 'Ao Vivo na Praça', 'Lumi Ray', 'Performance'),
+  // "Performance em fotos" (23/12): galeria e texto no lugar do player, pra auditoria de tema/contraste.
+  '/api/empire-play/forum/videos/fotos1': topicoDePerformanceEmFotos(),
   '/api/gestao/extra': { ok: true, data: { shop: [{ nome: 'Camiseta', preco: 'R$ 99', link: 'https://exemplo.com/c' }], info: 'Informações extras do lançamento.', arte: [{ tipo: 'texto', conteudo: 'Arte do lançamento.' }] } },
   '/api/presave/contador-publico': { success: true, data: { id: 'ps1', artista: 'Artista Teste', albumTituloFull: 'Álbum Teste', modo: 'contagem', dataLancamento: '2027-01-15', status: 'ativa', acumuladoAtual: 2380 } },
 };
