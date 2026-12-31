@@ -11,7 +11,7 @@ import { useTelegramUser } from "@/lib/telegram";
 import { CLASSE_TOQUE } from "@/lib/movimento";
 import { useImageCrop } from "@/hooks/use-image-crop";
 import { useTvPlayer } from "@/components/EmpireTV/TvPlayerContext";
-import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, hasUnmutedThisSession } from "@/lib/tvEmbed";
+import { resolveStreamEmbed, kickChannelFromUrl, forceUnmuteIframe, jaLiberouSomNestaSessao } from "@/lib/tvEmbed";
 import { estaNoFim, pertoDoTopo, decidirAoChegar } from "@/lib/tvChatRolagem";
 import { useArrastarParaResponder } from "@/hooks/useArrastarParaResponder";
 import { useBeta } from "@/hooks/useBeta";
@@ -33,7 +33,7 @@ import { useMediaQuery, useVisualViewport } from "@/hooks/useViewport";
 import { GIF_PREFIX, VIDEO_GIF_PREFIX, RC_ARRIVAL_PREFIX, colorFor } from "@/lib/tv/chatTexto";
 import { enviarMensagemChat } from "@/lib/tv/enviarChat";
 import { renderFormattedText, LazyGifVideo, ComposerChat } from "@/components/EmpireTV/ChatPecas";
-import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
+import { CHAVE_CHAT_SALA, SALA_PARAM, normalizarSalaDaUrl, programaDaSala, textoProximo, canaisKickAoVivo, canalKickAoVivo, enderecosKick, mesclarKick, precisaAtualizar, type CanaisKick, type SalaAtual } from "@/lib/tv/salaFixa";
 
 
 export const Route = createFileRoute("/tv")({
@@ -237,6 +237,8 @@ function TvPage() {
   // a sala pedida no endereço espera a próxima tentativa).
   const [gradeCarregada, setGradeCarregada] = useState(false);
   const [liveChannels, setLiveChannels] = useState<CanaisKick>({});
+  // Endereço do vídeo por canal, ao vivo ou não (o servidor guarda no KV).
+  const [enderecosHls, setEnderecosHls] = useState<Record<string, string>>({});
   // Beta (aba Empire TV): a grade falhou na última tentativa (erro só aparece
   // sem nada carregado) e "Tentar de novo" reinicia a leitura.
   const [gradeFalhou, setGradeFalhou] = useState(false);
@@ -265,6 +267,8 @@ function TvPage() {
           setGradeCarregada(true);
           // Detecta ao vivo direto pela API do Kick (fonte da verdade).
           setLiveChannels(canaisKickAoVivo(r.kick));
+          // Endereço do vídeo: vale mesmo com a Kick bloqueada (vem do KV).
+          setEnderecosHls(enderecosKick(r.kick));
         })
         .catch(() => {})
         .finally(() => alive && setLoading(false));
@@ -275,7 +279,10 @@ function TvPage() {
   }, [naSala, tentativaGrade]);
 
   // Mescla: força ao_vivo=true (e tira finalizado) para qualquer programa cujo canal Kick esteja ao vivo agora.
-  const programas = useMemo<Programa[]>(() => mesclarKick(programasRaw, liveChannels), [programasRaw, liveChannels]);
+  const programas = useMemo<Programa[]>(
+    () => mesclarKick(programasRaw, liveChannels, enderecosHls),
+    [programasRaw, liveChannels, enderecosHls],
+  );
 
   // Programa que a sala fixa mostra agora (no ar ou o próximo).
   const programaSala = useMemo(() => programaDaSala(programas, salaAtual), [programas, salaAtual]);
@@ -1159,7 +1166,9 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
           onFalha={(motivo) => {
             console.warn("[tv] player do app falhou:", motivo);
             setHlsFalhou(true);
-            toast("O player do app falhou — voltando para o player da Kick.");
+            toast("O player do app falhou — voltando para o player da Kick.", {
+            description: "No player da Kick o som é manual: toque no alto-falante dentro do vídeo.",
+          });
           }}
           acoes={botaoTrocarPlayer("kick")}
           controlesVisiveis={controlesVisiveis}
@@ -1191,7 +1200,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
             type="button"
             onClick={handleUnmute}
             className={
-              unmutedOnce || hasUnmutedThisSession()
+              unmutedOnce || jaLiberouSomNestaSessao()
                 ? "size-10 shrink-0 flex items-center justify-center text-texto-sobre-midia drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] active:scale-90 transition"
                 : "min-w-0 h-10 px-1 flex items-center active:scale-95 transition"
             }
@@ -1199,7 +1208,7 @@ function WatchView({ programa, proximo, onBack, onMinimize }: {
           >
             {unmutedOnce ? (
               <Volume2 className="size-[18px] shrink-0" />
-            ) : hasUnmutedThisSession() ? (
+            ) : jaLiberouSomNestaSessao() ? (
               <VolumeX className="size-[18px] shrink-0" />
             ) : (
               <span className="min-w-0 h-8 flex items-center gap-1.5 px-3 rounded-full bg-veu-45 backdrop-blur-sm text-texto-principal text-xs font-semibold">

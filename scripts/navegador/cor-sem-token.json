@@ -1,6 +1,6 @@
 {
   "nota": "Catraca: classe de cor arbitrária (bg-[#...]) E branco/preto nomeado (text-white, bg-white/5, bg-black/40) por arquivo. Pode cair, nunca subir. Branco sobre FOTO vira text-texto-sobre-midia (igual nos dois temas); branco sobre SUPERFÍCIE vira text-texto-principal (escurece no claro). Os dois valem #fff no escuro, então o app escuro não muda.",
-  "total": 430,
+  "total": 428,
   "porArquivo": {
     "components/AddToPlaylistSheet.tsx": 1,
     "components/Beta/BoasVindasBeta.tsx": 2,
@@ -41,7 +41,6 @@
     "components/EmpireTV/beta/SinoLembrar.tsx": 1,
     "components/EmpireTV/beta/VideoTopoBeta.tsx": 1,
     "components/Forum/beta/ForumBeta.tsx": 2,
-    "components/ImageCropModal.tsx": 2,
     "components/InstallPrompt.tsx": 1,
     "components/Lancamento/beta/CabecalhoLancamento.tsx": 2,
     "components/MeuImperio/AdminBloco.tsx": 5,

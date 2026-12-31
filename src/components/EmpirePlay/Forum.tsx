@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -1034,13 +1035,8 @@ export const Forum: React.FC<ForumProps> = ({
       list = list.filter((item) => item.tipoVideo === activeVideoTag);
     }
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (item) =>
-          item.title?.toLowerCase().includes(q) ||
-          item.artist?.toLowerCase().includes(q) ||
-          item.album?.toLowerCase().includes(q),
-      );
+      const acha = buscador(searchQuery);
+      list = list.filter((item) => acha(item.title, item.artist, item.album));
     }
     if (filtroArtista) {
       list = list.filter((item) => item.artist === filtroArtista);

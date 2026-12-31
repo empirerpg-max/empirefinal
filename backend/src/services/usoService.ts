@@ -1,5 +1,6 @@
 // Medição de uso (Empire Hub): contadores por dia no D1, sem dado pessoal além
 // do id do jogador (usado só para contar pessoas distintas).
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 import { MOTIVOS_VOLTA } from "../../../src/lib/beta/regras";
 
@@ -46,13 +47,7 @@ const SQL_TABELAS = [
 const tabelasGarantidas = new WeakMap<object, Promise<void>>();
 
 export function garantirTabelasUso(db: D1DatabaseLike): Promise<void> {
-  let p = tabelasGarantidas.get(db);
-  if (!p) {
-    p = db.batch(SQL_TABELAS.map((s) => db.prepare(s))).then(() => undefined);
-    p.catch(() => tabelasGarantidas.delete(db)); // falhou: tenta de novo na próxima
-    tabelasGarantidas.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelasGarantidas, db, () => db.batch(SQL_TABELAS.map((s) => db.prepare(s))).then(() => undefined));
 }
 
 // Formato dos alvos que o app manda (src/lib/uso/coletor.ts); o resto é descartado,

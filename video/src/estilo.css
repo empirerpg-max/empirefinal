@@ -1,0 +1,8 @@
+/* A folha do app inteira: é dela que vêm os tokens --wrapped-* e a fonte
+   Geist. Importar em vez de copiar é o que impede o vídeo de divergir da
+   tela — copiar valores era a anti-meta do direcionamento. */
+@import "../../src/styles.css";
+
+/* O Tailwind também precisa varrer as composições daqui para gerar as
+   classes que elas usam; o @source do app só cobre src/ do app. */
+@source "./";

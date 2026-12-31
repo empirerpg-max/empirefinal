@@ -1,0 +1,118 @@
+{
+"alvo": 130,
+"abre": 2,
+"fecha": 2,
+"sobe": 1,
+"partes": [
+{
+"base": "hayley",
+"ob": 0,
+"sb": 0,
+"forca": 0,
+"cola": 0.5,
+"vozes": [
+[
+"dealwith",
+2,
+-1
+],
+[
+"club",
+14,
+1
+]
+]
+},
+{
+"base": "larme",
+"ob": 8,
+"sb": 0,
+"forca": 0.6,
+"cola": 0.8,
+"vozes": [
+[
+"hyun",
+14,
+-3
+],
+[
+"eva-bahia",
+2,
+-3
+]
+]
+},
+{
+"base": "follia",
+"ob": 4,
+"sb": 0,
+"forca": -0.6,
+"calmo": 1,
+"cola": 0,
+"vozes": [
+[
+"amanda",
+8,
+1
+]
+]
+},
+{
+"base": "hyun",
+"ob": 4,
+"sb": 0,
+"forca": 0.2,
+"cola": 0.6,
+"rufo": 1,
+"vozes": [
+[
+"stamp",
+2,
+3
+]
+]
+},
+{
+"base": "follia",
+"ob": 0,
+"sb": 0,
+"forca": 0.8,
+"cola": 0.9,
+"vozes": [
+[
+"dagny-bad-advice",
+10,
+3
+]
+]
+},
+{
+"base": "larme",
+"ob": 4,
+"sb": 0,
+"forca": 1.0,
+"cola": 1,
+"vozes": [
+[
+"hyun-ducati",
+10,
+3
+]
+]
+},
+{
+"base": "stamp",
+"ob": 12,
+"sb": 0,
+"forca": 1.4,
+"cola": 1,
+"vozes": [
+[
+"ted-oliver",
+14,
+-3
+]
+]
+}
+]
+}

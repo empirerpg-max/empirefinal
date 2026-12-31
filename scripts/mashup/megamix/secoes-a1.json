@@ -1,0 +1,46 @@
+{
+ "secoes": [
+  {
+   "nome": "A1",
+   "alvo": 116,
+   "musicas": [
+    "endera",
+    "hotlens",
+    "simulacra",
+    "lucky",
+    "capital",
+    "marilyn",
+    "phantom",
+    "haunting"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      4
+     ],
+     "entra": 1
+    },
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "hotlens",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    }
+   ]
+  }
+ ]
+}

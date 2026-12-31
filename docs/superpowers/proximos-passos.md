@@ -47,6 +47,47 @@ Vale para tudo daqui em diante. A qualidade não muda; muda quantas vezes a IA t
 
 <!-- Renumerados de 46-49 para 50-53 ao juntar o main de 16/12: a caçada da camada do player
      acrescentou os SEUS 46-49 no mesmo lugar, e os dois lados ficam (nada se perde). -->
+<!-- 71 a 75: entrega 4a da fase 8. -->
+78. **Filtro de ffmpeg não se verifica por string, nem contando quadros.** A rampa de zoom da
+    performance do Anníbal passou em teste de string e "rodou no ffmpeg de verdade" — e nunca
+    animou: `crop` avalia `w` e `h` UMA VEZ, na configuração do filtro, e só `x` e `y` por quadro.
+    Contar os quadros de saída não vê a diferença, porque um recorte fixo entrega os mesmos
+    quadros. Quem vê é `ffmpeg -v verbose`, que imprime o tamanho configurado de cada filtro.
+    Para animar tamanho: `scale` com `eval=frame`, ou `zoompan`. Teste novo:
+    `scripts/performance-annibal.test.ts`, "o zoom muda o tamanho do recorte ao longo do corte".
+79. **`blend` fora de `gbrp` mistura a crominância — e conferir a olho no material errado não
+    acusa.** O telão por trás fazia `screen` em YUV e o backdrop laranja saía magenta; o mesmo bug
+    que a cadeia ao lado já documentava. A conferência visual usou um trecho do backdrop que já era
+    magenta, então não viu. Teste de cor roda o filtro em duas cores sólidas e lê o RGB de volta
+    (mesma ideia do aprendizado 77: segundo programa, não segundo olhar).
+80. **Teste que não pode falhar é pior que teste nenhum.** Três testes desta fase afirmavam menos
+    que o nome prometia: um somava todos os `end_frame` do bloco e exigia `soma >= pedidos`,
+    verdadeiro por construção; outro comparava uma lista com uma cópia literal de si mesma, então
+    não via item esquecido; o do Review Focus 2 passava sem exercitar uma linha da lógica que
+    deveria cobrir. Antes de escrever a asserção: qual mudança no código faria isto falhar?
+77. **Resultado se confere com um segundo programa.** A apuração do Wrapped tinha testes verdes e
+    contava em dobro obra que mudou de nome no ano. A conta refeita à parte, lendo os charts brutos
+    sem importar nada do app, confirma as 22 categorias em segundos. Antes de juntar dois nomes
+    parecidos, comparar o acumulado: "Mirage Lodge" e "Mirage Lounge" são dois álbuns.
+76. **O que depende da contagem precisa de teste.** Uma categoria a mais mudou trilha, roteiro,
+    texto e vídeo de divulgação. `scripts/trilhas-em-dia.test.ts` acusa a trilha; o texto do critério
+    sai de um arquivo só (`apurar-podios.ts` copia o do app).
+75. **"Corpo igual ao de hoje" se confere contra o main de HOJE, antes de fechar.** Na 4a o main
+    ganhou dois campos obrigatórios no POST do modal (`2e615dc2`) enquanto a tela nova era
+    construída. O ramo passava em tudo, o git juntava sem conflito, e a tela nova não publicaria
+    nada. Antes de pedir a junção: `git fetch origin main`, juntar e rodar os testes de
+    paridade e as catracas sobre a árvore juntada. **Junção de ensaio sem commit engana a
+    `original-intocado`** (ela compara commits): o ensaio contou 7 falhas, a junção commitada, 12.
+74. **Quem relata um número que mudou confere a causa.** Uma rodada relatou 11 cenas com itens
+    de volta sem conferir nenhuma; a conferência (barata) mostrou que só uma virou falha real.
+73. **Saída de roteiro vai inteira para arquivo, nunca `| tail`.**
+72. **Suposição sobre cobertura não substitui medição dela.** A primeira versão da regra da
+    folha modal supunha que nada atrás de um `aria-modal` é alcançável; o player expandido
+    prova o contrário. A segunda lia o centro da caixa, que pode estar fora da janela.
+71. **Uma prova que não pode falhar esconde defeito.** Três vezes na 4a uma asserção "passava"
+    sem medir nada: a cena que não abria a folha (contraprova: 17/17 OK sem a espera), a prova
+    da capa numa faixa que não tinha capa, e a "tela certa" que casava com texto da barra
+    lateral. Toda asserção nova vem com mutação, e a mutação é o entregável, não um extra.
 70. **Conteúdo escrito em volume se revisa por lote, e a revisão vira guia do lote seguinte.** Nos 500
     NPCs (22/12), a revisão a cada 2 lotes pegou traço copiado, bio em molde e nota de escritor no texto, o
     que o teste de formato não vê; o guia do escritor acumulou cada lição antes do lote seguinte. Bio de NPC
@@ -721,8 +762,9 @@ O `wrangler dev` local cai às vezes: rodar com laço de reinício.
 | **5 — Modo claro** | ✅ **no main (14/12, com o OK do dono, avanço direto até `5789cfa3`)**. Só ADICIONA um tema claro: o app de sempre vira o **ORIGINAL** e não muda um pixel. Esteira completa em TUDO OK; a única reprovação é a passada de contraste do ESCURO, que é pré-existente e o dono mandou não mexer (seção "Pendência (13/12)"). Fechamento, números e a regra de escopo na seção "Fechamento da fase 5" abaixo |
 | **6 — Limpeza** | ✅ **no main (15/12, com o OK do dono, avanço direto até `711fd2dd`)**. Caminho **B** (escolha do dono): a versão anterior **continua no ar**, então saiu só código morto — 110 arquivos apagados e 2 editados — **9.284 linhas removidas e 0 acrescentadas**, medido com `git diff --numstat`. Plano `docs/superpowers/plans/2026-12-14-fase-6-limpeza.md`; o que sai no dia em que a versão anterior for aposentada está escrito em `docs/superpowers/projetos/aposentar-versao-anterior.md`. Detalhe na seção "Fase 6" abaixo. **O merge trouxe junto a varredura do Modo claro** (16 commits que entraram no main enquanto a fase corria): dois conflitos, os dois resolvidos mantendo OS DOIS LADOS (a etapa "arquivo morto" junto das etapas "rota sem cena" e "branco cru sobre superfície" no `conferir-tv.sh`; a guarda `existsSync` junto do nome de arquivo entre aspas no `original-intocado.test.ts`). ⚠️ **Depois do merge, a etapa `tv-beta-auditoria` reprova com 1608/1768 (160 falhas), não com 1119/1128 (9)** — e isso NÃO é regressão: a varredura cadastrou 20 telas novas na auditoria, então ela passou a medir 1768 checagens em vez de 1128, e as telas recém-cadastradas já vinham com falha. 1608/1768 é exatamente o número que a própria varredura mediu e registrou na seção "Verificação final da varredura (14/12)" (coluna ESCURO): 62 de contraste, 89 de alvo de toque e 9 de texto cortado, todas pré-existentes no app escuro. Quem rodar a esteira daqui em diante compara com **1608/1768**, não com 1119/1128. ⚠️ **Segunda reprovação herdada do main: a etapa "contraste de não-texto (prova da sonda)" dá 19/21.** A varredura ensinou a `sonda-cor.mjs` a MEDIR degradê (cegueira 2) e não atualizou as duas provas de `scripts/navegador/contraste-nao-texto.mjs` que ainda exigem o comportamento antigo ("degradê vai para não sei medir"). Provado: a fase 6 não tocou em nenhum dos dois arquivos (`git diff --numstat 3cb6b1cf 35ba362b --` nos dois: vazio) e a etapa rodada no main puro (`1a830e73`, numa worktree, sem uma linha da fase 6) dá **as MESMAS duas falhas e o mesmo 19/21**. Conserto (não feito: fora do escopo da fase 6, decisão do dono): atualizar a expectativa das duas provas para o comportamento novo |
 | **7 — Unslop + liquid glass** | ✅ **no main (15/12, com o OK do dono: "pode juntar e empurrar")**. **Vidro:** deslize para publicar em "Publicar faixa" e barra de envio com porcentagem real nos três envios de arquivo (editor de lançamento e os dois do Social); trilho do Social e sala da TV descartados pelo dono. **Unslop:** detector automático em `scripts/unslop-detector.ts` (5 regras, 33 testes, catracas em `scripts/navegador/unslop-erro-vira-vazio.json`) e os 3 Críticos de 01/12 consertados — a falha de leitura parou de aparecer como "você não tem nada" em Biblioteca, MeusArtistas e NotificationBell, com roteiro `unslop-erro-visivel.mjs` na esteira. `anterior-igual` 0 diferenças em 24 combinações. **Decidido pelo dono em 15/12 (caminho 1):** os 108 campos sem rótulo e 51 botões só-ícone sem nome ficam para quando o Beta for o oficial — estão escritos em `docs/superpowers/projetos/aposentar-versao-anterior.md`, seção 5, com a lista por arquivo em `scripts/navegador/unslop-erro-vira-vazio.json`. São quase todos do app original e `aria-label` muda o HTML que o `anterior-igual` compara; o Beta está em 0 e 0, e as catracas impedem que cresça. ⚠️ **Ressalva escrita em 15/12:** esse "0 e 0" vale para os arquivos com `beta` no NOME, não para o que o jogador vê no Beta — 45% dos achados estão em telas antigas que o Beta alcança (ver fase 8). O que foi para `aposentar-versao-anterior.md` é só a parte que a versão anterior mostra |
-| **8 — As telas que o Beta ainda mostra antigas** | **entrega 1 ✅ no main (16/12, com o OK do dono, avanço direto até `328ab410`).** O main tinha avançado 30 commits (caçada da camada presa e integridade de álbum) enquanto a entrega era construída: juntei o main ao ramo primeiro, com UM conflito (os dois lados escreveram aprendizados 46–49 — ficaram os dois, os meus renumerados para 50–53), e rodei o roteiro de novo sobre a árvore JUNTADA, porque o main mexeu em `src/lib/historicoOverlay.ts`, que é por onde passam TODAS as folhas da tela nova: **178/178, zero falhas**. ⚠️ A catraca `original-intocado` dá 2 falhas herdadas do main (`src/cronJobs.ts` e `src/server.ts`, dos commits de integridade de álbum, sem motivo escrito) — não vêm desta entrega e só quem fez a mudança sabe redigir o motivo. Pedido do dono em 15/12 ("faz o projeto e coloca no roadmap, vamos pra cima"); começou em 16/12 ("bora começar"). **Entrega 1 = "Nova música"**: no Beta, `/empire-play/gestao?tab=musica` abre `src/components/Gestao/beta/TelaNovaMusica.tsx`; vídeo, álbum, o painel de entrada e todo `?acao=` continuam na Gestão de hoje, de propósito (ela guarda os modais dos atalhos do Criar). 9 tarefas, roteiro `scripts/navegador/gestao-nova-musica.mjs` com **178 verificações nos dois temas**, 19 testes puros em `src/lib/gestao/novaMusica.test.ts`, 3 cenas novas nas auditorias, etapa na esteira. `Gestao.tsx` **0 linhas de diff** contra o main. Fechamento e o que a entrega revelou: seção "Fase 8, entrega 1" abaixo. **Entrega 2 = "Novo vídeo" ✅ no main (17/12, com o OK do dono: "Manda, empurra").** No Beta, `/empire-play/gestao?tab=video` abre `src/components/Gestao/beta/TelaNovoVideo.tsx` (+ `useNovoVideo.ts`, `src/lib/gestao/novoVideo.ts`); `Gestao.tsx` 0 linhas de diff. Roteiro `scripts/navegador/gestao-novo-video.mjs` com **398 verificações nos dois temas** (POST conferido campo a campo nos dois endpoints), 4 cenas novas nas auditorias (tela, folha de músicas, recorte 16:9, duplo aviso) e etapa `"novo vídeo no Beta (fase 8)"` na esteira. Pendências e números: `docs/superpowers/projetos/telas-antigas-no-beta.md`, "Entrega 2, fechada em 17/12". Aprendizados 55–57. **Entrega 3 = "Novo álbum", dividida em 3a e 3b por decisão do dono.** **3a = "Registrar álbum" (com retroativo e material antigo) ✅ no main (18/12, com o OK do dono: "Junte", merge `74b92f93`)**: `src/components/Gestao/beta/TelaNovoAlbum.tsx` + `useNovoAlbum.ts` + `src/lib/gestao/novoAlbum.ts`, roteiro `gestao-novo-album.mjs` com **400 verificações nos dois temas**, 3 cenas novas. O merge trouxe o main do dia (ícones do "Pra fazer hoje") e com ele a catraca `original-intocado` vermelha, consertada em `fff57760` com o "Sim" do dono. **3b = "Substituir nos Charts" ✅ no main (18/12, com o OK do dono: "sim", merge `8454b1b1`)**: `SubstituirAlbum.tsx` + `useSubstituirAlbum.ts` + `src/lib/gestao/substituirAlbum.ts` (24 testes), os dois modos na mesma tela (decisão do dono), `RegistrarAlbum.tsx` extraído para o hook do modo desligado parar de rodar, 3 cenas novas. A revisão final achou cinco coisas: duas consertadas no mesmo dia (as 160 verificações não existiam no repositório — viraram `scripts/navegador/gestao-substituir-album.mjs`, 184/184, com etapa na esteira, e a do roteiro da 3a que faltava junto; e trocar de modo apagava o que já tinha sido digitado, regressão contra a tela de hoje, consertada mantendo os dois modos montados com `jaAtivou` trancando a leitura de quem está fora da tela) e três escritas como pendência. Números, divergências e pendências: `telas-antigas-no-beta.md`, "Entrega 3b construída em 18/12". Aprendizados 63–65. Ele abriu `/empire-play/gestao?tab=musica` pelo botão **Criar** do Beta e achou a tela de sempre: casca nova por fora, tela antiga por dentro. São **28 telas, ~14.900 linhas** — Criar/Gestão (5.713), Turnês, Market, Premiações, Ponto, Catálogo antigo e avulsas. Nenhuma fase teve essas telas no escopo e nenhuma auditoria as olha (71 rotas, 38 cenas). Padrão a usar: **tela nova do Beta + desvio por versão**, como a fase 2+3 fez no Catálogo — nunca editar a antiga, que a versão anterior mostra. Resolve de quebra **45% dos 159 achados de acessibilidade do unslop** (49 campos e 23 botões estão nessas telas). Projeto completo, com a lista por área e a ordem sugerida: `docs/superpowers/projetos/telas-antigas-no-beta.md` ⚠️ **Achado no merge de 17/12:** o main tinha consertado a MESMA linha do título do `ImageCropModal` com `text-texto-sobre-midia`, token que vale `#ffffff` nos DOIS blocos (é o de texto sobre foto) — sobre o cartão `bg-fundo-neutro-900`, que vale `#ffffff` no claro, o título seguia branco sobre branco. Conflito resolvido a favor de `text-texto-principal`, que no escuro vale `var(--color-white)` (pixel-idêntico) e no claro `#16131f`. ⚠️ **Corrigido em 16/12 (medido):** o "nenhuma auditoria as olha (71 rotas, 38 cenas)" acima já não vale — a varredura do Modo claro cadastrou cenas novas e, antes mesmo desta fase, eram **85 cenas cobrindo 41 rotas**, com **16 das 28 telas da lista já medidas** (`/acoes/*`, `/tours`, `/market*`, `/premiacoes*`, `/ponto/valores`, `/ponto/distribuir`, `/ponto/playlists`, `/empire-play/playlists/nova`, `/empire-play/albuns-antigos`, `/artistas`). É de onde vem boa parte do salto da auditoria de 1119/1128 para 1608/1768: as telas antigas entraram na conta trazendo as falhas que sempre tiveram. As que ainda não tinham cena eram as maiores da fase — `/empire-play/gestao` (a entrega 1 cadastrou 3 cenas), `/empire-play/gestao-presave`, `/empire-play/gestao/album-antigo`, `/album/$id/editar`, `/empire-play/playlists/$id/editar`, `/tours/$nome`, `/ponto/*/planilha`, `/empire-play/presave/$id`, `/gestao-usuarios` e `/festivais/inscricao`. Cadastrar a cena de cada uma ANTES de redesenhar dá o número "antes" de graça. Texto para abrir a entrega 2: `docs/superpowers/abertura-fase-8-entrega-2.md` | **Depois (22/12):** a entrega 2 (vídeo), a 3a (Registrar álbum) e a 3b (Substituir nos Charts) foram ao main por outra frente, entre 17 e 21/12, e nesta conversa foi junto o que faltava: o **painel de entrada da Gestão** (`/empire-play/gestao` no Beta, com a trava que impede o painel de engolir os atalhos do Criar), o "12 faixas hoje"/"Nova faixa #13" no Substituir, e três defeitos que estavam no ar (dois toques em "Publicar agora" mandavam 2 POSTs; "Álbum undefined" no Meu Império; o " · ." da folha de publicar) — merge `8c5ff2f2`. **Ainda abrem tela ANTIGA** os outros itens do Criar: Banners do Catálogo, Gestão Empire TV, Performance Award, Lançar Faixa de Álbum, álbum antigo, playlists, turnê e "Editar lançamentos / Sincronizar letra".
+| **8 — As telas que o Beta ainda mostra antigas** | **entrega 1 ✅ no main (16/12, com o OK do dono, avanço direto até `328ab410`).** O main tinha avançado 30 commits (caçada da camada presa e integridade de álbum) enquanto a entrega era construída: juntei o main ao ramo primeiro, com UM conflito (os dois lados escreveram aprendizados 46–49 — ficaram os dois, os meus renumerados para 50–53), e rodei o roteiro de novo sobre a árvore JUNTADA, porque o main mexeu em `src/lib/historicoOverlay.ts`, que é por onde passam TODAS as folhas da tela nova: **178/178, zero falhas**. ⚠️ A catraca `original-intocado` dá 2 falhas herdadas do main (`src/cronJobs.ts` e `src/server.ts`, dos commits de integridade de álbum, sem motivo escrito) — não vêm desta entrega e só quem fez a mudança sabe redigir o motivo. Pedido do dono em 15/12 ("faz o projeto e coloca no roadmap, vamos pra cima"); começou em 16/12 ("bora começar"). **Entrega 1 = "Nova música"**: no Beta, `/empire-play/gestao?tab=musica` abre `src/components/Gestao/beta/TelaNovaMusica.tsx`; vídeo, álbum, o painel de entrada e todo `?acao=` continuam na Gestão de hoje, de propósito (ela guarda os modais dos atalhos do Criar). 9 tarefas, roteiro `scripts/navegador/gestao-nova-musica.mjs` com **178 verificações nos dois temas**, 19 testes puros em `src/lib/gestao/novaMusica.test.ts`, 3 cenas novas nas auditorias, etapa na esteira. `Gestao.tsx` **0 linhas de diff** contra o main. Fechamento e o que a entrega revelou: seção "Fase 8, entrega 1" abaixo. **Entrega 2 = "Novo vídeo" ✅ no main (17/12, com o OK do dono: "Manda, empurra").** No Beta, `/empire-play/gestao?tab=video` abre `src/components/Gestao/beta/TelaNovoVideo.tsx` (+ `useNovoVideo.ts`, `src/lib/gestao/novoVideo.ts`); `Gestao.tsx` 0 linhas de diff. Roteiro `scripts/navegador/gestao-novo-video.mjs` com **398 verificações nos dois temas** (POST conferido campo a campo nos dois endpoints), 4 cenas novas nas auditorias (tela, folha de músicas, recorte 16:9, duplo aviso) e etapa `"novo vídeo no Beta (fase 8)"` na esteira. Pendências e números: `docs/superpowers/projetos/telas-antigas-no-beta.md`, "Entrega 2, fechada em 17/12". Aprendizados 55–57. **Entrega 3 = "Novo álbum", dividida em 3a e 3b por decisão do dono.** **3a = "Registrar álbum" (com retroativo e material antigo) ✅ no main (18/12, com o OK do dono: "Junte", merge `74b92f93`)**: `src/components/Gestao/beta/TelaNovoAlbum.tsx` + `useNovoAlbum.ts` + `src/lib/gestao/novoAlbum.ts`, roteiro `gestao-novo-album.mjs` com **400 verificações nos dois temas**, 3 cenas novas. O merge trouxe o main do dia (ícones do "Pra fazer hoje") e com ele a catraca `original-intocado` vermelha, consertada em `fff57760` com o "Sim" do dono. **3b = "Substituir nos Charts" ✅ no main (18/12, com o OK do dono: "sim", merge `8454b1b1`)**: `SubstituirAlbum.tsx` + `useSubstituirAlbum.ts` + `src/lib/gestao/substituirAlbum.ts` (24 testes), os dois modos na mesma tela (decisão do dono), `RegistrarAlbum.tsx` extraído para o hook do modo desligado parar de rodar, 3 cenas novas. A revisão final achou cinco coisas: duas consertadas no mesmo dia (as 160 verificações não existiam no repositório — viraram `scripts/navegador/gestao-substituir-album.mjs`, 184/184, com etapa na esteira, e a do roteiro da 3a que faltava junto; e trocar de modo apagava o que já tinha sido digitado, regressão contra a tela de hoje, consertada mantendo os dois modos montados com `jaAtivou` trancando a leitura de quem está fora da tela) e três escritas como pendência. Números, divergências e pendências: `telas-antigas-no-beta.md`, "Entrega 3b construída em 18/12". Aprendizados 63–65. Ele abriu `/empire-play/gestao?tab=musica` pelo botão **Criar** do Beta e achou a tela de sempre: casca nova por fora, tela antiga por dentro. São **28 telas, ~14.900 linhas** — Criar/Gestão (5.713), Turnês, Market, Premiações, Ponto, Catálogo antigo e avulsas. Nenhuma fase teve essas telas no escopo e nenhuma auditoria as olha (71 rotas, 38 cenas). Padrão a usar: **tela nova do Beta + desvio por versão**, como a fase 2+3 fez no Catálogo — nunca editar a antiga, que a versão anterior mostra. Resolve de quebra **45% dos 159 achados de acessibilidade do unslop** (49 campos e 23 botões estão nessas telas). Projeto completo, com a lista por área e a ordem sugerida: `docs/superpowers/projetos/telas-antigas-no-beta.md` ⚠️ **Achado no merge de 17/12:** o main tinha consertado a MESMA linha do título do `ImageCropModal` com `text-texto-sobre-midia`, token que vale `#ffffff` nos DOIS blocos (é o de texto sobre foto) — sobre o cartão `bg-fundo-neutro-900`, que vale `#ffffff` no claro, o título seguia branco sobre branco. Conflito resolvido a favor de `text-texto-principal`, que no escuro vale `var(--color-white)` (pixel-idêntico) e no claro `#16131f`. ⚠️ **Corrigido em 16/12 (medido):** o "nenhuma auditoria as olha (71 rotas, 38 cenas)" acima já não vale — a varredura do Modo claro cadastrou cenas novas e, antes mesmo desta fase, eram **85 cenas cobrindo 41 rotas**, com **16 das 28 telas da lista já medidas** (`/acoes/*`, `/tours`, `/market*`, `/premiacoes*`, `/ponto/valores`, `/ponto/distribuir`, `/ponto/playlists`, `/empire-play/playlists/nova`, `/empire-play/albuns-antigos`, `/artistas`). É de onde vem boa parte do salto da auditoria de 1119/1128 para 1608/1768: as telas antigas entraram na conta trazendo as falhas que sempre tiveram. As que ainda não tinham cena eram as maiores da fase — `/empire-play/gestao` (a entrega 1 cadastrou 3 cenas), `/empire-play/gestao-presave`, `/empire-play/gestao/album-antigo`, `/album/$id/editar`, `/empire-play/playlists/$id/editar`, `/tours/$nome`, `/ponto/*/planilha`, `/empire-play/presave/$id`, `/gestao-usuarios` e `/festivais/inscricao`. Cadastrar a cena de cada uma ANTES de redesenhar dá o número "antes" de graça. Texto para abrir a entrega 2: `docs/superpowers/abertura-fase-8-entrega-2.md` | **Depois (22/12):** a entrega 2 (vídeo), a 3a (Registrar álbum) e a 3b (Substituir nos Charts) foram ao main por outra frente, entre 17 e 21/12, e nesta conversa foi junto o que faltava: o **painel de entrada da Gestão** (`/empire-play/gestao` no Beta, com a trava que impede o painel de engolir os atalhos do Criar), o "12 faixas hoje"/"Nova faixa #13" no Substituir, e três defeitos que estavam no ar (dois toques em "Publicar agora" mandavam 2 POSTs; "Álbum undefined" no Meu Império; o " · ." da folha de publicar) — merge `8c5ff2f2`. **Ainda abrem tela ANTIGA** os outros itens do Criar: Banners do Catálogo, Gestão Empire TV, Performance Award, álbum antigo, playlists e turnê. (Lançar Faixa de Álbum e "Sincronizar letra" saíram desta lista com a entrega 4a. ⚠️ A barra lateral do Beta — `src/components/Beta/NavBeta.tsx:420` — e o tutorial — `src/lib/tutorial/atalhos.ts:24` — ainda abrem `?acao=editar`, a lista antiga; só o item do Criar mudou de destino, e o que fazer com as outras duas portas é decisão do dono.) **Entrega 4a = "Lançar Faixa de Álbum" ✅ no main (23/12, com o OK do dono: "Juntar no main", merge `b4edf5e3`; o Deploy Empire Hub publicou em ~3 min).** "Sincronizar letra" passou a abrir `/meus-lancamentos`. O main de 22/12 foi juntado ao ramo: ele pôs no servidor a trava de linha errada (`2e615dc2`), e a tela nova passou a mandar `titulo` e `codigoUnico` como o modal. Números, decisões do dono e pendências: `telas-antigas-no-beta.md`, "Entrega 4a".
 | Vídeo de lançamento + revisão geral (fluidez, carregamento, economia, cache, limpar cache, mascote) | no fim de tudo |
+| **Wrapped 2026 (pedido do dono, 23/12)** | ✅ **na branch `claude/festive-lovelace-pa2po1`**, fora das fases. Janela temporária (23/12 até segunda 28/12 às 21:00 de Brasília): na categoria **Performance**, o jogador pode marcar "Guardar para o Wrapped 2026" e o vídeo fica **à espreita** — invisível e sem cadastrar NADA (nem catálogo, nem prestígio, nem ponto, nem bônus) até o dono publicar na gestão nova **Wrapped 2026** (só admin, com publicar e descartar). Passado o prazo o interruptor some e o servidor recusa; publicar continua valendo depois. Interruptor nas DUAS versões do formulário, porque não dá pra saber quem está em qual. Spec `docs/superpowers/specs/2026-12-23-wrapped-2026-design.md`; plano `docs/superpowers/plans/2026-12-23-wrapped-2026.md`. **Revisão final** (revisor fresco, contexto limpo) achou 2 Critical e 4 Important, todos corrigidos em `d9c39e67` com teste cada: publicar concorrente cadastrava duas vezes; retorno de `updateValues` ignorado (causa raiz do DERBY); arquivo da fila podia ir pro lixo do Drive; interruptor ficava preso depois das 21:00; confirmação da versão anterior não avisava; linha livre lida do cache de 15s. **Pendências Minor registradas, não corrigidas:** ícone `Mic2` igual ao do cartão "Performance Award"; voltar sai da Gestão inteira (vale também para as abas banners/empiretv, é a camada antiga); a tela do admin não tem cena nas auditorias de tema (foi conferida à mão nos dois); `jogadorId` sempre vazio na fila (espelha a fila da Empire TV) |
 
 Foi ao main junto com a 1d:
 - `f762816` fix(login): sair da conta no meio do "Vendo como" apaga a marca de simulação.
@@ -2726,3 +2768,163 @@ Listas completas por fase em `docs/beta-fundacoes.md`: "Pendências conhecidas
     cópias do mesmo dado precisa cruzar também um campo que o defeito não toca (aqui, ACT PRINCIPAL e a letra), e
     rodar contra o catálogo real antes de publicar, para medir alarme falso. Ver CLAUDE.md, "Número de linha não é
     identidade".
+13. **Antes de culpar servidor ou biblioteca, medir — e depois rodar o CONTROLE** (caso "tela cinza da sala",
+    30/12). O dono relatou a sala travando e perguntou se o Firebase aguentaria; o chat parecia o culpado óbvio
+    (150 linhas, GIFs em vídeo, `onScroll` sem freio). A medição
+    (`scripts/navegador/tv-estresse.mjs`, perfil celular) disse outra coisa: heap, nós e listeners **parados** por
+    12 minutos (não há vazamento) e memória de processo estacionando em 507 MB (é aí que o sistema mata a aba). O
+    que fechou o diagnóstico foi o controle — rodar com `TAXA=0 HISTORICO=0 GIF_FRACAO=0`, chat desligado: a
+    memória subiu **igual**, logo o teto é do vídeo; e com o chat ligado o FPS caía de 60 para 30, logo o chat
+    cobra quadros, não memória. Duas correções diferentes, uma só medição. Lição dupla: (a) um sintoma que só
+    aparece no celular e nunca no PC é quase sempre recurso do aparelho, não servidor — o chat da sala nem passa
+    pelo Cloudflare, está no Supabase; (b) o controle que DESLIGA o suspeito vale mais que qualquer leitura de
+    código, e custa 3 minutos.
+14. **Catraca que não mede a coisa não protege contra ela** (mesmo caso). O `--checar` do medidor existia desde a
+    fase passada, rodava a cada passo e passava — porque só olhava a porcentagem de componentes que renderizam por
+    mensagem. Memória e quadros por segundo estavam no CSV, à vista, e ninguém reprovava por eles. Toda catraca
+    nova deve ser testada **contra o código doente**: rodar a catraca com `git stash` e ver ela reprovar é o único
+    jeito de saber que ela pega. Agora o `--checar` reprova por memória do renderer, FPS mínimo e memória sem
+    plateau (`docs/empire-tv-sala-manual.md`, seção 4.1).
+
+## Aprendizados de processo
+
+- **`npx tsc --noEmit` mente quando as dependências não estão instaladas**
+  (23/12). Sem `bun install`, o tsc para no primeiro erro
+  (`Cannot find type definition file for 'vite/client'`) e **não checa mais
+  nada** — nem o backend. Passei a sessão lendo "0 erros" de uma checagem que
+  nunca olhou os arquivos. Dar arquivos na linha de comando também não resolve:
+  havendo `tsconfig.json`, o tsc recusa com `TS5112` e **sai com código 0**, o
+  que parece sucesso. Antes de confiar em qualquer checagem de tipos: rodar
+  `bun install`, e provar a checagem com um erro proposital
+  (`const x: number = "texto";`) para ver se ela realmente acusa.
+- **O que vale é `npx vite build`**, que compila o backend junto. Rodar isso
+  antes de dizer que uma rota nova está pronta.
+- **Auditoria de contraste que lê `oklch` com regex de números não mede nada**
+  (24/12). O app pinta em `oklch()`, e **nem o canvas nem `getComputedStyle`
+  convertem para rgb**: os dois devolvem a string como veio. O
+  `(s.match(/\d+/g)).slice(0,3)` que os scripts de navegador usam lê
+  `oklch(0.98 0.01 250)` como `[0.98, 0.01, 250]` e produz um número de
+  contraste inventado — ora 1,00:1 em texto perfeitamente legível, ora o
+  contrário. Some a isso o fundo semitransparente dos cards
+  (`bg-superficie-1`), que precisa ser **composto camada a camada** e não usado
+  direto, e a auditoria passa limpa com a tela fora de AA. Foi o que escondeu o
+  número da medalha do 1º lugar em 2,96:1 no modo claro. A conversão correta
+  agora é peça do projeto: `scripts/navegador/cor.mjs` (`paraRgb`,
+  `luminancia`, `contraste`), travada por `scripts/cor-navegador.test.ts`.
+  **Os outros scripts de navegador ainda usam o parser antigo** (ver
+  `unslop-erro-visivel.mjs`, `social-4b.mjs`, `sonda-cor.mjs`): migrar quando
+  mexer em cada um.
+- **Dá para auditar a rota logada no worker local** (24/12). Sem
+  `SESSION_TOKEN_SECRET`, o worker cai no segredo de desenvolvimento declarado
+  em `backend/src/services/sessionService.ts`, então um token HMAC gerado aqui
+  vale **só no local**. Com ele em `EMPIRE_TOKEN`, mais o estado do Beta em
+  `localStorage` (`empireBetaEstado:<id>`), a auditoria enxerga a tela de
+  verdade em vez de parar no login — que é como três falhas de contraste
+  ficaram invisíveis até agora. Ver o cabeçalho de
+  `scripts/navegador/wrapped-auditoria.mjs`. Lembrar que o modo claro **só vale
+  no Beta** (`temaEfetivo` força escuro na versão anterior) e que a classe do
+  tema vai no `<html>` **e** no `<body>`.
+
+### Aprendizados de processo — identidade do Wrapped (24/12)
+
+**`palettegen` mente se não desligar a cor reservada.** Sem
+`reserve_transparent=0` o filtro guarda uma entrada `#00ff00` que não existe na
+imagem. Medindo as 33 referências, as 33 "tinham" acento verde puro — resultado
+falso que custou uma rodada inteira. Virou nota em
+`docs/wrapped/analise-ffmpeg-referencias.md`.
+
+**Medição de contraste cega a gradiente acusa o que está certo.** O auditor lia
+`backgroundColor`, que é transparente num elemento pintado com
+`background-image: linear-gradient(...)`: a pilha atravessava o gradiente e
+comparava o texto com a camada lá de baixo. A carta do Wrapped, com texto
+escuro perfeitamente legível sobre a aba creme, apareceu como 1,05:1 — e, pior,
+escondeu o que era falha de verdade no meio de sete falsos positivos.
+`scripts/navegador/wrapped-auditoria.mjs` agora lê as paradas do gradiente e
+exige que o texto passe contra **todas**. Quem escrever auditoria nova de cor
+começa daí.
+
+**`fullPage` não basta nesta casca.** Quem rola é um container interno, então o
+documento tem sempre a altura do viewport e a captura saía cortada no primeiro
+dobra — nenhuma das cenas de categoria aparecia, e eu quase concluí que não
+estavam renderizando. O auditor agora cresce o viewport até a altura do que
+rola antes de capturar.
+
+**Fidelidade proporcional precisa de piso.** Reproduzir as medidas de um
+protótipo em `cqw` é o jeito certo de ser fiel em qualquer largura, mas a
+referência era de 1080px e a peça no celular tem 224px: 2,9cqw virou 6,5px.
+Texto pequeno de peça escalável vai com `max(<piso>, <proporção>)`.
+
+**Dois caminhos entregando o mesmo campo em formatos diferentes é bug
+esperando.** A rota da categoria parseava o `detalhe`, a da edição mandava a
+string do banco; enquanto nenhuma tela mostrava aquele campo, ninguém viu. A
+cena nova exibiu, e o JSON cru foi parar na tela do jogador. Travado em
+`scripts/wrapped-detalhe.test.ts`.
+
+### Aprendizados de processo — a aurora e a medição de contraste (24/12)
+
+**Medir contraste pelo CSS não funciona, e falha de três jeitos diferentes.**
+A conferência do Wrapped tentou deduzir o fundo subindo pela árvore e lendo
+`backgroundColor`. Isso erra quando o fundo é um gradiente (a cor computada é
+transparente), erra quando é uma imagem (não há cor para ler) e erra feio
+quando o elemento que pinta o fundo **não é ancestral do texto** — a aurora do
+Wrapped é um irmão do conteúdo, então nenhuma subida pela árvore a encontra.
+Com essa dedução, texto coral em cima da banda coral da aurora passava como se
+estivesse sobre o preto do palco.
+
+`scripts/navegador/wrapped-auditoria.mjs` agora mede **no pixel**: esconde todo
+o texto, tira uma foto, e compara com a foto normal. O que mudou entre as duas é
+letra; o que não mudou é fundo. Só vale o fundo a até três pixels de alguma
+letra — medir a caixa inteira acusa o que está certo, porque a caixa de um texto
+girado dentro de um cartão inclinado é um retângulo folgado que pega o fundo dos
+dois lados. É a medição a copiar em qualquer conferência de cor nova.
+
+**Toda checagem nova precisa de um teste de controle.** A primeira versão da
+medição por pixel deu "zero falhas" — e estava morta: o detector de fundo por
+imagem nunca encontrava a aurora. Só apareceu porque, em vez de comemorar o
+zero, voltei a tela ao estado errado de propósito para ver se acusava. Não
+acusou. Checagem que passa sem nunca ter reprovado nada é pior que nenhuma, por
+dar confiança falsa. Agora o roteiro é: quebrar de propósito, ver acusar,
+consertar, ver passar.
+
+**Campo procedural que satura vira mancha chapada.** Vale para qualquer fundo
+gerado: onde o valor é cortado no 0 ou no 255 a derivada vira zero, e nasce uma
+área lisa que parece erro de renderização. A faixa do campo tem de caber na
+rampa com folga — e encolher demais mata o alcance junto. Detalhes e os números
+em `docs/wrapped/analise-ffmpeg-referencias.md`, seção 4b.
+
+### Pendência: o Wrapped de cada jogador (pedido do dono, 24/12)
+
+**Depois que a premiação estiver montada**, o Wrapped no app ganha um botão
+para o jogador **escolher os seus artistas e ver o ano de cada um** — o
+retrospecto por artista, não só os campeões gerais.
+
+Não é desta fase e não entra no plano da cerimônia. Quando chegar a vez, passa
+pelo mesmo caminho das outras: brainstorming, direcionamento, plano. O que já
+existe e serve de base: as categorias por artista em
+`backend/src/services/wrapped/categorias.ts`, a `CartaWrapped` (que já aceita
+`foto` e ninguém passa ainda) e a apuração por artista de `docs/wrapped/`.
+
+### Aprendizados de processo — Ver como e compartilhar (26/12)
+
+- **Folha que recebe objeto como propriedade não pode zerar escolha pelo objeto, só pelo conteúdo.** A página de
+  lançamento monta `dados` a cada redesenho; com a música tocando, o "Postar como" voltava sozinho para o artista da
+  tela e o post sairia no perfil errado. Travado em `BLOCOS=postarcomo node scripts/navegador/lancamento-2-3.mjs`.
+- **Somar uma lista que já foi cortada (top 5) ou agrupada (por parceiro) dá número errado no cartão.** Total se conta
+  na origem, antes do corte (`divididas` e `desde` em `historia.ts`).
+- **Tela que muda conforme o artista se confere com todos os artistas**, não com um exemplo:
+  `DADOS=anos.json node scripts/navegador/wrapped-ver-como.mjs` passa pelos 73 e acusa texto cortado.
+- **Teste novo que falha no main também pode ser meu.** Duas catracas (player coberto e leitura sem faixa) estavam
+  vermelhas desde a primeira publicação do Wrapped. Rodar cada arquivo de teste isolado e comparar com o main.
+
+### Wrapped: navegação por discos (26/12)
+
+- **Mapa.** A aba do Wrapped mostra três portas (`Wrapped/PortasWrapped.tsx`); cada uma abre a página do lado
+  (`Wrapped/PaginaLado.tsx`), com um submenu por vez. O que entra em cada submenu, a ordem e as explicações ficam só
+  em `src/lib/wrappedGrupos.ts`. Categoria nova sem grupo derruba `scripts/wrapped-grupos.test.ts`.
+- **Conferir:** `node scripts/navegador/wrapped-navegacao.mjs` (nos dois temas e em três tamanhos: texto cortado ou em
+  cima do disco, contraste no pixel, as 53 alcançáveis e o voltar).
+- **`useLayoutEffect(() => el.scrollTo(0, 0))` derruba a tela na segunda vez** em navegador novo: `scrollTo` passou a
+  devolver uma promessa e o React tenta chamá-la como limpeza. Sempre com chaves.
+- **Peça comum dentro de página sempre escura precisa das cores da página.** A sombra da `ScrollRow` saía branca no
+  modo claro; a classe `sobre-palco` resolve.
+- **Medir contraste com barra fixa na tela mede a barra.** Aumentar a altura da janela antes.

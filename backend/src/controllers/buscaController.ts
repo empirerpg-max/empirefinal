@@ -8,7 +8,7 @@ import {
   buildCleanItem,
   lerAlbunsComoObjetos,
   lerMusicVideosComoObjetos,
-  readMusicasFromD1,
+  musicasDoD1OuPlanilha,
   type EmpirePlayCleanItem,
 } from "./empirePlayController";
 import { getAllArtistasController } from "./artistasController";
@@ -74,7 +74,11 @@ let cache: { indice: ItemBusca[]; ate: number } | null = null;
 export async function obterIndiceBusca(): Promise<ItemBusca[]> {
   if (cache && cache.ate > Date.now()) return cache.indice;
   const [m, v, a, ar] = await Promise.allSettled([
-    readMusicasFromD1(),
+    // Pelo caminho com cache (que olha a foto do KV antes do D1), não pelo
+    // `readMusicasFromD1()` cru: chamado direto, ele custava ~1.000 linhas do
+    // D1 a cada isolate frio que recebesse uma busca — fora do orçamento e
+    // fora de qualquer cache. Ver services/fotoCatalogoKv.ts.
+    musicasDoD1OuPlanilha(),
     lerMusicVideosComoObjetos(),
     lerAlbunsComoObjetos(),
     getAllArtistasController().then((r) => r.json() as Promise<{ data?: { nome: string; foto?: string }[] }>),
@@ -89,6 +93,11 @@ export async function obterIndiceBusca(): Promise<ItemBusca[]> {
   });
   cache = { indice, ate: Date.now() + 60_000 };
   return indice;
+}
+
+/** Esquece o índice deste isolate (teste, e quem muda o catálogo). */
+export function esquecerIndiceBusca(): void {
+  cache = null;
 }
 
 function json(body: unknown, status = 200): Response {

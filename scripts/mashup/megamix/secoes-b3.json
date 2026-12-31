@@ -1,0 +1,70 @@
+{
+ "secoes": [
+  {
+   "nome": "B3",
+   "alvo": 137,
+   "musicas": [
+    "follia",
+    "larme",
+    "eva-bahia",
+    "ted-oliver",
+    "max-gorghan-alchimia",
+    "dealwith",
+    "annibal-paris-l-au-dela",
+    "ted-speakers",
+    "wisdom",
+    "bastarda",
+    "marco-one-road",
+    "dagny-bad-advice",
+    "theatrical",
+    "home",
+    "needman",
+    "brida-funkitalia",
+    "boulangerie"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "follia",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    },
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "home",
+     "bate": 1
+    }
+   ],
+   "ja": [
+    "brida-funkitalia",
+    "needman"
+   ]
+  }
+ ]
+}

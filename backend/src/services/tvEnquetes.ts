@@ -1,4 +1,5 @@
 // Enquetes do chat da Empire TV: tabelas no D1 (só chave primária) + apuração.
+import { garantirUmaVez } from "./promessaCompartilhada";
 import type { D1DatabaseLike } from "./catalogoDbService";
 import {
   opcoesDaNota,
@@ -31,17 +32,11 @@ function lerLista<T>(s: string | null | undefined): T[] {
 }
 
 export function garantirTabelasEnquete(db: D1DatabaseLike): Promise<void> {
-  let p = tabelasGarantidas.get(db);
-  if (!p) {
-    p = (async () => {
-      await db.prepare(SQL_TABELA_ENQUETE).run();
-      await db.prepare(SQL_TABELA_VOTO).run();
-      await aceitarNota(db);
-    })();
-    p.catch(() => tabelasGarantidas.delete(db)); // falhou: tenta de novo na próxima
-    tabelasGarantidas.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelasGarantidas, db, async () => {
+    await db.prepare(SQL_TABELA_ENQUETE).run();
+    await db.prepare(SQL_TABELA_VOTO).run();
+    await aceitarNota(db);
+  });
 }
 
 /**

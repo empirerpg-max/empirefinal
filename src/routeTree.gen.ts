@@ -49,6 +49,7 @@ import { Route as EmpirePlayGestaoRouteImport } from './routes/empire-play.gesta
 import { Route as EmpirePlayGestaoPresaveRouteImport } from './routes/empire-play.gestao-presave'
 import { Route as EmpirePlayMusicasRouteImport } from './routes/empire-play.musicas'
 import { Route as EmpirePlayVideosRouteImport } from './routes/empire-play.videos'
+import { Route as EmpirePlayWrappedRouteImport } from './routes/empire-play.wrapped'
 import { Route as FestivaisInscricaoRouteImport } from './routes/festivais_.inscricao'
 import { Route as MarketIndexRouteImport } from './routes/market.index'
 import { Route as MarketLeilaoRouteImport } from './routes/market.leilao'
@@ -281,6 +282,11 @@ const EmpirePlayVideosRoute = EmpirePlayVideosRouteImport.update({
   path: '/videos',
   getParentRoute: () => EmpirePlayRoute,
 } as any)
+const EmpirePlayWrappedRoute = EmpirePlayWrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => EmpirePlayRoute,
+} as any)
 const FestivaisInscricaoRoute = FestivaisInscricaoRouteImport.update({
   id: '/festivais_/inscricao',
   path: '/festivais/inscricao',
@@ -480,6 +486,7 @@ export interface FileRoutesByFullPath {
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
   '/empire-play/musicas': typeof EmpirePlayMusicasRoute
   '/empire-play/videos': typeof EmpirePlayVideosRoute
+  '/empire-play/wrapped': typeof EmpirePlayWrappedRoute
   '/festivais/inscricao': typeof FestivaisInscricaoRoute
   '/market/leilao': typeof MarketLeilaoRoute
   '/market/regras': typeof MarketRegrasRoute
@@ -549,6 +556,7 @@ export interface FileRoutesByTo {
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
   '/empire-play/musicas': typeof EmpirePlayMusicasRoute
   '/empire-play/videos': typeof EmpirePlayVideosRoute
+  '/empire-play/wrapped': typeof EmpirePlayWrappedRoute
   '/festivais/inscricao': typeof FestivaisInscricaoRoute
   '/market/leilao': typeof MarketLeilaoRoute
   '/market/regras': typeof MarketRegrasRoute
@@ -621,6 +629,7 @@ export interface FileRoutesById {
   '/empire-play/gestao-presave': typeof EmpirePlayGestaoPresaveRoute
   '/empire-play/musicas': typeof EmpirePlayMusicasRoute
   '/empire-play/videos': typeof EmpirePlayVideosRoute
+  '/empire-play/wrapped': typeof EmpirePlayWrappedRoute
   '/festivais_/inscricao': typeof FestivaisInscricaoRoute
   '/market/leilao': typeof MarketLeilaoRoute
   '/market/regras': typeof MarketRegrasRoute
@@ -696,6 +705,7 @@ export interface FileRouteTypes {
     | '/empire-play/gestao-presave'
     | '/empire-play/musicas'
     | '/empire-play/videos'
+    | '/empire-play/wrapped'
     | '/festivais/inscricao'
     | '/market/leilao'
     | '/market/regras'
@@ -765,6 +775,7 @@ export interface FileRouteTypes {
     | '/empire-play/gestao-presave'
     | '/empire-play/musicas'
     | '/empire-play/videos'
+    | '/empire-play/wrapped'
     | '/festivais/inscricao'
     | '/market/leilao'
     | '/market/regras'
@@ -836,6 +847,7 @@ export interface FileRouteTypes {
     | '/empire-play/gestao-presave'
     | '/empire-play/musicas'
     | '/empire-play/videos'
+    | '/empire-play/wrapped'
     | '/festivais_/inscricao'
     | '/market/leilao'
     | '/market/regras'
@@ -1199,6 +1211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmpirePlayVideosRouteImport
       parentRoute: typeof EmpirePlayRoute
     }
+    '/empire-play/wrapped': {
+      id: '/empire-play/wrapped'
+      path: '/wrapped'
+      fullPath: '/empire-play/wrapped'
+      preLoaderRoute: typeof EmpirePlayWrappedRouteImport
+      parentRoute: typeof EmpirePlayRoute
+    }
     '/festivais_/inscricao': {
       id: '/festivais_/inscricao'
       path: '/festivais/inscricao'
@@ -1471,6 +1490,7 @@ interface EmpirePlayRouteChildren {
   EmpirePlayGestaoPresaveRoute: typeof EmpirePlayGestaoPresaveRoute
   EmpirePlayMusicasRoute: typeof EmpirePlayMusicasRoute
   EmpirePlayVideosRoute: typeof EmpirePlayVideosRoute
+  EmpirePlayWrappedRoute: typeof EmpirePlayWrappedRoute
   EmpirePlayIndexRoute: typeof EmpirePlayIndexRoute
   EmpirePlayAlbumIdRoute: typeof EmpirePlayAlbumIdRoute
   EmpirePlayGeneroGeneroRoute: typeof EmpirePlayGeneroGeneroRoute
@@ -1490,6 +1510,7 @@ const EmpirePlayRouteChildren: EmpirePlayRouteChildren = {
   EmpirePlayGestaoPresaveRoute: EmpirePlayGestaoPresaveRoute,
   EmpirePlayMusicasRoute: EmpirePlayMusicasRoute,
   EmpirePlayVideosRoute: EmpirePlayVideosRoute,
+  EmpirePlayWrappedRoute: EmpirePlayWrappedRoute,
   EmpirePlayIndexRoute: EmpirePlayIndexRoute,
   EmpirePlayAlbumIdRoute: EmpirePlayAlbumIdRoute,
   EmpirePlayGeneroGeneroRoute: EmpirePlayGeneroGeneroRoute,

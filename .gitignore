@@ -43,3 +43,33 @@ dist-ssr
 scripts/navegador/saida/*
 !scripts/navegador/saida/casca-beta-resultado.md
 !scripts/navegador/saida/casca-1c-resultado.md
+
+# Vídeos renderizados da cerimônia: saem de `npx remotion render` em minutos.
+# O MP4 da abertura tem 7 MB e muda a cada ajuste — versionar isso engorda o
+# clone para sempre sem guardar nada que o código não reproduza.
+saida/*.mp4
+# Folhas de contato: quadros do material de origem, que vive fora do repo.
+saida/folha-performance*.jpg
+# Apoio da performance do Annibal: quadros do video base e dos backdrops, e
+# graficos de medicao. Material de origem e rascunho, nao entregavel.
+saida/annibal-*
+saida/premiacao/
+saida/entrega/
+
+# Trechos de clipe cortados por scripts/cortar-clipes.ts (pesados; refazem sozinhos)
+video/public/categorias/
+
+# Semanas de chart baixadas por scripts/apurar-podios.ts
+.cache/
+
+# Clipes leves, luzes e trilha do corredor (scripts/corredor-clipes.sh e corredor-trilha.sh)
+video/public/corredor/
+video/public/abertura/
+# Telas do vídeo que explica o Wrapped (scripts/explica-telas.mjs)
+video/public/explica/
+__pycache__/
+saida/antigas/
+video/public/oi/
+saida/oi/
+video/public/filme/
+saida/filme/

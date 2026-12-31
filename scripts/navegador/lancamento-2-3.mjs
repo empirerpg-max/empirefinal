@@ -2,12 +2,13 @@
 // exibida em música/álbum), reagir, responder, editar o próprio, ⋯ do jogador comum e do admin, ações de admin e
 // "jogador comum não consegue".
 //
-//   node scripts/navegador/lancamento-2-3.mjs     (BASE padrão :8799; BLOCOS=paginas,comentar,reagir,responder,editar,estados,jogador,admin; FOTOS=pasta)
+//   node scripts/navegador/lancamento-2-3.mjs     (BASE padrão :8799; BLOCOS=postarcomo,paginas,comentar,reagir,responder,editar,estados,jogador,admin; FOTOS=pasta)
 //
 // A página abre pelo link direto (`/empire-play/forum?tab=<aba>&id=abc`); tocar numa linha da lista abre o tópico de hoje até a Task 17.
 // Cada comportamento conferido imprime `INV <id>` (o inventario-2-3.mjs lê essas linhas do log da etapa).
 import { carregarPlaywright, abrirPagina, BASE_PADRAO } from './comum.mjs';
 import { DADOS_MEDIR, topicoSimulado } from './medir-pedidos.mjs';
+import { DADOS_SOCIAL } from './dados-social-4.mjs';
 import { chartsSimulados } from './dados-charts-2-3.mjs';
 import { conferirLayoutLargo, LARGURAS_LARGAS } from './layout-largo.mjs';
 
@@ -392,6 +393,33 @@ try {
   }
 
   // ------------------------------------------------------------------ jogador comum: ⋯ sem itens de admin; a rota recusa
+  if (quer('postarcomo')) {
+    // Com a música tocando a página se redesenha o tempo todo: a escolha de "Postar como" não pode voltar atrás.
+    const r = await abrir(link('musica'), { dados: { ...DADOS_SOCIAL, '/api/artistas/meus-nomes': { data: ['Artista Teste', 'TED'] } } });
+    const { page } = r;
+    await aberta(page);
+    await page.getByRole('button', { name: 'Tocar', exact: true }).click();
+    await page.locator('audio').first().waitFor({ state: 'attached' });
+    await page.getByRole('button', { name: 'Mais opções' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Compartilhar' }).click();
+    const como = page.locator('[data-postar-como]:not([disabled])');
+    await como.waitFor();
+    const antes = (await como.innerText()).trim();
+    const outro = /TED$/.test(antes) ? 'Artista Teste' : 'TED';
+    await como.click();
+    await page.locator('ul[aria-label="Quem interage"] button', { hasText: outro }).click();
+    await page.waitForTimeout(500);
+    await page.evaluate(async () => {
+      const a = document.querySelector('audio');
+      for (let t = 1; t < 6; t++) {
+        Object.defineProperty(a, 'currentTime', { value: t, configurable: true });
+        a.dispatchEvent(new Event('timeupdate'));
+        await new Promise((ok) => setTimeout(ok, 120));
+      }
+    });
+    confere((await como.innerText()).trim().endsWith(outro), `Postar como voltou para ${JSON.stringify((await como.innerText()).trim())} com a música tocando`);
+    await r.contexto?.close();
+  }
   if (quer('jogador')) {
     for (const tipo of ['musica', 'album', 'video']) {
       const r = await abrir(link(tipo));

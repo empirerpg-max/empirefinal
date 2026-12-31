@@ -228,6 +228,12 @@ function fontesFalsas(over: OverFontes): FontesPlaylists {
     semana: async () => semana,
     hot: async () => over.hot ?? [],
     catalogo: async () => cat,
+    // Wrapped pendente é o padrão: a edição só aparece depois que o dono libera.
+    wrappedIndice: async () => over.wrappedIndice ?? [],
+    wrappedFaixas: async (alvo) =>
+      (over.wrappedIndice ?? []).find(
+        (w) => w.ano === alvo.ano && w.categoria === alvo.categoria && w.recorte === alvo.recorte,
+      ) ?? null,
   };
 }
 
@@ -534,6 +540,7 @@ test("montarIndice: sem dados → listas vazias e destaque null", async () => {
     paises: { spotify: [], apple: [], youtube: [] },
     paradas: [],
     generos: [],
+    wrapped: [],
   });
 });
 
@@ -729,7 +736,15 @@ test("rota sem D1 → índice com listas vazias, destaque null, status 200", asy
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({
       success: true,
-      data: { destaque: null, globais: [], paises: { spotify: [], apple: [], youtube: [] }, paradas: [], generos: [] },
+      // `wrapped: []` porque a edição do ano ainda não foi liberada pelo dono.
+      data: {
+        destaque: null,
+        globais: [],
+        paises: { spotify: [], apple: [], youtube: [] },
+        paradas: [],
+        generos: [],
+        wrapped: [],
+      },
     });
   });
 });

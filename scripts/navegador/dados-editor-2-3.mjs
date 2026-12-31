@@ -21,8 +21,17 @@ export const FAIXAS = [
 ];
 export const SEM_ALBUM = [{ label: 'Artista Teste - Single Solto', artist: 'Artista Teste', title: 'Single Solto' }];
 
+// Fase 8, entrega 4a: faixas de álbum pendentes das cenas "gestao-faixa-album*". Álbuns diferentes; a primeira tem tudo
+// (Código único, participantes, capa, áudio e letra) e a segunda nada, nem Código único.
+export const PENDENTES_ALBUM = [
+  { musicaRowIndex: 41, titulo: 'Faixa Pendente', album: 'Prisma', tipoSingleAtual: 'REMIX', tipoMusicaAtual: 'PARCERIA', participantes: ['Bia Kalli', 'Dante Cruz'],
+    capaUrl: ENCARTE[0], audioUrl: 'https://drive.google.com/file/d/AudioQueAFaixaJaTem_012345678/view', letra: 'Primeira linha\nSegunda linha', codigoUnico: 'EMP012' },
+  { musicaRowIndex: 42, titulo: 'Segunda Pendente', album: 'Noites de Neon', tipoSingleAtual: '', tipoMusicaAtual: '', participantes: [],
+    capaUrl: '', audioUrl: '', letra: '', codigoUnico: '' },
+];
+
 /** Casca das gravações: `capt` junta cada PUT/POST (rota + texto do corpo), na ordem. */
-export function dadosDaTela(capt, { falharPut = false, falharOrdem = false, focoAtual = null, travado = false } = {}) {
+export function dadosDaTela(capt, { falharPut = false, falharOrdem = false, focoAtual = null, travado = false, pendentes = [] } = {}) {
   let uploads = 0;
   const bruto = (req) => { const t = req.postData() || ''; const m = /^--+[^\r\n]+/.exec(t); return m ? t.split(m[0].replace(/^--/, '')).join('<B>') : t; };
   const json = (req) => { try { return req.postDataJSON(); } catch { return null; } };
@@ -54,7 +63,7 @@ export function dadosDaTela(capt, { falharPut = false, falharOrdem = false, foco
       { topicId: 'alb-1', label: 'Artista Teste - Disco Com Encarte', artist: 'Artista Teste', title: 'Disco Com Encarte', capaUrl: '', encarte: ENCARTE },
       { topicId: 'alb-2', label: 'Artista Teste - Disco Sem Encarte', artist: 'Artista Teste', title: 'Disco Sem Encarte', capaUrl: '', encarte: [] },
     ] },
-    '/api/gestao/faixas-pendentes': { success: true, data: [] },
+    '/api/gestao/faixas-pendentes': { success: true, data: pendentes },
     '/api/gestao/album-faixas': (req) => ({ success: true, data: { faixas: FAIXAS.map((f) => ({ ...f })), topicId: new URL(req.url()).searchParams.get('topicId') } }),
     '/api/gestao/album-faixas/reordenar': so('POST', (req) => { const c = json(req); grava('POST reordenar', req); return !c?.topicId || !Array.isArray(c.ordens) ? { success: false, error: 'corpo recusado' } : falharOrdem ? { success: false, error: 'Erro simulado na ordem.' } : { success: true }; }),
     '/api/gestao/faixas-sem-album': { success: true, data: SEM_ALBUM },

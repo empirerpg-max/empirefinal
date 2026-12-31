@@ -553,6 +553,12 @@ async function despacharApi(
     "/api/musica-foco",
     "/api/musica-foco/paises",
     "/api/charts/admin/debug-realtime-covers",
+    "/api/wrapped",
+    "/api/wrapped/categoria",
+    "/api/wrapped/artistas",
+    "/api/wrapped/artista",
+    "/api/wrapped/admin/apurar",
+    "/api/wrapped/admin/liberar",
     "/api/acervo/revistas",
     "/api/acervo/entrevistas",
     "/api/acervo/metacritic",
@@ -593,6 +599,7 @@ async function despacharApi(
     "/api/tv/processar-participacao",
     "/api/tv/evento-transmissao",
     "/api/tv/evento-admin",
+    "/api/tv/admin/reprocessar-transmissao",
     "/api/admin/notificacoes-d1/migrar",
     "/api/admin/notificacoes-d1/ligar",
     "/api/admin/notificacoes-d1/desligar",
@@ -668,6 +675,10 @@ async function despacharApi(
     "/api/gestao/video-empire-tv-pendente",
     "/api/gestao/admin/empire-tv-pendentes",
     "/api/gestao/admin/empire-tv-publicar",
+    "/api/gestao/video-wrapped-2026-pendente",
+    "/api/gestao/admin/wrapped-2026-pendentes",
+    "/api/gestao/admin/wrapped-2026-publicar",
+    "/api/gestao/admin/wrapped-2026-descartar",
     "/api/gestao/album",
     "/api/gestao/album/substituir",
     "/api/gestao/album-faixas",
@@ -792,7 +803,10 @@ async function despacharApi(
     "/api/gestao/admin/reparar-musicas-sem-codigo",
     "/api/gestao/admin/conferir-albuns",
     "/api/gestao/admin/conferir-videos-artista",
+    "/api/gestao/admin/conferir-semana-video",
     "/api/gestao/admin/conferir-musicas-trocadas",
+    "/api/gestao/admin/d1-leitura",
+    "/api/gestao/admin/conferir-investimentos",
     "/api/gestao/admin/relancar-faixas-faltantes-presave",
     "/api/gestao/admin/fix-duplicata-its-over",
     "/api/gestao/admin/fix-codigos-faltantes-samantha",
@@ -993,6 +1007,38 @@ async function despacharApi(
       );
     }
     response = await criarVideoPendenteEmpireTvController(request);
+  } else if (url.pathname === "/api/gestao/video-wrapped-2026-pendente") {
+    // Fila do Wrapped 2026 (janela temporária, 23/12 a 29/12 às 10:00 de
+    // Brasília). O próprio controller recusa fora do prazo — falha fechada.
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/video-wrapped-2026-pendente." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { criarVideoPendenteWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await criarVideoPendenteWrapped2026Controller(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-pendentes") {
+    const { getWrapped2026PendentesController } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await getWrapped2026PendentesController(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-publicar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/admin/wrapped-2026-publicar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { publicarVideoWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await publicarVideoWrapped2026Controller(request);
+  } else if (url.pathname === "/api/gestao/admin/wrapped-2026-descartar") {
+    if (request.method !== "POST") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Use POST para /api/gestao/admin/wrapped-2026-descartar." }),
+        { status: 405, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } },
+      );
+    }
+    const { descartarVideoWrapped2026Controller } = await import("../controllers/gestaoWrapped2026Controller");
+    response = await descartarVideoWrapped2026Controller(request);
   } else if (url.pathname.startsWith("/api/admin/d1primeiro/")) {
     const { adminD1PrimeiroController } = await import("../controllers/adminD1PrimeiroController");
     response = await adminD1PrimeiroController(request, url.pathname.split("/").pop() || "");
@@ -2068,6 +2114,11 @@ async function despacharApi(
     response = await adminNpcConfigController(request);
   } else if (url.pathname === "/api/tv/kick-hls") {
     response = await kickHlsTesteController(request);
+  } else if (url.pathname === "/api/tv/admin/reprocessar-transmissao") {
+    const { tvReprocessarTransmissaoController } = await import(
+      "../controllers/tvReprocessarController"
+    );
+    response = await tvReprocessarTransmissaoController(request);
   } else if (url.pathname === "/api/tv/evento-admin") {
     if (request.method !== "POST" && request.method !== "GET") {
       return new Response(
@@ -2167,6 +2218,37 @@ async function despacharApi(
   } else if (url.pathname === "/api/charts/ingest") {
     // Envio semanal da aba DADOS pelo Google (POST + Bearer CHARTS_INGEST_TOKEN).
     response = await chartsIngestController(request);
+  } else if (url.pathname.startsWith("/api/wrapped")) {
+    // Wrapped Empire: leitura da edição liberada e as duas ações de admin.
+    const {
+      wrappedController,
+      wrappedCategoriaController,
+      wrappedArtistasController,
+      wrappedArtistaController,
+      wrappedApurarController,
+      wrappedLiberarController,
+    } = await import("../controllers/wrappedController");
+    const admin = url.pathname.startsWith("/api/wrapped/admin/");
+    if (admin && request.method !== "POST") {
+      return new Response(JSON.stringify({ success: false, error: "Use POST." }), {
+        status: 405,
+        headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
+      });
+    }
+    response =
+      url.pathname === "/api/wrapped/admin/apurar"
+        ? await wrappedApurarController(request)
+        : url.pathname === "/api/wrapped/admin/liberar"
+          ? await wrappedLiberarController(request)
+          : url.pathname === "/api/wrapped/categoria"
+            ? await wrappedCategoriaController(request)
+            : url.pathname === "/api/wrapped/artistas"
+              ? await wrappedArtistasController(request)
+              : url.pathname === "/api/wrapped/artista"
+                ? await wrappedArtistaController(request)
+                : url.pathname === "/api/wrapped"
+              ? await wrappedController(request)
+              : new Response(JSON.stringify({ success: false, error: "Rota desconhecida." }), { status: 404 });
   } else if (url.pathname === "/api/charts/admin/debug-realtime-covers") {
     response = await debugRealtimeCoversController();
   } else if (url.pathname === "/api/auth/admin/usuarios") {
@@ -2652,11 +2734,24 @@ async function despacharApi(
       "../controllers/adminConferirMusicasTrocadasController"
     );
     response = await adminConferirMusicasTrocadasController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-investimentos") {
+    const { adminConferirInvestimentosController } = await import(
+      "../controllers/adminConferirInvestimentosController"
+    );
+    response = await adminConferirInvestimentosController(request);
   } else if (url.pathname === "/api/gestao/admin/conferir-videos-artista") {
     const { adminConferirVideosArtistaController } = await import(
       "../controllers/adminConferirVideosArtistaController"
     );
     response = await adminConferirVideosArtistaController(request);
+  } else if (url.pathname === "/api/gestao/admin/conferir-semana-video") {
+    const { adminConferirSemanaVideoController } = await import(
+      "../controllers/adminConferirSemanaVideoController"
+    );
+    response = await adminConferirSemanaVideoController(request);
+  } else if (url.pathname === "/api/gestao/admin/d1-leitura") {
+    const { adminD1LeituraController } = await import("../controllers/adminD1LeituraController");
+    response = await adminD1LeituraController(request);
   } else if (url.pathname === "/api/gestao/admin/reparar-musicas-sem-codigo") {
     const { adminRepararMusicasSemCodigoController } = await import(
       "../controllers/adminRepararMusicasSemCodigoController"

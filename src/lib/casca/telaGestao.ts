@@ -9,11 +9,23 @@
 // do Criar, a URL deixa de mandar). A trava vale por geração da Gestão e por aba: remontar a
 // Gestão (novo atalho do Criar) ou trocar o `?tab=` solta, e a tela nova volta.
 
-export type TelaNova = "musica" | "video" | "album" | "painel";
+export type TelaNova = "musica" | "video" | "album" | "painel" | "faixa-album";
+
+/**
+ * Ações do `?acao=` que endereçam uma TELA própria do Beta, não um modal dentro da Gestão. A rota
+ * não as apaga da URL: a decisão continua saindo da URL e recarregar reabre a tela.
+ */
+export const ACOES_TELA_PROPRIA = ["faixa-album"] as const;
+
+export function acaoTemTelaPropria(acao?: string): boolean {
+  return (ACOES_TELA_PROPRIA as readonly string[]).includes(acao ?? "");
+}
 
 /** O que a URL pede, sem memória. `null` = a `Gestao.tsx` (versão anterior, atalhos de modal). */
 export function telaNovaDoCaso(a: { beta: boolean; tab?: string; acao?: string }): TelaNova | null {
   if (!a.beta) return null;
+  // Faixa de álbum (entrega 4a): só sem `tab`; com `tab`, quem manda é a aba, como antes.
+  if (!a.tab && a.acao === "faixa-album") return "faixa-album";
   if (a.tab === "musica" || a.tab === "video") return a.acao ? null : a.tab;
   // Álbum: qualquer `?tab=album`. `retroativo` e `substituir` são modos da MESMA tela nova.
   if (a.tab === "album") return "album";

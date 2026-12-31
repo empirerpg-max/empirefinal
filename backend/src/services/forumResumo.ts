@@ -9,7 +9,7 @@
 // música/álbum nunca entra: o resumo só lê texto, autor e data do comentário.
 import { normalizeComparison } from "./googleSheetsService";
 import { getCatalogoDb, type D1DatabaseLike } from "./catalogoDbService";
-import { aguardarCompartilhada } from "./promessaCompartilhada";
+import { garantirUmaVez, reaproveitar } from "./promessaCompartilhada";
 
 /** Intervalo mínimo entre reconstruções (com poucos comentários de vídeo). */
 export const INTERVALO_MS = 10 * 60 * 1000;
@@ -118,13 +118,7 @@ export function montarResumo(coments: ComentarioParaResumo[], agora: number): Re
 const SQL_TABELA = `CREATE TABLE IF NOT EXISTS forum_resumo (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, gerado_em INTEGER NOT NULL, gerando_ate INTEGER NOT NULL DEFAULT 0)`;
 const tabelaGarantida = new WeakMap<object, Promise<void>>();
 function garantirTabela(db: D1DatabaseLike): Promise<void> {
-  let p = tabelaGarantida.get(db);
-  if (!p) {
-    p = db.batch([db.prepare(SQL_TABELA)]).then(() => undefined);
-    p.catch(() => tabelaGarantida.delete(db));
-    tabelaGarantida.set(db, p);
-  }
-  return p;
+  return garantirUmaVez(tabelaGarantida, db, () => db.batch([db.prepare(SQL_TABELA)]).then(() => undefined));
 }
 
 let cacheMem: { db: object; dados: ResumoForum; geradoEm: number; ate: number } | null = null;
@@ -200,7 +194,12 @@ export async function obterResumoForum(
   const db = getCatalogoDb();
   if (!db) throw new Error("Banco do catálogo (D1) indisponível.");
   if (cacheMem && cacheMem.db === db && cacheMem.ate > agora) return { dados: cacheMem.dados, geradoEm: cacheMem.geradoEm };
-  if (emAndamento) return aguardarCompartilhada(emAndamento, () => obterSemCache(db, carregar, agora, tiposNoD1));
+  const guardado = emAndamento;
+  if (guardado) {
+    return reaproveitar(guardado, () => {
+      if (emAndamento === guardado) emAndamento = null;
+    }, () => obterResumoForum(carregar, agora, tiposNoD1));
+  }
   const p = obterSemCache(db, carregar, agora, tiposNoD1)
     .then((r) => {
       cacheMem = { db, dados: r.dados, geradoEm: r.geradoEm, ate: agora + CACHE_MEM_MS };

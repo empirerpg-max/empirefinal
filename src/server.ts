@@ -452,6 +452,29 @@ const worker = {
         )
         .catch((err) => console.error("[scheduled] Erro ao processar participação TV:", err)),
     );
+    // Foto do catálogo de músicas no KV (fotoCatalogoKv.ts), etapa 2 do
+    // orçamento de D1. Uma gravação por rodada (144/dia contra um teto de
+    // 1.000) que substitui os milhares de pedidos de usuário lendo ~1.000
+    // linhas cada um do D1, cujo teto é o apertado (5 M de linhas/dia).
+    // Só o cron grava a foto: se um pedido de usuário gravasse, 50 isolates
+    // acordando juntos depois de uma edição virariam 50 gravações de uma vez.
+    ctx.waitUntil(
+      (async () => {
+        const { gerarFotoCatalogoMusicas } = await import("../backend/src/services/fotoCatalogoKv");
+        const r = await gerarFotoCatalogoMusicas();
+        if (!r.gravou && r.motivo) console.warn(`[scheduled] Foto do catálogo não gravada: ${r.motivo}`);
+      })().catch((err) => console.error("[scheduled] Erro ao gerar a foto do catálogo:", err)),
+    );
+    // Aviso de leitura alta do D1 (sentinelaD1.ts). Toda rodada: uma consulta
+    // numa tabela de poucas dezenas de linhas. Em 30/12/2026 o teto estourou às
+    // 17h30 e o dono só soube pelo e-mail da Cloudflare, com o app já sem
+    // catálogo até as 21h — avisar enquanto dá para agir é o ponto.
+    ctx.waitUntil(
+      (async () => {
+        const { avisarSeLeituraAlta } = await import("../backend/src/services/sentinelaD1");
+        await avisarSeLeituraAlta();
+      })().catch((err) => console.error("[scheduled] Erro no aviso de leitura do D1:", err)),
+    );
     // Fila semanal da linha extra de álbum em REGISTRO (sexta 12h de
     // Brasília, ver registroAlbumFaixas.ts). Só no ciclo da hora; sem nada
     // vencido não lê nada. Nunca lança.
@@ -507,6 +530,28 @@ const worker = {
           }
         })().catch((err) => console.error("[scheduled] Erro na conferência de clipes:", err)),
       );
+    // Semana 1 do clipe no chart de vídeo (EDIÇÃO CHARTS!G, "WEEKS VIDEO"), 1x por dia, junto
+    // das outras: até 29/12/2026 nenhum caminho do app escrevia essa coluna, então clipe
+    // publicado ficava fora do chart até alguém digitar o 1 à mão — foi o caso "Clara Kant -
+    // thorns", "TED - speakers" e "Ashley Spring - Clean". A gravação ao publicar já está
+    // corrigida (marcarSemanaUmDoVideo); isto é a rede de segurança para quem ficou para trás
+    // e para linha digitada direto na planilha. Só grava em LOGS; reparo é rota de admin
+    // (nunca grava semana sozinha, para não inventar chart). Nunca lança.
+    if (ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirSemanaVideo, alertarClipesSemSemana } = await import(
+            "../backend/src/controllers/adminConferirSemanaVideoController"
+          );
+          const clipes = await conferirSemanaVideo();
+          if (clipes.length) {
+            await alertarClipesSemSemana(clipes);
+            console.log(
+              `[scheduled] Semana 1 dos clipes: ${clipes.length} sem semana no chart de vídeo (${clipes.filter((c) => c.linhaChart !== null).length} reparáveis).`,
+            );
+          }
+        })().catch((err) => console.error("[scheduled] Erro na conferência da semana dos clipes:", err)),
+      );
     // Música gravada por cima de outra (caso "Troublemaker"), 1x por dia: conserta o que tem prova nas duas abas
     // (antes que mais uma semana de chart entre com o nome errado) e avisa em LOGS o que não tem. Nunca lança.
     if (ehCicloDiario(new Date()))
@@ -523,6 +568,18 @@ const worker = {
             `[scheduled] Músicas trocadas: ${casos.length} caso(s), ${reparos.filter((r) => r.ok).length} consertado(s).`,
           );
         })().catch((err) => console.error("[scheduled] Erro na conferência de músicas trocadas:", err)),
+      );
+    // Cópia dos investimentos e comentários para a planilha dos charts (caso "thorns", 30/12): de hora
+    // em hora, fora do ciclo das 6h, que já concentra as conferências diárias. Em dia = 4 leituras
+    // pequenas no Google Sheets, zero D1/KV. Nunca lança.
+    if (ehCicloDaHora(new Date()) && !ehCicloDiario(new Date()))
+      ctx.waitUntil(
+        (async () => {
+          const { conferirCopiaInvestimentos, avisarCopiaInvestimentos } = await import(
+            "../backend/src/services/copiaInvestimentos"
+          );
+          await avisarCopiaInvestimentos(await conferirCopiaInvestimentos({ reparar: true }));
+        })().catch((err) => console.error("[scheduled] Erro na conferência dos investimentos:", err)),
       );
     // Chat da sala (Supabase): apaga o que tem mais de 7 dias, 1x por dia
     // (03:00–03:09 de Brasília). Nunca lança.

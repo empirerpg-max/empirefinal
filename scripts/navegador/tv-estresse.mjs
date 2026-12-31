@@ -45,6 +45,22 @@ const BASE = BASE_PADRAO;
 const CHECAR = process.argv.includes('--checar');
 const VERSAO = process.env.VERSAO === 'beta' ? 'beta' : 'anterior';
 const LIMITE_RENDER_PCT = Number(process.env.LIMITE_RENDER_PCT || 20);
+// Catraca de memória e fluidez (30/12/2026). O `--checar` só olhava a
+// porcentagem de componentes que renderizam — memória e quadros por segundo
+// estavam no CSV, à vista, e nada reprovava por eles. Foi esse buraco que
+// deixou passar a "tela cinza" (a aba morta por memória no celular).
+//
+// Os limites são de REGRESSÃO, não a meta: ficam logo acima do que o código
+// de hoje mede (renderer 381 MB e 29,8 FPS na sala completa, perfil celular),
+// para acusar quem piorar. A meta da spec (350 MB e 50 FPS) ainda não foi
+// alcançada — ver docs/empire-tv-sala-manual.md, seção 4.1. Prova de que
+// pegam: a tentativa de `backBufferLength: 0` em 30/12 levou o renderer a
+// 414 MB e subindo, e teria sido reprovada aqui.
+const LIMITE_PSS_RENDER_MB = Number(process.env.LIMITE_PSS_RENDER_MB || 400);
+const FPS_MINIMO = Number(process.env.FPS_MINIMO || 25);
+const CRESCIMENTO_FIM_MB_MIN = Number(process.env.CRESCIMENTO_FIM_MB_MIN || 15);
+/** Abaixo disto a corrida é curta demais para a memória estabilizar: a catraca de plateau pula. */
+const MINUTOS_PARA_PLATEAU = 6;
 const SAIDA = process.env.SAIDA || (process.env.SCRATCH ? join(process.env.SCRATCH, 'estresse') : join(dirname(fileURLToPath(import.meta.url)), 'saida', 'estresse'));
 const MINUTOS = Number(process.env.MINUTOS || (CHECAR ? 0.5 : 10));
 const TAXA = Number(process.env.TAXA || 3);
@@ -63,6 +79,17 @@ const CONFIGS = (process.env.CONFIGS || (CHECAR ? 'celular' : 'celular,computado
 const PROGRAMA_ID = '7';
 const MIDIA = join(SAIDA, 'midia');
 mkdirSync(MIDIA, { recursive: true });
+
+/** MB por minuto que a memória ainda sobe no último terço das amostras (0 = estabilizou). */
+function crescimentoFinal(linhas) {
+  const n = linhas.length;
+  if (n < 4) return null;
+  const de = linhas[Math.floor(n * 2 / 3)];
+  const ate = linhas.at(-1);
+  const minutos = (Number(ate.t_s) - Number(de.t_s)) / 60;
+  if (!(minutos > 0)) return null;
+  return +((Number(ate.pss_total_mb) - Number(de.pss_total_mb)) / minutos).toFixed(1);
+}
 
 // ---------------------------------------------------------------- mídia de teste (ffmpeg)
 function gerarMidia() {
@@ -528,6 +555,10 @@ async function rodar(chromium, nome) {
     intervalos_inicio: linhas[0].intervalos_ativos, intervalos_fim: linhas.at(-1).intervalos_ativos, intervalos_max: max('intervalos_ativos'),
     req_api_min_med: med('req_api_min'), api_por_rota: contagem.api, rest_antigas: contagem.restAntigas, ws_abertos: wsAbertos,
     pss_total_inicio_mb: linhas[0].pss_total_mb, pss_total_fim_mb: linhas.at(-1).pss_total_mb, pss_total_max_mb: max('pss_total_mb'), pss_renderer_max_mb: max('pss_renderer_mb'),
+    // Crescimento da memória no ÚLTIMO TERÇO da corrida, em MB por minuto. A
+    // sala pode (e vai) subir no começo enquanto enche o buffer; o que não
+    // pode é continuar subindo sem parar — foi assim que a aba morria.
+    pss_crescimento_fim_mb_min: crescimentoFinal(linhas),
     eventos, erros: erros.slice(0, 30), sonda: sondaResumo, visibilidade,
   };
   writeFileSync(join(SAIDA, `${PREFIXO}-${nome}.json`), JSON.stringify({ resumo, longas: ltTodas, sonda: sonda?.reg?.slice(0, 400) ?? null }, null, 2));
@@ -549,6 +580,29 @@ if (CHECAR) {
     const ok = typeof pct === 'number' && r.sonda.commits_com_chat > 0 && pct <= LIMITE_RENDER_PCT;
     if (!ok) falhou = true;
     console.log(`${ok ? 'OK  ' : 'FALHA'} ${r.config}: ${pct ?? '?'} % dos componentes rodam por mensagem (${r.sonda?.componentes_render_med_commit_chat ?? '?'} de ${r.sonda?.componentes_total_med ?? '?'}; ${r.sonda?.commits_com_chat ?? 0} commits de mensagem) — limite ${LIMITE_RENDER_PCT} %`);
+
+    // Memória e fluidez: só no perfil celular (no computador os mesmos
+    // números não incomodam, e foi por isso que a sala sempre funcionou bem lá).
+    if (r.config === 'celular') {
+      const render = Number(r.pss_renderer_max_mb);
+      const okMem = Number.isFinite(render) && render <= LIMITE_PSS_RENDER_MB;
+      if (!okMem) falhou = true;
+      console.log(`${okMem ? 'OK  ' : 'FALHA'} ${r.config}: memória do renderer ${render || '?'} MB — limite ${LIMITE_PSS_RENDER_MB} MB`);
+
+      const fps = Number(r.fps_med);
+      const okFps = Number.isFinite(fps) && fps >= FPS_MINIMO;
+      if (!okFps) falhou = true;
+      console.log(`${okFps ? 'OK  ' : 'FALHA'} ${r.config}: ${fps || '?'} quadros por segundo em média — mínimo ${FPS_MINIMO}`);
+
+      const cresc = r.pss_crescimento_fim_mb_min;
+      if (MINUTOS < MINUTOS_PARA_PLATEAU || cresc === null || cresc === undefined) {
+        console.log(`PULA  ${r.config}: plateau de memória não conferido (precisa de MINUTOS >= ${MINUTOS_PARA_PLATEAU}; esta corrida: ${MINUTOS})`);
+      } else {
+        const okPlateau = cresc <= CRESCIMENTO_FIM_MB_MIN;
+        if (!okPlateau) falhou = true;
+        console.log(`${okPlateau ? 'OK  ' : 'FALHA'} ${r.config}: memória ainda sobe ${cresc} MB/min no fim da corrida — limite ${CRESCIMENTO_FIM_MB_MIN} MB/min (sem plateau, a aba morre numa transmissão longa)`);
+      }
+    }
     if (VERSAO === 'beta') {
       // Correção 1 da Task 11: mensagem ao vivo não lê reações (o canal entrega); só a carga inicial lê.
       const okR = r.leituras_reacoes_rajada === 0 && r.leituras_reacoes_carga >= 1;

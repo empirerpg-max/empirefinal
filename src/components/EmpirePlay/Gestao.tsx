@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Disc,
@@ -32,6 +33,9 @@ import { LancarFaixaAlbumModal } from "./LancarFaixaAlbumModal";
 import { PerformanceAwardModal } from "./PerformanceAwardModal";
 import { BannersManager } from "./BannersManager";
 import { GestaoEmpireTv } from "./GestaoEmpireTv";
+import { GestaoWrapped2026 } from "./GestaoWrapped2026";
+import { blocoWrapped2026Visivel, mostrarWrapped2026, wrapped2026Expirado } from "@/lib/gestao/novoVideo";
+import { AVISO_PRAZO_VENCIDO_WRAPPED_2026, rotuloPrazoWrapped2026 } from "@/lib/gestao/wrapped2026";
 import { PainelCatalogoD1 } from "./PainelCatalogoD1";
 import { PainelSocialD1 } from "./PainelSocialD1";
 import { AvisoPerfilArtistas } from "./AvisoPerfilArtistas";
@@ -49,7 +53,7 @@ import { ArtistaParticipanteInput } from "./ArtistaParticipanteInput";
 import { salvarFoco, rotuloFoco } from "@/lib/focoMusica";
 import type { AcaoGestao } from "@/lib/casca/criar";
 
-export type TabType = "musica" | "video" | "album" | "banners" | "empiretv";
+export type TabType = "musica" | "video" | "album" | "banners" | "empiretv" | "wrapped2026";
 
 export interface UserProfile {
   artistName: string;
@@ -486,7 +490,9 @@ export const Gestao: React.FC<{
   const abaDaAcao: TabType | undefined =
     initialAcao === "substituir" || initialAcao === "retroativo"
       ? "album"
-      : (initialAcao === "banners" || initialAcao === "empiretv") && isAdminUser && !initialTab
+      : (initialAcao === "banners" || initialAcao === "empiretv" || initialAcao === "wrapped2026") &&
+          isAdminUser &&
+          !initialTab
         ? initialAcao
         : undefined;
   const [activeTab, setActiveTab] = useState<TabType>(abaDaAcao || initialTab || "musica");
@@ -689,6 +695,10 @@ export const Gestao: React.FC<{
   // aciona a publicação).
   const CATEGORIAS_COM_PROGRAMA_EMPIRE_TV = ["Music Video", "Comercial", "Performance"];
   const [lancarNoProgramaEmpireTv, setLancarNoProgramaEmpireTv] = useState<boolean>(false);
+  // Wrapped 2026 (pedido do dono, 23/12/2026): janela temporária que fecha
+  // terça, 29/12, às 10:00 de Brasília. Exclusivo com o interruptor do
+  // programa da Empire TV — um vídeo nunca fica em duas filas.
+  const [guardarNoWrapped2026, setGuardarNoWrapped2026] = useState<boolean>(false);
   const [dataProgramaEmpireTv, setDataProgramaEmpireTv] = useState<string>("");
 
   // Form Álbum
@@ -1210,7 +1220,7 @@ export const Gestao: React.FC<{
     // Empire TV antes de publicar (criarVideoNoCatalogo continua exigindo
     // pelo menos 1 na hora de publicar de verdade, então nada passa sem
     // música — só adia quem preenche).
-    if (!lancarNoProgramaEmpireTv) {
+    if (!lancarNoProgramaEmpireTv && !guardarNoWrapped2026) {
       if (musicasVinculadas.length === 0) {
         setErrorMsg("Selecione pelo menos uma Música Vinculada.");
         return;
@@ -1252,8 +1262,15 @@ export const Gestao: React.FC<{
         ...(lancarNoProgramaEmpireTv
           ? [{ label: "Programa Empire TV", valor: formatarDataBR(dataProgramaEmpireTv) || dataProgramaEmpireTv }]
           : []),
+        // Sem este item e o aviso abaixo, o jogador confirmava uma tela que dizia
+        // "Confirmar Lançamento de Vídeo" e depois não achava o vídeo em lugar nenhum.
+        ...(guardarNoWrapped2026
+          ? [{ label: "Wrapped 2026", valor: "Sim — fica guardado até o Admin publicar" }]
+          : []),
       ],
-      aviso: lancarNoProgramaEmpireTv
+      aviso: guardarNoWrapped2026
+        ? "Esse vídeo NÃO será publicado agora — fica guardado até o Admin publicar no Wrapped 2026, mantendo sua autoria."
+        : lancarNoProgramaEmpireTv
         ? "Esse vídeo NÃO será publicado agora — fica pendente de aprovação até o Admin da Empire TV liberar o tópico, mantendo sua autoria."
         : categoriaVideo !== "Music Video"
           ? `Categoria "${categoriaVideo}" NÃO conta pontos no chart do YouTube — só a categoria "Music Video" dá esse impulso. Se a intenção é pontuar no YouTube, volte e troque a categoria.`
@@ -1311,7 +1328,11 @@ export const Gestao: React.FC<{
       };
 
       const res = await fetch(
-        lancarNoProgramaEmpireTv ? "/api/gestao/video-empire-tv-pendente" : "/api/gestao/video",
+        guardarNoWrapped2026
+          ? "/api/gestao/video-wrapped-2026-pendente"
+          : lancarNoProgramaEmpireTv
+            ? "/api/gestao/video-empire-tv-pendente"
+            : "/api/gestao/video",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1324,7 +1345,9 @@ export const Gestao: React.FC<{
         throw new Error(data.error || "Erro ao registrar vídeo.");
       }
 
-      const mensagemBase = lancarNoProgramaEmpireTv
+      const mensagemBase = guardarNoWrapped2026
+        ? "Vídeo guardado! Fica pendente até o Admin publicar no Wrapped 2026."
+        : lancarNoProgramaEmpireTv
         ? "Vídeo enviado! Fica pendente até o Admin da Empire TV liberar o tópico."
         : categoriaVideo === "Music Video"
           ? "Music Video publicado com sucesso!"
@@ -1341,6 +1364,7 @@ export const Gestao: React.FC<{
       setDataLancamentoAntigo("");
       setLancarNoProgramaEmpireTv(false);
       setDataProgramaEmpireTv("");
+      setGuardarNoWrapped2026(false);
     } catch (err: any) {
       console.error(err);
       if (videoEnviadoAgora) await descartarVideoEnviado(videoEnviadoAgora);
@@ -1846,6 +1870,23 @@ export const Gestao: React.FC<{
                 </span>
               </button>
             )}
+            {isAdminUser && (
+              <button
+                onClick={() => {
+                  setActiveTab("wrapped2026");
+                  resetFormState();
+                  setShowLanding(false);
+                }}
+                className="flex flex-col items-center gap-2 text-center group"
+              >
+                <div className="w-full aspect-square rounded-2xl bg-fundo-neutro-900 border border-linha text-texto-neutro-200 grid place-items-center group-hover:border-linha-4 transition">
+                  <Mic2 className="size-5" />
+                </div>
+                <span className="text-[10px] font-bold text-texto-secundario-4 group-hover:text-texto-neutro-200 leading-tight">
+                  Wrapped 2026
+                </span>
+              </button>
+            )}
           </div>
 
           <p className="text-[11px] text-texto-secundario-2 leading-relaxed">
@@ -1868,7 +1909,7 @@ export const Gestao: React.FC<{
             </button>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg sm:text-xl font-black italic uppercase tracking-tight text-texto-principal truncate">
-                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" ? "Material Antigo — " : ""}
+                {materialAntigo && activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" ? "Material Antigo — " : ""}
                 {activeTab === "musica"
                   ? "Nova Música"
                   : activeTab === "video"
@@ -1877,7 +1918,9 @@ export const Gestao: React.FC<{
                       ? "Banners do Catálogo"
                       : activeTab === "empiretv"
                         ? "Gestão Empire TV"
-                        : "Novo Álbum"}
+                        : activeTab === "wrapped2026"
+                          ? "Wrapped 2026"
+                          : "Novo Álbum"}
               </h2>
             </div>
             <button
@@ -1890,7 +1933,7 @@ export const Gestao: React.FC<{
           </div>
 
           {/* TABS DE SELEÇÃO (banners tem tela própria, sem essas 3 abas) */}
-          {activeTab !== "banners" && activeTab !== "empiretv" && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && (
             <div className="grid grid-cols-3 gap-1.5 bg-fundo-neutro-950-60 p-1.5 rounded-2xl border border-linha-2">
               <button
                 onClick={() => {
@@ -1950,16 +1993,19 @@ export const Gestao: React.FC<{
               <GestaoEmpireTv />
             </>
           )}
+          {/* WRAPPED 2026 (23/12/2026) — fila das Performances guardadas, tela
+          própria e só admin; o backend também recusa sem token de admin. */}
+          {activeTab === "wrapped2026" && isAdminUser && <GestaoWrapped2026 />}
 
           {/* MENSAGENS DE SUCESSO E ERRO (músicas/vídeos/álbuns) */}
-          {activeTab !== "banners" && activeTab !== "empiretv" && successMsg && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && successMsg && (
             <div className="p-4 rounded-2xl bg-fundo-esmeralda-500-10 border border-linha-esmeralda-500-30 text-texto-esmeralda-400 text-xs font-bold flex items-center gap-3">
               <CheckCircle2 className="size-5 shrink-0" />
               <span>{successMsg}</span>
             </div>
           )}
 
-          {activeTab !== "banners" && activeTab !== "empiretv" && errorMsg && (
+          {activeTab !== "banners" && activeTab !== "empiretv" && activeTab !== "wrapped2026" && errorMsg && (
             <div className="p-4 rounded-2xl bg-fundo-vermelho-500-10 border border-linha-vermelho-500-30 text-texto-vermelho-400 text-xs font-bold flex items-center gap-3">
               <AlertCircle className="size-5 shrink-0" />
               <span>{errorMsg}</span>
@@ -2203,11 +2249,8 @@ export const Gestao: React.FC<{
                         <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                           {myCatalogSongs
                             .filter((s) => {
-                              const q = musicaReferenciaQuery.trim().toLowerCase();
-                              return (
-                                s.title?.toLowerCase().includes(q) ||
-                                s.artist?.toLowerCase().includes(q)
-                              );
+                              const acha = buscador(musicaReferenciaQuery);
+                              return acha(s.title, s.artist);
                             })
                             .slice(0, 20)
                             .map((s) => (
@@ -2224,11 +2267,8 @@ export const Gestao: React.FC<{
                               </button>
                             ))}
                           {myCatalogSongs.filter((s) => {
-                            const q = musicaReferenciaQuery.trim().toLowerCase();
-                            return (
-                              s.title?.toLowerCase().includes(q) ||
-                              s.artist?.toLowerCase().includes(q)
-                            );
+                            const acha = buscador(musicaReferenciaQuery);
+                            return acha(s.title, s.artist);
                           }).length === 0 && (
                             <p className="px-4 py-3 text-xs text-texto-secundario-2 italic">
                               Nenhuma música encontrada.
@@ -2487,6 +2527,10 @@ export const Gestao: React.FC<{
                       setLancarNoProgramaEmpireTv(false);
                       setDataProgramaEmpireTv("");
                     }
+                    // O Wrapped só existe na Performance.
+                    if (!mostrarWrapped2026(novaCategoria)) {
+                      setGuardarNoWrapped2026(false);
+                    }
                   }}
                   className="w-full bg-veu-25 border border-linha rounded-xl px-4 py-3 backdrop-blur-sm text-sm text-texto-principal focus:border-linha-esmeralda-500 focus:outline-none"
                 >
@@ -2498,13 +2542,50 @@ export const Gestao: React.FC<{
                 </select>
               </div>
 
+              {/* Enquanto marcado o bloco fica, mesmo passado o prazo: quem marcou
+                  antes do prazo e enviou depois precisa poder desmarcar. */}
+              {blocoWrapped2026Visivel(categoriaVideo, guardarNoWrapped2026) && (
+                <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
+                  <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={guardarNoWrapped2026}
+                      onChange={(e) => {
+                        setGuardarNoWrapped2026(e.target.checked);
+                        // Exclusivo com o programa da Empire TV.
+                        if (e.target.checked) {
+                          setLancarNoProgramaEmpireTv(false);
+                          setDataProgramaEmpireTv("");
+                        }
+                      }}
+                      className="size-4 accent-emerald-500"
+                    />
+                    Guardar para o Wrapped 2026
+                  </label>
+                  <p className="text-[11px] text-texto-secundario-4">
+                    {wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026)
+                      ? AVISO_PRAZO_VENCIDO_WRAPPED_2026
+                      : rotuloPrazoWrapped2026()}
+                  </p>
+                  {guardarNoWrapped2026 && !wrapped2026Expirado(categoriaVideo, guardarNoWrapped2026) && (
+                    <p className="text-[11px] text-texto-secundario-4">
+                      O vídeo não é publicado agora — fica guardado até o Admin publicar no Wrapped
+                      2026, mantendo seus dados e sua autoria.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {CATEGORIAS_COM_PROGRAMA_EMPIRE_TV.includes(categoriaVideo) && (
                 <div className="space-y-2 bg-veu-20 border border-linha rounded-xl p-4">
                   <label className="flex items-center gap-2 text-xs font-bold text-texto-principal cursor-pointer">
                     <input
                       type="checkbox"
                       checked={lancarNoProgramaEmpireTv}
-                      onChange={(e) => setLancarNoProgramaEmpireTv(e.target.checked)}
+                      onChange={(e) => {
+                        setLancarNoProgramaEmpireTv(e.target.checked);
+                        if (e.target.checked) setGuardarNoWrapped2026(false);
+                      }}
                       className="size-4 accent-emerald-500"
                     />
                     Lançar em um programa dessa semana?
@@ -2533,7 +2614,7 @@ export const Gestao: React.FC<{
                 <label className="text-xs font-bold uppercase tracking-wider text-texto-secundario-3 flex items-center gap-2">
                   <Music className="size-4 text-texto-esmeralda-400" />
                   Música(s) Vinculada(s){" "}
-                  {lancarNoProgramaEmpireTv
+                  {lancarNoProgramaEmpireTv || guardarNoWrapped2026
                     ? "(opcional — o Admin preenche antes de publicar, se faltar)"
                     : categoriaVideo === "Music Video"
                       ? "(1 obrigatória)"
@@ -2575,12 +2656,11 @@ export const Gestao: React.FC<{
                       <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto bg-fundo-neutro-900 border border-linha rounded-xl shadow-2xl">
                         {mySongsParaVideo
                           .filter((s) => {
-                            const q = musicaVinculadaQuery.trim().toLowerCase();
+                            const acha = buscador(musicaVinculadaQuery);
                             const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
                             return (
                               !jaSelecionada &&
-                              (s.title?.toLowerCase().includes(q) ||
-                                s.artist?.toLowerCase().includes(q))
+                              acha(s.title, s.artist)
                             );
                           })
                           .slice(0, 20)
@@ -2598,12 +2678,11 @@ export const Gestao: React.FC<{
                             </button>
                           ))}
                         {mySongsParaVideo.filter((s) => {
-                          const q = musicaVinculadaQuery.trim().toLowerCase();
+                          const acha = buscador(musicaVinculadaQuery);
                           const jaSelecionada = musicasVinculadas.some((m) => m.id === s.id);
                           return (
                             !jaSelecionada &&
-                            (s.title?.toLowerCase().includes(q) ||
-                              s.artist?.toLowerCase().includes(q))
+                            acha(s.title, s.artist)
                           );
                         }).length === 0 && (
                           <p className="px-4 py-3 text-xs text-texto-secundario-2 italic">

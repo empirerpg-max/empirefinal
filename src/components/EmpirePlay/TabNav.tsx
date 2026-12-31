@@ -9,7 +9,9 @@ import {
   ListMusic,
   Mic2,
   Rocket,
+  Sparkles,
 } from "lucide-react";
+import { useAbaWrapped } from "@/hooks/useAbaWrapped";
 import { haptic } from "@/lib/telegram";
 import { useDragScroll } from "@/hooks/useDragScroll";
 import { StickyScrollArrowLeft, StickyScrollArrowRight } from "@/components/StickyScrollArrows";
@@ -21,6 +23,7 @@ const TABS = [
   { to: "/empire-play/videos", label: "Vídeos", icon: Tv },
   { to: "/empire-play/albuns", label: "Álbuns", icon: Disc3 },
   { to: "/empire-play/playlists", label: "Playlists", icon: ListMusic },
+  { to: "/empire-play/wrapped", label: "Wrapped", icon: Sparkles },
   { to: "/empire-play/forum", label: "Fórum", icon: MessageSquare },
   { to: "/empire-play/gestao", label: "Gestão", icon: Upload },
   { to: "/empire-play/gestao-presave", label: "Gestão Pre save", icon: Rocket },
@@ -28,6 +31,9 @@ const TABS = [
 
 export function EmpirePlayTabNav() {
   const tabsScroll = useDragScroll<HTMLElement>();
+  const comWrapped = useAbaWrapped();
+  // Antes da liberação a aba nem aparece para o jogador: "em breve" já é aviso.
+  const tabs = TABS.filter((t) => t.to !== "/empire-play/wrapped" || comWrapped);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
       <nav
@@ -42,7 +48,7 @@ export function EmpirePlayTabNav() {
           show={tabsScroll.canScrollRight}
           onClick={() => tabsScroll.scrollByAmount(1)}
         />
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <Link

@@ -127,6 +127,65 @@ export function extrairArtistasDoTitulo(tituloDados: string): string[] {
   return nomes;
 }
 
+/** Travessão e travessão longo valem como hífen: "TED – Clown Rodeo" ficava sem artista. */
+const TRAVESSAO = /[\u2013\u2014]/g;
+
+export interface CreditosDoTitulo {
+  /** Quem assina a obra (prefixo do título). */
+  principais: string[];
+  /** Convidados (feat./ft./with). NÃO pontuam em categoria oficial do Wrapped. */
+  participacoes: string[];
+}
+
+function participacoesDoResto(resto: string): string[] {
+  const nomes: string[] = [];
+  // feat./ft. valem com ou sem parênteses.
+  for (const m of resto.matchAll(/\b(?:feat|ft)\.?\s+([^)]*)/gi)) nomes.push(...dividirNomes(m[1], / x | & |, /i));
+  // "with" vale SÓ dentro de parênteses: em "Alexxa Hills - deal with it" é palavra
+  // da letra, e fora dos parênteses viraria um convidado chamado "it".
+  for (const m of resto.matchAll(/\(([^)]*)\)/g)) {
+    const w = m[1].match(/\bwith\s+(.+)$/i);
+    if (w) nomes.push(...dividirNomes(w[1], / x | & |, /i));
+  }
+  return [...new Set(nomes)];
+}
+
+/**
+ * Wrapped Empire: principal e participação SEPARADOS — diferente de
+ * extrairArtistasDoTitulo, que junta os dois e segue valendo para seguidores.
+ * A separação existe porque participação não pontua em categoria oficial: sem
+ * ela, TheDarkInside (57 linhas em 2026, nenhuma música própria) ganhava Banda
+ * do Ano. Spec 2026-12-23-wrapped-empire-2026-design, Parte 1 do critério.
+ */
+export function creditosDoTitulo(titulo: string): CreditosDoTitulo {
+  const t = (titulo ?? "").replace(TRAVESSAO, "-").trim();
+  if (!t) return { principais: [], participacoes: [] };
+  const idx = t.indexOf(" - ");
+  const dp = t.indexOf(":");
+  // Sem " - " (álbum "OVERDRIVE: The EP"), o prefixo vai até os dois-pontos.
+  const bruto = idx >= 0 ? t.slice(0, idx) : dp >= 0 ? t.slice(0, dp) : t;
+  const resto = idx >= 0 ? t.slice(idx + 3) : dp >= 0 ? t.slice(dp + 1) : "";
+  const principal = bruto
+    .replace(/\s*\((?:feat|ft)\.?[^)]*\)/gi, "")
+    .replace(/\s+(?:feat|ft)\.?\s+.*$/i, "")
+    .trim();
+  return { principais: dividirNomes(principal, / x | & |, /i), participacoes: participacoesDoResto(resto) };
+}
+
+/**
+ * Principais, respeitando artista cadastrado cujo NOME tem separador dentro
+ * ("|808|", "tainted / ratchet", "Sa5m & Moon Girls"): nesses, o prefixo
+ * inteiro é o artista e não se divide.
+ */
+export function principaisDoTitulo(titulo: string, cadastrados: Set<string>): string[] {
+  const t = (titulo ?? "").replace(TRAVESSAO, "-").trim();
+  const idx = t.indexOf(" - ");
+  const dp = t.indexOf(":");
+  const prefixo = (idx >= 0 ? t.slice(0, idx) : dp >= 0 ? t.slice(0, dp) : t).trim();
+  if (prefixo && cadastrados.has(semAcentoMaiusculo(prefixo))) return [prefixo];
+  return creditosDoTitulo(titulo).principais;
+}
+
 /** Ordem: planilha (H–L) → catálogo → título filtrado pelos artistas conhecidos. */
 export function resolverArtistas(
   linha: LinhaDados,

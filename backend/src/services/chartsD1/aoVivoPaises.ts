@@ -1,6 +1,7 @@
 // Ranking "ao vivo" por país (regra C aplicada aos streams do dia). Função
 // pura: sem Math.random nem relógio — o sorteio vem de `dataIso` (mesma
 // fatia durante a semana, não depende da plataforma).
+import { reaproveitar } from "../promessaCompartilhada";
 import { referenciasArtistasParaCharts } from "../artistasD1";
 import type { D1DatabaseLike } from "../catalogoDbService";
 import { regrasDeConfig, type RegraPaises } from "./regras";
@@ -168,7 +169,12 @@ async function carregarReferencias(db: D1DatabaseLike): Promise<Referencias> {
 
 // Promessa em cache: chamadas simultâneas dividem a mesma carga; se falhar, descarta.
 function referencias(db: D1DatabaseLike): Promise<Referencias> {
-  if (cacheReferencias && Date.now() - cacheReferencias.em < TTL_REFERENCIAS_MS) return cacheReferencias.refs;
+  const guardado = cacheReferencias;
+  if (guardado && Date.now() - guardado.em < TTL_REFERENCIAS_MS) {
+    return reaproveitar(guardado.refs, () => {
+      if (cacheReferencias === guardado) cacheReferencias = null;
+    }, () => referencias(db));
+  }
   const refs = carregarReferencias(db);
   const entrada = { em: Date.now(), refs };
   refs.catch(() => {

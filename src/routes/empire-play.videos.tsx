@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { comDesvio } from "@/components/Catalogo/DesvioCatalogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -141,11 +142,9 @@ function EmpirePlayVideos() {
   }, [videos]);
 
   const porTag = activeTag === "Todos" ? videos : videos.filter((v) => v.tipo_video === activeTag);
+  const acha = buscador(searchQuery);
   const filtered = searchQuery.trim()
-    ? porTag.filter((v) => {
-        const q = searchQuery.toLowerCase();
-        return v.titulo?.toLowerCase().includes(q) || v.artista?.toLowerCase().includes(q);
-      })
+    ? porTag.filter((v) => acha(v.titulo, v.artista))
     : porTag;
 
   return (

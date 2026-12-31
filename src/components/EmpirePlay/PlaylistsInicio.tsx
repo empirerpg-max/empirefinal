@@ -106,6 +106,17 @@ export function PlaylistsInicio({
     <div className="space-y-7">
       {i.destaque && <Destaque destaque={i.destaque} onAbrir={abrir} />}
 
+      {/* O Wrapped abre a tela no fim do ano, e some de novo quando não há edição
+          liberada — por isso a prateleira é condicional como as outras. */}
+      {!!i.wrapped?.length && (
+        <Prateleira
+          titulo="Wrapped"
+          legenda="o ano inteiro"
+          cartoes={i.wrapped}
+          onAbrir={abrir}
+        />
+      )}
+
       {i.globais.length > 0 && (
         <Prateleira titulo="Charts globais" legenda="ao vivo" cartoes={i.globais} onAbrir={abrir} />
       )}

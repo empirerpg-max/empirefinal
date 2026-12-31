@@ -1,0 +1,331 @@
+{
+ "a": [
+  {
+   "de": 0.0,
+   "titulo": "Capital",
+   "artista": "TED"
+  },
+  {
+   "de": 8.2759,
+   "titulo": "Lucky Strike",
+   "artista": "Raven"
+  },
+  {
+   "de": 16.5517,
+   "titulo": "Hot Lens 70mm",
+   "artista": "EVA"
+  },
+  {
+   "de": 24.8276,
+   "titulo": "Marilyn Monroe",
+   "artista": "Rose Thompson"
+  },
+  {
+   "de": 28.9655,
+   "titulo": "Phantom",
+   "artista": "Matthew"
+  },
+  {
+   "de": 33.1034,
+   "titulo": "Simulacra",
+   "artista": "TED"
+  },
+  {
+   "de": 37.2414,
+   "titulo": "Phantom",
+   "artista": "Matthew"
+  },
+  {
+   "de": 41.3793,
+   "titulo": "Simulacra",
+   "artista": "TED"
+  },
+  {
+   "de": 45.5172,
+   "titulo": "Marilyn Monroe",
+   "artista": "Rose Thompson"
+  },
+  {
+   "de": 49.6552,
+   "titulo": "Kids Are Alright",
+   "artista": "Rayna, Paul Carter"
+  },
+  {
+   "de": 56.8194,
+   "titulo": "Boys",
+   "artista": "Rayna"
+  },
+  {
+   "de": 60.4014,
+   "titulo": "Relic",
+   "artista": "Raven"
+  },
+  {
+   "de": 63.9835,
+   "titulo": "Only Option",
+   "artista": "TED, Bremm"
+  },
+  {
+   "de": 67.5656,
+   "titulo": "RIO RMX",
+   "artista": "SKORPION, Solar, Destiny"
+  },
+  {
+   "de": 71.1477,
+   "titulo": "Lion's Den",
+   "artista": "Paul Carter"
+  },
+  {
+   "de": 74.7298,
+   "titulo": "Haunting",
+   "artista": "Marco"
+  },
+  {
+   "de": 78.3119,
+   "titulo": "RIO",
+   "artista": "SKORPION, Solar"
+  },
+  {
+   "de": 81.894,
+   "titulo": "Relic",
+   "artista": "Raven"
+  },
+  {
+   "de": 85.4761,
+   "titulo": "RIO",
+   "artista": "SKORPION, Solar"
+  },
+  {
+   "de": 89.0582,
+   "titulo": "Lucky Strike",
+   "artista": "Raven"
+  },
+  {
+   "de": 92.6402,
+   "titulo": "Lion's Den",
+   "artista": "Paul Carter"
+  },
+  {
+   "de": 99.8044,
+   "titulo": "RIO RMX",
+   "artista": "SKORPION, Solar, Destiny"
+  }
+ ],
+ "b": [
+  {
+   "de": 0.0,
+   "titulo": "Clean",
+   "artista": "Ashley Spring"
+  },
+  {
+   "de": 5.5814,
+   "titulo": "Don't Look Back In Anger",
+   "artista": "Sebastian"
+  },
+  {
+   "de": 11.1628,
+   "titulo": "Ducati",
+   "artista": "Hyun"
+  },
+  {
+   "de": 16.7442,
+   "titulo": "Stay Here With Me",
+   "artista": "Lisa O’Keeffe"
+  },
+  {
+   "de": 22.3256,
+   "titulo": "BackstreetBoy",
+   "artista": "Hyun"
+  },
+  {
+   "de": 31.2145,
+   "titulo": "Sailing",
+   "artista": "Mark, Anne Gray"
+  },
+  {
+   "de": 35.6589,
+   "titulo": "Dancing with a Stranger",
+   "artista": "Rayna"
+  },
+  {
+   "de": 40.1034,
+   "titulo": "El Baile De Los Muertos",
+   "artista": "Cowboy Fresh"
+  },
+  {
+   "de": 44.5478,
+   "titulo": "Mi Nombre En Su Boca",
+   "artista": "LoReina"
+  },
+  {
+   "de": 48.9922,
+   "titulo": "El Baile De Los Muertos",
+   "artista": "Cowboy Fresh"
+  },
+  {
+   "de": 53.4367,
+   "titulo": "Who Would I Be Without You",
+   "artista": "Rayna"
+  },
+  {
+   "de": 57.8811,
+   "titulo": "Bad Friend",
+   "artista": "Anníbal Páris"
+  },
+  {
+   "de": 62.3256,
+   "titulo": "Sailing",
+   "artista": "Mark, Anne Gray"
+  },
+  {
+   "de": 66.77,
+   "titulo": "Arthur Morgan",
+   "artista": "Marco"
+  },
+  {
+   "de": 71.2145,
+   "titulo": "FIGHT SONG",
+   "artista": "tainted / ratchet"
+  },
+  {
+   "de": 75.6589,
+   "titulo": "Dance Till You Die",
+   "artista": "Alexxa Hills"
+  },
+  {
+   "de": 83.3389,
+   "titulo": "thorns",
+   "artista": "Clara Kant"
+  },
+  {
+   "de": 87.1789,
+   "titulo": "ZOE OSBOURNE",
+   "artista": "Zoe Lane"
+  },
+  {
+   "de": 91.0189,
+   "titulo": "El Club De Los Corazones Rotos",
+   "artista": "Cowboy Fresh"
+  },
+  {
+   "de": 94.8589,
+   "titulo": "ABADDON",
+   "artista": "Emma"
+  },
+  {
+   "de": 98.6989,
+   "titulo": "Beautiful Distortion",
+   "artista": "Hayley Wonderwall"
+  },
+  {
+   "de": 102.5389,
+   "titulo": "Stamp On It",
+   "artista": "Angela, Anne Gray"
+  },
+  {
+   "de": 106.3789,
+   "titulo": "Bussola",
+   "artista": "Tori Bellini"
+  },
+  {
+   "de": 110.2189,
+   "titulo": "Bastarda (FunkItalia Remix)",
+   "artista": "Brida"
+  },
+  {
+   "de": 114.0589,
+   "titulo": "thorns",
+   "artista": "Clara Kant"
+  },
+  {
+   "de": 117.8989,
+   "titulo": "CLOSE",
+   "artista": "KYEH"
+  },
+  {
+   "de": 121.7389,
+   "titulo": "WISDOM TOOTH",
+   "artista": "SA5M"
+  },
+  {
+   "de": 129.4189,
+   "titulo": "FUCKED UP",
+   "artista": "Samantha Cooper"
+  },
+  {
+   "de": 133.2589,
+   "titulo": "Reckoning",
+   "artista": "Matthew, SA5M"
+  },
+  {
+   "de": 137.0989,
+   "titulo": "Follia",
+   "artista": "Max Gorghan"
+  },
+  {
+   "de": 144.1062,
+   "titulo": "Theatrical",
+   "artista": "Eduarda Papper"
+  },
+  {
+   "de": 147.6099,
+   "titulo": "Bastarda",
+   "artista": "Brida"
+  },
+  {
+   "de": 151.1135,
+   "titulo": "BAHIA",
+   "artista": "EVA"
+  },
+  {
+   "de": 154.6172,
+   "titulo": "Beautiful Distortion",
+   "artista": "Hayley Wonderwall"
+  },
+  {
+   "de": 158.1208,
+   "titulo": "Al-la-al-larme",
+   "artista": "Brida"
+  },
+  {
+   "de": 161.6245,
+   "titulo": "BAD ADVICE",
+   "artista": "Dagny"
+  },
+  {
+   "de": 165.1281,
+   "titulo": "Alchimia",
+   "artista": "Max Gorghan"
+  },
+  {
+   "de": 168.6318,
+   "titulo": "Home",
+   "artista": "Marco"
+  },
+  {
+   "de": 172.1354,
+   "titulo": "3 AM (Jingle Bells)",
+   "artista": "RED, Max Gorghan"
+  },
+  {
+   "de": 175.6391,
+   "titulo": "CLOSE",
+   "artista": "KYEH"
+  },
+  {
+   "de": 179.1427,
+   "titulo": "Theatrical",
+   "artista": "Eduarda Papper"
+  },
+  {
+   "de": 186.15,
+   "titulo": "Mi Nombre En Su Boca",
+   "artista": "LoReina"
+  },
+  {
+   "de": 189.6537,
+   "titulo": "ZOE OSBOURNE",
+   "artista": "Zoe Lane"
+  }
+ ]
+}

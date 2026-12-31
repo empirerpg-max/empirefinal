@@ -406,6 +406,13 @@ if [ "${PULAR:-}" != "navegador" ]; then
   # roteiro prova os três: chave ausente quando ninguém mexeu, [] quando a pessoa apagou tudo, e a
   # lista nova quando acrescentou. Roda nos dois temas.
   etapa "substituir nos charts no Beta (fase 8)" node scripts/navegador/gestao-substituir-album.mjs
+  # Fase 8, entrega 4a: a tela "Lançar Faixa de Álbum" do Beta (?acao=faixa-album). Prova a lista das
+  # pendentes, o passo 2 (tipos, foco, participantes, capa, áudio, letra, botões do tópico), a
+  # confirmação, o envio e o POST comparado campo a campo com o do modal de hoje. Roda nos dois temas.
+  # As QUATRO cenas dela (gestao-faixa-album, gestao-faixa-album-escolhida, gestao-faixa-album-tipo e
+  # gestao-faixa-album-confirmar) entram nas auditorias de texto acima, escuro e claro, que rodam sem
+  # filtro. Para rodar só elas, TELAS= precisa dos quatro nomes: o filtro compara o nome EXATO.
+  etapa "faixa de álbum no Beta (fase 8)" node scripts/navegador/gestao-faixa-album.mjs
   etapa "casca-movimento" node scripts/navegador/casca-movimento.mjs
   # Tocar na aba ativa numa tela de dentro (artista, tópico) volta à raiz da aba; antes o jogador ficava preso.
   etapa "casca-aba-raiz" node scripts/navegador/casca-aba-raiz.mjs

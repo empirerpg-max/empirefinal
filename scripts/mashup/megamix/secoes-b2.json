@@ -1,0 +1,77 @@
+{
+ "secoes": [
+  {
+   "nome": "B2",
+   "alvo": 125,
+   "musicas": [
+    "housewarm",
+    "club",
+    "abaddon",
+    "dance",
+    "wisdom",
+    "dagny-july",
+    "zoe-lane-zoe-osbourne",
+    "fucked",
+    "cursed",
+    "needman",
+    "nostalgic",
+    "stranger",
+    "max-gorghan-paradise-artificiale",
+    "clara-kant-thorns",
+    "rayna-i-am-hollywood",
+    "brida-funkitalia",
+    "kyeh-close",
+    "hayley",
+    "matthew-reckoning",
+    "brida-bastarda-remix",
+    "stamp",
+    "loreena-mi-nombre-en-su-boca"
+   ],
+   "blocos": [
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "dance",
+     "bate": 1
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ]
+    },
+    {
+     "frases": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "sobe": 1
+    },
+    {
+     "frases": [
+      4,
+      2,
+      2
+     ],
+     "propria": 1,
+     "base": "wisdom",
+     "bate": 1,
+     "sobe": 1
+    }
+   ],
+   "ja": [
+    "loreena-mi-nombre-en-su-boca",
+    "housewarm",
+    "stranger"
+   ]
+  }
+ ]
+}

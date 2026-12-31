@@ -1430,7 +1430,26 @@ if (quer('pendencias')) {
     await fechar(p);
   }
   {
-    // Fechar o editor pelo voltar do celular; Faixa de álbum (modal sem entrada); "Meus lançamentos" de novo.
+    // Criar › Faixa de álbum: tela nova do Beta, decidida pela URL — o ?acao= fica e recarregar a reabre.
+    // Página própria: não depende do que os blocos do editor deixaram para trás.
+    const p = await novaPagina({ largura: 1300, dados: {
+      '/api/user/me': { success: true, data: { artistName: 'Artista Teste', associatedArtists: ['Artista Teste'] } },
+      '/api/gestao/faixas-pendentes': { success: true, data: [] },
+    } });
+    await ir(p, '/', 1500);
+    const m = p.erros.length;
+    await abrirCriar(p, 1300);
+    await p.click('[data-criar="faixa-album"]'); await p.waitForTimeout(2200);
+    const faixa = async () => (await p.locator('[data-tela="faixa-album"]').count()) === 1;
+    const comAcao = `${G}?acao=faixa-album`;
+    await rec(p, 'Criar › Faixa de álbum: tela nova e URL mantém ?acao=faixa-album', (await faixa()) && (await loc(p)) === comAcao, await loc(p));
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+    await rec(p, 'Faixa de álbum: recarregar reabre a tela nova, com o ?acao=', (await faixa()) && (await loc(p)) === comAcao, await loc(p));
+    await rec(p, 'Faixa de álbum: sem erro no console', errosApp(p, m).length === 0, errosApp(p, m));
+    await fechar(p);
+  }
+  {
+    // Fechar o editor pelo voltar do celular; "Meus lançamentos" de novo.
     const p = await novaPagina({ largura: 1300 });
     await ir(p, '/', 1500);
     const m = p.erros.length;
@@ -1449,13 +1468,6 @@ if (quer('pendencias')) {
       await rec(p, `"Meus lançamentos" (${vez}ª vez) abre o editor, URL sem ?acao`, (await editorAberto(p)) && (await loc(p)) === G, await loc(p));
       await fecharEditor(p); await p.waitForTimeout(1000);
     }
-    await abrirCriar(p, 1300);
-    await p.click('[data-criar="faixa-album"]'); await p.waitForTimeout(2200);
-    h = await hist(p);
-    const faixa = () => p.locator('h2', { hasText: 'Lançar Faixa de Álbum' }).isVisible();
-    await rec(p, 'Criar › Faixa de álbum: modal aberto e URL sem ?acao', (await faixa()) && h.url === G, h);
-    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
-    await rec(p, 'Faixa de álbum: recarregar não reabre o modal', !(await faixa()) && (await loc(p)) === G, await loc(p));
     await abrirCriar(p, 1300);
     await p.click('[data-criar=album]'); await p.waitForTimeout(500);
     await p.click('[data-criar="album-retroativo"]'); await p.waitForTimeout(2200);

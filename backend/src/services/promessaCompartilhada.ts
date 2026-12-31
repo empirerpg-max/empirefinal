@@ -26,3 +26,32 @@ export async function aguardarCompartilhada<T>(p: Promise<T>, refazer: () => Pro
     throw err;
   }
 }
+
+/**
+ * Cache de módulo que guarda a promessa: devolve a guardada; se ela morreu com
+ * o pedido dono, `esquecer` a tira do cache e `refazer` lê de novo. Sem isso, a
+ * promessa morta ficava no cache e derrubava todo mundo até o prazo vencer.
+ */
+export function reaproveitar<T>(guardada: Promise<T>, esquecer: () => void, refazer: () => Promise<T>): Promise<T> {
+  return aguardarCompartilhada(guardada, () => {
+    esquecer();
+    return refazer();
+  });
+}
+
+/** Criação de tabelas uma vez por banco (falha ou promessa morta: tenta de novo). */
+export function garantirUmaVez(
+  mapa: WeakMap<object, Promise<void>>,
+  banco: object,
+  criar: () => Promise<void>,
+): Promise<void> {
+  const esquecer = (p: Promise<void>) => {
+    if (mapa.get(banco) === p) mapa.delete(banco);
+  };
+  const guardada = mapa.get(banco);
+  if (guardada) return reaproveitar(guardada, () => esquecer(guardada), () => garantirUmaVez(mapa, banco, criar));
+  const p = criar();
+  mapa.set(banco, p);
+  p.catch(() => esquecer(p));
+  return p;
+}

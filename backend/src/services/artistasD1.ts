@@ -1,6 +1,7 @@
 // Espelho D1 da aba ARTISTAS da planilha: schema, mapeamento linha -> Artista,
 // leitura em cache, importação única (com complemento da INFOS ACTS),
 // reconciliação do cron, atualização pelo admin e gravação do perfil.
+import { reaproveitar } from "./promessaCompartilhada";
 import type { D1DatabaseLike, D1PreparedStatement } from "./catalogoDbService";
 import { semAcentoMaiusculo } from "./chartsD1/artistas";
 import { googleSheetsService } from "./googleSheetsService";
@@ -179,7 +180,12 @@ async function lerArtistas(db: D1DatabaseLike): Promise<Map<string, Artista>> {
 /** Todos os artistas por nome_chave; cache de módulo de 5 min (promessa compartilhada). */
 export function carregarArtistas(db: D1DatabaseLike): Promise<Map<string, Artista>> {
   const agora = Date.now();
-  if (cache && cache.db === db && agora - cache.em < TTL_MS) return cache.promessa;
+  const guardado = cache;
+  if (guardado && guardado.db === db && agora - guardado.em < TTL_MS) {
+    return reaproveitar(guardado.promessa, () => {
+      if (cache === guardado) cache = null;
+    }, () => carregarArtistas(db));
+  }
   const promessa = lerArtistas(db);
   const entrada = { db, em: agora, promessa };
   cache = entrada;
@@ -775,7 +781,12 @@ let cacheFlagCharts: { db: D1DatabaseLike; em: number; promessa: Promise<boolean
  */
 export function importacaoFeitaEmCache(db: D1DatabaseLike): Promise<boolean> {
   const agora = Date.now();
-  if (cacheFlagCharts && cacheFlagCharts.db === db && agora - cacheFlagCharts.em < TTL_MS) return cacheFlagCharts.promessa;
+  const guardado = cacheFlagCharts;
+  if (guardado && guardado.db === db && agora - guardado.em < TTL_MS) {
+    return reaproveitar(guardado.promessa, () => {
+      if (cacheFlagCharts === guardado) cacheFlagCharts = null;
+    }, () => importacaoFeitaEmCache(db));
+  }
   // Só SELECT (sem CREATE TABLE): tabela ausente = importação não feita
   const promessa = db
     .prepare("SELECT valor FROM chart_config WHERE chave = ?")
@@ -824,7 +835,12 @@ let cacheInfoCharts: { db: D1DatabaseLike; em: number; promessa: Promise<Referen
 
 function referenciasDeArtistaInfoEmCache(db: D1DatabaseLike): Promise<ReferenciaArtistaCharts[]> {
   const agora = Date.now();
-  if (cacheInfoCharts && cacheInfoCharts.db === db && agora - cacheInfoCharts.em < TTL_MS) return cacheInfoCharts.promessa;
+  const guardado = cacheInfoCharts;
+  if (guardado && guardado.db === db && agora - guardado.em < TTL_MS) {
+    return reaproveitar(guardado.promessa, () => {
+      if (cacheInfoCharts === guardado) cacheInfoCharts = null;
+    }, () => referenciasDeArtistaInfoEmCache(db));
+  }
   const promessa = referenciasDeArtistaInfo(db);
   const entrada = { db, em: agora, promessa };
   cacheInfoCharts = entrada;

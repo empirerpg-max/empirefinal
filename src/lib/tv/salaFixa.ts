@@ -21,24 +21,49 @@ export function canaisKickAoVivo(kick: Record<string, { live: boolean; viewers?:
   return out;
 }
 
+/**
+ * Endereço do vídeo (HLS) por canal, ao vivo OU não. A API da Kick é
+ * bloqueada por anti-bot com frequência; o servidor guarda o `playback_url`
+ * no KV e devolve o guardado quando ela não responde (ver
+ * `backend/src/services/kickStatus.ts`). Ter o endereço NÃO quer dizer que
+ * está ao vivo — quem decide isso é a janela real do evento (`sala.aoVivo`)
+ * e o `canaisKickAoVivo` abaixo.
+ */
+export function enderecosKick(
+  kick: Record<string, { live: boolean; playbackUrl?: string }>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [ch, k] of Object.entries(kick || {})) if (k?.playbackUrl) out[ch.toLowerCase()] = k.playbackUrl;
+  return out;
+}
+
 /** O canal da Kick deste programa está ao vivo agora? */
 export function canalKickAoVivo(p: Pick<ProgramaTV, "stream_url"> | null | undefined, canais: CanaisKick): boolean {
   const slug = kickChannelFromUrl(p?.stream_url);
   return !!slug && !!canais[slug.toLowerCase()];
 }
 
-/** Força ao_vivo=true (e tira finalizado) em todo programa cujo canal da Kick está ao vivo agora. */
-export function mesclarKick(programas: ProgramaTV[], canais: CanaisKick): ProgramaTV[] {
+/**
+ * Força ao_vivo=true (e tira finalizado) em todo programa cujo canal da Kick
+ * está ao vivo agora, e preenche `kick_hls` em todo programa cujo canal tem
+ * endereço conhecido — ao vivo ou não (`enderecos`). As duas coisas são
+ * separadas de propósito: o endereço guardado no KV sobrevive ao bloqueio da
+ * Kick, mas não é prova de que a transmissão começou.
+ */
+export function mesclarKick(
+  programas: ProgramaTV[],
+  canais: CanaisKick,
+  enderecos: Record<string, string> = {},
+): ProgramaTV[] {
   return programas.map((p) => {
-    const slug = kickChannelFromUrl(p.stream_url);
-    const live = slug ? canais[slug.toLowerCase()] : undefined;
-    if (!live) return p;
+    const slug = kickChannelFromUrl(p.stream_url)?.toLowerCase();
+    const live = slug ? canais[slug] : undefined;
+    const endereco = (slug ? enderecos[slug] : undefined) || live?.playbackUrl;
+    if (!live && !endereco) return p;
     return {
       ...p,
-      ao_vivo: true,
-      finalizado: false,
-      espectadores: live.viewers ?? p.espectadores,
-      ...(live.playbackUrl ? { kick_hls: live.playbackUrl } : {}),
+      ...(live ? { ao_vivo: true, finalizado: false, espectadores: live.viewers ?? p.espectadores } : {}),
+      ...(endereco ? { kick_hls: endereco } : {}),
     };
   });
 }

@@ -1,3 +1,4 @@
+import { buscador } from "@/lib/buscaTexto";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X, Search, Loader2, Rocket, Disc, Upload, Image as ImageIcon, Plus, Minus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -106,11 +107,8 @@ export function LancarFaixaAlbumModal({
 
   const faixasFiltradas = useMemo(() => {
     if (!faixas) return [];
-    const q = busca.trim().toLowerCase();
-    if (!q) return faixas;
-    return faixas.filter(
-      (f) => f.titulo.toLowerCase().includes(q) || f.album.toLowerCase().includes(q),
-    );
+    const acha = buscador(busca);
+    return faixas.filter((f) => acha(f.titulo, f.album));
   }, [faixas, busca]);
 
   function selecionar(f: FaixaPendente) {

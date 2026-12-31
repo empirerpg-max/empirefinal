@@ -6,6 +6,7 @@
 //  - A nota (Metacritic) NUNCA vai para música ou álbum; só vídeo mostra Likes (`notaLikes`).
 //  - Resumo ausente = sem número e sem último comentário (nunca "0 comentários").
 //  - `comentei === null` (meus comentários falharam) = não sabemos: nunca dizer "você ainda não comentou".
+import { buscador } from "@/lib/buscaTexto";
 import { chaveTopico, chavesDoTopico, type ResumoForumCliente, type ResumoTopicoCliente } from "@/lib/catalogo/maisComentados";
 
 export type ResumoTopico = ResumoTopicoCliente;
@@ -255,8 +256,10 @@ export function daCategoria(l: readonly TopicoLista[], categoria: Categoria): To
 export function filtrarLista(l: readonly TopicoLista[], f: FiltroLista): TopicoLista[] {
   let r = daCategoria(l, f.categoria);
   if (f.categoria === "videos" && f.tipoVideo && f.tipoVideo !== "Todos") r = r.filter((t) => t.tipoVideo === f.tipoVideo);
-  const q = f.texto.trim().toLowerCase();
-  if (q) r = r.filter((t) => t.titulo.toLowerCase().includes(q) || t.artistaBase.toLowerCase().includes(q) || (t.album ?? "").toLowerCase().includes(q));
+  if (f.texto.trim()) {
+    const acha = buscador(f.texto);
+    r = r.filter((t) => acha(t.titulo, t.artistaBase, t.album));
+  }
   if (f.artista) r = r.filter((t) => t.artistaBase === f.artista);
   if (f.de) r = r.filter((t) => !!t.dataIso && t.dataIso >= f.de!);
   if (f.ate) r = r.filter((t) => !!t.dataIso && t.dataIso <= f.ate!);

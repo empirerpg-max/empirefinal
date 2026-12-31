@@ -1,4 +1,5 @@
 // Foco (país-alvo) do lançamento de cada música: leitura, lista de países e gravação com trava.
+import { garantirUmaVez } from "../services/promessaCompartilhada";
 import { getCatalogoDb } from "../services/catalogoDbService";
 import { requestProvesAdmin } from "../services/sessionService";
 import { FOCO_SCHEMA } from "../services/chartsD1/foco";
@@ -33,15 +34,9 @@ function json(body: unknown, status = 200): Response {
 // Schema criado uma vez por isolate/binding (se falhar, tenta de novo no próximo pedido).
 const schemaPronto = new WeakMap<object, Promise<void>>();
 function garantirSchema(db: NonNullable<ReturnType<typeof getCatalogoDb>>): Promise<void> {
-  let p = schemaPronto.get(db);
-  if (!p) {
-    p = (async () => {
-      for (const sql of FOCO_SCHEMA) await db.prepare(sql).run();
-    })();
-    schemaPronto.set(db, p);
-    p.catch(() => { if (schemaPronto.get(db) === p) schemaPronto.delete(db); });
-  }
-  return p;
+  return garantirUmaVez(schemaPronto, db, async () => {
+    for (const sql of FOCO_SCHEMA) await db.prepare(sql).run();
+  });
 }
 
 /** Histórico de focos de uma música (só as linhas dela), ordenado por `desde`. */

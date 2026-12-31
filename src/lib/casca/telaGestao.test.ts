@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { telaNovaDoCaso, travaAtalho, type TravaAtalho } from "./telaGestao";
+import { acaoTemTelaPropria, telaNovaDoCaso, travaAtalho, type TravaAtalho } from "./telaGestao";
 
 test("o que a URL pede, no Beta", () => {
   const b = (tab?: string, acao?: string) => telaNovaDoCaso({ beta: true, tab, acao });
@@ -8,8 +8,9 @@ test("o que a URL pede, no Beta", () => {
   expect(b("album")).toBe("album");
   expect(b("album", "retroativo")).toBe("album");
   expect(b("album", "substituir")).toBe("album");
-  // atalhos que moram dentro da Gestao.tsx (sem `tab` e COM `acao` não é o painel)
-  for (const acao of ["editar", "faixa-album", "performance", "banners", "empiretv"]) {
+  // atalhos que moram dentro da Gestao.tsx (sem `tab` e COM `acao` não é o painel). `faixa-album`
+  // saiu desta lista na entrega 4a: tem tela própria no Beta (testes mais abaixo).
+  for (const acao of ["editar", "performance", "banners", "empiretv"]) {
     expect(b("video", acao)).toBeNull();
     expect(b("musica", acao)).toBeNull();
     expect(b(undefined, acao)).toBeNull();
@@ -79,4 +80,30 @@ test("o ?acao= do álbum não prende a Gestão: substituir e retroativo são a t
   expect(ver({ tab: "album", acao: "substituir", geracao: 0 })).toBe("album");
   expect(ver({ tab: "album", acao: "substituir", geracao: 0 })).toBe("album");
   expect(ver({ tab: "album", acao: "retroativo", geracao: 0 })).toBe("album");
+});
+
+test("?acao=faixa-album sem tab abre a tela nova no Beta", () =>
+  expect(telaNovaDoCaso({ beta: true, acao: "faixa-album" })).toBe("faixa-album"));
+
+test("?tab=musica&acao=faixa-album continua na tela de música (o tab vence)", () => {
+  // Com `?acao=` as telas de música e vídeo cedem à Gestão (como antes desta entrega): o que o
+  // `tab` garante é que a tela da faixa NÃO assume.
+  expect(telaNovaDoCaso({ beta: true, tab: "musica", acao: "faixa-album" })).toBeNull();
+  expect(telaNovaDoCaso({ beta: true, tab: "video", acao: "faixa-album" })).toBeNull();
+  expect(telaNovaDoCaso({ beta: true, tab: "album", acao: "faixa-album" })).toBe("album");
+});
+
+test("na versão anterior nunca é tela nova", () =>
+  expect(telaNovaDoCaso({ beta: false, acao: "faixa-album" })).toBeNull());
+
+test("a trava de atalho NÃO liga para uma ação que tem tela própria", () => {
+  const ver = rota();
+  expect(ver({ acao: "faixa-album", geracao: 0 })).toBe("faixa-album");
+  expect(ver({ acao: "faixa-album", geracao: 0 })).toBe("faixa-album");
+});
+
+test("acaoTemTelaPropria só vale para faixa-album", () => {
+  expect(acaoTemTelaPropria("faixa-album")).toBe(true);
+  for (const acao of [undefined, "", "editar", "performance", "banners", "empiretv", "substituir", "retroativo"])
+    expect(acaoTemTelaPropria(acao)).toBe(false);
 });

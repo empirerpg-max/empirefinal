@@ -1,0 +1,11 @@
+{"voz": [
+  ["B0", 0, 3, "lisa", 12, 0],
+  ["B1", 2, 1, "mark-anne-gray-sailing", 6, 3],
+  ["B2", 1, 2, "hayley", 8, -2],
+  ["B2", 2, 0, "tori", 2, 0],
+  ["B2", 2, 3, "kyeh-close", 2, 1],
+  ["B3", 1, 1, "hayley", 2, 2],
+  ["B3", 2, 2, "red", 16, -2],
+  ["B3", 2, 3, "kyeh-close", 12, 0],
+  ["B0", 0, 1, "sebastian", 10, 0]],
+ "bloco": [["B3", 3, {"base": "theatrical", "ob": 4, "sb": 1, "resp": [], "meio": {"base": "max-gorghan-alchimia", "ob": 4, "sb": 0, "em": 4, "nota": 0.93}, "vozes": [{"voz": "theatrical", "oa": 4, "s": 1, "k": 4, "harm": 0}, {"voz": "loreena-mi-nombre-en-su-boca", "oa": 2, "s": 2, "k": 2, "harm": 0.62}, {"voz": "zoe-lane-zoe-osbourne", "oa": 0, "s": 1, "k": 2, "harm": 0.57}]}]]}
